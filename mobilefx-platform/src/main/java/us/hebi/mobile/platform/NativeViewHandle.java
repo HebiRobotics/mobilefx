@@ -51,7 +51,10 @@ public final class NativeViewHandle implements AutoCloseable {
         }
     }
 
-    /** Light or dark for the view, through the handler if one is set, else iOS's overrideUserInterfaceStyle and nothing on Android */
+    /**
+     * Sets the view to light or dark. A handler that was set with setAppearanceHandler replaces the default, which is
+     * overrideUserInterfaceStyle on iOS and nothing on Android.
+     */
     public void setAppearance(MobilePlatform.Appearance appearance) {
         if (id == 0) {
             return;
@@ -68,8 +71,11 @@ public final class NativeViewHandle implements AutoCloseable {
         });
     }
 
-    /** For a view that styles its own contents: receives the value of setAppearance on the caller's thread instead of the default */
-    public void setOnAppearance(Consumer<MobilePlatform.Appearance> handler) {
+    /**
+     * Sets a handler for a view that styles its contents itself. It receives the value of setAppearance on the thread
+     * of the caller, and replaces the default.
+     */
+    public void setAppearanceHandler(Consumer<MobilePlatform.Appearance> handler) {
         onAppearance = handler;
     }
 
@@ -83,7 +89,7 @@ public final class NativeViewHandle implements AutoCloseable {
             id = 0;
         }
         if (closing != 0) {
-            VIEWS.closed();
+            VIEWS.decrementOpenCount();
             close0(closing);
         }
     }
@@ -101,7 +107,7 @@ public final class NativeViewHandle implements AutoCloseable {
     private NativeViewHandle(int id) {
         this.id = id;
         if (id != 0) {
-            VIEWS.opened();
+            VIEWS.incrementOpenCount();
         }
     }
 
@@ -113,23 +119,23 @@ public final class NativeViewHandle implements AutoCloseable {
     // ================== NATIVE SECTION ==================
 
     private static void setFrame0(int id, double x, double y, double width, double height) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setShown0(int id, int shown) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setInteractive0(int id, int interactive) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setAppearance0(int id, int appearance) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void close0(int id) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }

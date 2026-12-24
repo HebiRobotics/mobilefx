@@ -34,30 +34,30 @@ public class ActionSheet extends VBox implements Overlay {
 
     public ActionSheet() {
         getStyleClass().add("action-sheet");
-        getProperties().put(SheetContent.class, new SheetContent() {
+        getProperties().put(SheetContentListener.class, new SheetContentListener() {
             @Override
-            public void shownChanged() {
+            public void onShownChanged() {
                 overlayState.update();
             }
 
             @Override
-            public void removed() {
+            public void onRemoved() {
                 overlayState.fireHidden();
             }
 
             @Override
-            public void handedOver() {
+            public void onHandedOver() {
                 overlayState.runAfterHidden();
             }
         });
         group.getStyleClass().add("group");
         header.getStyleClass().add("header");
-        titleLabel.textProperty().addListener(obs -> layoutHeader());
-        messageLabel.textProperty().addListener(obs -> layoutHeader());
+        titleLabel.textProperty().addListener(obs -> updateHeader());
+        messageLabel.textProperty().addListener(obs -> updateHeader());
         cancel.getStyleClass().add("cancel");
         cancel.setMaxWidth(Double.MAX_VALUE);
-        Gestures.target(cancel).onTap(this::hide);
-        actions.addListener((InvalidationListener) obs -> layoutActions());
+        Gestures.install(cancel).onTap(this::hide);
+        actions.addListener((InvalidationListener) obs -> updateActions());
         var body = new VBox(group, cancel);
         body.getStyleClass().add("body");
         getChildren().add(body);
@@ -86,11 +86,11 @@ public class ActionSheet extends VBox implements Overlay {
                                   ActionStyle... styles) {
         Objects.requireNonNull(from, "from");
         var root = MobileRoot.of(from);
-        if (root != null && root.getMotion() == Motion.Scheme.ANDROID) {
+        if (root != null && root.getMotion().isAndroid()) {
             var alertTitle = title == null && message == null ? action : title;
             return SceneDialog.confirm(from, alertTitle, message, action, null, run, styles);
         }
-        var sheet = new ActionSheet(title, message).action(action, run, styles);
+        var sheet = new ActionSheet(title, message).addAction(action, run, styles);
         sheet.show(from);
         return sheet;
     }
@@ -125,8 +125,8 @@ public class ActionSheet extends VBox implements Overlay {
         messageLabel.setText(value);
     }
 
-    // above the actions while it has a title or a message
-    private void layoutHeader() {
+    // the title and the message above the actions, if there are any
+    private void updateHeader() {
         var labels = new ArrayList<Node>();
         if (getTitle() != null) {
             labels.add(titleLabel);
@@ -153,20 +153,20 @@ public class ActionSheet extends VBox implements Overlay {
     /**
      * Adds an action to {@link #getActions()}
      */
-    public ActionSheet action(String text, Runnable action, ActionStyle... styles) {
+    public ActionSheet addAction(String text, Runnable action, ActionStyle... styles) {
         actions.add(new Action(text, action, styles));
         return this;
     }
 
     // below the header
-    private void layoutActions() {
+    private void updateActions() {
         group.getChildren().retainAll(header);
         for (Action action : actions) {
-            var row = Gestures.buttonLabel(action.getText());
+            var row = Gestures.createButtonLabel(action.getText());
             row.getStyleClass().add("action");
             row.setWrapText(true);
             row.setMaxWidth(Double.MAX_VALUE);
-            Gestures.target(row).onTap(() -> overlayState.hideThen(overlay(), action.getOnAction()));
+            Gestures.install(row).onTap(() -> overlayState.hideThen(findOverlay(), action.getOnAction()));
             for (ActionStyle style : action.getStyles()) {
                 switch (style) {
                     case DESTRUCTIVE -> row.getStyleClass().add("destructive");
@@ -199,7 +199,7 @@ public class ActionSheet extends VBox implements Overlay {
      */
     public void show(Node from) {
         var root = MobileRoot.of(from);
-        if (isCentered() || root == null || root.getMotion() == Motion.Scheme.ANDROID) {
+        if (isCentered() || root == null || root.getMotion().isAndroid()) {
             var sheet = Shell.showSheet(from, this, null);
             if (sheet != null) {
                 shownIn = sheet;
@@ -231,7 +231,7 @@ public class ActionSheet extends VBox implements Overlay {
 
     @Override
     public void hide() {
-        var overlay = overlay();
+        var overlay = findOverlay();
         if (overlay != null) {
             overlay.hide();
         }
@@ -242,7 +242,7 @@ public class ActionSheet extends VBox implements Overlay {
      */
     @Override
     public final boolean isShowing() {
-        var overlay = overlay();
+        var overlay = findOverlay();
         return overlay != null && overlay.isShowing();
     }
 
@@ -283,17 +283,18 @@ public class ActionSheet extends VBox implements Overlay {
         overlayState.onHidden.set(handler);
     }
 
-    // the sheet or popover that shows it, also before the popover's skin took it, null for none
-    private LayerEntry overlay() {
+    // The sheet or popover that shows the actions, null for none. A popover only becomes a parent once its skin has
+    // added the content, so shownIn covers the time before.
+    private BackClosable findOverlay() {
         for (Node parent = getParent(); parent != null; parent = parent.getParent()) {
-            if (parent instanceof LayerEntry overlay) {
+            if (parent instanceof BackClosable overlay) {
                 return overlay;
             }
         }
         return shownIn;
     }
 
-    private static Label label(String styleClass) {
+    private static Label createLabel(String styleClass) {
         var label = new Label();
         label.getStyleClass().add(styleClass);
         label.setWrapText(true);
@@ -302,12 +303,12 @@ public class ActionSheet extends VBox implements Overlay {
 
     private final ObservableList<Action> actions = FXCollections.observableArrayList();
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
-    private LayerEntry shownIn;
+    private BackClosable shownIn;
     private final BooleanProperty centered = new SimpleBooleanProperty(this, "centered");
     private final VBox group = new VBox();
     private final VBox header = new VBox();
-    private final Label titleLabel = label("title");
-    private final Label messageLabel = label("message");
-    private final Label cancel = Gestures.buttonLabel(Strings.get("action.cancel"));
+    private final Label titleLabel = createLabel("title");
+    private final Label messageLabel = createLabel("message");
+    private final Label cancel = Gestures.createButtonLabel(Messages.get("action.cancel"));
 
 }

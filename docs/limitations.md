@@ -31,13 +31,13 @@ JavaFX 3D runs on the phones, but two of its settings have no effect there.
 
 The desktop JVM and the desktop images run the controls and the app's own code in full, but the modules that need the operating system's services have nothing behind them on the desktop. Every call exists, so an app runs unchanged, and `isAvailable()` tells which services work. [Services](services.md) has the details for each service.
 
-- The base of `mobilefx-platform` works. Settings and secure storage are kept in files, the directories are the system's, `openUrl` opens the desktop's browser, and the device and screen getters are empty or zero.
-- `MobileSensors`, `MobileLocation`, `MobileCamera`, `MobileFiles`, `MobilePictures`, and `MobileBrowser` are not available. Their `isAvailable()` is false, and their permissions, where they have one, are `DENIED`. A start returns false, or a future completes right away, empty or with null. `MobileCamera.takeStill` fails with an `IllegalStateException`.
-- `MobileNetwork` goes through the JDK. The multicast switch does nothing, and the receive buffer is set on the socket.
-- `MobileBluetooth`, in `mobilefx-incubator`, is not available. The adapter is `UNSUPPORTED`, and the permission is `DENIED`. A scan and a connect fail right away with `UNAVAILABLE`.
-- `MobileConnectivity` reads the network interfaces. Its `isAvailable()` is false, and the status is `CONNECTED` when any interface other than loopback is up, otherwise `DISCONNECTED`. Listeners are never called.
-- `MobileNotifications`, in `mobilefx-incubator`, shows nothing. Its `isAvailable()` is false, a schedule fails with `UNAVAILABLE`, and nothing is pending.
-- `CameraView`, `WebView`, `MediaView`, and `MapView` show a transparent placeholder. A `WebView` fails every load with `LOAD_FAILED`, and its scripts and web data calls complete exceptionally. A `MediaPlayer` fails with `OPERATION_UNSUPPORTED` right after it is created.
+- The base of `mobilefx-platform` works. Settings and secure storage are kept in files, the directories are the ones of the system, and `openUrl` opens the browser. The getters for the device and the screen return empty or zero.
+- `MobileSensors`, `MobileLocation`, `MobileCamera`, `MobileFiles`, `MobilePictures`, and `MobileBrowser` are not available. `isAvailable()` is false, and permissions are `DENIED`. A start returns false, and a future completes right away with an empty result or null. `MobileCamera.takePicture` fails with an `IllegalStateException`.
+- `MobileNetwork` uses the JDK. The multicast switch does nothing, and the receive buffer is set on the socket.
+- `MobileConnectivity` reads the network interfaces. `isAvailable()` is false, and the status is `CONNECTED` if any interface other than loopback is up, otherwise `DISCONNECTED`. Listeners are never called.
+- `MobileBluetooth` in `mobilefx-incubator` is not available. The adapter is `UNSUPPORTED`, and the permission is `DENIED`. A scan and a connect fail right away with `UNAVAILABLE`.
+- `MobileNotifications` in `mobilefx-incubator` shows nothing. `isAvailable()` is false, scheduling a notification fails with `UNAVAILABLE`, and nothing is pending.
+- `CameraView`, `WebView`, `MediaView`, and `MapView` show a transparent placeholder. A `WebView` fails every load with `LOAD_FAILED`, and the calls for scripts and web data complete exceptionally. A `MediaPlayer` fails with `OPERATION_UNSUPPORTED` right after it is created.
 
 On the desktop, an app guards a feature with `isAvailable()`, or it uses JavaFX's own `FileChooser` or `MobilePlatform.openUrl`. Fallbacks for some of these may come in later releases.
 

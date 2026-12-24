@@ -21,7 +21,7 @@ final class MobileNotificationsUpcalls {
         schedule0(request, record, ON_SCHEDULED.getFunctionPointer());
     }
 
-    static void pending(long request) {
+    static void requestPending(long request) {
         pending0(request, ON_PENDING.getFunctionPointer());
     }
 

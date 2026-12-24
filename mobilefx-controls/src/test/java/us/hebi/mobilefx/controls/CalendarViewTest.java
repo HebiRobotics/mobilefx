@@ -27,8 +27,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -52,11 +52,11 @@ public class CalendarViewTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @BeforeEach
-    public void english() {
+    public void useEnglishLocale() {
         format = Locale.getDefault(Locale.Category.FORMAT);
         Locale.setDefault(Locale.Category.FORMAT, Locale.US);
     }
@@ -69,13 +69,13 @@ public class CalendarViewTest {
     @FxTest
     public void tapPicks() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
                 var actions = new AtomicInteger();
                 calendar.setOnAction(event -> actions.incrementAndGet());
                 layOut(platform, calendar);
                 assertTrue(selected(day(calendar, 12)), platform.name());
-                double target = platform == MobileOs.IOS ? 44 : 48;
+                double target = platform.isIos() ? 44 : 48;
                 assertEquals(target, day(calendar, 12).getHeight(), platform.name() + " target");
                 assertEquals(target, day(calendar, 12).getWidth(), platform.name() + " target");
 
@@ -102,7 +102,7 @@ public class CalendarViewTest {
                 {393, 376, 56, 46.67}};
         for (double[] expected : uikit) {
             for (LocalDate last : LAST_DAYS) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     var what = last + " at " + expected[0];
                     var calendar = new CalendarView(last);
                     layOutAt(MobileOs.IOS, calendar, expected[0]);
@@ -127,7 +127,7 @@ public class CalendarViewTest {
     // UIDatePicker on an iPad: past 391 the calendar stays as it is, in the middle with its title, chevrons, and weekdays
     @FxTest
     public void iosStopsGrowing() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 31));
             layOutAt(MobileOs.IOS, calendar, 391);
             double height = calendar.getHeight();
@@ -153,7 +153,7 @@ public class CalendarViewTest {
     // today keeps the accent, another selected day does not have it, and a held one that is selected does not change
     @FxTest
     public void iosCirclesOfTheDays() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var today = LocalDate.now();
             int other = today.getDayOfMonth() == 10 ? 11 : 10;
             int plain = today.getDayOfMonth() == 20 ? 21 : 20;
@@ -189,7 +189,7 @@ public class CalendarViewTest {
     @FxTest
     public void androidKeepsSixRows() {
         for (LocalDate last : LAST_DAYS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var calendar = new CalendarView(last);
                 layOutAt(MobileOs.ANDROID, calendar, 393);
                 assertNull(calendar.getContentBias());
@@ -207,7 +207,7 @@ public class CalendarViewTest {
 
     @FxTest
     public void iosHeightFollowsTheWidth() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 8, 31));
             layOutAt(MobileOs.IOS, calendar, 393);
             assertEquals(320, calendar.prefWidth(-1), 0.5, "UIDatePicker's own width");
@@ -228,7 +228,7 @@ public class CalendarViewTest {
     public void iosWeeksFromMonday() {
         for (Locale locale : List.of(Locale.US, Locale.GERMANY)) {
             Locale.setDefault(Locale.Category.FORMAT, locale);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var calendar = new CalendarView(LocalDate.of(2026, 11, 30));
                 layOutAt(MobileOs.IOS, calendar, 393);
                 assertEquals(locale == Locale.US ? 56 : 46.67, rowPitch(calendar), 1, locale + " row pitch");
@@ -239,7 +239,7 @@ public class CalendarViewTest {
 
     @FxTest
     public void iosMonthsKeepTheirRowsWhileTheySlide() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 7, 31));
             layOutAt(MobileOs.IOS, calendar, 393);
             double height = calendar.getHeight();
@@ -271,13 +271,13 @@ public class CalendarViewTest {
     // the whole cell picks its day, as UIKit's, also beside the circle
     @FxTest
     public void iosTapBesideTheCirclePicks() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             var actions = new AtomicInteger();
             calendar.setOnAction(event -> actions.incrementAndGet());
             layOutAt(MobileOs.IOS, calendar, 393);
             var month = day(calendar, 20).getParent();
-            var center = Nodes.sceneBounds(day(calendar, 20));
+            var center = Nodes.getSceneBounds(day(calendar, 20));
             tapAt(month, center.getCenterX(), center.getCenterY() + 26);
             assertEquals(LocalDate.of(2026, 10, 20), calendar.getValue(), "below it");
             tapAt(month, center.getCenterX(), center.getCenterY() + 30);
@@ -289,24 +289,24 @@ public class CalendarViewTest {
 
     @FxTest
     public void iosFingerBesideTheCirclePicks() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             var scene = layOutAt(MobileOs.IOS, page(calendar), 393);
             var at = belowCircle(calendar, 20);
-            assertSame(day(calendar, 20).getParent(), Touch.tap(scene, at.getX(), at.getY()), "beside the circle");
+            assertSame(day(calendar, 20).getParent(), FakeTouch.tap(scene, at.getX(), at.getY()), "beside the circle");
             assertEquals(LocalDate.of(2026, 10, 20), calendar.getValue());
         });
     }
 
     @FxTest
     public void iosDragFromBesideTheCircleScrollsThePage() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             var page = page(calendar);
             var scene = layOutAt(MobileOs.IOS, page, 393);
             var at = belowCircle(calendar, 20);
-            Touch.swipe(scene, at, at.add(0, -100), Duration.millis(200));
-            assertTrue(Scrolling.getOffset(page) > 50, "the page scrolls");
+            FakeTouch.swipe(scene, at, at.add(0, -100), Duration.millis(200));
+            assertTrue(Scrolling.getVerticalOffset(page) > 50, "the page scrolls");
             assertEquals(LocalDate.of(2026, 10, 12), calendar.getValue(), "picks nothing");
             assertEquals(YearMonth.of(2026, 10), calendar.getDisplayedMonth());
         });
@@ -314,21 +314,21 @@ public class CalendarViewTest {
 
     @FxTest
     public void iosSwipeFromBesideTheCircleChangesTheMonth() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             var page = page(calendar);
             var scene = layOutAt(MobileOs.IOS, page, 393);
             var at = belowCircle(calendar, 20);
-            Touch.swipe(scene, at, at.add(-100, 0), Duration.millis(200));
+            FakeTouch.swipe(scene, at, at.add(-100, 0), Duration.millis(200));
             assertEquals(YearMonth.of(2026, 11), calendar.getDisplayedMonth());
             assertEquals(LocalDate.of(2026, 10, 12), calendar.getValue(), "picks nothing");
-            assertEquals(0, Scrolling.getOffset(page), "the page stays");
+            assertEquals(0, Scrolling.getVerticalOffset(page), "the page stays");
         });
     }
 
     @FxTest
     public void minAndMaxDisableDays() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 14));
             calendar.setMin(LocalDate.of(2026, 10, 5));
             calendar.setMax(LocalDate.of(2026, 11, 20));
@@ -355,8 +355,8 @@ public class CalendarViewTest {
     }
 
     @FxTest
-    public void chevronsChangeTheMonth() {
-        FxTester.runAndWait(() -> {
+    public void arrowsChangeTheMonth() {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 12, 31));
             var actions = new AtomicInteger();
             calendar.setOnAction(event -> actions.incrementAndGet());
@@ -380,7 +380,7 @@ public class CalendarViewTest {
 
     @FxTest
     public void slidesUnlessReduced() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             var root = new StackPane(calendar);
             var scene = new Scene(root, 393, 600);
@@ -403,7 +403,7 @@ public class CalendarViewTest {
 
     @FxTest
     public void swipeChangesTheMonth() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.IOS, calendar);
             drag(day(calendar, 15), -100, 0);
@@ -425,7 +425,7 @@ public class CalendarViewTest {
 
     @FxTest
     public void firstDayOfTheLocalesWeek() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.IOS, calendar);
             assertEquals("Sunday", weekdays(calendar).get(0).getAccessibleText());
@@ -433,18 +433,18 @@ public class CalendarViewTest {
             // Thursday 1 October, in the fifth column
             assertEquals(4, column(calendar, day(calendar, 1)));
         });
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.ANDROID, calendar);
             assertEquals(List.of("S", "M", "T", "W", "T", "F", "S"), weekdays(calendar).stream().map(Label::getText).toList());
         });
         Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.IOS, calendar);
             assertEquals(List.of("MO", "DI", "MI", "DO", "FR", "SA", "SO"), weekdays(calendar).stream().map(Label::getText).toList());
         });
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.ANDROID, calendar);
             assertEquals("Montag", weekdays(calendar).get(0).getAccessibleText());
@@ -456,7 +456,7 @@ public class CalendarViewTest {
 
     @FxTest
     public void arrowKeysMoveTheFocusedDay() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.IOS, calendar);
             key(calendar, KeyCode.RIGHT);
@@ -485,7 +485,7 @@ public class CalendarViewTest {
 
     @FxTest
     public void titleShowsMonthAndYearWheels() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.IOS, calendar);
             var wheels = calendar.lookupAll(".wheel-picker").stream().map(node -> (WheelPicker<?>) node).toList();
@@ -510,7 +510,7 @@ public class CalendarViewTest {
 
     @FxTest
     public void titleShowsYearGridOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             calendar.setMin(LocalDate.of(2024, 1, 1));
             calendar.setMax(LocalDate.of(2028, 12, 31));
@@ -550,7 +550,7 @@ public class CalendarViewTest {
 
     @FxTest
     public void yearGridKeepsInsideMinAndMax() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             calendar.setMin(LocalDate.of(2024, 3, 10));
             calendar.setMax(LocalDate.of(2028, 5, 20));
@@ -572,7 +572,7 @@ public class CalendarViewTest {
 
     @FxTest
     public void yearGridOpensAtTheShownYear() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.ANDROID, calendar);
             tap(title(calendar));
@@ -581,9 +581,9 @@ public class CalendarViewTest {
             var years = years(calendar);
             assertEquals("1900", years.get(0).getText(), "Material's range without min and max");
             assertEquals("2100", years.get(years.size() - 1).getText());
-            var view = Nodes.sceneBounds(grid);
+            var view = Nodes.getSceneBounds(grid);
             var shown = year(calendar, 2026);
-            var bounds = Nodes.sceneBounds(shown);
+            var bounds = Nodes.getSceneBounds(shown);
             assertTrue(view.contains(bounds), "2026 in view");
             assertEquals(view.getMinY(), bounds.getMinY(), 1, "in the top row");
 
@@ -593,7 +593,7 @@ public class CalendarViewTest {
             tap(title(calendar));
             pulse(calendar);
             var later = year(calendar, 2071);
-            assertTrue(view.contains(Nodes.sceneBounds(later)), "2071 in view");
+            assertTrue(view.contains(Nodes.getSceneBounds(later)), "2071 in view");
             assertTrue(selected(year(calendar, 2026)), "the value's year stays filled");
             assertFalse(selected(later));
         });
@@ -602,7 +602,7 @@ public class CalendarViewTest {
     @FxTest
     public void tapBesideOrOnTheBandShowsTheDays() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
                 // Android's by an app's own rule
                 calendar.setStyle("-mobile-year-picker: wheels;");
@@ -638,7 +638,7 @@ public class CalendarViewTest {
 
     @FxTest
     public void accessibility() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.ANDROID, calendar);
             var day = day(calendar, 12);
@@ -679,7 +679,7 @@ public class CalendarViewTest {
 
     // in the day's cell beside its circle, in the scene
     private static Point2D belowCircle(CalendarView calendar, int dayOfMonth) {
-        var day = Nodes.sceneBounds(day(calendar, dayOfMonth));
+        var day = Nodes.getSceneBounds(day(calendar, dayOfMonth));
         return new Point2D(day.getCenterX(), day.getCenterY() + 26);
     }
 

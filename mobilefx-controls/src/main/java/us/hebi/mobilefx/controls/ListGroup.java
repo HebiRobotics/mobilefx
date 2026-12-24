@@ -60,12 +60,12 @@ public class ListGroup extends VBox {
             if (parent != null) {
                 parent.getChildrenUnmodifiable().addListener(siblings);
             }
-            follow();
+            updatePositionStates();
         });
     }
 
     // the space above its header, which differs for a group after another group and for the first one
-    private void follow() {
+    private void updatePositionStates() {
         var siblings = getParent() == null ? null : getParent().getChildrenUnmodifiable();
         int index = siblings == null ? -1 : siblings.indexOf(this);
         pseudoClassStateChanged(FIRST, index <= 0 || !(siblings.get(index - 1) instanceof ListGroup));
@@ -112,7 +112,7 @@ public class ListGroup extends VBox {
     private final ListSection header = new ListSection();
     private final Label footer = new Label();
     private final VBox rows = new VBox();
-    private final InvalidationListener siblings = obs -> follow();
+    private final InvalidationListener siblings = obs -> updatePositionStates();
 
     private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");
     private static final PseudoClass LAST = PseudoClass.getPseudoClass("last");

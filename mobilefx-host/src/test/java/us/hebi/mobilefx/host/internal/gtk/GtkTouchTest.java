@@ -54,7 +54,7 @@ public class GtkTouchTest {
     }
 
     @AfterEach
-    public void hide() {
+    public void hideStage() {
         onFx(() -> {
             for (Stage stage : stages) {
                 stage.hide();
@@ -106,9 +106,9 @@ public class GtkTouchTest {
     @Test
     public void ignoresUnknownWindows() {
         onFx(() -> {
-            GtkTouch.touch(TOUCH_PRESSED, -1, 1, 10, 20, 110, 120, 0, false);
-            GtkTouch.touch(TOUCH_MOVED, -1, 1, 11, 21, 111, 121, 0, false);
-            GtkTouch.touch(TOUCH_RELEASED, -1, 1, 11, 21, 111, 121, 0, false);
+            GtkTouch.sendTouchEvent(TOUCH_PRESSED, -1, 1, 10, 20, 110, 120, 0, false);
+            GtkTouch.sendTouchEvent(TOUCH_MOVED, -1, 1, 11, 21, 111, 121, 0, false);
+            GtkTouch.sendTouchEvent(TOUCH_RELEASED, -1, 1, 11, 21, 111, 121, 0, false);
             assertEquals(List.of(), take());
             return null;
         });
@@ -135,7 +135,7 @@ public class GtkTouchTest {
 
     // The view sits at (100, 100) on the screen
     private static void touch(int type, Window window, long id, int x, int y, boolean canceled) {
-        GtkTouch.touch(type, window.getNativeWindow(), id, x, y, x + 100, y + 100, 0, canceled);
+        GtkTouch.sendTouchEvent(type, window.getNativeWindow(), id, x, y, x + 100, y + 100, 0, canceled);
     }
 
     private static String next(int type, long id, int x, int y) {

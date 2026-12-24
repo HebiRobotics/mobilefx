@@ -109,7 +109,7 @@ int mobile_pictures_permission(void) {
 
 // The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on the
 // main thread
-int mobile_pictures_request(long long request) {
+int mobile_pictures_request_permission(long long request) {
     @autoreleasepool { // a thread of the image has none
         AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
         if (status == AVAuthorizationStatusNotDetermined) {

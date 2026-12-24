@@ -14,8 +14,8 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,26 +31,26 @@ public class FloatingToolbarTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void itemsInARow() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var toolbar = toolbar(3);
                 layOut(platform, toolbar);
                 var container = container(toolbar);
-                double thickness = platform == MobileOs.IOS ? 48 : 64;
+                double thickness = platform.isIos() ? 48 : 64;
                 assertEquals(thickness, container.getHeight(), platform.name());
                 assertEquals(container.snappedLeftInset() + 3 * 48 + container.snappedRightInset(), container.getWidth(), platform.name());
                 var items = toolbar.getItems();
                 for (int i = 0; i < items.size(); i++) {
                     assertSame(container, items.get(i).getParent().getParent(), platform.name());
-                    var item = Nodes.sceneBounds(items.get(i));
-                    assertEquals(Nodes.sceneBounds(container).getMinX() + container.snappedLeftInset() + 48 * i, item.getMinX(), platform + " item " + i);
+                    var item = Nodes.getSceneBounds(items.get(i));
+                    assertEquals(Nodes.getSceneBounds(container).getMinX() + container.snappedLeftInset() + 48 * i, item.getMinX(), platform + " item " + i);
                     assertEquals(48, item.getWidth(), platform + " item " + i);
-                    assertEquals(Nodes.sceneBounds(container).getCenterY(), item.getCenterY(), 0.5, platform + " centered " + i);
+                    assertEquals(Nodes.getSceneBounds(container).getCenterY(), item.getCenterY(), 0.5, platform + " centered " + i);
                 }
             });
         }
@@ -60,17 +60,17 @@ public class FloatingToolbarTest {
     @FxTest
     public void controlInsideTheCapsuleOnIos() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var segmented = new SegmentedControl("Home", "Top", "Side");
                 var icon = new IconButton(Icons.EDIT, () -> {
                 });
                 var toolbar = new FloatingToolbar(segmented, icon);
                 layOut(platform, toolbar);
                 var container = container(toolbar);
-                double inset = platform == MobileOs.IOS ? 5 : container.snappedLeftInset();
-                var pill = Nodes.sceneBounds(container);
-                var control = Nodes.sceneBounds(segmented);
-                var item = Nodes.sceneBounds(icon);
+                double inset = platform.isIos() ? 5 : container.snappedLeftInset();
+                var pill = Nodes.getSceneBounds(container);
+                var control = Nodes.getSceneBounds(segmented);
+                var item = Nodes.getSceneBounds(icon);
                 assertEquals(inset, control.getMinX() - pill.getMinX(), platform + " the control's start");
                 assertEquals(item.getMinX(), control.getMaxX(), platform + " the icon right after it");
                 assertEquals(48, item.getWidth(), platform + " the icon's size");
@@ -79,9 +79,9 @@ public class FloatingToolbarTest {
 
                 toolbar.getItems().setAll(icon, segmented);
                 relayOut(toolbar);
-                double endInset = platform == MobileOs.IOS ? 5 : container.snappedRightInset();
-                assertEquals(container.snappedLeftInset(), Nodes.sceneBounds(icon).getMinX() - Nodes.sceneBounds(container).getMinX(), platform + " the icon at the start");
-                assertEquals(endInset, Nodes.sceneBounds(container).getMaxX() - Nodes.sceneBounds(segmented).getMaxX(), platform + " the control's end");
+                double endInset = platform.isIos() ? 5 : container.snappedRightInset();
+                assertEquals(container.snappedLeftInset(), Nodes.getSceneBounds(icon).getMinX() - Nodes.getSceneBounds(container).getMinX(), platform + " the icon at the start");
+                assertEquals(endInset, Nodes.getSceneBounds(container).getMaxX() - Nodes.getSceneBounds(segmented).getMaxX(), platform + " the control's end");
             });
         }
     }
@@ -90,11 +90,11 @@ public class FloatingToolbarTest {
     @FxTest
     public void segmentedControlAtTheItemHeightOnIos() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var segmented = new SegmentedControl("Home", "Top", "Side");
                 var toolbar = new FloatingToolbar(segmented);
                 layOut(platform, toolbar);
-                if (platform == MobileOs.IOS) {
+                if (platform.isIos()) {
                     assertEquals(48, segmented.getHeight(), "the item height");
                     var radii = segmented.getBackground().getFills().getFirst().getRadii();
                     assertTrue(radii.isUniform() && radii.getTopLeftHorizontalRadius() >= 24, "a full radius");
@@ -110,7 +110,7 @@ public class FloatingToolbarTest {
     // inside its segment
     @FxTest
     public void segmentsEdgeToEdgeOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var segmented = new SegmentedControl("Front", "Top", "Iso");
             segmented.setSelectedIndex(2);
             var toolbar = new FloatingToolbar(segmented);
@@ -133,7 +133,7 @@ public class FloatingToolbarTest {
     @FxTest
     public void spacerSplitsTheCapsulesOnIos() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var segmented = new SegmentedControl("Home", "Top", "Side");
                 var spacer = new Region();
                 HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -144,19 +144,19 @@ public class FloatingToolbarTest {
                 var container = container(toolbar);
                 var groups = toolbar.lookupAll(".group").stream().map(Region.class::cast).toList();
                 assertEquals(2, groups.size(), platform.name());
-                if (platform == MobileOs.IOS) {
+                if (platform.isIos()) {
                     assertEquals(393, toolbar.getWidth(), "across the width");
                     assertTrue(container.getBackground() == null || container.getBackground().isEmpty(), "no pill behind the groups");
-                    var left = Nodes.sceneBounds(groups.get(0));
-                    var right = Nodes.sceneBounds(groups.get(1));
+                    var left = Nodes.getSceneBounds(groups.get(0));
+                    var right = Nodes.getSceneBounds(groups.get(1));
                     assertEquals(28, left.getMinX(), "the first capsule's start");
                     assertEquals(5 + segmented.getWidth() + 5, left.getWidth(), "the control 5 pt inside its ends");
-                    assertEquals(left.getMinX() + 5, Nodes.sceneBounds(segmented).getMinX());
+                    assertEquals(left.getMinX() + 5, Nodes.getSceneBounds(segmented).getMinX());
                     assertEquals(48, left.getHeight());
                     assertEquals(48, right.getWidth());
                     assertEquals(48, right.getHeight());
                     assertEquals(393 - 28, right.getMaxX(), "the last capsule at the end");
-                    assertEquals(right, Nodes.sceneBounds(icon));
+                    assertEquals(right, Nodes.getSceneBounds(icon));
                     assertTrue(right.getMinX() - left.getMaxX() > 0, "a gap between them");
                     for (var group : groups) {
                         assertFalse(group.getBackground().isEmpty(), "a capsule of its own");
@@ -167,13 +167,13 @@ public class FloatingToolbarTest {
                     ((StackPane) toolbar.getScene().getRoot()).getChildren().addFirst(behind);
                     relayOut(toolbar);
                     var gap = (left.getMaxX() + right.getMinX()) / 2;
-                    assertSame(behind, Touch.tap(toolbar.getScene(), gap, left.getCenterY()), "a touch between the capsules reaches the content below");
+                    assertSame(behind, FakeTouch.tap(toolbar.getScene(), gap, left.getCenterY()), "a touch between the capsules reaches the content below");
                 } else {
-                    var pill = Nodes.sceneBounds(container);
+                    var pill = Nodes.getSceneBounds(container);
                     assertFalse(container.getBackground().isEmpty(), "one pill");
                     assertEquals(toolbar.prefWidth(-1), toolbar.getWidth(), "at its preferred width");
                     assertEquals(container.snappedLeftInset() + segmented.getWidth() + 48 + container.snappedRightInset(), pill.getWidth());
-                    assertEquals(Nodes.sceneBounds(segmented).getMaxX(), Nodes.sceneBounds(icon).getMinX(), "the spacer at its preferred width");
+                    assertEquals(Nodes.getSceneBounds(segmented).getMaxX(), Nodes.getSceneBounds(icon).getMinX(), "the spacer at its preferred width");
                     for (var group : groups) {
                         assertTrue(group.getBackground() == null || group.getBackground().isEmpty(), "no capsules");
                     }
@@ -184,7 +184,7 @@ public class FloatingToolbarTest {
                 assertFalse(spacer.isMouseTransparent(), platform + " the spacer's own mouse transparency back");
                 assertTrue(toolbar.lookupAll(".group").isEmpty(), platform + " no groups without a spacer");
                 assertEquals(toolbar.prefWidth(-1), toolbar.getWidth(), platform + " one capsule at its preferred width");
-                assertEquals(Nodes.sceneBounds(toolbar).getCenterX(), 393 / 2.0, 0.5, platform + " centered");
+                assertEquals(Nodes.getSceneBounds(toolbar).getCenterX(), 393 / 2.0, 0.5, platform + " centered");
                 assertFalse(container.getBackground().isEmpty(), platform + " one capsule");
             });
         }
@@ -193,7 +193,7 @@ public class FloatingToolbarTest {
     // only an empty region splits the groups, a control that grows stays in its capsule
     @FxTest
     public void growingControlIsNoSpacerOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var field = new TextField();
             HBox.setHgrow(field, Priority.ALWAYS);
             var icon = new IconButton(Icons.EDIT, () -> {
@@ -203,7 +203,7 @@ public class FloatingToolbarTest {
             var container = container(toolbar);
             assertTrue(toolbar.lookupAll(".group").isEmpty(), "no groups");
             assertFalse(container.getBackground().isEmpty(), "one capsule");
-            assertTrue(Nodes.sceneBounds(container).contains(Nodes.sceneBounds(field)), "the field inside it");
+            assertTrue(Nodes.getSceneBounds(container).contains(Nodes.getSceneBounds(field)), "the field inside it");
             assertFalse(field.isMouseTransparent());
         });
     }
@@ -211,19 +211,19 @@ public class FloatingToolbarTest {
     @FxTest
     public void itemsInAColumn() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var toolbar = toolbar(2);
                 toolbar.setOrientation(Orientation.VERTICAL);
                 layOut(platform, toolbar);
                 var container = container(toolbar);
-                double thickness = platform == MobileOs.IOS ? 48 : 64;
+                double thickness = platform.isIos() ? 48 : 64;
                 assertEquals(thickness, container.getWidth(), platform.name());
                 assertEquals(container.snappedTopInset() + 2 * 48 + container.snappedBottomInset(), container.getHeight(), platform.name());
                 var items = toolbar.getItems();
                 for (int i = 0; i < items.size(); i++) {
-                    var item = Nodes.sceneBounds(items.get(i));
-                    assertEquals(Nodes.sceneBounds(container).getMinY() + container.snappedTopInset() + 48 * i, item.getMinY(), platform + " item " + i);
-                    assertEquals(Nodes.sceneBounds(container).getCenterX(), item.getCenterX(), 0.5, platform + " centered " + i);
+                    var item = Nodes.getSceneBounds(items.get(i));
+                    assertEquals(Nodes.getSceneBounds(container).getMinY() + container.snappedTopInset() + 48 * i, item.getMinY(), platform + " item " + i);
+                    assertEquals(Nodes.getSceneBounds(container).getCenterX(), item.getCenterX(), 0.5, platform + " centered " + i);
                 }
             });
         }
@@ -233,7 +233,7 @@ public class FloatingToolbarTest {
     public void fabAfterTheItems() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (var orientation : Orientation.values()) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     var toolbar = toolbar(3);
                     var fab = new FloatingActionButton(Icons.ADD, () -> {
                     });
@@ -242,12 +242,12 @@ public class FloatingToolbarTest {
                     layOut(platform, toolbar);
                     String at = platform + " " + orientation;
                     assertTrue(toolbar.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("has-fab")), at);
-                    double size = platform == MobileOs.IOS ? 48 : 56;
+                    double size = platform.isIos() ? 48 : 56;
                     assertEquals(size, fab.getWidth(), at);
                     assertEquals(size, fab.getHeight(), at);
-                    var pill = Nodes.sceneBounds(container(toolbar));
-                    var button = Nodes.sceneBounds(fab);
-                    double across = platform == MobileOs.IOS ? 48 : 80;
+                    var pill = Nodes.getSceneBounds(container(toolbar));
+                    var button = Nodes.getSceneBounds(fab);
+                    double across = platform.isIos() ? 48 : 80;
                     if (orientation == Orientation.HORIZONTAL) {
                         assertEquals(8, button.getMinX() - pill.getMaxX(), at + " the gap");
                         assertEquals(pill.getCenterY(), button.getCenterY(), 0.5, at);
@@ -269,72 +269,72 @@ public class FloatingToolbarTest {
     @FxTest
     public void collapsesIntoTheFab() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var toolbar = FxTester.runAndWait(() -> toolbar(3));
-            var fab = FxTester.runAndWait(() -> new FloatingActionButton(Icons.ADD, () -> {
+            var toolbar = FxTestToolkit.runAndWait(() -> toolbar(3));
+            var fab = FxTestToolkit.runAndWait(() -> new FloatingActionButton(Icons.ADD, () -> {
             }));
-            FxTester.runAndWait(() -> toolbar.setFab(fab));
-            FxTester.showScene(() -> {
+            FxTestToolkit.runAndWait(() -> toolbar.setFab(fab));
+            FxTestToolkit.showScene(() -> {
                 var root = new StackPane(toolbar);
                 StackPane.setAlignment(toolbar, Pos.CENTER_RIGHT);
                 var scene = new Scene(root, 393, 400);
-                scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 1));
+                scene.setUserAgentStylesheet(FontScaleStylesheet.of(platform, 1));
                 scene.getPreferences().setReducedMotion(false);
                 return scene;
             }, 393, 400);
-            FxTester.runAndWait(() -> {
-                FxTester.finishTransitions();
+            FxTestToolkit.runAndWait(() -> {
+                FxTestToolkit.waitForIdle();
                 var container = container(toolbar);
                 double expandedFab = fab.getWidth();
-                double fabEnd = Nodes.sceneBounds(fab).getMaxX();
+                double fabEnd = Nodes.getSceneBounds(fab).getMaxX();
                 double pillWidth = container.getWidth();
-                double pillEnd = Nodes.sceneBounds(container).getMaxX();
-                double firstItem = Nodes.sceneBounds(toolbar.getItems().getFirst()).getMinX() - Nodes.sceneBounds(container).getMinX();
-                Bounds size = Nodes.sceneBounds(toolbar);
+                double pillEnd = Nodes.getSceneBounds(container).getMaxX();
+                double firstItem = Nodes.getSceneBounds(toolbar.getItems().getFirst()).getMinX() - Nodes.getSceneBounds(container).getMinX();
+                Bounds size = Nodes.getSceneBounds(toolbar);
 
                 toolbar.setExpanded(false);
-                FxTester.advance(Duration.millis(30));
+                FxTestToolkit.advance(Duration.millis(30));
                 String at = platform.name();
                 assertTrue(container.isVisible(), at + " on the way");
                 assertTrue(container.getWidth() > 0 && container.getWidth() < pillWidth, at + " on the way: " + container.getWidth());
                 assertEquals(1, container.getScaleX(), at + " not scaled");
                 assertEquals(1, container.getOpacity(), at + " not faded");
-                assertEquals(pillEnd, Nodes.sceneBounds(container).getMaxX(), 0.5, at + " its end stays");
-                assertEquals(firstItem, Nodes.sceneBounds(toolbar.getItems().getFirst()).getMinX() - Nodes.sceneBounds(container).getMinX(), 0.5, at + " the items from its start");
+                assertEquals(pillEnd, Nodes.getSceneBounds(container).getMaxX(), 0.5, at + " its end stays");
+                assertEquals(firstItem, Nodes.getSceneBounds(toolbar.getItems().getFirst()).getMinX() - Nodes.getSceneBounds(container).getMinX(), 0.5, at + " the items from its start");
                 assertNull(container.getClip(), at + " the pill unclipped");
                 assertFalse(container.getBackground().isEmpty(), at + " its background");
-                assertEquals(platform == MobileOs.ANDROID, container.getEffect() != null, at + " its shadow");
+                assertEquals(platform.isAndroid(), container.getEffect() != null, at + " its shadow");
                 var itemsPane = (Region) toolbar.getItems().getFirst().getParent();
                 assertInstanceOf(Rectangle.class, itemsPane.getClip(), at + " the items clipped");
                 var clip = (Rectangle) itemsPane.getClip();
                 assertEquals(0, clip.getArcWidth(), at + " by a plain rectangle");
                 assertEquals(container.getWidth() - container.snappedLeftInset() - container.snappedRightInset(), clip.getWidth(), at);
                 assertEquals(container.getHeight() - container.snappedTopInset() - container.snappedBottomInset(), clip.getHeight(), at);
-                assertEquals(fabEnd, Nodes.sceneBounds(fab).getMaxX(), 0.5, at + " the FAB's end stays");
-                assertEquals(size, Nodes.sceneBounds(toolbar), at + " the toolbar's size");
-                FxTester.finishTransitions();
+                assertEquals(fabEnd, Nodes.getSceneBounds(fab).getMaxX(), 0.5, at + " the FAB's end stays");
+                assertEquals(size, Nodes.getSceneBounds(toolbar), at + " the toolbar's size");
+                FxTestToolkit.waitForIdle();
                 assertFalse(container.isVisible(), at);
                 assertTrue(fab.isVisible(), at);
-                assertEquals(platform == MobileOs.IOS ? expandedFab : 80, fab.getWidth(), at + " the FAB's size");
+                assertEquals(platform.isIos() ? expandedFab : 80, fab.getWidth(), at + " the FAB's size");
                 assertEquals(fab.getWidth(), fab.getHeight(), at);
-                assertEquals(fabEnd, Nodes.sceneBounds(fab).getMaxX(), 0.5, at + " where the toolbar ends");
-                assertEquals(size, Nodes.sceneBounds(toolbar), at + " the toolbar's size");
+                assertEquals(fabEnd, Nodes.getSceneBounds(fab).getMaxX(), 0.5, at + " where the toolbar ends");
+                assertEquals(size, Nodes.getSceneBounds(toolbar), at + " the toolbar's size");
 
                 toolbar.setExpanded(true);
-                FxTester.advance(Duration.millis(30));
+                FxTestToolkit.advance(Duration.millis(30));
                 assertTrue(container.isVisible(), at + " on the way back");
                 assertTrue(container.getWidth() > 0 && container.getWidth() < pillWidth, at + " on the way back: " + container.getWidth());
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 assertEquals(pillWidth, container.getWidth(), at);
                 assertNull(toolbar.getItems().getFirst().getParent().getClip(), at + " unclipped at rest");
                 assertEquals(expandedFab, fab.getWidth(), at);
-                assertEquals(8, Nodes.sceneBounds(fab).getMinX() - Nodes.sceneBounds(container).getMaxX(), 0.5, at);
+                assertEquals(8, Nodes.getSceneBounds(fab).getMinX() - Nodes.getSceneBounds(container).getMaxX(), 0.5, at);
             });
         }
     }
 
     @FxTest
     public void collapsedWithoutAFabKeepsTheItems() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var toolbar = toolbar(3);
             toolbar.setExpanded(false);
             layOut(MobileOs.ANDROID, toolbar);
@@ -347,7 +347,7 @@ public class FloatingToolbarTest {
 
     @FxTest
     public void relaysOutAsItemsChange() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var toolbar = toolbar(2);
             var fab = new FloatingActionButton(Icons.ADD, () -> {
             });
@@ -360,14 +360,14 @@ public class FloatingToolbarTest {
             toolbar.getItems().add(1, added);
             relayOut(toolbar);
             assertEquals(width + 48, container.getWidth());
-            assertEquals(Nodes.sceneBounds(toolbar.getItems().get(0)).getMaxX(), Nodes.sceneBounds(added).getMinX(), "in the list's order");
-            assertEquals(8, Nodes.sceneBounds(fab).getMinX() - Nodes.sceneBounds(container).getMaxX(), 0.5);
+            assertEquals(Nodes.getSceneBounds(toolbar.getItems().get(0)).getMaxX(), Nodes.getSceneBounds(added).getMinX(), "in the list's order");
+            assertEquals(8, Nodes.getSceneBounds(fab).getMinX() - Nodes.getSceneBounds(container).getMaxX(), 0.5);
 
             toolbar.getItems().remove(0);
             relayOut(toolbar);
             assertEquals(width, container.getWidth());
             assertNull(toolbar.getItems().stream().filter(item -> item.getParent().getParent() != container).findAny().orElse(null));
-            assertEquals(Nodes.sceneBounds(container).getMinX() + container.snappedLeftInset(), Nodes.sceneBounds(added).getMinX());
+            assertEquals(Nodes.getSceneBounds(container).getMinX() + container.snappedLeftInset(), Nodes.getSceneBounds(added).getMinX());
         });
     }
 
@@ -375,7 +375,7 @@ public class FloatingToolbarTest {
     @FxTest
     public void bottomOffsetInTheSafeArea() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var page = new Page("Notes");
                 var toolbar = toolbar(3);
                 page.setFloatingToolbar(toolbar);
@@ -391,8 +391,8 @@ public class FloatingToolbarTest {
                     MobileRoot.of(shell).resize(393, 800);
                     MobileRoot.of(shell).layout();
                 }
-                double above = platform == MobileOs.IOS ? 28 : 16 + 34;
-                assertEquals(above, 800 - Nodes.sceneBounds(container(toolbar)).getMaxY(), 0.5, platform.name());
+                double above = platform.isIos() ? 28 : 16 + 34;
+                assertEquals(above, 800 - Nodes.getSceneBounds(container(toolbar)).getMaxY(), 0.5, platform.name());
             });
         }
     }
@@ -414,7 +414,7 @@ public class FloatingToolbarTest {
     private static void layOut(MobileOs platform, FloatingToolbar toolbar) {
         var root = new StackPane(toolbar);
         var scene = new Scene(root, 393, 400);
-        scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 1));
+        scene.setUserAgentStylesheet(FontScaleStylesheet.of(platform, 1));
         relayOut(toolbar);
     }
 

@@ -18,7 +18,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -35,24 +35,24 @@ public class FilterChipTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void targetAndCheck() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var chip = new FilterChip("Arms");
                 var root = new StackPane(chip);
                 var scene = new Scene(root, 393, 200);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 root.applyCss();
                 root.layout();
-                assertEquals(platform == MobileOs.IOS ? 44 : 48, chip.getHeight(), platform.name());
+                assertEquals(platform.isIos() ? 44 : 48, chip.getHeight(), platform.name());
                 assertEquals(ContentDisplay.TEXT_ONLY, chip.getContentDisplay(), platform.name());
                 chip.setSelected(true);
                 root.applyCss();
-                assertEquals(platform == MobileOs.IOS ? ContentDisplay.TEXT_ONLY : ContentDisplay.LEFT, chip.getContentDisplay(), platform.name());
+                assertEquals(platform.isIos() ? ContentDisplay.TEXT_ONLY : ContentDisplay.LEFT, chip.getContentDisplay(), platform.name());
             });
         }
     }
@@ -60,13 +60,13 @@ public class FilterChipTest {
     @FxTest
     public void inputChipClosesOnItsOwn() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var closes = new AtomicInteger();
                 var actions = new AtomicInteger();
                 var chip = new InputChip("Arm", closes::incrementAndGet);
                 chip.setOnAction(event -> actions.incrementAndGet());
                 layOut(chip, platform);
-                double target = platform == MobileOs.IOS ? 44 : 48;
+                double target = platform.isIos() ? 44 : 48;
                 assertEquals(target, chip.getHeight(), platform.name());
                 var close = (Region) chip.lookup(".close");
                 assertEquals(34, close.getWidth(), platform.name());
@@ -95,16 +95,16 @@ public class FilterChipTest {
     @FxTest
     public void inputChipGrowsLikeTheOthers() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var input = new InputChip("Arm", () -> {
                 });
                 var filter = new FilterChip("Arm");
                 var root = new StackPane(new VBox(input, filter));
                 var scene = new Scene(root, 393, 400);
-                scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 2));
+                scene.setUserAgentStylesheet(FontScaleStylesheet.of(platform, 2));
                 root.applyCss();
                 root.layout();
-                double target = platform == MobileOs.IOS ? 44 : 48;
+                double target = platform.isIos() ? 44 : 48;
                 assertTrue(filter.getHeight() > target, platform + " filter " + filter.getHeight());
                 assertEquals(filter.getHeight(), input.getHeight(), platform.name());
                 var close = (Region) input.lookup(".close");
@@ -116,7 +116,7 @@ public class FilterChipTest {
                     assertTrue(close.contains(close.sceneToLocal(point)), platform + " a tap at y " + y + " is on the close");
                 }
 
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 assertFalse(input.isNeedsLayout(), platform + " after a pulse");
             });
         }
@@ -125,11 +125,11 @@ public class FilterChipTest {
     @FxTest
     public void assistChipHasNoSelection() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var actions = new AtomicInteger();
                 var chip = new AssistChip(Icons.ADD, "Add module", actions::incrementAndGet);
                 layOut(chip, platform);
-                assertEquals(platform == MobileOs.IOS ? 44 : 48, chip.getHeight(), platform.name());
+                assertEquals(platform.isIos() ? 44 : 48, chip.getHeight(), platform.name());
                 assertEquals(ContentDisplay.LEFT, chip.getContentDisplay(), "the icon before the text");
                 tap(chip, chip.getWidth() / 2);
                 tap(chip, chip.getWidth() / 2);
@@ -142,14 +142,14 @@ public class FilterChipTest {
     @FxTest
     public void elevatedOnAndroid() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var filter = new FilterChip("Arms");
                 var assist = new AssistChip(Icons.ADD, "Add", () -> {
                 });
                 for (Node chip : new Node[]{filter, assist}) {
                     chip.getStyleClass().add("elevated");
                     layOut(chip, platform);
-                    if (platform == MobileOs.ANDROID) {
+                    if (platform.isAndroid()) {
                         assertInstanceOf(DropShadow.class, chip.getEffect(), chip.getClass().getSimpleName());
                         assertTrue(chip.isCache(), chip.getClass().getSimpleName());
                     } else {
@@ -158,7 +158,7 @@ public class FilterChipTest {
                 }
                 filter.setSelected(true);
                 filter.getParent().applyCss();
-                assertEquals(platform == MobileOs.ANDROID, filter.getEffect() != null, "selected " + platform);
+                assertEquals(platform.isAndroid(), filter.getEffect() != null, "selected " + platform);
                 filter.getStyleClass().remove("elevated");
                 filter.getParent().applyCss();
                 assertNull(filter.getEffect(), platform.name());
@@ -177,7 +177,7 @@ public class FilterChipTest {
 
     @FxTest
     public void inputChipIgnoresElevated() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var plain = new InputChip("Arm", () -> {
             });
             var elevated = new InputChip("Arm", () -> {
@@ -194,7 +194,7 @@ public class FilterChipTest {
     // Compose's FilterChip(selected, onClick): bound to the model, a tap is a request
     @FxTest
     public void boundTapFiresOnly() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var chip = new FilterChip("Arms");
             layOut(chip, MobileOs.ANDROID);
             var model = new SimpleBooleanProperty(false);
@@ -219,7 +219,7 @@ public class FilterChipTest {
     }
 
     private static Bounds inChip(Node close, Node chip) {
-        return chip.sceneToLocal(Nodes.sceneBounds(close));
+        return chip.sceneToLocal(Nodes.getSceneBounds(close));
     }
 
     private static void tap(Node node, double x) {

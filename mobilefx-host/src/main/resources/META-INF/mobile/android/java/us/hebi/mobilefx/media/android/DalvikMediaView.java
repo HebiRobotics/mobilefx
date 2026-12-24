@@ -95,7 +95,7 @@ public final class DalvikMediaView {
                 applyBarColor(state);
                 applyControls(state);
                 if (state.player != 0) {
-                    DalvikMediaPlayer.viewCreated(state.player);
+                    DalvikMediaPlayer.onViewCreated(state.player);
                 }
                 return view;
             }
@@ -111,9 +111,9 @@ public final class DalvikMediaView {
             }
 
             @Override
-            public void lost(View view) {
+            public void onLost(View view) {
                 leaveFullscreen(state);
-                DalvikMediaPlayer.viewLost(state.player);
+                DalvikMediaPlayer.onViewLost(state.player);
                 state.view = null;
             }
         });
@@ -123,7 +123,7 @@ public final class DalvikMediaView {
 
     // Shows a player in the view, 0 for none. A player that another view shows moves here
     static void setPlayer(int view, int player) {
-        onState(view, state -> {
+        runWithState(view, state -> {
             if (state.player == player) {
                 return;
             }
@@ -135,7 +135,7 @@ public final class DalvikMediaView {
 
     // Fits (0), crops (1) or stretches (2) the video to the view's frame. PlayerView takes the size from the player
     static void setFit(int view, int mode, int width, int height) {
-        onState(view, state -> {
+        runWithState(view, state -> {
             state.mode = mode;
             applyFit(state);
         });
@@ -143,15 +143,15 @@ public final class DalvikMediaView {
 
     // The color of the bars around a fitted video and of the view where no video shows
     static void setBarColor(int view, int argb) {
-        onState(view, state -> {
+        runWithState(view, state -> {
             state.barColor = argb;
             applyBarColor(state);
         });
     }
 
     // Shows or hides the controls over the video
-    static void setControls(int view, boolean shown) {
-        onState(view, state -> {
+    static void setControlsShown(int view, boolean shown) {
+        runWithState(view, state -> {
             if (state.controlsShown == shown) {
                 return;
             }
@@ -162,7 +162,7 @@ public final class DalvikMediaView {
 
     // Enters or leaves the fullscreen, an enter before the view shows once it does
     static void setFullscreen(int view, boolean fullscreen) {
-        onState(view, state -> {
+        runWithState(view, state -> {
             state.pendingFullscreen = fullscreen;
             if (state.view == null || state.view.getVisibility() != View.VISIBLE) {
                 return;
@@ -176,7 +176,7 @@ public final class DalvikMediaView {
     }
 
     // On the UI thread later: the action with the view's state, skipped once the view closed
-    private static void onState(int view, Consumer<State> action) {
+    private static void runWithState(int view, Consumer<State> action) {
         MAIN.post(() -> {
             State state = states.get(view);
             if (state != null) {
@@ -316,7 +316,7 @@ public final class DalvikMediaView {
     }
 
     // On the UI thread: the PlayerView of a view, null for none and before the view was created
-    static PlayerView playerView(int view) {
+    static PlayerView getPlayerView(int view) {
         State state = states.get(view);
         return state == null ? null : state.view;
     }
@@ -334,8 +334,8 @@ public final class DalvikMediaView {
         }
     }
 
-    // On the UI thread: a player that moved to another view or closed no longer shows in this one
-    static void forget(int view, int player) {
+    // On the UI thread: removes a player that was closed or moved to another view
+    static void clearPlayer(int view, int player) {
         State state = states.get(view);
         if (state != null && state.player == player) {
             state.player = 0;

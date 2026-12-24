@@ -88,7 +88,7 @@ void mobile_secure_storage_clear(void) {
 int mobile_secure_storage_keys(char *chars, int capacity) {
     int attached;
     jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("keys", "(Landroid/content/Context;)[B", &id, &attached);
+    JNIEnv *dalvikEnv = findDalvik("getKeys", "(Landroid/content/Context;)[B", &id, &attached);
     if (dalvikEnv == NULL) {
         return -1;
     }

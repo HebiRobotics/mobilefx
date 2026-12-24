@@ -30,7 +30,7 @@ public class HelloInfoPlistTest {
             }
         }
         assertFalse(fragments.isEmpty());
-        String written = MobilePackageFeature.appInfoPlist(MobilePackageFeature.infoPlist("HelloFx", "", fragments));
+        String written = MobilePackageFeature.createAppInfoPlist(MobilePackageFeature.createInfoPlist("HelloFx", "", fragments));
         Path hello = Path.of("").toAbsolutePath().getParent().resolve("examples/example-hellofx/ios/Info.plist");
         assertEquals(Files.readString(hello).replace("\r\n", "\n"), written.replace("\r\n", "\n"));
     }

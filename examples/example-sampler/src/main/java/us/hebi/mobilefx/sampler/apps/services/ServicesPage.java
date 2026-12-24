@@ -33,7 +33,7 @@ import java.util.List;
 
 /**
  * The Platform Services pattern: grouped rows for {@link MobileFiles}, sharing, {@link MobileBrowser}, network status,
- * and a {@link MobilePlatform#haptic(Haptic)} pad
+ * and a {@link MobilePlatform#playHaptic(Haptic)} pad
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -45,15 +45,15 @@ public final class ServicesPage extends Page {
         super("Platform Services");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
 
-        pickPhotosRow = actionRow("Pick Photos", null, "None", tile(Icons.IMAGE, "pink"), this::pickPhotos);
-        openDocumentRow = actionRow("Open Document", null, "None", tile(Icons.FOLDER, "blue"), this::openDocument);
-        shareFileRow = actionRow("Share File", null, "Native sheet", tile(Icons.SHARE, "teal"), this::shareSampleFile);
+        pickPhotosRow = createActionRow("Pick Photos", null, "None", createTile(Icons.IMAGE, "pink"), this::pickPhotos);
+        openDocumentRow = createActionRow("Open Document", null, "None", createTile(Icons.FOLDER, "blue"), this::openDocument);
+        shareFileRow = createActionRow("Share File", null, "Native sheet", createTile(Icons.SHARE, "teal"), this::shareSampleFile);
         var filesGroup = new ListGroup("Files & Media", pickPhotosRow, openDocumentRow, shareFileRow);
 
-        browserRow = actionRow("In-App Browser", "Safari View Controller / Custom Tabs", null, tile(GLOBE, "indigo"),
+        browserRow = createActionRow("In-App Browser", "Safari View Controller / Custom Tabs", null, createTile(GLOBE, "indigo"),
                 this::openInAppBrowser);
         networkRow = new ListItem("Network");
-        networkRow.setLeading(tile(Icons.WIFI, "green"));
+        networkRow.setLeading(createTile(Icons.WIFI, "green"));
         networkRow.setTrailing(networkTag);
         networkRow.setOnAction(event -> refreshNetwork(true));
         var browserGroup = new ListGroup("Browser & Network", browserRow, networkRow);
@@ -64,7 +64,7 @@ public final class ServicesPage extends Page {
 
         var content = new VBox(filesGroup, browserGroup, hapticsGroup);
         content.getStylesheets().add(STYLESHEET);
-        setContent(Page.groupedScrollPane(content));
+        setContent(Page.createGroupedScrollPane(content));
 
         refreshNetwork(false);
     }
@@ -164,12 +164,12 @@ public final class ServicesPage extends Page {
             return;
         }
         new Snackbar("No in-app browser on the desktop")
-                .action("Open URL", () -> MobilePlatform.openUrl(HEBI_URL))
+                .setAction("Open URL", () -> MobilePlatform.openUrl(HEBI_URL))
                 .show(getContent());
     }
 
     void refreshNetwork(boolean announce) {
-        boolean online = probeNetworkOnline();
+        boolean online = isNetworkOnline();
         networkTag.setKind(online ? Tag.Kind.OK : Tag.Kind.WARNING);
         networkTag.setText(online ? "Online" : "Offline");
         if (announce) {
@@ -189,10 +189,10 @@ public final class ServicesPage extends Page {
             grid.getColumnConstraints().add(col);
         }
 
-        Button light = hapticButton("Light", Haptic.TAP);
-        Button medium = hapticButton("Medium", Haptic.THRESHOLD);
-        Button success = hapticButton("Success", Haptic.SUCCESS);
-        Button error = hapticButton("Error", Haptic.ERROR);
+        Button light = createHapticButton("Light", Haptic.TAP);
+        Button medium = createHapticButton("Medium", Haptic.THRESHOLD);
+        Button success = createHapticButton("Success", Haptic.SUCCESS);
+        Button error = createHapticButton("Error", Haptic.ERROR);
         hapticButtons = List.of(light, medium, success, error);
 
         grid.add(light, 0, 0);
@@ -202,7 +202,7 @@ public final class ServicesPage extends Page {
         return grid;
     }
 
-    private Button hapticButton(String label, Haptic kind) {
+    private Button createHapticButton(String label, Haptic kind) {
         var button = new Button(label);
         button.setMaxWidth(Double.MAX_VALUE);
         button.getStyleClass().add(Styles.TONAL);
@@ -212,11 +212,11 @@ public final class ServicesPage extends Page {
 
     private void triggerHaptic(String label, Haptic kind) {
         lastHaptic = kind;
-        MobilePlatform.haptic(kind);
+        MobilePlatform.playHaptic(kind);
         notifyUser(MobilePlatform.isMobile() ? "Played " + label + " haptic" : label + " haptic (silent on desktop)");
     }
 
-    private static ListItem actionRow(String title, String subtitle, String value, Node leading, Runnable action) {
+    private static ListItem createActionRow(String title, String subtitle, String value, Node leading, Runnable action) {
         var row = subtitle != null ? new ListItem(title, subtitle) : new ListItem(title);
         row.setLeading(leading);
         if (value != null) {
@@ -227,7 +227,7 @@ public final class ServicesPage extends Page {
         return row;
     }
 
-    private static Node tile(Icon icon, String tint) {
+    private static Node createTile(Icon icon, String tint) {
         var box = new StackPane(icon.create());
         box.getStyleClass().addAll("services-tile", "services-tile-" + tint);
         return box;
@@ -246,7 +246,7 @@ public final class ServicesPage extends Page {
         Snackbar.show(getContent(), message);
     }
 
-    private static boolean probeNetworkOnline() {
+    private static boolean isNetworkOnline() {
         try {
             Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
             while (interfaces != null && interfaces.hasMoreElements()) {

@@ -33,31 +33,31 @@ final class DesktopSecureStorage {
     }
 
     synchronized byte[] get(String key) {
-        byte[] value = values().get(key);
+        byte[] value = getValues().get(key);
         return value == null ? null : value.clone();
     }
 
     synchronized Set<String> getKeys() {
-        return Collections.unmodifiableSet(new LinkedHashSet<>(values().keySet()));
+        return Collections.unmodifiableSet(new LinkedHashSet<>(getValues().keySet()));
     }
 
     synchronized void put(String key, byte[] value) {
-        values().put(key, value.clone());
+        getValues().put(key, value.clone());
         write();
     }
 
     synchronized void remove(String key) {
-        if (values().remove(key) != null) {
+        if (getValues().remove(key) != null) {
             write();
         }
     }
 
     synchronized void clear() {
-        values().clear();
+        getValues().clear();
         write();
     }
 
-    private Map<String, byte[]> values() {
+    private Map<String, byte[]> getValues() {
         if (values == null) {
             values = read();
         }

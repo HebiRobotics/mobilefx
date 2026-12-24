@@ -19,7 +19,7 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -38,14 +38,14 @@ public class FullScreenTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void slidesUpOnIosAndFadesUpOnAndroid() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.FULL, MobileTheme.Animations.CROSS_FADE}) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     String what = platform + " " + level;
                     var content = shell("Content");
                     var root = root(platform, content);
@@ -57,7 +57,7 @@ public class FullScreenTest {
                     assertTrue(root.isFullScreenShowing(), what);
                     assertTrue(root.isOverlayShowing(), what);
                     boolean fades = level == MobileTheme.Animations.CROSS_FADE;
-                    if (platform == MobileOs.IOS && !fades) {
+                    if (platform.isIos() && !fades) {
                         assertEquals(HEIGHT, cover.getTranslateY(), what + " from below the screen");
                         assertEquals(1, cover.getOpacity(), what);
                     } else {
@@ -65,14 +65,14 @@ public class FullScreenTest {
                         assertEquals(0, cover.getOpacity(), what + " faded out");
                     }
 
-                    FxTester.advance(Duration.millis(100));
+                    FxTestToolkit.advance(Duration.millis(100));
                     assertTrue(content.isVisible(), what + " the content shows while it comes up");
-                    if (platform == MobileOs.IOS && !fades) {
+                    if (platform.isIos() && !fades) {
                         assertTrue(cover.getTranslateY() < HEIGHT, what + " on its way up");
                     } else {
                         assertTrue(cover.getOpacity() > 0, what + " fading in");
                     }
-                    FxTester.advance(Duration.seconds(1));
+                    FxTestToolkit.advance(Duration.seconds(1));
                     assertEquals(0, cover.getTranslateY(), 0.01, what);
                     assertEquals(1, cover.getOpacity(), 0.01, what);
                     assertFalse(content.isVisible(), what + " covered, so not drawn");
@@ -83,13 +83,13 @@ public class FullScreenTest {
                     assertTrue(cover.isMouseTransparent(), what);
                     assertSame(root.getLayer(Layer.FULL_SCREEN), cover.getParent(), what + " while it leaves");
                     assertTrue(root.isOverlayShowing(), what + " while it leaves");
-                    FxTester.advance(Duration.millis(50));
-                    if (platform == MobileOs.IOS && !fades) {
+                    FxTestToolkit.advance(Duration.millis(50));
+                    if (platform.isIos() && !fades) {
                         assertTrue(cover.getTranslateY() > 0, what + " goes down");
                     } else {
                         assertTrue(cover.getOpacity() < 1, what + " fades out");
                     }
-                    FxTester.advance(Duration.seconds(1));
+                    FxTestToolkit.advance(Duration.seconds(1));
                     assertNull(cover.getParent(), what + " gone after its exit");
                     assertFalse(root.isOverlayShowing(), what);
                     assertTrue(content.isVisible(), what);
@@ -100,7 +100,7 @@ public class FullScreenTest {
 
     @FxTest
     public void withoutMotionAtOnce() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var content = new StackPane();
             var root = root(MobileOs.IOS, content);
             var app = new StackPane();
@@ -108,7 +108,7 @@ public class FullScreenTest {
             assertEquals(0, cover(root, 0).getTranslateY());
             assertFalse(content.isVisible());
             root.hideFullScreen(app);
-            assertTrue(root.getLayer(Layer.FULL_SCREEN).children().isEmpty());
+            assertTrue(root.getLayer(Layer.FULL_SCREEN).getNodes().isEmpty());
             assertTrue(content.isVisible());
         });
     }
@@ -116,7 +116,7 @@ public class FullScreenTest {
     // the sheets, dialogs and menus of the app in the cover show above it, the content's sheet closes as on a navigation
     @FxTest
     public void overlaysAboveIt() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var content = shell("Content");
             var root = root(MobileOs.ANDROID, content);
             content.showSheet(new BottomSheet("Content's"));
@@ -126,18 +126,18 @@ public class FullScreenTest {
             var app = shell("App");
             root.showFullScreen(app);
             assertFalse(content.isSheetShowing(), "the content's sheet closed");
-            assertEquals(1, root.getLayer(Layer.DIALOG).children().size(), "a dialog stays");
+            assertEquals(1, root.getLayer(Layer.DIALOG).getNodes().size(), "a dialog stays");
             dialog.hide();
 
             app.showSheet(new BottomSheet("App's"));
             assertTrue(app.isSheetShowing());
             var children = root.getChildrenUnmodifiable();
             assertTrue(children.indexOf(root.getLayer(Layer.SHEET)) > children.indexOf(root.getLayer(Layer.FULL_SCREEN)));
-            assertEquals(1, root.getLayer(Layer.SHEET).children().size());
+            assertEquals(1, root.getLayer(Layer.SHEET).getNodes().size());
 
             // a screen reader gets the sheet over the cover, then the cover, never the content
             var shown = (List<?>) root.queryAccessibleAttribute(AccessibleAttribute.CHILDREN);
-            assertSame(root.getLayer(Layer.SHEET).children().getFirst(), shown.getFirst());
+            assertSame(root.getLayer(Layer.SHEET).getNodes().getFirst(), shown.getFirst());
             assertTrue(root.back());
             shown = (List<?>) root.queryAccessibleAttribute(AccessibleAttribute.CHILDREN);
             assertSame(cover(root, 0), shown.getFirst());
@@ -150,7 +150,7 @@ public class FullScreenTest {
     @FxTest
     public void backInTheCoverFirst() {
         for (String by : new String[]{"root", "content shell", "escape"}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var content = shell("Content");
                 var root = root(MobileOs.ANDROID, content);
                 content.push(page("Content detail"));
@@ -178,7 +178,7 @@ public class FullScreenTest {
                 assertEquals("Content", title(content), by + " then the content's shell");
             });
         }
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var root = root(MobileOs.IOS, shell("Content"));
             var app = shell("App");
             root.showFullScreen(app);
@@ -198,18 +198,18 @@ public class FullScreenTest {
 
     @FxTest
     public void coversStack() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var content = new StackPane();
             var root = root(MobileOs.IOS, content);
             root.getScene().getPreferences().setReducedMotion(false);
             var first = shell("First");
             var second = shell("Second");
             root.showFullScreen(first);
-            FxTester.advance(Duration.seconds(1));
+            FxTestToolkit.advance(Duration.seconds(1));
             root.showFullScreen(second);
             assertSame(second.getParent(), cover(root, 1), "the last shown on top");
             assertTrue(first.getParent().isVisible(), "while the second comes up");
-            FxTester.advance(Duration.seconds(1));
+            FxTestToolkit.advance(Duration.seconds(1));
             assertFalse(content.isVisible());
             assertFalse(first.getParent().isVisible(), "covered by the second");
             assertTrue(second.getParent().isVisible());
@@ -217,19 +217,19 @@ public class FullScreenTest {
             assertTrue(root.back());
             assertTrue(first.getParent().isVisible(), "the second hides");
             assertFalse(content.isVisible(), "still under the first");
-            FxTester.advance(Duration.seconds(1));
+            FxTestToolkit.advance(Duration.seconds(1));
             assertNull(second.getParent().getParent());
             root.hideFullScreen(first);
             assertTrue(content.isVisible());
-            FxTester.advance(Duration.seconds(1));
-            assertTrue(root.getLayer(Layer.FULL_SCREEN).children().isEmpty());
+            FxTestToolkit.advance(Duration.seconds(1));
+            assertTrue(root.getLayer(Layer.FULL_SCREEN).getNodes().isEmpty());
         });
     }
 
     // a landscape cover that closes over a portrait page leaves the phone free to turn again and the screen to dim
     @FxTest
     public void pageBelowTakesOverAsItHides() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             try (var host = FakeHost.install()) {
                 var locks = host.getOrientationLocks();
                 var screenOn = host.getKeepScreenOnStates();
@@ -238,14 +238,14 @@ public class FullScreenTest {
                 var first = shell("First");
                 first.getCurrentPage().setKeepScreenOn(true);
                 var second = shell("Second");
-                second.getCurrentPage().setOrientationLock(ScreenOrientation.LANDSCAPE);
+                second.getCurrentPage().setOrientationLock(OrientationLock.LANDSCAPE);
                 root.showFullScreen(first);
                 root.showFullScreen(second);
 
                 locks.clear();
                 screenOn.clear();
                 root.hideFullScreen(second);
-                assertEquals(List.of(ScreenOrientation.ANY), locks, "the first cover's page below");
+                assertEquals(List.of(OrientationLock.ANY), locks, "the first cover's page below");
                 assertEquals(List.of(true), screenOn);
 
                 locks.clear();
@@ -259,7 +259,7 @@ public class FullScreenTest {
     // e.g. a timer on a page below that turns the screen-on off while the cover's page asks for it
     @FxTest
     public void coveredShellKeepsItsPageToItself() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             try (var host = FakeHost.install()) {
                 var locks = host.getOrientationLocks();
                 var screenOn = host.getKeepScreenOnStates();
@@ -273,12 +273,12 @@ public class FullScreenTest {
                 screenOn.clear();
                 content.getCurrentPage().setKeepScreenOn(true);
                 content.getCurrentPage().setKeepScreenOn(false);
-                content.getCurrentPage().setOrientationLock(ScreenOrientation.LANDSCAPE);
+                content.getCurrentPage().setOrientationLock(OrientationLock.LANDSCAPE);
                 assertEquals(List.of(), screenOn, "the cover's page keeps the screen on");
                 assertEquals(List.of(), locks);
 
                 root.hideFullScreen(app);
-                assertEquals(List.of(ScreenOrientation.LANDSCAPE), locks, "the content's page once it shows");
+                assertEquals(List.of(OrientationLock.LANDSCAPE), locks, "the content's page once it shows");
                 assertEquals(List.of(false), screenOn);
             }
         });
@@ -286,16 +286,16 @@ public class FullScreenTest {
 
     @FxTest
     public void pageLocksToLandscapeLeft() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             try (var host = FakeHost.install()) {
                 var locks = host.getOrientationLocks();
                 var content = shell("Content");
                 root(MobileOs.IOS, content);
 
                 locks.clear();
-                content.getCurrentPage().setOrientationLock(ScreenOrientation.LANDSCAPE_LEFT);
-                assertEquals(List.of(ScreenOrientation.LANDSCAPE_LEFT), locks);
-                assertEquals(ScreenOrientation.LANDSCAPE_LEFT, MobileTheme.getAppliedOrientationLock());
+                content.getCurrentPage().setOrientationLock(OrientationLock.LANDSCAPE_LEFT);
+                assertEquals(List.of(OrientationLock.LANDSCAPE_LEFT), locks);
+                assertEquals(OrientationLock.LANDSCAPE_LEFT, MobileTheme.getAppliedOrientationLock());
                 content.getCurrentPage().setOrientationLock(null);
             }
         });
@@ -304,7 +304,7 @@ public class FullScreenTest {
     // e.g. while a recording runs, over pages that keep the default
     @FxTest
     public void shellKeepsScreenOn() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             try (var host = FakeHost.install()) {
                 var screenOn = host.getKeepScreenOnStates();
                 var content = shell("Content");
@@ -313,20 +313,20 @@ public class FullScreenTest {
                 screenOn.clear();
                 content.setKeepScreenOn(true);
                 assertEquals(List.of(true), screenOn, "the shell's while its page asks for none");
-                assertTrue(MobileTheme.isAppliedKeepScreenOn());
+                assertTrue(MobileTheme.isKeepingScreenOn());
                 content.getCurrentPage().setKeepScreenOn(true);
                 content.setKeepScreenOn(false);
                 assertEquals(List.of(true), screenOn, "the page's own");
                 content.getCurrentPage().setKeepScreenOn(false);
                 assertEquals(List.of(true, false), screenOn);
-                assertFalse(MobileTheme.isAppliedKeepScreenOn());
+                assertFalse(MobileTheme.isKeepingScreenOn());
             }
         });
     }
 
     @FxTest
     public void focusComesBack() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var button = new Button("Open");
             var root = root(MobileOs.IOS, new StackPane(button));
             button.requestFocus();
@@ -342,10 +342,10 @@ public class FullScreenTest {
 
     // under the window's root, as the content's shell
     @FxTest
-    public void shellInItGetsTheSystemSafeArea() {
+    public void shellInTheCoverGetsTheSystemSafeArea() {
         var system = new Insets(59, 0, 34, 0);
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 try (var host = FakeHost.install()) {
                     host.setSafeArea(system);
                     var content = shell("Content");
@@ -353,7 +353,7 @@ public class FullScreenTest {
                     var app = shell("App");
                     root.showFullScreen(app);
                     layOut(root);
-                    assertEquals(system, Shell.safeArea(app.getCurrentPage().getTopAppBar()), platform.name());
+                    assertEquals(system, Shell.findSafeArea(app.getCurrentPage().getTopAppBar()), platform.name());
                     assertEquals(content.getCurrentPage().getTopAppBar().getPadding(), app.getCurrentPage().getTopAppBar().getPadding(),
                             platform + " the content shell's");
                     assertEquals(system.getTop(), app.getCurrentPage().getTopAppBar().getPadding().getTop(), platform.name());
@@ -363,9 +363,9 @@ public class FullScreenTest {
     }
 
     @FxTest
-    public void keyboardLiftsAFieldInIt() {
+    public void keyboardLiftsAFieldInTheCover() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var root = root(platform, shell("Content"));
                 var fields = new VBox(8);
                 for (int i = 0; i < 20; i++) {
@@ -378,16 +378,16 @@ public class FullScreenTest {
                 root.showFullScreen(app);
                 layOut(root);
                 var field = fields.getChildren().stream()
-                        .filter(node -> Nodes.sceneBounds(node).getMaxY() > HEIGHT - KEYBOARD && Nodes.sceneBounds(node).getMaxY() < HEIGHT)
+                        .filter(node -> Nodes.getSceneBounds(node).getMaxY() > HEIGHT - KEYBOARD && Nodes.getSceneBounds(node).getMaxY() < HEIGHT)
                         .findFirst().orElseThrow();
                 field.requestFocus();
-                root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
-                FxTester.layoutPulse(root.getScene());
-                assertTrue(Nodes.sceneBounds(field).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + Nodes.sceneBounds(field));
+                root.setKeyboardOverlap(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                FxTestToolkit.runLayoutPulse(root.getScene());
+                assertTrue(Nodes.getSceneBounds(field).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + Nodes.getSceneBounds(field));
                 assertTrue(app.lookup(".pages") instanceof Region pages && pages.getPadding().getBottom() > 0, platform + " the pages end above it");
 
-                root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
-                FxTester.layoutPulse(root.getScene());
+                root.setKeyboardOverlap(0, Duration.ZERO, Motion.STANDARD);
+                FxTestToolkit.runLayoutPulse(root.getScene());
                 assertEquals(0, ((Region) app.lookup(".pages")).getPadding().getBottom(), platform + " restored");
             });
         }
@@ -399,7 +399,7 @@ public class FullScreenTest {
     @FxTest
     public void aCoverComingUpPadsByTheKeyboardOnly() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 double atOnce = paddingOverKeyboard(platform, false);
                 assertTrue(atOnce > 0, platform.name());
                 assertEquals(atOnce, paddingOverKeyboard(platform, true), 0.01, platform.name());
@@ -413,11 +413,11 @@ public class FullScreenTest {
         if (motion) {
             MotionScenes.setAnimations(root.getScene(), MobileTheme.Animations.FULL);
         }
-        root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+        root.setKeyboardOverlap(KEYBOARD, Duration.ZERO, Motion.STANDARD);
         var app = shell("App");
         root.showFullScreen(app);
         layOut(root);
-        FxTester.advance(Duration.seconds(1));
+        FxTestToolkit.advance(Duration.seconds(1));
         assertEquals(0, cover(root, 0).getTranslateY(), 0.01, platform + " at rest");
         return ((Region) app.lookup(".pages")).getPadding().getBottom();
     }
@@ -440,7 +440,7 @@ public class FullScreenTest {
     }
 
     private static Node cover(MobileRoot root, int index) {
-        return root.getLayer(Layer.FULL_SCREEN).children().get(index);
+        return root.getLayer(Layer.FULL_SCREEN).getNodes().get(index);
     }
 
     // two tabs, the first's root page titled by the name

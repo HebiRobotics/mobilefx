@@ -42,7 +42,7 @@ final class PidData {
     }
 
     // the steps up to the elapsed time, published once per frame
-    void sample(double elapsed) {
+    void advanceTo(double elapsed) {
         while (simulation.getTime() + DT <= elapsed) {
             simulation.step(DT);
             target.add(simulation.getTime(), simulation.getTarget());

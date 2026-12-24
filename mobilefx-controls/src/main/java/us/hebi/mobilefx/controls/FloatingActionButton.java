@@ -62,9 +62,9 @@ public class FloatingActionButton extends Button {
             }
         });
         textProperty().addListener(obs -> updateExtended());
-        collapsesOnScroll.addListener(obs -> followScroll());
-        width.set(1);
-        label.set(1);
+        collapsesOnScroll.addListener(obs -> updateExpandedFromScroll());
+        width.setValue(1);
+        label.setValue(1);
         setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         setCache(true);
     }
@@ -164,29 +164,29 @@ public class FloatingActionButton extends Button {
     }
 
     // the page's scroller, set by the shell as it builds the page's view
-    void collapseWith(ScrollPane scroll) {
+    void setCollapseScroll(ScrollPane scroll) {
         if (collapseScroll != null) {
             return;
         }
         collapseScroll = scroll;
-        scroll.vvalueProperty().addListener(obs -> followScroll());
-        followScroll();
+        scroll.vvalueProperty().addListener(obs -> updateExpandedFromScroll());
+        updateExpandedFromScroll();
     }
 
     void setMaterial(boolean material) {
         this.material = material;
-        followScroll();
+        updateExpandedFromScroll();
     }
 
-    private void followScroll() {
+    private void updateExpandedFromScroll() {
         if (material && isCollapsesOnScroll() && collapseScroll != null) {
-            setExpanded(Scrolling.getOffset(collapseScroll) <= 0);
+            setExpanded(Scrolling.getVerticalOffset(collapseScroll) <= 0);
         }
     }
 
-    // the same action as an icon button for the top bar or the toolbar on iOS. While the FAB has a text, the bar item
-    // shows it as the title after the icon, as SwiftUI's toolbar Label with titleAndIcon, except in the top bar
-    IconButton toolbarButton() {
+    // The same action as an icon button for the top bar or the toolbar on iOS. If the FAB has a text, the toolbar shows
+    // it as the title after the icon, like a Label with titleAndIcon in a SwiftUI toolbar. The top bar does not.
+    IconButton getToolbarButton() {
         if (toolbarButton == null) {
             var title = new Label();
             title.getStyleClass().addAll("title", TextRole.BODY.getStyleClass());
@@ -196,24 +196,24 @@ public class FloatingActionButton extends Button {
             toolbarButton = new IconButton(null, this::fire) {
                 @Override
                 protected double computePrefWidth(double height) {
-                    if (!shows(title)) {
+                    if (!isTitleShown(title)) {
                         return super.computePrefWidth(height);
                     }
-                    var icon = icon();
+                    var icon = findIcon();
                     double iconWidth = icon == null ? 0 : icon.prefWidth(-1) + title.getGraphicTextGap();
                     return snappedLeftInset() + iconWidth + title.prefWidth(-1) + snappedRightInset();
                 }
 
                 @Override
                 protected void layoutChildren() {
-                    if (!shows(title)) {
+                    if (!isTitleShown(title)) {
                         super.layoutChildren();
                         return;
                     }
                     double x = snappedLeftInset();
                     double y = snappedTopInset();
                     double height = getHeight() - y - snappedBottomInset();
-                    var icon = icon();
+                    var icon = findIcon();
                     if (icon != null) {
                         double iconWidth = icon.prefWidth(-1);
                         layoutInArea(icon, x, y, iconWidth, height, 0, HPos.LEFT, VPos.CENTER);
@@ -222,14 +222,14 @@ public class FloatingActionButton extends Button {
                     layoutInArea(title, x, y, title.prefWidth(-1), height, 0, HPos.LEFT, VPos.CENTER);
                 }
 
-                private Node icon() {
+                private Node findIcon() {
                     var first = getChildren().getFirst();
                     return first == title ? null : first;
                 }
             };
             toolbarButton.getChildren().add(title);
             toolbarButton.getStyleClass().add("fab-action");
-            InvalidationListener titled = obs -> toolbarButton.pseudoClassStateChanged(TITLED, shows(title));
+            InvalidationListener titled = obs -> toolbarButton.pseudoClassStateChanged(TITLED, isTitleShown(title));
             title.visibleProperty().addListener(titled);
             title.contentDisplayProperty().addListener(titled);
             titled.invalidated(null);
@@ -243,19 +243,19 @@ public class FloatingActionButton extends Button {
         return toolbarButton;
     }
 
-    // a text shown by the bar item after its icon, hidden by the theme in iOS's top bar
-    private static boolean shows(Label title) {
+    // whether the bar item shows the text after the icon. The theme hides it in the top bar on iOS.
+    private static boolean isTitleShown(Label title) {
         return title.isManaged() && title.getContentDisplay() != ContentDisplay.GRAPHIC_ONLY;
     }
 
     // the same action for the navigation rail on Android, extended with the label in the expanded rail
-    FloatingActionButton railButton() {
+    FloatingActionButton getRailButton() {
         if (railButton == null) {
             railButton = new FloatingActionButton(null, this::fire);
             railButton.iconProperty().bind(iconProperty());
             railButton.textProperty().bind(textProperty());
             railButton.disableProperty().bind(disableProperty());
-            railButton.accessibleTextProperty().bind(toolbarButton().accessibleTextProperty());
+            railButton.accessibleTextProperty().bind(getToolbarButton().accessibleTextProperty());
         }
         return railButton;
     }
@@ -264,23 +264,29 @@ public class FloatingActionButton extends Button {
     // fadeIn(DefaultEffects) + expandHorizontally(FastSpatial), fadeOut(FastEffects) +
     // shrinkHorizontally(DefaultSpatial) as springs of the scheme, and the Views scheme with standard's (Views' own
     // motion not measured)
-    private void animateExpanded(boolean snap) {
+    private void animateExpanded() {
+        if (!Motion.isAnimated(this) || isEmpty(getText())) {
+            jumpToExpanded();
+            return;
+        }
         double target = isExpanded() ? 1 : 0;
         var motion = scheme.get() == MobileTheme.AndroidMotion.VIEWS ? MobileTheme.AndroidMotion.STANDARD : scheme.get();
-        if (snap || !Motion.isOn(this) || isEmpty(getText())) {
-            width.set(target);
-            label.set(target);
-        } else {
-            width.animateTo((isExpanded() ? Motion.Token.FAST_SPATIAL : Motion.Token.DEFAULT_SPATIAL).spring(motion, this), target);
-            label.animateTo((isExpanded() ? Motion.Token.DEFAULT_EFFECTS : Motion.Token.FAST_EFFECTS).spring(motion, this), target);
-        }
+        width.animateTo(target, (isExpanded() ? Motion.Token.FAST_SPATIAL : Motion.Token.DEFAULT_SPATIAL).getSpring(motion, this));
+        label.animateTo(target, (isExpanded() ? Motion.Token.DEFAULT_EFFECTS : Motion.Token.FAST_EFFECTS).getSpring(motion, this));
         updateExtended();
     }
 
-    // without motion, such as for the rail's copy as the rail shows or the window resizes
-    void snapExpanded(boolean value) {
+    private void jumpToExpanded() {
+        double target = isExpanded() ? 1 : 0;
+        width.setValue(target);
+        label.setValue(target);
+        updateExtended();
+    }
+
+    // without an animation, such as for the button of the rail when the rail appears or the window gets resized
+    void setExpandedImmediately(boolean value) {
         setExpanded(value);
-        animateExpanded(true);
+        jumpToExpanded();
     }
 
     // extended while it has a text and is expanded or expanding, :collapsed while narrower than its label
@@ -318,7 +324,7 @@ public class FloatingActionButton extends Button {
     private final BooleanProperty expanded = new SimpleBooleanProperty(this, "expanded", true) {
         @Override
         protected void invalidated() {
-            animateExpanded(false);
+            animateExpanded();
         }
     };
     // 0 at the regular size, 1 at the label's width
@@ -328,7 +334,7 @@ public class FloatingActionButton extends Button {
     });
     private final SpringTransition label = new SpringTransition(PRECISION, this::fadeLabel);
     private final BooleanProperty collapsesOnScroll = new SimpleBooleanProperty(this, "collapsesOnScroll");
-    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.createSchemeProperty(this, SCHEME);
     private IconButton toolbarButton;
     private FloatingActionButton railButton;
     private ScrollPane collapseScroll;
@@ -337,7 +343,7 @@ public class FloatingActionButton extends Button {
     private static final PseudoClass TITLED = PseudoClass.getPseudoClass("titled");
     private static final PseudoClass COLLAPSED = PseudoClass.getPseudoClass("collapsed");
     private static final double PRECISION = 0.001;
-    private static final CssMetaData<FloatingActionButton, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(fab -> fab.scheme);
+    private static final CssMetaData<FloatingActionButton, MobileTheme.AndroidMotion> SCHEME = Motion.createSchemeMetaData(fab -> fab.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Button.getClassCssMetaData(),
             SCHEME);
 

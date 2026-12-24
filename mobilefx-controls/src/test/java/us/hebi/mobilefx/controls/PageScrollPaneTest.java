@@ -24,7 +24,7 @@ public class PageScrollPaneTest {
         for (int i = 1; i <= 20; i++) {
             rows.getChildren().add(new ListItem("Module " + i));
         }
-        var scroll = Page.scrollPane(rows);
+        var scroll = Page.createScrollPane(rows);
         assertSame(rows, scroll.getContent());
         assertEquals(ScrollPane.ScrollBarPolicy.NEVER, scroll.getHbarPolicy());
 
@@ -44,7 +44,7 @@ public class PageScrollPaneTest {
             for (int i = 1; i <= 20; i++) {
                 rows.getChildren().add(new ListItem("Module " + i));
             }
-            var scroll = Page.scrollPane(rows);
+            var scroll = Page.createScrollPane(rows);
             var root = new StackPane(scroll);
             var scene = new Scene(root, 393, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -59,12 +59,12 @@ public class PageScrollPaneTest {
     }
 
     @FxTest
-    public void groupedPageReadsTheClass() {
-        var scroll = Page.groupedScrollPane(new VBox(new ListGroup("Group", new ListItem("Row"))));
+    public void groupedScrollPaneMakesAGroupedPage() {
+        var scroll = Page.createGroupedScrollPane(new VBox(new ListGroup("Group", new ListItem("Row"))));
         assertTrue(scroll.getStyleClass().contains("grouped"));
         assertEquals(ScrollPane.ScrollBarPolicy.NEVER, scroll.getHbarPolicy());
         assertTrue(new Page("Grouped", scroll).isGrouped());
-        assertFalse(new Page("Plain", Page.scrollPane(new VBox())).isGrouped());
+        assertFalse(new Page("Plain", Page.createScrollPane(new VBox())).isGrouped());
     }
 
 }

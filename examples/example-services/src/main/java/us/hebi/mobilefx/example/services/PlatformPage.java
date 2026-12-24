@@ -22,27 +22,27 @@ class PlatformPage extends VBox {
         super(24);
         Button open = new Button("Open URL");
         open.setOnAction(event -> {
-            say((MobilePlatform.openUrl(URL) ? "opened " : "could not open ") + URL);
+            showResult((MobilePlatform.openUrl(URL) ? "opened " : "could not open ") + URL);
         });
 
         Button camera = new Button("Check camera");
-        camera.setOnAction(event -> say("camera " + MobileCamera.checkPermission()));
+        camera.setOnAction(event -> showResult("camera " + MobileCamera.checkPermission()));
         Button location = new Button("Check location");
-        location.setOnAction(event -> say("location " + MobileLocation.checkPermission()));
+        location.setOnAction(event -> showResult("location " + MobileLocation.checkPermission()));
         Button ask = new Button("Ask camera");
         ask.setOnAction(event -> MobileCamera.requestPermission().thenAcceptAsync(
-                status -> say("asked camera, " + status), Platform::runLater));
+                status -> showResult("asked camera, " + status), Platform::runLater));
         Button settings = new Button("Settings");
         settings.setOnAction(event -> {
             MobilePlatform.openAppSettings();
-            say("opened the settings");
+            showResult("opened the settings");
         });
 
         said.setWrapText(true);
         getChildren().addAll(new FlowPane(12, 12, open, camera, location, ask, settings), said);
     }
 
-    private void say(String text) {
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }

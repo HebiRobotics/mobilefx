@@ -17,7 +17,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -35,14 +35,14 @@ public class PopoverTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
     // either.
     @FxTest
     public void nodeInNoSceneShowsNothing() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var popover = new Popover(new StackPane());
             popover.show(new StackPane());
             assertFalse(popover.isShowing());
@@ -53,7 +53,7 @@ public class PopoverTest {
 
     @FxTest
     public void placementAndArrow() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var anchors = new StackPane();
             anchors.setMouseTransparent(true);
@@ -70,10 +70,10 @@ public class PopoverTest {
             assertEquals(Side.TOP, popover.getArrowSide());
             assertEquals(26, arrow.getWidth());
             assertEquals(13, arrow.getHeight());
-            assertEquals(Nodes.sceneBounds(top).getMaxY() + 13, Nodes.sceneBounds(bubble).getMinY(), 0.5, "the arrow's height under the anchor");
-            assertEquals(Nodes.sceneBounds(top).getCenterX(), Nodes.sceneBounds(arrow).getCenterX(), 0.5, "points at the middle");
-            assertEquals(Nodes.sceneBounds(top).getMaxY(), Nodes.sceneBounds(arrow).getMinY(), 1.5, "the tip at the anchor");
-            assertTrue(Nodes.sceneBounds(bubble).getMaxX() <= TABLET_WIDTH - 8, "inside the margin");
+            assertEquals(Nodes.getSceneBounds(top).getMaxY() + 13, Nodes.getSceneBounds(bubble).getMinY(), 0.5, "the arrow's height under the anchor");
+            assertEquals(Nodes.getSceneBounds(top).getCenterX(), Nodes.getSceneBounds(arrow).getCenterX(), 0.5, "points at the middle");
+            assertEquals(Nodes.getSceneBounds(top).getMaxY(), Nodes.getSceneBounds(arrow).getMinY(), 1.5, "the tip at the anchor");
+            assertTrue(Nodes.getSceneBounds(bubble).getMaxX() <= TABLET_WIDTH - 8, "inside the margin");
             assertEquals(240, bubble.getWidth());
 
             // near the bottom, above it with the arrow down
@@ -81,9 +81,9 @@ public class PopoverTest {
             popover.show(bottom);
             layOut(shell);
             assertEquals(Side.BOTTOM, popover.getArrowSide());
-            assertEquals(Nodes.sceneBounds(bottom).getMinY() - 13, Nodes.sceneBounds(bubble).getMaxY(), 0.5);
+            assertEquals(Nodes.getSceneBounds(bottom).getMinY() - 13, Nodes.getSceneBounds(bubble).getMaxY(), 0.5);
             assertEquals(180, arrow.getRotate());
-            assertEquals(Nodes.sceneBounds(bottom).getCenterX(), Nodes.sceneBounds(arrow).getCenterX(), 0.5);
+            assertEquals(Nodes.getSceneBounds(bottom).getCenterX(), Nodes.getSceneBounds(arrow).getCenterX(), 0.5);
 
             // no room above or below, beside it with the arrow on the left
             var tall = new Popover(content(240, 400));
@@ -92,8 +92,8 @@ public class PopoverTest {
             layOut(shell);
             assertNull(popover.getParent(), "replaced");
             assertEquals(Side.LEFT, tall.getArrowSide());
-            assertEquals(Nodes.sceneBounds(middle).getMaxX() + 13, Nodes.sceneBounds(tall.getBubble()).getMinX(), 0.5);
-            assertEquals(Nodes.sceneBounds(middle).getCenterY(), Nodes.sceneBounds(tall.getArrow()).getCenterY(), 0.5);
+            assertEquals(Nodes.getSceneBounds(middle).getMaxX() + 13, Nodes.getSceneBounds(tall.getBubble()).getMinX(), 0.5);
+            assertEquals(Nodes.getSceneBounds(middle).getCenterY(), Nodes.getSceneBounds(tall.getArrow()).getCenterY(), 0.5);
             assertEquals(-90, tall.getArrow().getRotate());
 
             // at the right edge, beside it on the left with the arrow on its right
@@ -101,20 +101,20 @@ public class PopoverTest {
             tall.show(right);
             layOut(shell);
             assertEquals(Side.RIGHT, tall.getArrowSide());
-            assertEquals(Nodes.sceneBounds(right).getMinX() - 13, Nodes.sceneBounds(tall.getBubble()).getMaxX(), 0.5);
+            assertEquals(Nodes.getSceneBounds(right).getMinX() - 13, Nodes.getSceneBounds(tall.getBubble()).getMaxX(), 0.5);
 
             // an anchor at the corner, the arrow stays off the rounded corner
             var corner = anchor(anchors, 820, 40);
             popover.show(corner);
             layOut(shell);
             assertEquals(Side.TOP, popover.getArrowSide());
-            assertTrue(Nodes.sceneBounds(arrow).getMaxX() <= Nodes.sceneBounds(bubble).getMaxX() - 13, "beside the corner");
+            assertTrue(Nodes.getSceneBounds(arrow).getMaxX() <= Nodes.getSceneBounds(bubble).getMaxX() - 13, "beside the corner");
         });
     }
 
     @FxTest
     public void tallContentScrolls() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var anchors = new StackPane();
             anchors.setPickOnBounds(false);
@@ -126,19 +126,19 @@ public class PopoverTest {
             layOut(shell);
             var bubble = popover.getBubble();
             var scroll = (ScrollPane) bubble.lookup(".popover-scroll");
-            assertEquals(700 - 8 - Nodes.sceneBounds(anchor).getMaxY() - 13, bubble.getHeight(), 0.5, "down to the margin");
+            assertEquals(700 - 8 - Nodes.getSceneBounds(anchor).getMaxY() - 13, bubble.getHeight(), 0.5, "down to the margin");
             assertEquals(bubble.getHeight(), scroll.getHeight(), 0.5);
             assertEquals(1200, content.getHeight(), "its own height");
-            assertEquals(Nodes.sceneBounds(bubble).getMinY(), Nodes.sceneBounds(content).getMinY(), 0.5, "from the top");
+            assertEquals(Nodes.getSceneBounds(bubble).getMinY(), Nodes.getSceneBounds(content).getMinY(), 0.5, "from the top");
 
             scroll.setVvalue(1);
             layOut(shell);
-            assertEquals(Nodes.sceneBounds(bubble).getMaxY(), Nodes.sceneBounds(content).getMaxY(), 0.5, "scrolled to its end");
+            assertEquals(Nodes.getSceneBounds(bubble).getMaxY(), Nodes.getSceneBounds(content).getMaxY(), 0.5, "scrolled to its end");
 
             // again from the top, and a short one as tall as its content
             popover.show(anchor);
             layOut(shell);
-            assertEquals(Nodes.sceneBounds(bubble).getMinY(), Nodes.sceneBounds(content).getMinY(), 0.5);
+            assertEquals(Nodes.getSceneBounds(bubble).getMinY(), Nodes.getSceneBounds(content).getMinY(), 0.5);
             var small = new Popover(content(240, 20));
             small.show(anchor);
             layOut(shell);
@@ -148,7 +148,7 @@ public class PopoverTest {
 
     @FxTest
     public void menuSurfaceWithoutArrowOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, TABLET_WIDTH);
             var anchors = new StackPane();
             anchors.setPickOnBounds(false);
@@ -159,13 +159,13 @@ public class PopoverTest {
             layOut(shell);
             assertEquals(Side.TOP, popover.getArrowSide());
             assertEquals(0, popover.getArrow().getHeight());
-            assertEquals(Nodes.sceneBounds(top).getMaxY(), Nodes.sceneBounds(popover.getBubble()).getMinY(), 0.5, "right under the anchor");
+            assertEquals(Nodes.getSceneBounds(top).getMaxY(), Nodes.getSceneBounds(popover.getBubble()).getMinY(), 0.5, "right under the anchor");
         });
     }
 
     @FxTest
     public void tapOutsideBackAndScreenReaderClose() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var anchors = new StackPane();
             anchors.setPickOnBounds(false);
@@ -204,7 +204,7 @@ public class PopoverTest {
     // e.g. a list that makes its rows anew
     @FxTest
     public void anchorLeavingTheRootClosesIt() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var anchors = new StackPane();
             anchors.setPickOnBounds(false);
@@ -223,7 +223,7 @@ public class PopoverTest {
 
     @FxTest
     public void navigationClosesIt() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var popover = new Popover(content(240, 200));
             popover.show(shell.lookup(".top-app-bar"));
@@ -240,7 +240,7 @@ public class PopoverTest {
 
     @FxTest
     public void sheetAtTheCompactWidth() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 393);
             var content = content(240, 200);
             var popover = new Popover(content);
@@ -265,7 +265,7 @@ public class PopoverTest {
 
     @FxTest
     public void adaptsToAWidthChange() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var content = content(240, 200);
             var popover = new Popover(content);
@@ -304,7 +304,7 @@ public class PopoverTest {
 
     @FxTest
     public void leavingSheetKeepsItsHeight() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var shell = shell(platform, 393);
                 var popover = new Popover(content(240, 200));
@@ -327,7 +327,7 @@ public class PopoverTest {
     // the frame and its shadow a texture while it grows and shrinks, as SceneMenu's, and nodes at rest
     @FxTest
     public void frameCachedWhileItGrows() throws Exception {
-        var popover = FxTester.runAndWait(() -> {
+        var popover = FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             MotionScenes.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
             var anchors = new StackPane();
@@ -343,15 +343,15 @@ public class PopoverTest {
             return shown;
         });
         var frame = popover.getBubble().getParent();
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> !frame.isCache()));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !frame.isCache()));
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(popover.isShowing(), "at rest");
             assertEquals(CacheHint.DEFAULT, frame.getCacheHint());
             popover.hide();
             assertTrue(frame.isCache(), "a texture while it shrinks");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> popover.getParent() == null));
-        FxTester.runAndWait(() -> assertFalse(frame.isCache(), "after the hide"));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> popover.getParent() == null));
+        FxTestToolkit.runAndWait(() -> assertFalse(frame.isCache(), "after the hide"));
     }
 
     private static Shell shell(MobileOs platform, double width) {

@@ -45,14 +45,14 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     /**
      * -mobile-motion, from the theme
      */
-    protected Motion.Scheme getMotion() {
+    protected Motion.Style getMotion() {
         return motion.get();
     }
 
     /**
      * -mobile-motion as a property, for example for a part that follows the platform's
      */
-    protected ObservableValue<Motion.Scheme> motionProperty() {
+    protected ObservableValue<Motion.Style> motionProperty() {
         return motion;
     }
 
@@ -71,10 +71,10 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     }
 
     /**
-     * False without motion, when values jump ({@link Motion#isOn})
+     * Whether animations are on. Without animations the values jump ({@link Motion#isAnimated}).
      */
     protected boolean isAnimated() {
-        return Motion.isOn(getSkinnable());
+        return Motion.isAnimated(getSkinnable());
     }
 
     /**
@@ -92,8 +92,8 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
      * @param precision distance to the target that counts as reaching it, in the units of the value
      * @param onValue   receives the value in every pulse
      */
-    protected Value value(Spring spring, Duration duration, Interpolator curve, double precision, DoubleConsumer onValue) {
-        return value(spring, duration, curve, null, precision, onValue);
+    protected AnimatedValue createAnimatedValue(Spring spring, Duration duration, Interpolator curve, double precision, DoubleConsumer onValue) {
+        return createAnimatedValue(spring, duration, curve, null, precision, onValue);
     }
 
     /**
@@ -102,26 +102,26 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
      *
      * @param token null for the curve in every scheme
      */
-    Value value(Spring spring, Duration duration, Interpolator curve, Motion.Token token, double precision, DoubleConsumer onValue) {
-        var value = new Value(spring, duration, curve, token, precision, onValue);
+    AnimatedValue createAnimatedValue(Spring spring, Duration duration, Interpolator curve, Motion.Token token, double precision, DoubleConsumer onValue) {
+        var value = new AnimatedValue(spring, duration, curve, token, precision, onValue);
         values.add(value);
         return value;
     }
 
     @Override
     public void dispose() {
-        values.forEach(Value::stop);
+        values.forEach(AnimatedValue::stop);
         super.dispose();
     }
 
-    protected class Value {
+    protected class AnimatedValue {
 
-        private Value(Spring spring, Duration duration, Interpolator curve, Motion.Token token, double precision, DoubleConsumer onValue) {
+        private AnimatedValue(Spring spring, Duration duration, Interpolator curve, Motion.Token token, double precision, DoubleConsumer onValue) {
             this.spring = spring;
             this.token = token;
             this.onValue = onValue;
             springing = new SpringTransition(precision, this::show);
-            easing = Motion.transition(duration, curve, fraction -> show(from + (to - from) * fraction));
+            easing = Motion.createTransition(duration, curve, fraction -> show(from + (to - from) * fraction));
         }
 
         public void animateTo(double target) {
@@ -132,9 +132,9 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
          * With a spring other than the value's, such as a softer one after a tap
          */
         public void animateTo(double target, Spring spring) {
-            boolean android = getMotion() == Motion.Scheme.ANDROID;
+            boolean android = getMotion().isAndroid();
             // Material's spring, null with the Views scheme
-            Spring material = android && token != null ? token.spring(getMotionScheme(), isReduced()) : null;
+            Spring material = android && token != null ? token.getSpring(getMotionScheme(), isReduced()) : null;
             boolean eased = android && material == null;
             if (!isAnimated() || eased && easing.getCycleDuration().lessThanOrEqualTo(Duration.ZERO)) {
                 set(target);
@@ -147,9 +147,9 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
                 // from where the curve left it, such as after a switch of the theme
                 easing.stop();
                 if (springing.getValue() != value) {
-                    springing.set(value);
+                    springing.setValue(value);
                 }
-                springing.animateTo(material != null ? material : spring, target);
+                springing.animateTo(target, material != null ? material : spring);
             }
         }
 
@@ -158,7 +158,7 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
          */
         public void set(double value) {
             easing.stop();
-            springing.set(value);
+            springing.setValue(value);
         }
 
         public double get() {
@@ -190,14 +190,14 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
 
     }
 
-    private final List<Value> values = new ArrayList<>();
-    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
-    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
+    private final List<AnimatedValue> values = new ArrayList<>();
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.createStyleProperty(this, MOTION);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.createSchemeProperty(this, SCHEME);
 
     // the property belongs to the skin, and only the current skin of a control has it
-    private static final CssMetaData<Control, Motion.Scheme> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<Control, Motion.Style> MOTION = Motion.createStyleMetaData(
             control -> control.getSkin() instanceof MotionSkin<?> skin ? skin.motion : null);
-    private static final CssMetaData<Control, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
+    private static final CssMetaData<Control, MobileTheme.AndroidMotion> SCHEME = Motion.createSchemeMetaData(
             control -> control.getSkin() instanceof MotionSkin<?> skin ? skin.scheme : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(SkinBase.getClassCssMetaData(),
             MOTION, SCHEME);

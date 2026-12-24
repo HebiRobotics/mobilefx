@@ -131,14 +131,14 @@ public class SegmentedControl extends Control {
             for (ToggleButton segment : change.getAddedSubList()) {
                 segment.getStyleClass().addAll("segment", TextRole.SEGMENT.getStyleClass());
                 segment.selectedProperty().addListener(onSegmentSelected);
-                enter(segment);
+                updateGroupAndRole(segment);
             }
         }
         // the segment of an index set before it was there
         int index = getSelectedIndex();
-        if (selected() < 0 && index >= 0 && index < segments.size()) {
+        if (findSelectedIndex() < 0 && index >= 0 && index < segments.size()) {
             segments.get(index).setSelected(true);
-        } else if (selected() >= 0 || index < segments.size()) {
+        } else if (findSelectedIndex() >= 0 || index < segments.size()) {
             syncIndex();
         }
     }
@@ -152,16 +152,16 @@ public class SegmentedControl extends Control {
             }
         } else {
             getStyleClass().remove("multiple");
-            // the group would keep the last selected segment that joins
-            for (int i = firstSelected() + 1; i < segments.size(); i++) {
+            // otherwise the group would keep the last selected segment that joins it
+            for (int i = findFirstSelectedIndex() + 1; i < segments.size(); i++) {
                 segments.get(i).setSelected(false);
             }
         }
-        segments.forEach(this::enter);
+        segments.forEach(this::updateGroupAndRole);
         syncIndex();
     }
 
-    private void enter(ToggleButton segment) {
+    private void updateGroupAndRole(ToggleButton segment) {
         segment.setToggleGroup(isMultiple() ? null : toggleGroup);
         segment.setAccessibleRole(isMultiple() ? AccessibleRole.TOGGLE_BUTTON : AccessibleRole.RADIO_BUTTON);
     }
@@ -170,11 +170,11 @@ public class SegmentedControl extends Control {
         return getSelectionMode() == SelectionMode.MULTIPLE;
     }
 
-    private int selected() {
-        return isMultiple() ? firstSelected() : segments.indexOf(toggleGroup.getSelectedToggle());
+    private int findSelectedIndex() {
+        return isMultiple() ? findFirstSelectedIndex() : segments.indexOf(toggleGroup.getSelectedToggle());
     }
 
-    private int firstSelected() {
+    private int findFirstSelectedIndex() {
         for (int i = 0; i < segments.size(); i++) {
             if (segments.get(i).isSelected()) {
                 return i;
@@ -190,7 +190,7 @@ public class SegmentedControl extends Control {
                 syncIndex();
             } else if (index < 0) {
                 segments.forEach(segment -> segment.setSelected(false));
-            } else if (firstSelected() >= 0) {
+            } else if (findFirstSelectedIndex() >= 0) {
                 syncIndex();
             }
             return;
@@ -214,14 +214,14 @@ public class SegmentedControl extends Control {
         if (selectedIndex.isBound() && !isMultiple()) {
             // A bound index belongs to the model. A tapped segment goes back and still fires its action.
             int index = getSelectedIndex() < segments.size() ? getSelectedIndex() : -1;
-            if (selected() != index) {
+            if (findSelectedIndex() != index) {
                 selectIndex(index);
             }
             return;
         }
         syncing = true;
         try {
-            selectedIndex.set(selected());
+            selectedIndex.set(findSelectedIndex());
         } finally {
             syncing = false;
         }

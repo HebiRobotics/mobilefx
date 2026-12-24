@@ -62,7 +62,7 @@ public class CupertinoProgressIndicatorSkin extends ProgressSkin<ProgressIndicat
      * The spoke that is brightest, 0 at the top, clockwise
      */
     int getHead() {
-        return loop.isRunning() && shown == spokes.length ? (int) (loop.fraction() * spokes.length) % spokes.length : 0;
+        return loop.isRunning() && shown == spokes.length ? (int) (loop.getFraction() * spokes.length) % spokes.length : 0;
     }
 
     /**
@@ -75,12 +75,12 @@ public class CupertinoProgressIndicatorSkin extends ProgressSkin<ProgressIndicat
         int count = (int) (Math.clamp(fraction, 0, 1) * spokes.length);
         if (count != shown) {
             shown = count;
-            place();
+            placeParts();
         }
     }
 
     @Override
-    void place() {
+    void placeParts() {
         var control = getSkinnable();
         double x = control.snappedLeftInset();
         double y = control.snappedTopInset();
@@ -110,8 +110,8 @@ public class CupertinoProgressIndicatorSkin extends ProgressSkin<ProgressIndicat
     private void placeSpokes(double centerX, double centerY, double radius, int head) {
         for (int i = 0; i < spokes.length; i++) {
             var spoke = spokes[i];
-            double spokeWidth = Skins.width(spoke);
-            double spokeLength = Skins.height(spoke);
+            double spokeWidth = Skins.computeWidth(spoke);
+            double spokeLength = Skins.computeHeight(spoke);
             double angle = 360.0 * i / spokes.length;
             double distance = radius - spokeLength / 2;
             double middleX = centerX + distance * Math.sin(Math.toRadians(angle));

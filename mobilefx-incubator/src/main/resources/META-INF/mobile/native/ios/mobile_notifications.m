@@ -93,9 +93,9 @@ int mobile_notifications_permission(void) {
     return status == UNAuthorizationStatusNotDetermined ? 1 : isGranted(status) ? 0 : 2;
 }
 
-// The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on the main
-// thread
-int mobile_notifications_request(long long request) {
+// Returns the answer if the user has already decided. Otherwise this returns -1, and mobile_platform_permission_result
+// follows on the main thread
+int mobile_notifications_request_permission(long long request) {
     UNAuthorizationStatus status = authorizationStatus();
     if (status != UNAuthorizationStatusNotDetermined) {
         return isGranted(status);

@@ -26,17 +26,29 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * Spinner as UIStepper beside its value on iOS. Android has no stepper, so there it copies Compose's
- * OutlinedTextField with Remove and Add trailing IconButtons. The value sits at the start, and the decrement and
- * increment buttons sit side by side at the end, sized by the theme. The value is as wide as the widest formatted
- * bound of a numeric value factory, with its digits measured as zeros of its font, as JavaFX has no monospaced
- * digits. The keys work as in SpinnerSkin. On iOS a button steps like UIStepper's, when a tap lifts and for a held
- * finger with UIStepper's delays. On Android it steps as in SpinnerSkin, at the press and then with the spinner's
- * own delays. A finger on a button leaves the focus where it is, so the keyboard of an editable spinner stays down.
- * For the value factories with a known range, a button is disabled and has :at-bound while the value sits at its
- * bound and does not wrap around. The spinner gets :editable while its value can be typed. It asks for the keys of
- * a number ({@link InputTraits#setKeyboard}), and its editor takes only those characters unless the app gave it a
- * formatter. Public for the stylesheet, not API.
+ * Shows a Spinner as a value with two buttons next to each other. On iOS it looks like a UIStepper next to the value.
+ * Android has no stepper, so there it looks like an OutlinedTextField in Compose with two IconButtons (Remove and Add)
+ * at the end.
+ * <p>
+ * The value is at the start, and the decrement and increment buttons are at the end. The theme sets the size of the
+ * buttons. With a numeric value factory, the value is as wide as the widest formatted bound. JavaFX has no monospaced
+ * digits, so each digit is measured as a zero.
+ * <p>
+ * The keys work the same way as in SpinnerSkin. The buttons work like on the platform:
+ * <ul>
+ * <li>iOS: a tap steps when the finger lifts, and holding a button repeats the step with the delays of UIStepper</li>
+ * <li>Android: a press steps immediately, and holding a button repeats the step with the delays of the spinner, as in
+ * SpinnerSkin</li>
+ * </ul>
+ * A touch on a button does not move the focus, so it does not open the keyboard of an editable spinner. If the value
+ * factory has a known range and does not wrap around, the button at the bound is disabled and has the pseudo-class
+ * :at-bound.
+ * <p>
+ * The spinner has the pseudo-class :editable while the value can be typed. For numbers it asks for a number keyboard
+ * ({@link InputTraits#setKeyboardType}), and the editor only accepts the characters of a number unless the app has set a
+ * formatter.
+ * <p>
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -46,26 +58,26 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
 
     public StepperSkin(Spinner<T> control) {
         super(control);
-        increment = Skins.part(this, "increment-arrow-button");
-        decrement = Skins.part(this, "decrement-arrow-button");
+        increment = Skins.findPart(this, "increment-arrow-button");
+        decrement = Skins.findPart(this, "decrement-arrow-button");
         buttons.getStyleClass().add("arrow-buttons");
         buttons.setMouseTransparent(true);
         getChildren().addFirst(buttons);
         numbers = new NumberFilter<>(control);
-        // in place of SpinnerSkin's, which focus the spinner at the press
-        increment.setOnMousePressed(event -> pressed(event, true));
-        decrement.setOnMousePressed(event -> pressed(event, false));
-        increment.setOnMouseReleased(event -> released(event, increment));
-        decrement.setOnMouseReleased(event -> released(event, decrement));
+        // replaces the handlers of SpinnerSkin, which focus the spinner at the press
+        increment.setOnMousePressed(event -> onMousePressed(event, true));
+        decrement.setOnMousePressed(event -> onMousePressed(event, false));
+        increment.setOnMouseReleased(event -> onMouseReleased(event, increment));
+        decrement.setOnMouseReleased(event -> onMouseReleased(event, decrement));
         registerChangeListener(control.sceneProperty(), obs -> stopHold());
         control.pseudoClassStateChanged(EDITABLE, control.isEditable());
         registerChangeListener(control.editableProperty(), obs -> control.pseudoClassStateChanged(EDITABLE, control.isEditable()));
-        watch(control.getValueFactory());
+        setObservedFactory(control.getValueFactory());
         updateBounds();
         updateKeys();
         registerChangeListener(control.valueProperty(), obs -> updateBounds());
         registerChangeListener(control.valueFactoryProperty(), obs -> {
-            watch(control.getValueFactory());
+            setObservedFactory(control.getValueFactory());
             updateBounds();
             updateKeys();
             control.requestLayout();
@@ -85,7 +97,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
     public void dispose() {
         stopHold();
         getSkinnable().pseudoClassStateChanged(EDITABLE, false);
-        watch(null);
+        setObservedFactory(null);
         numbers.dispose();
         increment.setDisable(false);
         decrement.setDisable(false);
@@ -97,28 +109,28 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
 
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return leftInset + editorWidth() + gap.get() + Skins.width(decrement) + Skins.width(increment) + rightInset;
+        return leftInset + computeEditorWidth() + gap.get() + Skins.computeWidth(decrement) + Skins.computeWidth(increment) + rightInset;
     }
 
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         var editor = getSkinnable().getEditor();
         // room for two digits of the value, as with a UILabel beside a UIStepper
-        double value = Math.min(editorWidth(), fieldWidth(editor, width("00")));
-        return leftInset + value + gap.get() + Skins.width(decrement) + Skins.width(increment) + rightInset;
+        double value = Math.min(computeEditorWidth(), computeFieldWidth(editor, measureWidth("00")));
+        return leftInset + value + gap.get() + Skins.computeWidth(decrement) + Skins.computeWidth(increment) + rightInset;
     }
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        double buttons = Math.max(Skins.height(decrement), Skins.height(increment));
+        double buttons = Math.max(Skins.computeHeight(decrement), Skins.computeHeight(increment));
         return topInset + Math.max(getSkinnable().getEditor().prefHeight(-1), buttons) + bottomInset;
     }
 
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        double decrementWidth = snapSizeX(Skins.width(decrement));
-        double incrementWidth = snapSizeX(Skins.width(increment));
-        double buttonHeight = snapSizeY(Math.max(Skins.height(decrement), Skins.height(increment)));
+        double decrementWidth = snapSizeX(Skins.computeWidth(decrement));
+        double incrementWidth = snapSizeX(Skins.computeWidth(increment));
+        double buttonHeight = snapSizeY(Math.max(Skins.computeHeight(decrement), Skins.computeHeight(increment)));
         double buttonY = snapPositionY(y + (height - buttonHeight) / 2);
         double buttonsX = x + width - decrementWidth - incrementWidth;
         getSkinnable().getEditor().resizeRelocate(x, y, Math.max(0, buttonsX - gap.get() - x), height);
@@ -127,39 +139,40 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         increment.resizeRelocate(snapPositionX(buttonsX + decrementWidth), buttonY, incrementWidth, buttonHeight);
     }
 
-    // The widest formatted bound of a numeric factory with its digits as "0". TextField's columns of 'W' for other
-    // values and for an editor whose size the app set.
-    private double editorWidth() {
+    // The widest formatted bound of a numeric factory with all digits as "0". For other values, and for an editor with
+    // a size set by the app, the pref width of the TextField, which counts columns of 'W'.
+    private double computeEditorWidth() {
         var editor = getSkinnable().getEditor();
-        List<String> bounds = bounds(getSkinnable().getValueFactory());
+        List<String> bounds = formatBounds(getSkinnable().getValueFactory());
         if (bounds.isEmpty() || editor.getPrefColumnCount() != TextField.DEFAULT_PREF_COLUMN_COUNT
                 || editor.getPrefWidth() != Region.USE_COMPUTED_SIZE) {
             return editor.prefWidth(-1);
         }
-        double width = width("00");
+        double width = measureWidth("00");
         for (String bound : bounds) {
-            width = Math.max(width, width(bound));
+            width = Math.max(width, measureWidth(bound));
         }
-        return fieldWidth(editor, width);
+        return computeFieldWidth(editor, width);
     }
 
     // TextFieldSkin keeps 1 px, half the caret width, beside the text on either side
-    private double fieldWidth(TextField editor, double textWidth) {
+    private double computeFieldWidth(TextField editor, double textWidth) {
         return snapSizeX(editor.snappedLeftInset() + Math.ceil(textWidth) + 2 + editor.snappedRightInset());
     }
 
-    // a text's advance with every digit as wide as "0", as JavaFX has no monospaced digits
-    private double width(String text) {
+    // the advance of a text with every digit as wide as "0", since JavaFX has no monospaced digits
+    private double measureWidth(String text) {
         return TextUtils.getWidth(getSkinnable().getEditor().getFont(), text.replaceAll("\\d", "0"));
     }
 
     // the formatted values at the bounds with their minus signs and suffixes, none for other factories
-    private static List<String> bounds(SpinnerValueFactory<?> factory) {
+    private static List<String> formatBounds(SpinnerValueFactory<?> factory) {
         return switch (factory) {
             case SpinnerValueFactory.IntegerSpinnerValueFactory integers ->
-                    texts(integers.getConverter(), integers.getMin(), integers.getMax());
-            // the steps beside the bounds for their fraction, 9.5 of 0 to 10 by 0.5
-            case SpinnerValueFactory.DoubleSpinnerValueFactory doubles -> texts(doubles.getConverter(),
+                    formatBounds(integers.getConverter(), integers.getMin(), integers.getMax());
+            // also the values one step inside of the bounds because they can have more decimals, e.g., 9.5 for 0 to 10
+            // by 0.5
+            case SpinnerValueFactory.DoubleSpinnerValueFactory doubles -> formatBounds(doubles.getConverter(),
                     doubles.getMin(), doubles.getMax(),
                     doubles.getMin() + doubles.getAmountToStepBy(), doubles.getMax() - doubles.getAmountToStepBy());
             case null, default -> List.of();
@@ -167,7 +180,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
     }
 
     @SafeVarargs
-    private static <T> List<String> texts(StringConverter<T> converter, T... bounds) {
+    private static <T> List<String> formatBounds(StringConverter<T> converter, T... bounds) {
         var texts = new ArrayList<String>();
         for (T bound : bounds) {
             String text = converter == null ? String.valueOf(bound) : converter.toString(bound);
@@ -178,7 +191,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         return texts;
     }
 
-    private void pressed(MouseEvent event, boolean up) {
+    private void onMousePressed(MouseEvent event, boolean up) {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
@@ -192,25 +205,25 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         pressNanos = nanoTime.getAsLong();
         if (isMaterial()) {
             step();
-            dueNanos = nanos(getSkinnable().getInitialDelay());
+            dueNanos = toNanos(getSkinnable().getInitialDelay());
         } else {
-            dueNanos = nanos(Motion.STEPPER_HOLD);
+            dueNanos = toNanos(Motion.STEPPER_HOLD);
         }
         hold.start();
     }
 
     // every pulse while a button is held, one step at most
-    void held() {
+    void stepIfDue() {
         if (!holding || nanoTime.getAsLong() - pressNanos < dueNanos) {
             return;
         }
         repeats++;
-        dueNanos += nanos(isMaterial() ? getSkinnable().getRepeatDelay()
+        dueNanos += toNanos(isMaterial() ? getSkinnable().getRepeatDelay()
                 : repeats <= Motion.STEPPER_REPEATS ? Motion.STEPPER_REPEAT : Motion.STEPPER_REPEAT_FAST);
         step();
     }
 
-    private void released(MouseEvent event, Region button) {
+    private void onMouseReleased(MouseEvent event, Region button) {
         if (!holding || event.getButton() != MouseButton.PRIMARY) {
             return;
         }
@@ -239,10 +252,10 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
     }
 
     private boolean isMaterial() {
-        return motion.get() == Motion.Scheme.ANDROID;
+        return motion.get().isAndroid();
     }
 
-    private static long nanos(Duration duration) {
+    private static long toNanos(Duration duration) {
         return (long) (duration.toMillis() * 1E6);
     }
 
@@ -259,24 +272,24 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
 
     // the keys read by the factory's own converter and no other characters. A list's items are text.
     private void updateKeys() {
-        InputTraits.setKeyboard(getSkinnable(), switch (getSkinnable().getValueFactory()) {
+        InputTraits.setKeyboardType(getSkinnable(), switch (getSkinnable().getValueFactory()) {
             case SpinnerValueFactory.IntegerSpinnerValueFactory integers ->
-                    integers.getMin() < 0 ? InputTraits.Keys.SIGNED_DECIMAL : InputTraits.Keys.NUMBER;
+                    integers.getMin() < 0 ? InputTraits.KeyboardType.SIGNED_DECIMAL : InputTraits.KeyboardType.NUMBER;
             case SpinnerValueFactory.DoubleSpinnerValueFactory doubles ->
-                    doubles.getMin() < 0 ? InputTraits.Keys.SIGNED_DECIMAL : InputTraits.Keys.DECIMAL;
+                    doubles.getMin() < 0 ? InputTraits.KeyboardType.SIGNED_DECIMAL : InputTraits.KeyboardType.DECIMAL;
             case null, default -> null;
         });
         numbers.update();
     }
 
-    // the range and the wrap around, which change without a change of the value
-    private void watch(SpinnerValueFactory<T> factory) {
-        rangeOf(watched).forEach(property -> property.removeListener(onRangeChanged));
+    // the range and the wrap around, which can change while the value stays the same
+    private void setObservedFactory(SpinnerValueFactory<T> factory) {
+        getRangeProperties(watched).forEach(property -> property.removeListener(onRangeChanged));
         watched = factory;
-        rangeOf(factory).forEach(property -> property.addListener(onRangeChanged));
+        getRangeProperties(factory).forEach(property -> property.addListener(onRangeChanged));
     }
 
-    private static List<Observable> rangeOf(SpinnerValueFactory<?> factory) {
+    private static List<Observable> getRangeProperties(SpinnerValueFactory<?> factory) {
         return switch (factory) {
             case null -> List.of();
             case SpinnerValueFactory.IntegerSpinnerValueFactory integers ->
@@ -314,8 +327,9 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         getSkinnable().requestLayout();
     };
     private SpinnerValueFactory<T> watched;
-    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
-    // [px] between the value and the decrement button, where the value is outside the buttons' box
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.createStyleProperty(this, MOTION);
+    // [px] between the value and the decrement button, for a theme that shows the value outside of the box of the
+    // buttons
     private final StyleableDoubleProperty gap = new SimpleStyleableDoubleProperty(GAP, this, "valueGap", 0.0) {
         @Override
         protected void invalidated() {
@@ -325,7 +339,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
     private final AnimationTimer hold = new AnimationTimer() {
         @Override
         public void handle(long now) {
-            held();
+            stepIfDue();
         }
     };
     // the ControlClock's, a test's own clock in its place
@@ -340,9 +354,9 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
 
     private static final PseudoClass EDITABLE = PseudoClass.getPseudoClass("editable");
     private static final PseudoClass AT_BOUND = PseudoClass.getPseudoClass("at-bound");
-    private static final CssMetaData<Spinner<?>, Motion.Scheme> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<Spinner<?>, Motion.Style> MOTION = Motion.createStyleMetaData(
             control -> control.getSkin() instanceof StepperSkin<?> skin ? skin.motion : null);
-    private static final CssMetaData<Spinner<?>, Number> GAP = Css.size("-mobile-value-gap", 0.0,
+    private static final CssMetaData<Spinner<?>, Number> GAP = Css.createSize("-mobile-value-gap", 0.0,
             control -> control.getSkin() instanceof StepperSkin<?> skin ? skin.gap : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(SpinnerSkin.getClassCssMetaData(),
             MOTION, GAP);

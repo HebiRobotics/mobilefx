@@ -68,10 +68,10 @@ public final class VideoPage extends Page {
             view.setInteractive(nativeControls.isSelected());
             controls.setVisible(!nativeControls.isSelected());
         });
-        fullscreen.setOnAction(event -> view.enterFullscreen());
+        fullscreen.setOnAction(event -> view.enterFullScreen());
         getTopAppBar().getOverflowItems().addAll(bundled, hls, new SeparatorMenuItem(), loop, mix,
-                nativeControls, fullscreen, new SeparatorMenuItem(), fit(MediaView.Fit.FIT, "Fit"),
-                fit(MediaView.Fit.CROP, "Crop"), fit(MediaView.Fit.STRETCH, "Stretch"));
+                nativeControls, fullscreen, new SeparatorMenuItem(), fit(MediaView.ContentMode.FIT, "Fit"),
+                fit(MediaView.ContentMode.CROP, "Crop"), fit(MediaView.ContentMode.STRETCH, "Stretch"));
 
         // follows the player while not dragged and seeks once released, also after a tap on the track
         position.valueProperty().addListener(obs -> {
@@ -101,7 +101,7 @@ public final class VideoPage extends Page {
         failed.setIcon(Icons.WARNING);
         failed.setTitle("Cannot play");
         failed.setVisible(false);
-        view.setFit(MediaView.Fit.FIT);
+        view.setContentMode(MediaView.ContentMode.FIT);
         view.setAccessibleText("Video");
         open(source);
 
@@ -148,11 +148,11 @@ public final class VideoPage extends Page {
         return failed;
     }
 
-    private RadioMenuItem fit(MediaView.Fit fit, String text) {
+    private RadioMenuItem fit(MediaView.ContentMode fit, String text) {
         var item = new RadioMenuItem(text);
         item.setToggleGroup(fits);
-        item.setSelected(fit == view.getFit());
-        item.setOnAction(event -> view.setFit(fit));
+        item.setSelected(fit == view.getContentMode());
+        item.setOnAction(event -> view.setContentMode(fit));
         return item;
     }
 
@@ -214,7 +214,7 @@ public final class VideoPage extends Page {
     });
     private final Slider position = new Slider(0, 0, 0);
     private final Label time = new Label();
-    private final IconButton fullscreenButton = new IconButton(FULLSCREEN, () -> view.enterFullscreen());
+    private final IconButton fullscreenButton = new IconButton(FULLSCREEN, () -> view.enterFullScreen());
     private final HBox controls = new HBox(play, position, time, fullscreenButton);
     private final ProgressIndicator buffering = new ProgressIndicator();
     private final EmptyState failed = new EmptyState();

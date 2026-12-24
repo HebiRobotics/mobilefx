@@ -34,19 +34,19 @@ public final class DalvikSecureStorage {
 
     // null if there is none or it cannot be decrypted. A value sealed by another key is dropped
     static byte[] get(Context context, String key) {
-        String stored = preferences(context).getString(key, null);
+        String stored = getPreferences(context).getString(key, null);
         if (stored == null) {
             return null;
         }
         try {
             byte[] sealed = Base64.decode(stored, Base64.NO_WRAP);
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
-            cipher.init(Cipher.DECRYPT_MODE, secretKey(), new GCMParameterSpec(TAG_BITS, sealed, 0, IV_BYTES));
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateSecretKey(), new GCMParameterSpec(TAG_BITS, sealed, 0, IV_BYTES));
             cipher.updateAAD(key.getBytes(StandardCharsets.UTF_8));
             return cipher.doFinal(sealed, IV_BYTES, sealed.length - IV_BYTES);
         } catch (AEADBadTagException | IllegalArgumentException e) {
             Log.e(TAG, "dropped " + key + ", which the Keystore key does not open", e);
-            preferences(context).edit().remove(key).apply();
+            getPreferences(context).edit().remove(key).apply();
             return null;
         } catch (GeneralSecurityException e) {
             Log.e(TAG, "could not decrypt " + key, e);
@@ -58,12 +58,12 @@ public final class DalvikSecureStorage {
     static boolean put(Context context, String key, byte[] value) {
         try {
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey()); // the Keystore picks a random IV
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey()); // the Keystore picks a random IV
             cipher.updateAAD(key.getBytes(StandardCharsets.UTF_8));
             byte[] encrypted = cipher.doFinal(value);
             byte[] sealed = Arrays.copyOf(cipher.getIV(), IV_BYTES + encrypted.length);
             System.arraycopy(encrypted, 0, sealed, IV_BYTES, encrypted.length);
-            preferences(context).edit().putString(key, Base64.encodeToString(sealed, Base64.NO_WRAP)).apply();
+            getPreferences(context).edit().putString(key, Base64.encodeToString(sealed, Base64.NO_WRAP)).apply();
             return true;
         } catch (GeneralSecurityException e) {
             Log.e(TAG, "could not encrypt " + key, e);
@@ -72,17 +72,17 @@ public final class DalvikSecureStorage {
     }
 
     static void remove(Context context, String key) {
-        preferences(context).edit().remove(key).apply();
+        getPreferences(context).edit().remove(key).apply();
     }
 
     static void clear(Context context) {
-        preferences(context).edit().clear().apply();
+        getPreferences(context).edit().clear().apply();
     }
 
     // The keys in UTF-8, each ended by a 0
-    static byte[] keys(Context context) {
+    static byte[] getKeys(Context context) {
         ByteArrayOutputStream keys = new ByteArrayOutputStream();
-        for (String key : preferences(context).getAll().keySet()) {
+        for (String key : getPreferences(context).getAll().keySet()) {
             byte[] bytes = key.getBytes(StandardCharsets.UTF_8);
             keys.write(bytes, 0, bytes.length);
             keys.write(0);
@@ -90,7 +90,7 @@ public final class DalvikSecureStorage {
         return keys.toByteArray();
     }
 
-    private static synchronized SecretKey secretKey() throws GeneralSecurityException {
+    private static synchronized SecretKey getOrCreateSecretKey() throws GeneralSecurityException {
         try {
             KeyStore keyStore = KeyStore.getInstance(KEY_STORE);
             keyStore.load(null);
@@ -110,7 +110,7 @@ public final class DalvikSecureStorage {
         return generator.generateKey();
     }
 
-    private static SharedPreferences preferences(Context context) {
+    private static SharedPreferences getPreferences(Context context) {
         return context.getSharedPreferences(NAME, Context.MODE_PRIVATE);
     }
 

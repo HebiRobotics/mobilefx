@@ -39,7 +39,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         getChildren().add(track);
         position.set(control.isSelected() ? 1 : 0);
         registerChangeListener(control.selectedProperty(), obs -> position.animateTo(control.isSelected() ? 1 : 0));
-        registerChangeListener(control.armedProperty(), obs -> disarmed());
+        registerChangeListener(control.armedProperty(), obs -> onDisarmed());
         control.addEventHandler(MouseEvent.ANY, onMouse);
         control.addEventHandler(KeyEvent.ANY, onKey);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
@@ -70,12 +70,12 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
 
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return leftInset + Skins.width(track) + rightInset;
+        return leftInset + Skins.computeWidth(track) + rightInset;
     }
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return topInset + Skins.height(track) + bottomInset;
+        return topInset + Skins.computeHeight(track) + bottomInset;
     }
 
     @Override
@@ -91,19 +91,19 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
     // The control's min height is the touch target. The track sits in its middle.
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        double trackWidth = snapSizeX(Skins.width(track));
-        double trackHeight = snapSizeY(Skins.height(track));
+        double trackWidth = snapSizeX(Skins.computeWidth(track));
+        double trackHeight = snapSizeY(Skins.computeHeight(track));
         track.resizeRelocate(x, snapPositionY(y + (height - trackHeight) / 2), trackWidth, trackHeight);
         placeThumb(position.get());
     }
 
     // across the track's content width, whatever size the theme gives track and thumb
     private void placeThumb(double fraction) {
-        thumb.setTranslateX(travel() * fraction);
+        thumb.setTranslateX(getTravel() * fraction);
     }
 
-    private double travel() {
-        return Math.max(0, track.getWidth() - track.snappedLeftInset() - track.snappedRightInset() - Skins.width(thumb));
+    private double getTravel() {
+        return Math.max(0, track.getWidth() - track.snappedLeftInset() - track.snappedRightInset() - Skins.computeWidth(thumb));
     }
 
     @Override
@@ -135,8 +135,8 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
                 dragging = true;
                 cancelOthers(event);
             }
-            if (dragging && travel() > 0) {
-                position.set(Math.clamp(pressPosition + dx / travel(), 0, 1));
+            if (dragging && getTravel() > 0) {
+                position.set(Math.clamp(pressPosition + dx / getTravel(), 0, 1));
             }
         } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED && control.isArmed()) {
             boolean dragged = dragging;
@@ -156,7 +156,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
 
     // The knob has the touch. A scroller around the switch releases it and does not take it later.
     private void cancelOthers(MouseEvent event) {
-        Gestures.cancel(this, event.getTarget());
+        Gestures.fireCanceled(this, event.getTarget());
     }
 
     // another gesture took over the touch
@@ -166,9 +166,9 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         }
     }
 
-    // Disarmed in the middle of a drag, the knob goes back without a toggle. A scroller disarms the buttons under the
-    // finger before it cancels them.
-    private void disarmed() {
+    // If the button is disarmed in the middle of a drag, the thumb goes back without a toggle. A scroller disarms the
+    // buttons under the finger before it cancels them.
+    private void onDisarmed() {
         if (!getSkinnable().isArmed() && dragging) {
             dragging = false;
             position.animateTo(getSkinnable().isSelected() ? 1 : 0);
@@ -186,14 +186,14 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         var control = getSkinnable();
         boolean before = control.isSelected();
         control.fire();
-        if (control.isSelected() != before && getMotion() == Motion.Scheme.IOS) {
-            MobileTheme.haptic(control.isSelected() ? MobileTheme.Haptic.TOGGLE_ON : MobileTheme.Haptic.TOGGLE_OFF);
+        if (control.isSelected() != before && getMotion().isIos()) {
+            MobileTheme.playHaptic(control.isSelected() ? MobileTheme.Haptic.TOGGLE_ON : MobileTheme.Haptic.TOGGLE_OFF);
         }
     }
 
     private final StackPane track = new StackPane();
     private final Region thumb = new Region();
-    private final Value position = value(Motion.SWITCH, Motion.SWITCH_SLIDE, Motion.ACCELERATE_DECELERATE,
+    private final AnimatedValue position = createAnimatedValue(Motion.SWITCH, Motion.SWITCH_SLIDE, Motion.ACCELERATE_DECELERATE,
             Motion.Token.FAST_SPATIAL, PRECISION, this::placeThumb);
     private final EventHandler<MouseEvent> onMouse = this::handle;
     private final EventHandler<KeyEvent> onKey = this::handle;

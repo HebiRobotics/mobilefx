@@ -23,7 +23,7 @@ import us.hebi.mobilefx.controls.RichTooltip;
 import us.hebi.mobilefx.controls.SceneDialog;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.testing.Find;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 import us.hebi.mobilefx.testing.SlowPaths;
 
 import java.nio.charset.StandardCharsets;
@@ -55,23 +55,23 @@ public class SlowPathsTest {
     public void noNewSlowPaths() throws Exception {
         var findings = new TreeSet<String>();
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
-            var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
+            FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(platform));
+            var root = CatalogPageTest.startSampler(Samples.PHONE_WIDTH, 852);
             String os = platform.name().toLowerCase();
             // the tab bar and the catalog once, a page's bar once, then each page's content
             findings.addAll(walkInStates(os, "Showcase", root));
-            var split = CatalogTest.split(root);
-            // the tab once its switch has settled, as the edge fade over its list shows only after the switch
-            settle();
+            var split = CatalogPageTest.components(root);
+            // after the tab switch ended, since the edge fade over the list only shows then
+            waitForTabSwitch();
             findings.addAll(walkInStates(os, "Components", root));
-            var pages = SamplerPages.all();
+            var pages = Samples.getAll();
             for (var page : pages) {
-                var detail = FxTester.runAndWait(() -> {
-                    var shown = Sampler.detail(page);
+                var detail = FxTestToolkit.runAndWait(() -> {
+                    var shown = Sampler.createDetailPage(page);
                     split.showDetail(shown);
                     return shown;
                 });
-                settle();
+                waitForTabSwitch();
                 if (page == pages.getFirst()) {
                     findings.addAll(walkInStates(os, "Page bar", detail.getTopAppBar()));
                 }
@@ -81,23 +81,23 @@ public class SlowPathsTest {
                 if (!page.isDemo()) {
                     continue;
                 }
-                var demo = FxTester.runAndWait(() -> page.openDemo(detail.getScroller()));
-                FxTester.runAndWait(() -> CatalogTest.stopRunning(demo));
-                settle();
+                var demo = FxTestToolkit.runAndWait(() -> page.openDemo(detail.getScroller()));
+                FxTestToolkit.runAndWait(() -> CatalogPageTest.stopRunning(demo));
+                waitForTabSwitch();
                 findings.addAll(walkInStates(os, page.getName() + " - demo", demo));
                 findings.addAll(overlays(os, page.getName() + " - demo", root, demo));
-                for (Node tab : FxTester.runAndWait(() -> furtherTabs(demo))) {
-                    String name = page.getName() + " - " + FxTester.runAndWait(() -> ((Label) tab.lookup(".label")).getText());
-                    FxTester.runAndWait(() -> tab.executeAccessibleAction(AccessibleAction.FIRE));
-                    settle();
+                for (Node tab : FxTestToolkit.runAndWait(() -> furtherTabs(demo))) {
+                    String name = page.getName() + " - " + FxTestToolkit.runAndWait(() -> ((Label) tab.lookup(".label")).getText());
+                    FxTestToolkit.runAndWait(() -> tab.executeAccessibleAction(AccessibleAction.FIRE));
+                    waitForTabSwitch();
                     findings.addAll(walkInStates(os, name, demo));
                 }
-                FxTester.runAndWait(() -> MobileRoot.of(demo).hideFullScreen(demo));
-                settle();
+                FxTestToolkit.runAndWait(() -> MobileRoot.of(demo).hideFullScreen(demo));
+                waitForTabSwitch();
             }
-            FxTester.runAndWait(() -> root.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE));
-            settle();
-            findings.addAll(walkInStates(os, "Settings", FxTester.runAndWait(() -> ((Shell) root.getContent()).getCurrentPage().getContent())));
+            FxTestToolkit.runAndWait(() -> root.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE));
+            waitForTabSwitch();
+            findings.addAll(walkInStates(os, "Settings", FxTestToolkit.runAndWait(() -> ((Shell) root.getContent()).getCurrentPage().getContent())));
         }
 
         Path file = Path.of("src", "test", "resources", "us", "hebi", "mobilefx", "sampler", "slow-paths.txt");
@@ -114,7 +114,7 @@ public class SlowPathsTest {
         gone.removeAll(findings);
         if (!added.isEmpty() || !gone.isEmpty()) {
             fail("slow paths differ from slow-paths.txt, see docs/performance.md, rewrite with -DupdateReference=true once accepted"
-                    + added.stream().map(line -> "\n+ " + line + "  (" + SlowPaths.rules().getOrDefault(line.split(" \\| ")[2], "an overlay the gate opens") + ")").collect(Collectors.joining())
+                    + added.stream().map(line -> "\n+ " + line + "  (" + SlowPaths.getRules().getOrDefault(line.split(" \\| ")[2], "an overlay the gate opens") + ")").collect(Collectors.joining())
                     + gone.stream().map(line -> "\n- " + line).collect(Collectors.joining()));
         }
     }
@@ -122,19 +122,19 @@ public class SlowPathsTest {
     // The node in its normal look, then in each state by the nodes that this adds, once for all pages as their
     // styles are the same on each
     private static List<String> walkInStates(String platform, String page, Node from) {
-        var normal = FxTester.runAndWait(() -> hits(from));
+        var normal = FxTestToolkit.runAndWait(() -> hits(from));
         var lines = lines(platform, page, normal);
         for (State state : State.values()) {
-            var shown = FxTester.runAndWait(() -> {
+            var shown = FxTestToolkit.runAndWait(() -> {
                 var undo = state.apply(from);
-                FxTester.layoutPulse(from.getScene());
+                FxTestToolkit.runLayoutPulse(from.getScene());
                 var hits = hits(from);
                 undo.run();
                 return hits;
             });
             added(normal, shown).keySet().forEach(hit -> lines.add(platform + " | [" + state.name().toLowerCase() + "] | " + hit));
         }
-        settle();
+        waitForTabSwitch();
         return lines;
     }
 
@@ -211,7 +211,7 @@ public class SlowPathsTest {
             default -> {
             }
         }
-        var opens = FxTester.runAndWait(() -> content.lookup("#" + SamplerPages.OPEN));
+        var opens = FxTestToolkit.runAndWait(() -> content.lookup("#" + Samples.OPEN));
         // a held key of the keyboard is no overlay
         if (opens != null && !(opens instanceof OnScreenKeyboard)) {
             lines.addAll(overlay(platform, page + " + popup", root, () -> open(opens)));
@@ -221,11 +221,11 @@ public class SlowPathsTest {
 
     // the whole window with the overlay, by what it adds to the window without it, then closed
     private static List<String> overlay(String platform, String scene, MobileRoot root, Runnable show) {
-        var without = FxTester.runAndWait(() -> hits(root));
-        long nodes = FxTester.runAndWait(() -> count(root));
-        FxTester.runAndWait(show);
-        settle();
-        var with = FxTester.runAndWait(() -> {
+        var without = FxTestToolkit.runAndWait(() -> hits(root));
+        long nodes = FxTestToolkit.runAndWait(() -> count(root));
+        FxTestToolkit.runAndWait(show);
+        waitForTabSwitch();
+        var with = FxTestToolkit.runAndWait(() -> {
             assertTrue(!popups().isEmpty() || count(root) > nodes, scene + " shows");
             var all = hits(root);
             for (PopupWindow popup : popups()) {
@@ -233,14 +233,14 @@ public class SlowPathsTest {
             }
             return all;
         });
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var popups = popups();
             if (popups.isEmpty()) {
                 root.back();
             }
             popups.forEach(PopupWindow::hide);
         });
-        settle();
+        waitForTabSwitch();
         var lines = lines(platform, scene, added(without, with));
         lines.add(platform + " | " + scene + " | opened");
         return lines;
@@ -309,9 +309,9 @@ public class SlowPathsTest {
                 .toList();
     }
 
-    private static void settle() {
-        FxTester.runAndWait(FxTester::finishTransitions);
-        FxTester.waitForEvents();
+    private static void waitForTabSwitch() {
+        FxTestToolkit.runAndWait(() -> FxTestToolkit.waitForIdle());
+        FxTestToolkit.waitForEvents();
     }
 
 }

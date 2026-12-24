@@ -14,7 +14,7 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,14 +36,14 @@ public class PullToRefreshTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     // UIRefreshControl of iOS 27 (r2-check/r2-184644-001.txt): a spoke of 3.67 x 10 pt that ends 15 pt from the middle
     @FxTest
     public void iosIndicatorIsThePlainSpinner() throws Exception {
         var pull = shown(MobileOs.IOS);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var indicator = (Region) pull.lookup(".pull-indicator");
             var spinner = (ProgressIndicator) indicator.lookup(".progress-indicator");
             var skin = assertInstanceOf(CupertinoProgressIndicatorSkin.class, spinner.getSkin());
@@ -51,7 +51,7 @@ public class PullToRefreshTest {
             assertFalse(skin.isAnimating(), "at rest");
 
             // past the threshold, where all the spokes show
-            pull.pulled(160);
+            pull.onPulled(160);
             pull.applyCss();
             pull.layout();
             assertTrue(indicator.isVisible());
@@ -71,7 +71,7 @@ public class PullToRefreshTest {
             assertNotEquals(0, indicator.getRotate());
             assertEquals(0, indicator.getRotate() + spinner.getRotate(), "the spokes stay upright");
 
-            pull.pulled(0);
+            pull.onPulled(0);
             assertFalse(indicator.isVisible());
             assertFalse(skin.isAnimating(), "no frames at rest");
         });
@@ -82,7 +82,7 @@ public class PullToRefreshTest {
     @FxTest
     public void iosSpokesComeWithThePull() throws Exception {
         var pull = shown(MobileOs.IOS);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var spinner = (ProgressIndicator) pull.lookup(".pull-indicator > .progress-indicator");
             var skin = (CupertinoProgressIndicatorSkin) spinner.getSkin();
             var spokes = spinner.getChildrenUnmodifiable().stream().filter(node -> node.getStyleClass().contains("spoke")).toList();
@@ -92,7 +92,7 @@ public class PullToRefreshTest {
             int[][] pulls = {{10, 0}, {16, 1}, {40, 2}, {64, 4}, {100, 6}, {127, 7}, {128, 8}, {300, 8}, {40, 2}};
             for (int[] pulled : pulls) {
                 String what = "pulled " + pulled[0] + " px";
-                pull.pulled(pulled[0]);
+                pull.onPulled(pulled[0]);
                 pull.layout();
                 assertEquals(pulled[1], spokes.stream().filter(Node::isVisible).count(), what);
                 for (int i = 0; i < pulled[1]; i++) {
@@ -105,20 +105,20 @@ public class PullToRefreshTest {
                 }
             }
 
-            // a refresh shows them all, also one that the page started
-            pull.spin();
+            // all spokes are visible during a refresh, also if the page started it
+            pull.showTurning();
             assertEquals(8, spokes.stream().filter(Node::isVisible).count(), "while it refreshes");
             pull.motion.stop();
-            pull.pulled(0);
+            pull.onPulled(0);
         });
     }
 
     @FxTest
     public void androidIndicatorIsTheDiscWithTheArrow() throws Exception {
         var pull = shown(MobileOs.ANDROID);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var indicator = (Region) pull.lookup(".pull-indicator");
-            pull.pulled(100);
+            pull.onPulled(100);
             pull.applyCss();
             pull.layout();
             assertTrue(indicator.isVisible());
@@ -136,7 +136,7 @@ public class PullToRefreshTest {
     @FxTest
     public void listFollowsOnIosAndStaysOnAndroid() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var rows = new VBox(new Label("First"), new Label("Second"));
                 var scroll = new ScrollPane(rows);
                 var refreshes = new AtomicInteger();
@@ -149,21 +149,21 @@ public class PullToRefreshTest {
                 pull.layout();
                 assertInstanceOf(ScrollingScrollPaneSkin.class, scroll.getSkin(), platform.name());
                 Node indicator = pull.lookup(".pull-indicator");
-                boolean follows = platform == MobileOs.IOS;
+                boolean follows = platform.isIos();
                 assertFalse(indicator.isVisible(), platform + " at rest");
 
-                pull.pulled(100);
+                pull.onPulled(100);
                 assertTrue(indicator.isVisible(), platform.name());
                 assertEquals(50 - 40, indicator.getTranslateY(), platform + " indicator, 40 px high");
                 assertEquals(follows ? 50 : 0, rows.getTranslateY(), platform + " list");
-                pull.pulled(0);
+                pull.onPulled(0);
                 assertFalse(indicator.isVisible(), platform + " let go of");
                 assertEquals(0, rows.getTranslateY(), platform.name());
 
-                // past the threshold of 64 px, it holds there while it turns
-                pull.pulled(160);
+                // After a pull past the threshold of 64 px, the indicator goes back to the threshold and turns there.
+                pull.onPulled(160);
                 assertEquals(follows ? 80 : 0, rows.getTranslateY(), platform + " list");
-                pull.released(160, 0);
+                pull.onReleased(160, 0);
                 assertEquals(1, refreshes.get(), platform.name());
                 pull.motion.jumpTo(Duration.millis(450));
                 assertEquals(64 - 40, indicator.getTranslateY(), 1E-9, platform + " indicator while it refreshes");
@@ -176,7 +176,7 @@ public class PullToRefreshTest {
     @FxTest
     public void listViewFollowsOnIosAndStaysOnAndroid() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var list = new ListView<>(FXCollections.observableArrayList("First", "Second"));
                 var refreshes = new AtomicInteger();
                 var pull = new PullToRefresh(list, () -> refreshes.incrementAndGet() > 0);
@@ -186,12 +186,12 @@ public class PullToRefreshTest {
                 pull.applyCss();
                 pull.layout();
                 assertInstanceOf(ScrollingListViewSkin.class, list.getSkin(), platform.name());
-                boolean follows = platform == MobileOs.IOS;
+                boolean follows = platform.isIos();
 
-                pull.pulled(100);
+                pull.onPulled(100);
                 assertEquals(follows ? 50 : 0, list.getTranslateY(), platform + " list");
-                pull.pulled(160);
-                pull.released(160, 0);
+                pull.onPulled(160);
+                pull.onReleased(160, 0);
                 assertEquals(1, refreshes.get(), platform.name());
                 pull.motion.stop();
             });
@@ -200,7 +200,7 @@ public class PullToRefreshTest {
 
     @FxTest
     public void runnableRefreshShowsRefreshing() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var refreshes = new AtomicInteger();
             var pull = new PullToRefresh(new ScrollPane(new VBox(new Label("First"))), () -> {
                 refreshes.incrementAndGet();
@@ -209,8 +209,8 @@ public class PullToRefreshTest {
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             pull.applyCss();
             pull.layout();
-            pull.pulled(160);
-            pull.released(160, 0);
+            pull.onPulled(160);
+            pull.onReleased(160, 0);
             assertEquals(1, refreshes.get());
             assertTrue(pull.isRefreshing());
             pull.motion.stop();
@@ -220,14 +220,14 @@ public class PullToRefreshTest {
     // a void method resolves to the Runnable form and a boolean one to the BooleanSupplier form, without a cast
     @FxTest
     public void voidAndBooleanRefreshesResolve() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             new PullToRefresh(new ScrollPane(), this::booleanRefresh);
             new PullToRefresh(new ListView<String>(), this::voidRefresh);
             var started = new PullToRefresh(new ScrollPane(new VBox()), this::voidRefresh);
             var declined = new PullToRefresh(new ListView<String>(), this::booleanRefresh);
             for (var pull : List.of(started, declined)) {
-                pull.pulled(160);
-                pull.released(160, 0);
+                pull.onPulled(160);
+                pull.onReleased(160, 0);
                 pull.motion.stop();
             }
             assertTrue(started.isRefreshing(), "void counts as started");
@@ -244,38 +244,38 @@ public class PullToRefreshTest {
 
     @FxTest
     public void listViewKeepsThePullAcrossSkins() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new ListView<>(FXCollections.observableArrayList("First", "Second"));
             var pull = new PullToRefresh(list, () -> true);
             var scene = new Scene(pull, 393, 600);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             pull.applyCss();
             var first = assertInstanceOf(ScrollingListViewSkin.class, list.getSkin());
-            assertSame(pull, first.scrolling().getPull());
+            assertSame(pull, first.getScroller().getPull());
 
             var second = new ScrollingListViewSkin<>(list);
             list.setSkin(second);
-            assertSame(pull, second.scrolling().getPull(), "the new skin's");
-            assertNull(first.scrolling().getPull(), "not the old one's");
+            assertSame(pull, second.getScroller().getPull(), "the new skin's");
+            assertNull(first.getScroller().getPull(), "not the old one's");
         });
     }
 
     @FxTest
     public void pageScrollerIsTheListView() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new ListView<String>();
-            assertSame(list, Shell.scroller(new PullToRefresh(list, () -> true)));
+            assertSame(list, Shell.findScroller(new PullToRefresh(list, () -> true)));
             var scroll = new ScrollPane();
-            assertSame(scroll, Shell.scroller(new PullToRefresh(scroll, () -> true)));
+            assertSame(scroll, Shell.findScroller(new PullToRefresh(scroll, () -> true)));
         });
     }
 
     @FxTest
     public void thresholdTicksOnIos() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var haptics = new ArrayList<MobileTheme.Haptic>();
-                MobileTheme.Host.setSystemHaptics(haptics::add);
+                SystemServices.setOnPlayHaptic(haptics::add);
                 try {
                     var rows = new VBox(new Label("First"), new Label("Second"));
                     var scroll = new ScrollPane(rows);
@@ -285,16 +285,16 @@ public class PullToRefreshTest {
                     pull.applyCss();
                     pull.applyCss();
                     pull.layout();
-                    // below, past and beyond the threshold of 64 px after the resistance
-                    pull.pulled(100);
-                    pull.pulled(140);
-                    pull.pulled(160);
-                    pull.released(160, 0);
+                    // The indicator moves half as far, to 50, 70, and 80 px. The threshold is 64 px.
+                    pull.onPulled(100);
+                    pull.onPulled(140);
+                    pull.onPulled(160);
+                    pull.onReleased(160, 0);
                     pull.motion.stop();
                     // UIRefreshControl's, none from SwipeRefreshLayout (the S20 and the Android 16 phone)
-                    assertEquals(platform == MobileOs.IOS ? List.of(MobileTheme.Haptic.THRESHOLD) : List.of(), haptics, platform.name());
+                    assertEquals(platform.isIos() ? List.of(MobileTheme.Haptic.THRESHOLD) : List.of(), haptics, platform.name());
                 } finally {
-                    MobileTheme.Host.setSystemHaptics(null);
+                    SystemServices.setOnPlayHaptic(null);
                 }
             });
         }
@@ -303,7 +303,7 @@ public class PullToRefreshTest {
     // Motion: everything but the progress indicators only while the scene does not prefer reduced motion
     @FxTest
     public void listJumpsWithReducedMotion() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox(new Label("First"), new Label("Second"));
             var scroll = new ScrollPane(rows);
             var busy = new AtomicBoolean();
@@ -315,14 +315,14 @@ public class PullToRefreshTest {
             pull.applyCss();
             Node indicator = pull.lookup(".pull-indicator");
 
-            pull.pulled(100);
-            pull.released(100, 0);
+            pull.onPulled(100);
+            pull.onReleased(100, 0);
             assertEquals(0, rows.getTranslateY(), "back at once");
             assertFalse(indicator.isVisible());
 
             busy.set(true);
-            pull.pulled(160);
-            pull.released(160, 0);
+            pull.onPulled(160);
+            pull.onReleased(160, 0);
             assertEquals(64, rows.getTranslateY(), "at the threshold at once");
             assertEquals(64 - 40, indicator.getTranslateY());
             assertEquals(Animation.Status.RUNNING, pull.motion.getStatus(), "turns while it refreshes");
@@ -338,7 +338,7 @@ public class PullToRefreshTest {
     // UIRefreshControl's beginRefreshing and endRefreshing, and isRefreshing after a pull
     @FxTest
     public void refreshingFromThePageAndFromAPull() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox(new Label("First"), new Label("Second"));
             var busy = new AtomicBoolean();
             var pull = new PullToRefresh(new ScrollPane(rows), () -> true, busy::get);
@@ -360,8 +360,8 @@ public class PullToRefreshTest {
             assertEquals(0, rows.getTranslateY(), "back at once");
             assertFalse(indicator.isVisible());
 
-            pull.pulled(160);
-            pull.released(160, 0);
+            pull.onPulled(160);
+            pull.onReleased(160, 0);
             assertTrue(pull.isRefreshing(), "a pull that refreshes");
             finishTurn(pull);
             assertFalse(pull.isRefreshing(), "until it is no longer busy");
@@ -372,7 +372,7 @@ public class PullToRefreshTest {
     // the refresh runs until the app sets refreshing false, as with SwipeRefreshLayout and UIRefreshControl
     @FxTest
     public void runnableRefreshTurnsUntilTheAppEndsIt() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox(new Label("First"), new Label("Second"));
             var refreshes = new AtomicInteger();
             var pull = new PullToRefresh(new ScrollPane(rows), () -> {
@@ -384,8 +384,8 @@ public class PullToRefreshTest {
             pull.applyCss();
             Node indicator = pull.lookup(".pull-indicator");
 
-            pull.pulled(160);
-            pull.released(160, 0);
+            pull.onPulled(160);
+            pull.onReleased(160, 0);
             assertEquals(1, refreshes.get());
             for (int i = 0; i < 3; i++) {
                 finishTurn(pull);
@@ -400,7 +400,7 @@ public class PullToRefreshTest {
 
     @FxTest
     public void busyRefreshEndedByTheApp() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox(new Label("First"), new Label("Second"));
             var pull = new PullToRefresh(new ScrollPane(rows), () -> true, () -> true);
             var scene = new Scene(pull, 393, 600);
@@ -409,8 +409,8 @@ public class PullToRefreshTest {
             pull.applyCss();
             Node indicator = pull.lookup(".pull-indicator");
 
-            pull.pulled(160);
-            pull.released(160, 0);
+            pull.onPulled(160);
+            pull.onReleased(160, 0);
             finishTurn(pull);
             assertTrue(pull.isRefreshing(), "while busy");
             pull.setRefreshing(false);
@@ -424,7 +424,7 @@ public class PullToRefreshTest {
     // and for one started by the page
     @FxTest
     public void appEndsTheRefreshMidTurn() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox(new Label("First"), new Label("Second"));
             var pull = new PullToRefresh(new ScrollPane(rows), () -> {
             });
@@ -433,8 +433,8 @@ public class PullToRefreshTest {
             scene.getPreferences().setReducedMotion(false);
             pull.applyCss();
 
-            pull.pulled(160);
-            pull.released(160, 0);
+            pull.onPulled(160);
+            pull.onReleased(160, 0);
             endMidTurn(pull, rows);
 
             pull.setRefreshing(true);
@@ -465,14 +465,14 @@ public class PullToRefreshTest {
 
     @FxTest
     public void stopsTurningOffTheScene() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox(new Label("First"), new Label("Second"));
             var busy = new AtomicBoolean(true);
             var pull = new PullToRefresh(new ScrollPane(rows), () -> true, busy::get);
             var scene = new Scene(pull, 393, 600);
             scene.getPreferences().setReducedMotion(false);
-            pull.pulled(160);
-            pull.released(160, 0);
+            pull.onPulled(160);
+            pull.onReleased(160, 0);
             var turn = pull.motion;
 
             // the page went away while it refreshes
@@ -492,7 +492,7 @@ public class PullToRefreshTest {
     // UIRefreshControl above the large title and the search bar, which go down with the list as in Mail
     @FxTest
     public void aboveTheLargeTitleAndSearchOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new RefreshPage(TopAppBar.TitleSize.LARGE);
             page.getTopAppBar().setSearch(page.search);
             shell(MobileOs.IOS, page);
@@ -504,13 +504,13 @@ public class PullToRefreshTest {
             double title = large.localToScene(0, 0).getY();
             double search = page.search.localToScene(0, 0).getY();
 
-            page.pull.pulled(100);
+            page.pull.onPulled(100);
             var indicator = (Region) page.pull.lookup(".pull-indicator");
             assertEquals(title + 50, large.localToScene(0, 0).getY(), 0.5, "the title goes down with the list");
             assertEquals(search + 50, page.search.localToScene(0, 0).getY(), 0.5, "the search bar too");
             // by its middle, which it turns around, 40 px high
             assertEquals(title + 50 - 20, indicator.localToScene(20, 20).getY(), 0.5, "the indicator above them");
-            page.pull.pulled(0);
+            page.pull.onPulled(0);
             assertEquals(title, large.localToScene(0, 0).getY(), 0.5);
         });
     }
@@ -519,7 +519,7 @@ public class PullToRefreshTest {
     // its search bar, which replaces the large title
     @FxTest
     public void belowTheExpandedTitleOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var size : new TopAppBar.TitleSize[]{TopAppBar.TitleSize.MEDIUM, TopAppBar.TitleSize.LARGE}) {
                 for (boolean search : new boolean[]{false, true}) {
                     String of = size + (search ? " with search" : "");
@@ -531,12 +531,12 @@ public class PullToRefreshTest {
                     double rows = page.rows.localToScene(0, 0).getY();
                     double top = search ? page.scroll.localToScene(0, 0).getY() : large.localToScene(0, large.getHeight()).getY();
 
-                    page.pull.pulled(100);
+                    page.pull.onPulled(100);
                     var indicator = (Region) page.pull.lookup(".pull-indicator");
                     assertEquals(rows, page.rows.localToScene(0, 0).getY(), 0.5, of + " the list stays");
                     assertEquals(top + 50 - 20, indicator.localToScene(20, 20).getY(), 0.5, of + " the indicator's middle");
                     assertTrue(indicator.isVisible(), of);
-                    page.pull.pulled(0);
+                    page.pull.onPulled(0);
                 }
             }
         });
@@ -579,17 +579,17 @@ public class PullToRefreshTest {
     }
 
     private static PullToRefresh shown(MobileOs platform) throws Exception {
-        var pull = FxTester.runAndWait(() -> {
+        var pull = FxTestToolkit.runAndWait(() -> {
             var rows = new VBox(new Region());
             rows.setMinHeight(600);
             return new PullToRefresh(new ScrollPane(rows), () -> true);
         });
-        FxTester.showScene(() -> {
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(pull);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return scene;
         }, 393, 400);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         return pull;
     }
 

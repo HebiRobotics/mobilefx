@@ -27,13 +27,13 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
-import us.hebi.mobilefx.controls.ScreenOrientation;
+import us.hebi.mobilefx.controls.OrientationLock;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.controls.SystemBarsPreview;
 import us.hebi.mobilefx.host.MobileFx;
-import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobilefx.sampler.Samples.SamplerPage;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -108,21 +108,21 @@ final class SamplerExport {
                 .reduce((a, b) -> a.and(b))
                 .orElseThrow()
                 .or(full.selectedProperty().not().and(screen.selectedProperty().not())));
-        var sheet = new BottomSheet("Export pages").content(group).content(kinds);
+        var sheet = new BottomSheet("Export pages").add(group).add(kinds);
         if (dev) {
-            sheet.content(new ListGroup(null, ListItem.control("Test pages", tests)));
+            sheet.add(new ListGroup(null, ListItem.control("Test pages", tests)));
         }
-        sheet.footer(export);
+        sheet.setFooter(export);
         export.setOnAction(event -> {
             var styles = checks.stream().filter(CheckBox::isSelected).map(check -> (String) check.getUserData()).toList();
             savePicks(styles, full.isSelected(), screen.isSelected(), statusBar.isSelected(), tests.isSelected());
             boolean withTests = dev && tests.isSelected();
-            var pages = SamplerPages.all().stream()
-                    .filter(page -> withTests || !page.getGroup().equals(SamplerPages.CHECKS))
+            var pages = Samples.getAll().stream()
+                    .filter(page -> withTests || !page.getGroup().equals(Samples.CHECKS))
                     .toList();
             sheet.hide(() -> new Run(shell, showcase, components, shell.getSelectedTab(), bars, styles, pages,
                     List.of(TextSize.selectedProperty().get()), full.isSelected(), screen.isSelected(),
-                    statusBar.isSelected(), slowPaths.get(), dev, withTests, file(), null).start());
+                    statusBar.isSelected(), slowPaths.get(), dev, withTests, getZipFile(), null).start());
         });
         sheet.show(from);
     }
@@ -133,10 +133,10 @@ final class SamplerExport {
      * over the image's. The export starts after the first layout, on a phone once the window fills the screen. It does
      * not run when the zip is there already.
      */
-    static boolean autoExport(Shell shell, Shell.Tab showcase, Shell.Tab components, Shell.Tab settings,
+    static boolean startAutoExport(Shell shell, Shell.Tab showcase, Shell.Tab components, Shell.Tab settings,
             SystemBarsPreview bars, boolean phone) {
         String runtime = System.getProperty("mobilefx.sampler.autoExport", "");
-        String name = runtime.isEmpty() ? AutoExport.BUILT : runtime;
+        String name = runtime.isEmpty() ? AutoExportConfig.BUILT : runtime;
         if (name.isEmpty()) {
             return false;
         }
@@ -144,7 +144,7 @@ final class SamplerExport {
             Sampler.log("sampler: auto export ignores " + name + ", a file name in the documents directory only");
             return false;
         }
-        var file = documents().resolve(name);
+        var file = getDocumentsDirectory().resolve(name);
         if (Files.exists(file)) {
             Sampler.log("sampler: auto export " + name + " is there already");
             return false;
@@ -159,8 +159,8 @@ final class SamplerExport {
                 if (phone && (scene.getWidth() != bounds.getWidth() || scene.getHeight() != bounds.getHeight())) {
                     if (!waiting) {
                         waiting = true;
-                        Sampler.log("sampler: auto export waits for the window " + size(scene.getWidth(),
-                                scene.getHeight()) + " to fill the screen " + size(bounds.getWidth(), bounds.getHeight()));
+                        Sampler.log("sampler: auto export waits for the window " + formatSize(scene.getWidth(),
+                                scene.getHeight()) + " to fill the screen " + formatSize(bounds.getWidth(), bounds.getHeight()));
                     }
                     return;
                 }
@@ -175,14 +175,14 @@ final class SamplerExport {
         return true;
     }
 
-    private static String size(double width, double height) {
-        return Run.number(width) + "x" + Run.number(height);
+    private static String formatSize(double width, double height) {
+        return Run.formatNumber(width) + "x" + Run.formatNumber(height);
     }
 
     // the last export's picks, empty without one or when they cannot be read
     private static Properties loadPicks() {
         var picks = new Properties();
-        try (var reader = Files.newBufferedReader(picksFile())) {
+        try (var reader = Files.newBufferedReader(getPicksFile())) {
             picks.load(reader);
         } catch (IOException | IllegalArgumentException e) {
             picks.clear();
@@ -201,33 +201,33 @@ final class SamplerExport {
         picks.setProperty("screen", String.valueOf(screen));
         picks.setProperty("statusBar", String.valueOf(statusBar));
         picks.setProperty("tests", String.valueOf(tests));
-        try (var writer = Files.newBufferedWriter(picksFile())) {
+        try (var writer = Files.newBufferedWriter(getPicksFile())) {
             picks.store(writer, "the last export's picks");
         } catch (IOException e) {
             Sampler.log("sampler: export cannot save its picks: " + e);
         }
     }
 
-    private static Path picksFile() {
-        return support().resolve("sampler-export.properties");
+    private static Path getPicksFile() {
+        return getSupportDirectory().resolve("sampler-export.properties");
     }
 
-    static Path support() {
+    static Path getSupportDirectory() {
         return directory != null ? directory : MobilePlatform.getSupportDirectory();
     }
 
-    // a file per run would pile up, and the share sends it before the next one
-    private static Path file() {
-        return documents().resolve("sampler-pages.zip");
+    // always the same file, because a file for each run would pile up. The file gets shared before the next run.
+    private static Path getZipFile() {
+        return getDocumentsDirectory().resolve("sampler-pages.zip");
     }
 
-    private static Path documents() {
+    private static Path getDocumentsDirectory() {
         return directory != null ? directory : MobilePlatform.getDocumentsDirectory();
     }
 
     // Both bars shown or hidden. A screen export draws them. The rest leave out the bars the sampler shows live, e.g.
     // the desktop's or Android's handle on an iPhone.
-    static void showBars(SystemBarsPreview bars, boolean visible) {
+    static void setBarsVisible(SystemBarsPreview bars, boolean visible) {
         bars.setStatusBarVisible(visible);
         bars.setNavigationBarVisible(visible);
     }
@@ -282,7 +282,7 @@ final class SamplerExport {
             TextSize.selectedProperty().set(sizes.get(0));
             MobileTheme.setAnimations(Animations.OFF);
             startNanos = System.nanoTime();
-            next();
+            exportNextPage();
         }
 
         // what a diff of two exports needs to tell whether they are comparable and to set up the same look again, never
@@ -291,8 +291,8 @@ final class SamplerExport {
             MobilePlatform.getDeviceModel().ifPresent(model -> writer.putInfo("model", model));
             MobilePlatform.getOsVersion().filter(version -> !version.isEmpty())
                     .ifPresent(version -> writer.putInfo("osVersion", version));
-            writer.putInfo("window", number(width) + "x" + number(height));
-            writer.putInfo("outputScale", number(scale));
+            writer.putInfo("window", formatNumber(width) + "x" + formatNumber(height));
+            writer.putInfo("outputScale", formatNumber(scale));
             putSafeArea();
             if (MobilePlatform.isReducedMotion()) {
                 writer.putInfo("reduceMotion", "true");
@@ -300,17 +300,17 @@ final class SamplerExport {
             if (auto == null) {
                 var textSize = TextSize.selectedProperty().get();
                 writer.putInfo("textSize", textSize.name());
-                writer.putInfo("textScaleIos", number(textSize.scale(MobileOs.IOS)));
-                writer.putInfo("textScaleAndroid", number(textSize.scale(MobileOs.ANDROID)));
+                writer.putInfo("textScaleIos", formatNumber(textSize.getScale(MobileOs.IOS)));
+                writer.putInfo("textScaleAndroid", formatNumber(textSize.getScale(MobileOs.ANDROID)));
             } else {
-                // each in the order of textSizes
+                // each in the order of createTextSizes
                 writer.putInfo("textSizes", String.join(",", sizes.stream().map(TextSize::name).toList()));
                 writer.putInfo("textScalesIos", String.join(",", sizes.stream()
-                        .map(size -> number(size.scale(MobileOs.IOS))).toList()));
+                        .map(size -> formatNumber(size.getScale(MobileOs.IOS))).toList()));
                 writer.putInfo("textScalesAndroid", String.join(",", sizes.stream()
-                        .map(size -> number(size.scale(MobileOs.ANDROID))).toList()));
+                        .map(size -> formatNumber(size.getScale(MobileOs.ANDROID))).toList()));
             }
-            writer.putInfo("systemFontScale", number(MobileFx.fontScaleProperty().get()));
+            writer.putInfo("systemFontScale", formatNumber(MobileFx.fontScaleProperty().get()));
             var accent = MobileTheme.getAccent();
             writer.putInfo("accent", accent == null ? "default" : "#" + accent.toString().substring(2));
             writer.putInfo("androidMotion", MobileTheme.getAndroidMotion().name());
@@ -318,7 +318,7 @@ final class SamplerExport {
             if (dev && slowPaths) {
                 writer.putInfo("outlineSlowPaths", "true");
             }
-            String css = dev ? cssOverride() : "";
+            String css = dev ? describeCssOverride() : "";
             if (!css.isEmpty()) {
                 writer.putInfo("cssOverride", css);
             }
@@ -331,19 +331,19 @@ final class SamplerExport {
         }
 
         private void putSafeArea() {
-            var safeArea = Shell.safeArea(shell.getScene().getRoot());
+            var safeArea = Shell.findSafeArea(shell.getScene().getRoot());
             if (safeArea != null) {
-                writer.putInfo("safeArea", number(safeArea.getTop()) + "," + number(safeArea.getRight()) + ","
-                        + number(safeArea.getBottom()) + "," + number(safeArea.getLeft()));
+                writer.putInfo("safeArea", formatNumber(safeArea.getTop()) + "," + formatNumber(safeArea.getRight()) + ","
+                        + formatNumber(safeArea.getBottom()) + "," + formatNumber(safeArea.getLeft()));
             }
         }
 
-        // the stylesheets that CssReload loads in place of the themes', by name and size
-        private static String cssOverride() {
+        // the stylesheets that CssReload loads instead of the ones of the themes, by name and size
+        private static String describeCssOverride() {
             var files = new ArrayList<String>();
             for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-                String name = CssReload.fileName(platform);
-                var attributes = CssReload.attributes(support().resolve("theme").resolve(name));
+                String name = CssReload.getFileName(platform);
+                var attributes = CssReload.readAttributes(getSupportDirectory().resolve("theme").resolve(name));
                 if (attributes != null) {
                     files.add(name + " " + attributes.size() + " bytes");
                 }
@@ -351,11 +351,11 @@ final class SamplerExport {
             return String.join(", ", files);
         }
 
-        private static String number(double value) {
+        private static String formatNumber(double value) {
             return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
         }
 
-        private void next() {
+        private void exportNextPage() {
             if (index == styles.size() * pages.size()) {
                 if (++sizeIndex == sizes.size()) {
                     finish(null);
@@ -378,28 +378,29 @@ final class SamplerExport {
                     return;
                 }
                 long pageNanos = System.nanoTime();
-                Region content = page.isPattern() ? null : page.create();
-                var detail = page.isPattern() ? page.createPattern() : Sampler.detail(page, content);
-                detail.setOrientationLock(width > height ? ScreenOrientation.LANDSCAPE : ScreenOrientation.PORTRAIT);
+                Region content = page.isPattern() ? null : page.createContent();
+                var detail = page.isPattern() ? page.createPattern() : Sampler.createDetailPage(page, content);
+                detail.setOrientationLock(width > height ? OrientationLock.LANDSCAPE : OrientationLock.PORTRAIT);
                 if (!pushed) {
                     shell.push(detail);
                     pushed = true;
                 } else {
-                    shell.replace(detail, true);
+                    shell.replace(detail, Shell.SlideDirection.NEXT);
                 }
-                afterPulse(() -> {
-                    // the phone turned under the page, which is shown again once the phone is back
-                    if (!isAtRunSize()) {
-                        atRunSize(this::next);
+                runAfterPulse(() -> {
+                    // the phone turned while the page was showing, so the page is shown again after it turned back
+                    if (!isAtStartSize()) {
+                        waitForStartSize(this::exportNextPage);
                         return;
                     }
-                    // a pattern's page is the screen, as a demo's is, with its own bars over its scroll
-                    write(style, fileName(page.getName()), page.isPattern() ? shell.getScene().getRoot() : content);
-                    log(directory(style), fileName(page.getName()), pageNanos);
+                    // a pattern is written as the whole screen like a demo, because it brings separate bars above the
+                    // scroll pane
+                    write(style, toFileName(page.getName()), page.isPattern() ? shell.getScene().getRoot() : content);
+                    log(getDirectoryName(style), toFileName(page.getName()), pageNanos);
                     written++;
                     if (!page.isDemo()) {
                         index++;
-                        atRunSize(this::next);
+                        waitForStartSize(this::exportNextPage);
                         return;
                     }
                     writeDemo(style, page, content);
@@ -413,12 +414,12 @@ final class SamplerExport {
         private void writeDemo(String style, SamplerPage page, Node from) {
             long demoNanos = System.nanoTime();
             var demo = page.openDemo(from);
-            afterPulse(() -> atLock(fileName(page.getName() + " - demo"), 0, turned -> {
+            runAfterPulse(() -> waitForOrientationLock(toFileName(page.getName() + " - demo"), 0, turned -> {
                 boolean resized = swapped;
                 try {
                     if (turned) {
-                        // a demo's whole page is the screen
-                        write(style, fileName(page.getName() + " - demo"), shell.getScene().getRoot());
+                        // the whole page of a demo is the screen
+                        write(style, toFileName(page.getName() + " - demo"), shell.getScene().getRoot());
                     }
                 } finally {
                     MobileRoot.of(from).hideFullScreen(demo);
@@ -429,26 +430,26 @@ final class SamplerExport {
                     }
                 }
                 if (turned) {
-                    log(directory(style), fileName(page.getName() + " - demo"), demoNanos);
+                    log(getDirectoryName(style), toFileName(page.getName() + " - demo"), demoNanos);
                     written++;
                 }
                 index++;
                 if (resized) {
-                    afterPulse(() -> atRunSize(this::next));
+                    runAfterPulse(() -> waitForStartSize(this::exportNextPage));
                 } else {
-                    atRunSize(this::next);
+                    waitForStartSize(this::exportNextPage);
                 }
             }));
         }
 
         // the style's Settings tab, before its pages on the Components tab
         private void writeSettings(String style) {
-            apply(style);
+            setPlatformAndAppearance(style);
             shell.select(settingsTab);
             long settingsNanos = System.nanoTime();
-            afterPulse(() -> {
-                if (!isAtRunSize()) {
-                    atRunSize(this::next);
+            runAfterPulse(() -> {
+                if (!isAtStartSize()) {
+                    waitForStartSize(this::exportNextPage);
                     return;
                 }
                 // The Animations row shows the app's setting, not the run's off. It is set only once the style is
@@ -460,7 +461,7 @@ final class SamplerExport {
                 } finally {
                     MobileTheme.setAnimations(Animations.OFF);
                 }
-                log(directory(style), "settings", settingsNanos);
+                log(getDirectoryName(style), "settings", settingsNanos);
                 written++;
                 settings++;
                 writeShowcase(style);
@@ -473,14 +474,14 @@ final class SamplerExport {
             shell.popToRoot();
             ((ListDetailPage) shell.getCurrentPage()).clearDetail();
             long showcaseNanos = System.nanoTime();
-            afterPulse(() -> {
-                if (!isAtRunSize()) {
-                    atRunSize(() -> writeShowcase(style));
+            runAfterPulse(() -> {
+                if (!isAtStartSize()) {
+                    waitForStartSize(() -> writeShowcase(style));
                     return;
                 }
                 var split = (ListDetailPage) shell.getCurrentPage();
-                write(style, "showcase", ((Showcase) split.getList()).getTop());
-                log(directory(style), "showcase", showcaseNanos);
+                write(style, "showcase", ((ShowcasePage) split.getList()).getTop());
+                log(getDirectoryName(style), "showcase", showcaseNanos);
                 written++;
                 writeCatalog(style);
             });
@@ -494,38 +495,40 @@ final class SamplerExport {
             ((ListDetailPage) shell.getCurrentPage()).clearDetail();
             pushed = false;
             long catalogNanos = System.nanoTime();
-            afterPulse(() -> {
-                if (!isAtRunSize()) {
-                    atRunSize(() -> writeCatalog(style));
+            runAfterPulse(() -> {
+                if (!isAtStartSize()) {
+                    waitForStartSize(() -> writeCatalog(style));
                     return;
                 }
                 var split = (ListDetailPage) shell.getCurrentPage();
-                write(style, "components", ((Catalog) split.getList()).getRows());
-                log(directory(style), "components", catalogNanos);
+                write(style, "components", ((CatalogPage) split.getList()).getRows());
+                log(getDirectoryName(style), "components", catalogNanos);
                 written++;
-                next();
+                exportNextPage();
             });
         }
 
         private void write(String style, String name, Node page) {
-            writer.setFill(background(page));
+            writer.setFill(findBackground(page));
             if (full) {
-                writer.setDirectory(directory(style));
+                writer.setDirectory(getDirectoryName(style));
                 writeWithoutBars(name, page);
             }
             if (screen) {
-                writer.setDirectory("screen/" + directory(style));
+                writer.setDirectory("screen/" + getDirectoryName(style));
                 writeScreen(style, name);
             }
         }
 
-        // the sheet's export files a page under its style, the auto export under the text size first
-        private String directory(String style) {
+        // the export from the sheet has a directory for each style, and the auto export has one for each text size
+        // above that
+        private String getDirectoryName(String style) {
             return auto == null ? style : sizes.get(sizeIndex).name().toLowerCase(Locale.ROOT) + "/" + style;
         }
 
-        // the page's own background behind its rows and cards, the first fill from the page up that covers all of it
-        private static Paint background(Node page) {
+        // the background behind the rows and cards, which is the first opaque fill without insets on the page or a
+        // parent
+        private static Paint findBackground(Node page) {
             for (Node node = page; node != null; node = node.getParent()) {
                 if (node instanceof Region region && region.getBackground() != null) {
                     for (BackgroundFill fill : region.getBackground().getFills()) {
@@ -542,19 +545,19 @@ final class SamplerExport {
         // snapshot the system's bars. iOS's own screenshots leave its home indicator out.
         private void writeScreen(String style, String name) {
             var root = shell.getScene().getRoot();
-            var safeArea = Shell.safeArea(root);
+            var safeArea = Shell.findSafeArea(root);
             if (!statusBar || safeArea == null || safeArea.getTop() == 0 && safeArea.getBottom() == 0) {
                 writeWithoutBars(name, root);
                 return;
             }
-            showBars(bars, true);
+            setBarsVisible(bars, true);
             bars.setNavigationBarVisible(!style.startsWith("ios-"));
             writer.write(name, root);
         }
 
         // the bars stay hidden for the next write, and a run without screens hides them once
         private void writeWithoutBars(String name, Node node) {
-            showBars(bars, false);
+            setBarsVisible(bars, false);
             writer.write(name, node);
         }
 
@@ -579,8 +582,8 @@ final class SamplerExport {
         private static long gcMillis;
 
         // once the window is at the run's size again, since a phone turns back a while after a demo's lock is released
-        private void atRunSize(Runnable action) {
-            if (isAtRunSize()) {
+        private void waitForStartSize(Runnable action) {
+            if (isAtStartSize()) {
                 action.run();
                 return;
             }
@@ -588,7 +591,7 @@ final class SamplerExport {
             InvalidationListener turned = new InvalidationListener() {
                 @Override
                 public void invalidated(Observable observable) {
-                    if (isAtRunSize()) {
+                    if (isAtStartSize()) {
                         window.widthProperty().removeListener(this);
                         window.heightProperty().removeListener(this);
                         Platform.runLater(action);
@@ -602,36 +605,36 @@ final class SamplerExport {
         // Passes true once the screen keeps to the lock of the page that shows. A phone turns a while after the lock,
         // and false is passed if it did not turn within TURN_PULSES. The desktop's window, where nothing turns, gets
         // the turned size here.
-        private void atLock(String name, int pulses, Consumer<Boolean> action) {
+        private void waitForOrientationLock(String name, int pulses, Consumer<Boolean> action) {
             var window = shell.getScene().getWindow();
             var lock = MobileTheme.getAppliedOrientationLock();
-            boolean landscape = lock == ScreenOrientation.LANDSCAPE || lock == ScreenOrientation.LANDSCAPE_LEFT;
-            if (!landscape && lock != ScreenOrientation.PORTRAIT || landscape == window.getWidth() > window.getHeight()) {
+            boolean landscape = lock == OrientationLock.LANDSCAPE || lock == OrientationLock.LANDSCAPE_LEFT;
+            if (!landscape && lock != OrientationLock.PORTRAIT || landscape == window.getWidth() > window.getHeight()) {
                 action.accept(true);
             } else if (!turns) {
                 double turnedWidth = window.getHeight();
                 window.setHeight(window.getWidth());
                 window.setWidth(turnedWidth);
                 swapped = true;
-                afterPulse(() -> action.accept(true));
+                runAfterPulse(() -> action.accept(true));
             } else if (unturned || pulses == TURN_PULSES) {
                 Sampler.log("sampler: export skips " + name + ", the screen did not turn to " + lock + " in " + pulses
                         + " pulses");
                 unturned = true;
                 action.accept(false);
             } else {
-                afterPulse(() -> atLock(name, pulses + 1, action));
+                runAfterPulse(() -> waitForOrientationLock(name, pulses + 1, action));
             }
         }
 
-        private boolean isAtRunSize() {
+        private boolean isAtStartSize() {
             var window = shell.getScene().getWindow();
             return window.getWidth() == width && window.getHeight() == height;
         }
 
-        // in the next pulse once its CSS and layout passes ran, from an async snapshot's callback, so the writes see
-        // the frame that pulse shows
-        private void afterPulse(Runnable action) {
+        // Runs the action once the CSS and layout passes of the next pulse are done. It uses the callback of an async
+        // snapshot, so the images show the frame of that pulse.
+        private void runAfterPulse(Runnable action) {
             var probe = new SnapshotParameters();
             probe.setViewport(new Rectangle2D(0, 0, 1, 1));
             shell.getScene().getRoot().snapshot(settled -> {
@@ -674,7 +677,7 @@ final class SamplerExport {
                 return;
             }
             Sampler.log("sampler: exported " + written + " pages at output scale " + scale + " in " + millis
-                    + " ms, " + millis / Math.max(1, written) + " ms per page, " + size() + " bytes to " + file);
+                    + " ms, " + millis / Math.max(1, written) + " ms per page, " + getFileSize() + " bytes to " + file);
             if (auto != null) {
                 try {
                     Files.move(file, file.resolveSibling(auto), StandardCopyOption.REPLACE_EXISTING);
@@ -688,7 +691,7 @@ final class SamplerExport {
             } else if (MobileFiles.isAvailable()) {
                 // stays until it is shared or dismissed, an export may end while nobody looks
                 saved = new Snackbar("Saved " + written + " pages")
-                        .action("Share", () -> MobileFiles.shareFiles(List.of(file), "Sampler pages"));
+                        .setAction("Share", () -> MobileFiles.shareFiles(List.of(file), "Sampler pages"));
                 saved.setDuration(Duration.INDEFINITE);
                 saved.setDismissActionVisible(true);
                 saved.show(shell);
@@ -697,7 +700,7 @@ final class SamplerExport {
             }
         }
 
-        private long size() {
+        private long getFileSize() {
             try {
                 return Files.size(file);
             } catch (IOException e) {
@@ -740,7 +743,7 @@ final class SamplerExport {
         private int written;
         private boolean pushed;
         private boolean finished;
-        // the desktop's window at the turned size of a demo's lock, see atLock
+        // the desktop's window at the turned size of a demo's lock, see waitForOrientationLock
         private boolean swapped;
         // the screen did not turn to a demo's lock, as on an iPad, so the next demos are not waited for
         private boolean unturned;
@@ -748,13 +751,13 @@ final class SamplerExport {
     }
 
     // e.g. "android-dark"
-    private static void apply(String style) {
+    private static void setPlatformAndAppearance(String style) {
         int dash = style.indexOf('-');
         MobileTheme.setPlatform(MobileOs.valueOf(style.substring(0, dash).toUpperCase(Locale.ROOT)));
         MobileTheme.setAppearance(style.endsWith("-dark") ? Appearance.DARK : Appearance.LIGHT);
     }
 
-    static String fileName(String page) {
+    static String toFileName(String page) {
         return page.toLowerCase(Locale.ROOT).replace(" & ", " and ").replace(" - ", "-").replace(' ', '-');
     }
 
@@ -766,8 +769,8 @@ final class SamplerExport {
     // the phone's screen, a test's own in its place
     static Supplier<Rectangle2D> screen = () -> Screen.getPrimary().getBounds();
 
-    // the pages and text sizes of the export at the start, a test's own in their place
-    static Supplier<List<SamplerPage>> autoPages = SamplerPages::all;
+    // the pages and text sizes of the export at the start, which a test can replace
+    static Supplier<List<SamplerPage>> autoPages = Samples::getAll;
     static List<TextSize> autoSizes = List.of(TextSize.SMALLEST, TextSize.DEFAULT, TextSize.LARGE, TextSize.LARGER, TextSize.LARGEST);
 
     // whether the screen turns to a page's lock, a phone's does, a test's own in its place

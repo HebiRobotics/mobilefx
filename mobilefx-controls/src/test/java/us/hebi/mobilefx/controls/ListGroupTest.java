@@ -16,8 +16,8 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.util.List;
 
@@ -35,7 +35,7 @@ public class ListGroupTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
@@ -44,24 +44,24 @@ public class ListGroupTest {
         var two = row("Two");
         var three = row("Three");
         var group = new ListGroup("Group", one);
-        assertPlaces(group, "both");
+        assertPositions(group, "both");
 
         group.getRows().add(two);
-        assertPlaces(group, "first", "last");
+        assertPositions(group, "first", "last");
 
         group.getRows().add(three);
-        assertPlaces(group, "first", "none", "last");
+        assertPositions(group, "first", "none", "last");
 
         group.getRows().remove(two);
-        assertPlaces(group, "first", "last");
-        assertPlace(two, "none");
+        assertPositions(group, "first", "last");
+        assertPosition(two, "none");
 
         group.getRows().remove(three);
-        assertPlaces(group, "both");
-        assertPlace(three, "none");
+        assertPositions(group, "both");
+        assertPosition(three, "none");
 
         group.getRows().addFirst(three);
-        assertPlaces(group, "first", "last");
+        assertPositions(group, "first", "last");
         assertEquals(List.of(three, one), group.getRows());
     }
 
@@ -114,7 +114,7 @@ public class ListGroupTest {
     // as much air above the first header as a group gives the next one's, also under a bar (Android 16), and
     // only where no group is before it
     @FxTest
-    public void firstHeaderHasTheAirOfTheOthers() {
+    public void firstHeaderHasTheSameSpaceAsTheOthers() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var first = new ListGroup("First", row("One"));
             var second = new ListGroup("Second", row("Two"));
@@ -126,7 +126,7 @@ public class ListGroupTest {
             assertTrue(after.getPseudoClassStates().contains(FIRST), platform + " after another node");
             double above = top(first.lookup(".list-header")) - top(list);
             double between = top(second.lookup(".list-header")) - bottom(first.getRows().getLast());
-            assertEquals(ios(platform) ? 24 : 16, between, 0.5, platform.name());
+            assertEquals(isIos(platform) ? 24 : 16, between, 0.5, platform.name());
             assertEquals(between, above, 0.5, platform.name());
             list.getChildren().remove(first);
             assertTrue(second.getPseudoClassStates().contains(FIRST), platform + " once it is the first");
@@ -137,7 +137,7 @@ public class ListGroupTest {
     @FxTest
     public void corners() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            boolean ios = platform == MobileOs.IOS;
+            boolean ios = platform.isIos();
             var first = row("First");
             var middle = row("Middle");
             var last = row("Last");
@@ -174,7 +174,7 @@ public class ListGroupTest {
                 assertTrue(row.getBackground().getFills().stream().noneMatch(fill -> Color.TRANSPARENT.equals(fill.getFill())),
                         "a row covers its swipe actions on " + platform);
             }
-            if (platform == MobileOs.IOS) {
+            if (platform.isIos()) {
                 assertCorners(first, 26, 0, platform);
                 assertCorners(middle, 0, 0, platform);
                 assertCorners(last, 0, 26, platform);
@@ -194,7 +194,7 @@ public class ListGroupTest {
     public void swipeActionsTakeTheCardsCornersOnlyWhileTheyShow() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var first = row("First");
-            var swipe = new SwipeRow(first).action(null, "Delete", () -> {}, ActionStyle.DESTRUCTIVE);
+            var swipe = new SwipeRow(first).addAction(null, "Delete", () -> {}, ActionStyle.DESTRUCTIVE);
             layOut(platform, new ListGroup("Group", swipe, new SwipeRow(row("Last"))));
             assertInstanceOf(Rectangle.class, swipe.getClip(), platform.name() + " at rest");
             first.setTranslateX(-80);
@@ -213,7 +213,7 @@ public class ListGroupTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var above = new SwipeRow(row("Above"));
             var second = row("Second");
-            var swipe = new SwipeRow(second).action(null, "Delete", () -> {}, ActionStyle.DESTRUCTIVE);
+            var swipe = new SwipeRow(second).addAction(null, "Delete", () -> {}, ActionStyle.DESTRUCTIVE);
             var group = new ListGroup("Group", above, swipe, new SwipeRow(row("Last")));
             layOut(platform, group);
             second.setTranslateX(-80);
@@ -232,14 +232,14 @@ public class ListGroupTest {
         int[] actions = {0};
         row.setOnAction(event -> actions[0]++);
         var group = new ListGroup("Group", row);
-        var scene = FxTester.showScene(() -> {
+        var scene = FxTestToolkit.showScene(() -> {
             var created = new Scene(new MobileRoot(group), 393, 400);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return created;
         }, 393, 400);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         var at = row.localToScene(row.getWidth() - 24, row.getHeight() / 2);
-        var picked = Touch.tap(scene, at.getX(), at.getY());
+        var picked = FakeTouch.tap(scene, at.getX(), at.getY());
         assertTrue(isInside(picked, row), "picked " + picked);
         assertEquals(1, actions[0]);
     }
@@ -254,38 +254,38 @@ public class ListGroupTest {
         first.setOnAction(event -> {
         });
         var group = new ListGroup("Group", first, middle, last);
-        var scene = FxTester.showScene(() -> {
+        var scene = FxTestToolkit.showScene(() -> {
             var created = new Scene(new MobileRoot(group), 393, 400);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 393, 400);
         MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
         MotionScenes.setAndroidMotion(scene, MobileTheme.AndroidMotion.STANDARD);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         assertCorners(first, 16, 4, MobileOs.ANDROID);
 
         first.fireEvent(mouse(first, MouseEvent.MOUSE_PRESSED));
-        FxTester.advance(Duration.millis(50));
+        FxTestToolkit.advance(Duration.millis(50));
         double bottom = bottomRadius(first);
         assertTrue(bottom > 4 && bottom < 16, "on its way: " + bottom);
         assertEquals(bottom, rippleBottomRadius(first), 1e-6, "the ripple's clip follows");
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         assertCorners(first, 16, 16, MobileOs.ANDROID);
         assertEquals(16, rippleBottomRadius(first), 1e-6);
 
         first.fireEvent(mouse(first, MouseEvent.MOUSE_RELEASED));
-        FxTester.advance(Duration.millis(50));
+        FxTestToolkit.advance(Duration.millis(50));
         bottom = bottomRadius(first);
         assertTrue(bottom > 4 && bottom < 16, "on its way back: " + bottom);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         assertCorners(first, 16, 4, MobileOs.ANDROID);
         assertEquals(4, rippleBottomRadius(first), 1e-6);
 
         middle.setSelected(true);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         assertCorners(middle, 16, 16, MobileOs.ANDROID);
         middle.setSelected(false);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         assertCorners(middle, 4, 4, MobileOs.ANDROID);
     }
 
@@ -321,15 +321,15 @@ public class ListGroupTest {
         assertEquals(bottom, radii.getBottomRightHorizontalRadius(), platform + " " + row);
     }
 
-    private static void assertPlaces(ListGroup group, String... places) {
+    private static void assertPositions(ListGroup group, String... places) {
         assertEquals(places.length, group.getRows().size());
         for (int i = 0; i < places.length; i++) {
-            assertPlace(group.getRows().get(i), places[i]);
+            assertPosition(group.getRows().get(i), places[i]);
         }
     }
 
     // first, last, both or none
-    private static void assertPlace(Node row, String place) {
+    private static void assertPosition(Node row, String place) {
         boolean first = row.getPseudoClassStates().contains(FIRST);
         boolean last = row.getPseudoClassStates().contains(LAST);
         assertEquals(place, first && last ? "both" : first ? "first" : last ? "last" : "none", row.toString());
@@ -344,16 +344,16 @@ public class ListGroupTest {
         return false;
     }
 
-    private static boolean ios(MobileOs platform) {
-        return platform == MobileOs.IOS;
+    private static boolean isIos(MobileOs platform) {
+        return platform.isIos();
     }
 
     private static double top(Node node) {
-        return Nodes.sceneBounds(node).getMinY();
+        return Nodes.getSceneBounds(node).getMinY();
     }
 
     private static double bottom(Node node) {
-        return Nodes.sceneBounds(node).getMaxY();
+        return Nodes.getSceneBounds(node).getMaxY();
     }
 
     private static ListItem row(String title) {

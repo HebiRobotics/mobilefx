@@ -51,14 +51,14 @@ class BluetoothPage extends VBox {
         super(24);
         Button ask = new Button("Ask for Bluetooth");
         ask.setOnAction(event -> MobileBluetooth.requestPermission().thenAcceptAsync(
-                status -> say("bluetooth " + status), Platform::runLater));
+                status -> showResult("bluetooth " + status), Platform::runLater));
         Button state = new Button("Adapter state");
-        state.setOnAction(event -> say("available " + MobileBluetooth.isAvailable() + ", " + MobileBluetooth.getAdapterState()
+        state.setOnAction(event -> showResult("available " + MobileBluetooth.isAvailable() + ", " + MobileBluetooth.getAdapterState()
                 + ", permission " + MobileBluetooth.checkPermission()));
         Button watch = new Button("Watch adapter");
         watch.setOnAction(event -> {
             if (watching == null) {
-                watching = current -> say("adapter " + current);
+                watching = current -> showResult("adapter " + current);
                 MobileBluetooth.addAdapterStateListener(watching, Platform::runLater);
                 watch.setText("Stop watching");
             } else {
@@ -72,13 +72,13 @@ class BluetoothPage extends VBox {
                 devices.getChildren().clear();
                 session = MobileBluetooth.scan(ScanFilter.ALL, listener, Platform::runLater);
                 scan.setText("Stop scan");
-                say("scanning, tap a device to connect");
+                showResult("scanning, tap a device to connect");
             } else {
                 stopScan();
-                say("scan stopped after " + heard.size() + " devices");
+                showResult("scan stopped after " + heard.size() + " devices");
             }
         });
-        read.setOnAction(event -> connection.read(readable[0], readable[1]).whenCompleteAsync((value, failure) -> say(
+        read.setOnAction(event -> connection.read(readable[0], readable[1]).whenCompleteAsync((value, failure) -> showResult(
                 failure == null ? "read " + HexFormat.of().formatHex(value) : "read failed: " + describe(failure)),
                 Platform::runLater));
         subscribe.setOnAction(event -> {
@@ -93,10 +93,10 @@ class BluetoothPage extends VBox {
         });
         disconnect.setOnAction(event -> {
             disconnect();
-            say("disconnected");
+            showResult("disconnected");
         });
         polling.setCycleCount(Animation.INDEFINITE);
-        disconnected();
+        resetConnectionControls();
 
         said.setWrapText(true);
         services.setWrapText(true);
@@ -139,7 +139,7 @@ class BluetoothPage extends VBox {
         }
         for (Node node : devices.getChildren()) {
             if (id.equals(node.getUserData())) {
-                ((Button) node).setText(result.getRssi() + " dBm " + name(result)
+                ((Button) node).setText(result.getRssi() + " dBm " + getName(result)
                         + (result.getServices().isEmpty() ? "" : " " + result.getServices())
                         + (result.getManufacturerData().isEmpty() ? ""
                         : " companies " + result.getManufacturerData().keySet()));
@@ -152,7 +152,7 @@ class BluetoothPage extends VBox {
         stopScan();
         disconnect();
         devices.getChildren().clear();
-        say("connecting to " + name(device));
+        showResult("connecting to " + getName(device));
         connecting = MobileBluetooth.connect(device.getDeviceId());
         connecting.whenCompleteAsync((opened, failure) -> {
             if (failure instanceof CancellationException) {
@@ -160,16 +160,16 @@ class BluetoothPage extends VBox {
             }
             connecting = null;
             if (failure != null) {
-                say("connect failed: " + describe(failure));
+                showResult("connect failed: " + describe(failure));
                 return;
             }
             connection = opened;
             connection.addDisconnectListener(reason -> {
                 disconnect();
-                say("disconnected: " + reason.getReason() + ", " + reason.getMessage());
+                showResult("disconnected: " + reason.getReason() + ", " + reason.getMessage());
             }, Platform::runLater);
             disconnect.setDisable(false);
-            say("connected to " + name(device) + ", write up to " + connection.getMaxWriteLength(WriteType.WITHOUT_RESPONSE)
+            showResult("connected to " + getName(device) + ", write up to " + connection.getMaxWriteLength(WriteType.WITHOUT_RESPONSE)
                     + " bytes without response, discovering");
             connection.discoverServices().whenCompleteAsync((found, failed) -> showServices(opened, found, failed),
                     Platform::runLater);
@@ -185,18 +185,18 @@ class BluetoothPage extends VBox {
                 return;
             }
             if (failure != null) {
-                say("subscribe to " + candidate[1] + " failed: " + describe(failure));
+                showResult("subscribe to " + candidate[1] + " failed: " + describe(failure));
                 if (index + 1 < notifiable.size()) {
                     subscribe(index + 1);
                 } else {
                     subscribe.setDisable(false);
                     if (notifiable.size() > 1) {
-                        say("subscribe failed for all " + notifiable.size() + ", the last: " + describe(failure));
+                        showResult("subscribe failed for all " + notifiable.size() + ", the last: " + describe(failure));
                     }
                 }
                 return;
             }
-            say("subscribed to " + candidate[1]);
+            showResult("subscribed to " + candidate[1]);
             subscribe.setDisable(false);
             notifying = candidate;
             packets = 0;
@@ -211,7 +211,7 @@ class BluetoothPage extends VBox {
             return;
         }
         if (failure != null) {
-            say("discovery failed: " + describe(failure));
+            showResult("discovery failed: " + describe(failure));
             return;
         }
         StringBuilder text = new StringBuilder();
@@ -232,7 +232,7 @@ class BluetoothPage extends VBox {
         services.setText(text.toString());
         read.setDisable(readable == null);
         subscribe.setDisable(notifiable.isEmpty());
-        say(found.size() + " services " + found.stream().map(BleService::getUuid).toList()
+        showResult(found.size() + " services " + found.stream().map(BleService::getUuid).toList()
                 + (readable == null ? ", none readable" : "") + (notifiable.isEmpty() ? ", none notifies" : ""));
     }
 
@@ -257,10 +257,10 @@ class BluetoothPage extends VBox {
             connection.close();
             connection = null;
         }
-        disconnected();
+        resetConnectionControls();
     }
 
-    private void disconnected() {
+    private void resetConnectionControls() {
         polling.stop();
         readable = null;
         notifiable.clear();
@@ -272,12 +272,12 @@ class BluetoothPage extends VBox {
         disconnect.setDisable(true);
     }
 
-    private void say(String text) {
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }
 
-    private static String name(ScanResult device) {
+    private static String getName(ScanResult device) {
         return device.getName() != null ? device.getName() : device.getDeviceId();
     }
 
@@ -308,7 +308,7 @@ class BluetoothPage extends VBox {
         @Override
         public void onScanFailed(MobileServiceException failure) {
             stopScan();
-            say("scan failed: " + failure.getReason() + ", " + failure.getMessage());
+            showResult("scan failed: " + failure.getReason() + ", " + failure.getMessage());
         }
 
     };

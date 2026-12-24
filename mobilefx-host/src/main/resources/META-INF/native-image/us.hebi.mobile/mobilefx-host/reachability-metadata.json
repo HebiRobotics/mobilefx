@@ -1,7 +1,7 @@
 {
   "resources": [
     {
-      "bundle": "us.hebi.mobilefx.host.Strings"
+      "bundle": "us.hebi.mobilefx.host.Messages"
     }
   ]
 }

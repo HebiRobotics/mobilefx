@@ -60,7 +60,7 @@ public class ListSection extends Label {
             if (parent instanceof Pane) {
                 parent.getChildrenUnmodifiable().addListener(placed);
             }
-            place();
+            updatePositionStates();
         });
     }
 
@@ -119,39 +119,39 @@ public class ListSection extends Label {
         @Override
         protected void updateChildren() {
             super.updateChildren();
-            if (trailing() != null) {
-                getChildren().add(trailing());
+            if (getTrailing() != null) {
+                getChildren().add(getTrailing());
             }
         }
 
         @Override
         protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
             double width = super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
-            return trailing() == null ? width : width + gap() + snapSizeX(trailing().prefWidth(-1));
+            return getTrailing() == null ? width : width + getGap() + snapSizeX(getTrailing().prefWidth(-1));
         }
 
         // a header with a trailing node spans its row, so the node sits at the row's end
         @Override
         protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-            return trailing() == null ? super.computeMaxWidth(height, topInset, rightInset, bottomInset, leftInset) : Double.MAX_VALUE;
+            return getTrailing() == null ? super.computeMaxWidth(height, topInset, rightInset, bottomInset, leftInset) : Double.MAX_VALUE;
         }
 
         // a title that wraps does so in the width left of the trailing node
         @Override
         protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-            double left = trailing() == null || width == -1 ? width : width - gap() - snapSizeX(trailing().prefWidth(-1));
+            double left = getTrailing() == null || width == -1 ? width : width - getGap() - snapSizeX(getTrailing().prefWidth(-1));
             return super.computePrefHeight(left, topInset, rightInset, bottomInset, leftInset);
         }
 
         @Override
         protected void layoutChildren(double x, double y, double w, double h) {
-            Node node = trailing();
+            Node node = getTrailing();
             if (node == null) {
                 super.layoutChildren(x, y, w, h);
                 return;
             }
             double width = snapSizeX(node.prefWidth(-1));
-            layoutLabelInArea(x, y, w - width - gap(), h);
+            layoutLabelInArea(x, y, w - width - getGap(), h);
             node.resize(width, snapSizeY(node.prefHeight(width)));
             double baseline = y + h;
             for (Node child : getChildren()) {
@@ -162,23 +162,23 @@ public class ListSection extends Label {
             node.relocate(x + w - width, snapPositionY(baseline - node.getBaselineOffset()));
         }
 
-        private Node trailing() {
+        private Node getTrailing() {
             return ((ListSection) getSkinnable()).getTrailing();
         }
 
-        private double gap() {
+        private double getGap() {
             return snapSpaceX(getSkinnable().getGraphicTextGap());
         }
 
     }
 
-    private void place() {
+    private void updatePositionStates() {
         int index = getParent() instanceof Pane pane ? pane.getChildren().indexOf(this) : -1;
         pseudoClassStateChanged(FIRST, index == 0);
         pseudoClassStateChanged(FOLLOWING, index > 0);
     }
 
-    private final InvalidationListener placed = obs -> place();
+    private final InvalidationListener placed = obs -> updatePositionStates();
 
     private static final PseudoClass HEADER = PseudoClass.getPseudoClass("header");
     private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");

@@ -27,14 +27,14 @@ public class MaterialProgressBarSkin extends ProgressSkin<ProgressBar> {
         // replaces the parts of the other theme's skin, which Control leaves when the skin changes
         getChildren().clear();
         for (int i = 0; i < tracks.length; i++) {
-            tracks[i] = part("track");
+            tracks[i] = addPart("track");
         }
         for (int i = 0; i < bars.length; i++) {
-            bars[i] = part("bar");
+            bars[i] = addPart("bar");
         }
-        stop = part("stop");
-        loop.setCycle(cycle());
-        registerChangeListener(motionSchemeProperty(), obs -> loop.setCycle(cycle()));
+        stop = addPart("stop");
+        loop.setCycle(getCycleDuration());
+        registerChangeListener(motionSchemeProperty(), obs -> loop.setCycle(getCycleDuration()));
     }
 
     @Override
@@ -44,21 +44,21 @@ public class MaterialProgressBarSkin extends ProgressSkin<ProgressBar> {
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return topInset + Skins.height(tracks[0]) + bottomInset;
+        return topInset + Skins.computeHeight(tracks[0]) + bottomInset;
     }
 
     @Override
-    void place() {
+    void placeParts() {
         var control = getSkinnable();
         double x = control.snappedLeftInset();
         double width = control.getWidth() - x - control.snappedRightInset();
-        double thickness = snapSizeY(Skins.height(tracks[0]));
+        double thickness = snapSizeY(Skins.computeHeight(tracks[0]));
         double y = snapPositionY(control.snappedTopInset()
                 + (control.getHeight() - control.snappedTopInset() - control.snappedBottomInset() - thickness) / 2);
         Arrays.fill(ends, 0);
         boolean indeterminate = control.isIndeterminate();
         if (indeterminate && loop.isRunning()) {
-            runningAt(loop.fraction() * cycle().toMillis(), width);
+            updateEnds(loop.getFraction() * getCycleDuration().toMillis(), width);
         } else if (indeterminate) {
             ends[0] = width / 3;
             ends[1] = 2 * width / 3;
@@ -81,7 +81,7 @@ public class MaterialProgressBarSkin extends ProgressSkin<ProgressBar> {
         while (track < tracks.length) {
             tracks[track++].setVisible(false);
         }
-        double dot = Skins.width(stop);
+        double dot = Skins.computeWidth(stop);
         place(stop, x + width - (thickness + dot) / 2, y + (thickness - dot) / 2, dot, dot);
         stop.setVisible(!indeterminate && rest >= thickness);
     }
@@ -92,7 +92,7 @@ public class MaterialProgressBarSkin extends ProgressSkin<ProgressBar> {
         part.resizeRelocate(snapPositionX(x), snapPositionY(y), snapSizeX(Math.max(0, width)), snapSizeY(height));
     }
 
-    private Region part(String styleClass) {
+    private Region addPart(String styleClass) {
         var part = new Region();
         part.getStyleClass().add(styleClass);
         part.setManaged(false);
@@ -100,8 +100,8 @@ public class MaterialProgressBarSkin extends ProgressSkin<ProgressBar> {
         return part;
     }
 
-    // the bars' ends this far into the cycle
-    void runningAt(double millis, double width) {
+    // computes the ends of the bars at a time in the cycle
+    void updateEnds(double millis, double width) {
         boolean compose = isCompose();
         for (int i = 0; i < ends.length; i++) {
             ends[i] = width * (compose
@@ -114,7 +114,7 @@ public class MaterialProgressBarSkin extends ProgressSkin<ProgressBar> {
         return getMotionScheme() != MobileTheme.AndroidMotion.VIEWS;
     }
 
-    Duration cycle() {
+    Duration getCycleDuration() {
         return isCompose() ? COMPOSE_CYCLE : Motion.LINEAR_INDETERMINATE;
     }
 

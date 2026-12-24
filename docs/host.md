@@ -22,7 +22,7 @@ On every Android version `FxActivity` draws below the system bars and any displa
 
 The base also has `MobilePlatform.setOrientationLock`, `setKeepScreenOn`, and `setAppearance`, which work on both systems. The orientation lock can keep the app in portrait, on one landscape side, on both landscape sides, or allow every orientation. `setAppearance` is meant for an app that has its own light or dark setting.
 
-The host also keeps the system's touch samples behind each mouse event: when the finger went down and when it lifted, and every sample of the last tenth of a second with its own time and its position in scene pixels. _MobileApplication_ passes them to `MobileTheme.Host.setSystemTouch` in `mobilefx-controls`. The controls compute the release speed of a drag from them. [Architecture](architecture.md#touch-and-scrolling) explains why JavaFX's own events are not enough for that.
+The host also keeps the system's touch samples behind each mouse event: when the finger went down and when it lifted, and every sample of the last tenth of a second with its own time and its position in scene pixels. _MobileApplication_ passes them to `SystemServices.setSystemTouchSamples` in `mobilefx-controls`. The controls compute the release speed of a drag from them. [Architecture](architecture.md#touch-and-scrolling) explains why JavaFX's own events are not enough for that.
 
 On Android, `FxActivity` covers the window with its theme's window background until JavaFX has rendered its first frame, so the launch does not show a black screen.
 
@@ -48,7 +48,104 @@ As in native apps on both platforms, the keyboard comes up only for a tap on the
 
 This replaces the key-by-key input of JavaFX's own mobile ports, which limits the keyboard to ASCII on iOS. On iOS, glass would make its own window the first responder for a text control. The host prevents that, and its editor becomes the first responder instead. The JavaFX window keeps its focus when the keyboard goes down, so a menu opened by a tap while the keyboard was up stays open.
 
-A phone redraws a scrolling page every frame, and a few things in CSS and controls leave JavaFX's fast drawing path, among them corners with different radii, shapes and clips, effects, and opacity. [performance.md](performance.md) lists them together with what to use instead, and the sampler's `SlowPathsTest` fails when a page starts drawing one of them.
+## System bars
+
+The scene always covers the whole screen, including the area behind the system bars and any display cutout. This is the default on Android 15 and later, and `FxActivity` does the same on older versions.
+
+_Shell_ keeps the content clear of the bars, so most apps don't need to do anything. Apps without a shell can bind the padding to the safe area:
+
+```java
+content.paddingProperty().bind(MobileFx.safeAreaProperty());
+```
+
+On Android the bars are transparent. The icons are dark in light mode and light in dark mode. With three-button navigation, Android adds a translucent background (scrim) behind the buttons.
+
+## Back action
+
+`MobileFx.setBackHandler` sets a handler for the back action on Android. The handler runs on the FX thread and returns true if it handled the action. Otherwise, the app goes to the background. _MobileApplication_ already installs `back(root)` as the handler, so most apps only need to override this method. On the desktop, the Escape key calls `back(root)` as well, unless the focused control consumes the key press.
+
+Apps without JavaFX can use `MobilePlatform.setBackHandler`, which calls the handler on the platform thread.
+
+## Other settings
+
+_MobilePlatform_ has a few more settings that work on both systems:
+
+- `setOrientationLock` limits the app to portrait, to one or both landscape sides, or allows every orientation.
+- `setKeepScreenOn` keeps the screen from turning off.
+- `setAppearance` is meant for apps with a separate light or dark setting.
+
+Password fields can show the last typed character. Android has a system setting for this ("Show passwords"), and iOS always does it. The desktop and kiosk mode have no such setting, so it is off by default and can be enabled with `MobileFx.setShowPasswords(true)`.
+
+## Launch screen on Android
+
+`FxActivity` fills the window with the background of its theme until JavaFX has rendered the first frame, so users don't see a black screen.
+
+The launch screen follows the light or dark mode of the system. This happens before any settings are loaded, so it can't follow a setting inside the app. Android 9 and older always show a light launch screen.
+
+On Android 10 and later, apps can replace the launch screen by setting a different theme. This requires repeating `FxActivity` in the app manifest with `android:theme` and `tools:replace="android:theme"`. The theme also needs a night variant. Setting the theme on `<application>` has no effect, because the theme of an activity takes precedence.
+
+## Files and links
+
+Other apps can open the app with a file or a link. This also works if the app is not running yet:
+
+- `MobilePlatform.addFileOpenListener` receives files, for example from Share or Open with. Files that were shared together arrive in a single call. The files are copies, so the listener can move or delete them.
+- `MobilePlatform.addUrlOpenListener` receives links with a custom scheme like `hebiservices://`, as well as universal links (iOS) and App Links (Android).
+
+The app has to declare what it can open in the Android manifest and in the `Info.plist`:
+
+| | Android | iOS |
+|---|---|---|
+| Custom scheme | an intent filter on `FxActivity` with the action `VIEW`, the categories `DEFAULT` and `BROWSABLE`, and the scheme | `CFBundleURLTypes` in the `Info.plist` |
+| Web domain | an intent filter with `autoVerify`, and an `assetlinks.json` file on the website | the associated domains entitlement |
+| File types | intent filters with the actions `VIEW`, `SEND`, and `SEND_MULTIPLE` (several files), and `android:launchMode="singleTask"` | the document types in the `Info.plist` |
+
+Without `singleTask`, Android would start a second `FxActivity` inside the other app. A working setup for a custom scheme can be found in `example-services`.
+
+`MobilePlatform.openUrl` works in the other direction. It opens a URL in the browser or in the app that is registered for the scheme.
+
+## Clipboard
+
+Android 13 and later show a confirmation whenever an app copies something to the clipboard. Older Android versions and iOS don't, so apps should show a "Copied" message there.
+
+## Software keyboard
+
+On Android and iOS, text fields use the keyboard of the system, so predictions, autocorrect, composed text, and non-Latin languages work like in native apps. The host shares the text and the selection of the focused node with the keyboard, and every change arrives in JavaFX as a regular input method event.
+
+The desktop and [kiosk mode](kiosk.md) can show a keyboard drawn by JavaFX instead. It matches the look and the key layouts of the phone keyboards, but it has no predictions or autocorrect.
+
+### Opening the keyboard
+
+Focus alone does not open the keyboard, so calling `requestFocus` is not enough. As in native apps, the keyboard only opens in the following cases:
+
+- The user taps on a text field.
+- The user presses the Next key to move to the next field.
+- The app calls `InputTraits.showKeyboard(node)`.
+
+### Keyboard types
+
+`InputTraits.setKeyboardType` selects the type of keyboard, such as digits, email, or phone:
+
+```java
+InputTraits.setKeyboardType(field, KeyboardType.NUMBER);
+```
+
+Password fields use the password keyboard automatically. `KeyboardType.NONE` turns the software keyboard off, which is meant for apps that draw the keys themselves. _InputTraits_ also has settings for the return key, autocorrect, capitalization, and autofill.
+
+### Custom text nodes
+
+All JavaFX text controls work out of the box, including editable combo boxes, date pickers, and spinners. Custom nodes that handle JavaFX input method requests receive the typed text, but the keyboard does not see the surrounding text. Full support requires an `EditableText` in the properties of the node:
+
+```java
+node.getProperties().put(EditableText.class, editableText);
+```
+
+The `EditableText` reports the text and the selection, applies the changes of the keyboard, and tells the keyboard about any other changes. For nodes that contain a JavaFX text control, it can be created with `EditableText.of(textControl)`.
+
+## Touch and drawing
+
+JavaFX mouse events have no timestamps, so they are not enough to compute how fast a finger moves. The host therefore also records the touch samples of the system. The controls use them to match the scrolling and flings of native apps. [Architecture](architecture.md#touch-and-scrolling) has the details.
+
+A scrolling page gets redrawn on every frame, so slow drawing operations should be avoided. Typical examples are corners with different radii, shapes and clips, effects, and opacity. [Performance](performance.md) lists what to use instead, and `SlowPathsTest` in the sampler shows how to find them with a test.
 
 ## Calling the library
 
@@ -83,10 +180,10 @@ MobileFX reads the following system properties. On the desktop they go on the co
 |---|---|---|
 | `mobilefx.style=ios` | desktop | uses the iOS look instead of the default Android one. A phone always uses its own |
 | `mobilefx.kiosk=true` | desktop | the window takes the whole screen and the cursor is hidden, see [Kiosk mode](kiosk.md) |
-| `mobilefx.keyboard=true` | desktop | shows the theme's software keyboard for a tap on a text field. It is on in kiosk mode unless set to `false` |
-| `mobilefx.keyboard.locale=de-CH,en` | desktop | sets the language of the software keyboard's keys. With several, the globe key switches between them |
-| `mobilefx.safeArea=iphone` | desktop | pads the content like a phone's bars: `iphone`, `android-tall`, or `top,right,bottom,left` in scene pixels |
-| `mobilefx.frameCounter=true` | phone | shows the frames per second, as `MobileFx.frameCounterProperty()` does |
+| `mobilefx.keyboard=true` | desktop | shows a software keyboard drawn by JavaFX for a tap on a text field. It is on in kiosk mode unless set to `false` |
+| `mobilefx.keyboard.locale=de-CH,en` | desktop | sets the language of the keys of that keyboard. With several languages, the globe key switches between them |
+| `mobilefx.safeArea=iphone` | desktop | pads the content like the bars of a phone: `iphone`, `android-tall`, or `top,right,bottom,left` in scene pixels |
+| `mobilefx.frameCounter=true` | phone | shows the frames per second, as `MobileFx.frameCounterVisibleProperty()` does |
 | `mobilefx.screenReader=true` | phone | keeps the screen reader tree running without a reader, so the elements can be checked with XCUITest, Accessibility Inspector, or uiautomator |
 | `mobilefx.snapshotWriter.timing=true` | any | prints the times of each `SnapshotWriter` write |
 

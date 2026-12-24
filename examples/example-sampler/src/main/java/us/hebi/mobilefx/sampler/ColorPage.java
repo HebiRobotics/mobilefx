@@ -30,7 +30,7 @@ final class ColorPage {
             groups.put(header, new ListGroup(header));
         }
         for (String token : ThemeTokens.ROLES) {
-            groups.get(group(token.substring("-color-".length()))).getRows().add(swatch(token));
+            groups.get(getGroupName(token.substring("-color-".length()))).getRows().add(createSwatch(token));
         }
         add(groups.get("Platform"), ThemeTokens.PLATFORM_COLORS);
         add(groups.get("Tints"), ThemeTokens.TINTS);
@@ -42,11 +42,11 @@ final class ColorPage {
 
     private static void add(ListGroup group, List<String> tokens) {
         for (String token : tokens) {
-            group.getRows().add(swatch(token));
+            group.getRows().add(createSwatch(token));
         }
     }
 
-    private static String group(String name) {
+    private static String getGroupName(String name) {
         if (name.startsWith("surface")) {
             return "Surface";
         } else if (name.startsWith("on-")) {
@@ -65,7 +65,7 @@ final class ColorPage {
         return "Scrim, shadow and pressed";
     }
 
-    private static ListItem swatch(String token) {
+    private static ListItem createSwatch(String token) {
         var swatch = new Region();
         swatch.setMinSize(28, 28);
         swatch.setMaxSize(28, 28);
@@ -81,17 +81,17 @@ final class ColorPage {
         row.setTitle(token);
         row.subtitleProperty().bind(Bindings.createStringBinding(() -> swatch.getBackground() != null
                 && !swatch.getBackground().getFills().isEmpty()
-                && swatch.getBackground().getFills().get(0).getFill() instanceof Color color ? web(color) : "", swatch.backgroundProperty()));
+                && swatch.getBackground().getFills().get(0).getFill() instanceof Color color ? formatColor(color) : "", swatch.backgroundProperty()));
         return row;
     }
 
-    // #rrggbb, with the alpha after it while translucent
-    private static String web(Color color) {
-        String rgb = String.format(Locale.ROOT, "#%02x%02x%02x", channel(color.getRed()), channel(color.getGreen()), channel(color.getBlue()));
+    // #rrggbb, followed by the opacity if the color is translucent
+    private static String formatColor(Color color) {
+        String rgb = String.format(Locale.ROOT, "#%02x%02x%02x", toByteValue(color.getRed()), toByteValue(color.getGreen()), toByteValue(color.getBlue()));
         return color.isOpaque() ? rgb : rgb + String.format(Locale.ROOT, ", %.0f %%", 100 * color.getOpacity());
     }
 
-    private static int channel(double value) {
+    private static int toByteValue(double value) {
         return (int) Math.round(255 * value);
     }
 

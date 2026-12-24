@@ -22,8 +22,8 @@ import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.Find;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -39,15 +39,15 @@ public class OverlaysPageTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @Test
     public void dialogsShowOverThePageWhichStaysWhereItIsScrolled() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var content = FxTester.runAndWait(() -> SamplerPages.all().stream()
-                    .filter(page -> page.getName().equals("Dialogs and snackbars")).findFirst().orElseThrow().create());
-            var scroll = FxTester.runAndWait(() -> {
+            var content = FxTestToolkit.runAndWait(() -> Samples.getAll().stream()
+                    .filter(page -> page.getName().equals("Dialogs and snackbars")).findFirst().orElseThrow().createContent());
+            var scroll = FxTestToolkit.runAndWait(() -> {
                 var page = new StackPane(content);
                 page.setAlignment(Pos.TOP_CENTER);
                 var created = new ScrollPane(page);
@@ -55,40 +55,40 @@ public class OverlaysPageTest {
                 return created;
             });
             // the sampler's root around its scrolling page
-            var root = FxTester.runAndWait(() -> new MobileRoot(scroll));
-            FxTester.showScene(() -> {
+            var root = FxTestToolkit.runAndWait(() -> new MobileRoot(scroll));
+            FxTestToolkit.showScene(() -> {
                 var scene = new Scene(root);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 393, 600);
             // after the show, a theme that another test class installed sets the scene's preference when it shows
-            FxTester.runAndWait(() -> scroll.getScene().getPreferences().setReducedMotion(true));
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> scroll.setVvalue(1));
-            FxTester.waitForEvents();
+            FxTestToolkit.runAndWait(() -> scroll.getScene().getPreferences().setReducedMotion(true));
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> scroll.setVvalue(1));
+            FxTestToolkit.waitForEvents();
             // the page's own sample of a dialog, which stays where it is
-            var sample = FxTester.runAndWait(() -> (Region) content.lookup(".dialog-pane"));
-            double sampleHeight = FxTester.runAndWait(sample::getHeight);
+            var sample = FxTestToolkit.runAndWait(() -> (Region) content.lookup(".dialog-pane"));
+            double sampleHeight = FxTestToolkit.runAndWait(sample::getHeight);
 
             // the page's two buttons, scrolled up to from the end, which show over the page and not in it
             for (String button : new String[]{"Open an alert", "Open a dialog", "Open an alert"}) {
                 String at = platform + " " + button;
-                FxTester.runAndWait(() -> Scrolling.reveal(scroll, Find.byText(content, button)));
-                FxTester.waitForEvents();
-                double scrolled = FxTester.runAndWait(scroll::getVvalue);
-                double sampleY = FxTester.runAndWait(() -> sceneY(sample));
-                FxTester.runAndWait(() -> Touch.tap(Find.byText(content, button)));
-                FxTester.waitForEvents();
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> Scrolling.reveal(scroll, Find.byText(content, button)));
+                FxTestToolkit.waitForEvents();
+                double scrolled = FxTestToolkit.runAndWait(scroll::getVvalue);
+                double sampleY = FxTestToolkit.runAndWait(() -> sceneY(sample));
+                FxTestToolkit.runAndWait(() -> FakeTouch.tap(Find.byText(content, button)));
+                FxTestToolkit.waitForEvents();
+                FxTestToolkit.runAndWait(() -> {
                     assertNull(content.lookup(".scene-dialog"), at + " not in the page");
                     var dialog = (Region) root.lookup(".scene-dialog");
-                    assertEquals(root.getLayoutBounds(), Nodes.sceneBounds(dialog), at + " with its scrim over the root");
+                    assertEquals(root.getLayoutBounds(), Nodes.getSceneBounds(dialog), at + " with its scrim over the root");
                     var card = (Region) dialog.lookup(".dialog-pane");
                     assertTrue(sceneY(card) >= 0 && sceneY(card) + card.getHeight() <= scroll.getScene().getHeight(), at + " whole on the screen");
-                    Touch.tap(dismissing(root));
+                    FakeTouch.tap(dismissing(root));
                 });
-                FxTester.waitForEvents();
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.waitForEvents();
+                FxTestToolkit.runAndWait(() -> {
                     assertNull(root.lookup(".scene-dialog"), at + ", the dialog closed");
                     assertEquals(scrolled, scroll.getVvalue(), at + ", the page stays where it is scrolled");
                     assertEquals(sampleY, sceneY(sample), at + ", the sample stays");
@@ -102,15 +102,15 @@ public class OverlaysPageTest {
     // over the buttons below it
     @Test
     public void sampleDialogKeepsItsHeightAtTheLargestTextSize() throws Exception {
-        var host = FxTester.runAndWait(FakeHost::install);
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        var host = FxTestToolkit.runAndWait(FakeHost::install);
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         try {
-            FxTester.runAndWait(() -> host.setFontScale(2));
-            var page = SamplerPages.all().stream()
+            FxTestToolkit.runAndWait(() -> host.setFontScale(2));
+            var page = Samples.getAll().stream()
                     .filter(each -> each.getName().equals("Dialogs and snackbars")).findFirst().orElseThrow();
-            var content = FxTester.runAndWait(page::create);
+            var content = FxTestToolkit.runAndWait(page::createContent);
             var root = SamplerFontScaleTest.show(page, content);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var pane = (DialogPane) content.lookup(".dialog-pane");
                 assertEquals(393, root.getWidth(), "the phone's width");
                 assertEquals(pane.prefHeight(pane.getWidth()), pane.getHeight(), 0.5, "its height for its width");
@@ -124,7 +124,7 @@ public class OverlaysPageTest {
                 root.getScene().getWindow().hide();
             });
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 host.setFontScale(1);
                 host.close();
                 MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
@@ -136,21 +136,21 @@ public class OverlaysPageTest {
     // a sheet with the app's own content, chips to filter by, opened from the page in the sampler
     @Test
     public void aSheetShowsItsOwnContent() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         try {
-            var root = CatalogTest.startSampler(393, 852);
-            CatalogTest.open(CatalogTest.split(root), "Dialogs and snackbars");
-            FxTester.waitForEvents();
+            var root = CatalogPageTest.startSampler(393, 852);
+            CatalogPageTest.open(CatalogPageTest.components(root), "Dialogs and snackbars");
+            FxTestToolkit.waitForEvents();
             // the tab bar slides away with the push
-            FxTester.runAndWait(FxTester::finishTransitions);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> FxTestToolkit.waitForIdle());
+            FxTestToolkit.runAndWait(() -> {
                 var chips = Find.byText(((Shell) root.getContent()).getCurrentPage().getContent(), "Chips in a sheet");
                 Scrolling.reveal(scrollPane(chips), chips);
             });
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> Touch.tap(Find.byText(((Shell) root.getContent()).getCurrentPage().getContent(), "Chips in a sheet")));
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> FakeTouch.tap(Find.byText(((Shell) root.getContent()).getCurrentPage().getContent(), "Chips in a sheet")));
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
                 var sheet = root.lookupAll(".bottom-sheet").stream()
                         .filter(each -> each instanceof BottomSheet bottom && bottom.isShowing())
                         .map(BottomSheet.class::cast).findFirst().orElseThrow();
@@ -159,7 +159,7 @@ public class OverlaysPageTest {
                 root.getScene().getWindow().hide();
             });
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
                 Application.setUserAgentStylesheet(null);
             });
@@ -172,8 +172,8 @@ public class OverlaysPageTest {
     public void demosShowTheirOverlaysOnTheRoot() {
         String[][] pages = {{"Stacked overlays", ".side-sheet", "Side sheet"}, {"Popover compact", ".overlay .popover-sheet", null}};
         for (String[] page : pages) {
-            FxTester.runAndWait(() -> {
-                var sample = SamplerPages.all().stream().filter(each -> each.getName().equals(page[0])).findFirst().orElseThrow();
+            FxTestToolkit.runAndWait(() -> {
+                var sample = Samples.getAll().stream().filter(each -> each.getName().equals(page[0])).findFirst().orElseThrow();
                 var root = new MobileRoot(new StackPane());
                 var scene = new Scene(root, sample.getWidth(), 700);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -183,7 +183,7 @@ public class OverlaysPageTest {
                 if (page[2] != null) {
                     root.applyCss();
                     root.layout();
-                    Touch.tap(Find.byText(shell, page[2]));
+                    FakeTouch.tap(Find.byText(shell, page[2]));
                 }
                 // a sheet's content has its parent once the scroll pane has its skin
                 root.applyCss();
@@ -197,14 +197,14 @@ public class OverlaysPageTest {
     @Test
     public void dialogsPagePopoverIsABubbleOnATablet() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
-                var content = SamplerPages.all().stream().filter(each -> each.getName().equals("Dialogs and snackbars"))
-                        .findFirst().orElseThrow().create();
+            FxTestToolkit.runAndWait(() -> {
+                var content = Samples.getAll().stream().filter(each -> each.getName().equals("Dialogs and snackbars"))
+                        .findFirst().orElseThrow().createContent();
                 var root = new MobileRoot(content);
-                var scene = new Scene(root, SamplerPages.TABLET_WIDTH, 700);
+                var scene = new Scene(root, Samples.TABLET_WIDTH, 700);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
-                root.resize(SamplerPages.TABLET_WIDTH, 700);
+                root.resize(Samples.TABLET_WIDTH, 700);
                 root.applyCss();
                 root.layout();
                 Find.byText(content, "Popover", Button.class).fire();
@@ -232,7 +232,7 @@ public class OverlaysPageTest {
     }
 
     private static double sceneY(Node node) {
-        return Nodes.sceneBounds(node).getMinY();
+        return Nodes.getSceneBounds(node).getMinY();
     }
 
 }

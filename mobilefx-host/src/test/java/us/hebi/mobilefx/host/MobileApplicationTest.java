@@ -42,7 +42,7 @@ public class MobileApplicationTest {
     }
 
     @AfterEach
-    public void hide() {
+    public void hideStage() {
         onFx(() -> {
             if (stage != null) {
                 stage.hide();
@@ -53,7 +53,7 @@ public class MobileApplicationTest {
 
     @Test
     public void desktopTitleIsTheClassName() {
-        assertEquals("Notes", new Notes().desktopTitle());
+        assertEquals("Notes", new Notes().getDesktopTitle());
     }
 
     @Test
@@ -66,7 +66,7 @@ public class MobileApplicationTest {
             stage.show();
 
             var opener = new Button("More");
-            var sheet = new BottomSheet().content(opener);
+            var sheet = new BottomSheet().add(opener);
             sheet.show(page);
             var menu = new ContextMenu(new MenuItem("One"));
             menu.show(opener, 10, 10);

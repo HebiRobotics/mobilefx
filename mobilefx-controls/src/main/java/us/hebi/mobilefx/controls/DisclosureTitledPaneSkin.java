@@ -45,7 +45,7 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
         Nodes.bindShown(arrow, control.collapsibleProperty());
         title.getStyleClass().add("title");
         title.setAlignment(Pos.CENTER_LEFT);
-        Gestures.target(title).onTap(this::toggle);
+        Gestures.install(title).onTap(this::toggle);
         content.getStyleClass().add("content");
         content.setClip(clip);
         updateContent();
@@ -104,7 +104,7 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
         double inner = width < 0 ? -1 : width - leftInset - rightInset;
         // the title wraps at its last width for a parent that asks without a width, as for a content without a bias
         double titleWidth = width < 0 && getSkinnable().getWidth() > 0 ? getSkinnable().getWidth() - leftInset - rightInset : inner;
-        askedTitleHeight = titleHeight(titleWidth);
+        askedTitleHeight = computeTitleHeight(titleWidth);
         return topInset + askedTitleHeight + snapSizeY(content.prefHeight(inner)) * expansion.get() + bottomInset;
     }
 
@@ -116,7 +116,7 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
     // The content at its full height under the title, cut off at the section's bottom
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        double titleHeight = titleHeight(width);
+        double titleHeight = computeTitleHeight(width);
         if (titleHeight != askedTitleHeight) {
             // a title that wraps differently at the width it got than at the width it was asked at
             askedTitleHeight = titleHeight;
@@ -130,8 +130,8 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
         content.setVisible(shown > 0);
     }
 
-    private double titleHeight(double width) {
-        return snapSizeY(Skins.height(title, width));
+    private double computeTitleHeight(double width) {
+        return snapSizeY(Skins.computeHeight(title, width));
     }
 
     private void toggle() {
@@ -182,7 +182,7 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
             show(expansion.get());
         }
     };
-    private final Value expansion = value(Motion.DISCLOSURE, Motion.LONG, Motion.STANDARD, PRECISION, this::show);
+    private final AnimatedValue expansion = createAnimatedValue(Motion.DISCLOSURE, Motion.LONG, Motion.STANDARD, PRECISION, this::show);
 
     // of the fraction open, about 0.3 px of a 300 px content
     private static final double PRECISION = 0.001;
@@ -190,9 +190,9 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
     private static final double DEFAULT_ROTATE = Motion.ANDROID ? 90 : 0;
     private static final double DEFAULT_ROTATE_EXPANDED = Motion.ANDROID ? 270 : 90;
 
-    private static final CssMetaData<TitledPane, Number> CHEVRON_ROTATE = Css.size("-mobile-chevron-rotate", DEFAULT_ROTATE,
+    private static final CssMetaData<TitledPane, Number> CHEVRON_ROTATE = Css.createSize("-mobile-chevron-rotate", DEFAULT_ROTATE,
             control -> control.getSkin() instanceof DisclosureTitledPaneSkin skin ? skin.rotate : null);
-    private static final CssMetaData<TitledPane, Number> CHEVRON_ROTATE_EXPANDED = Css.size("-mobile-chevron-rotate-expanded", DEFAULT_ROTATE_EXPANDED,
+    private static final CssMetaData<TitledPane, Number> CHEVRON_ROTATE_EXPANDED = Css.createSize("-mobile-chevron-rotate-expanded", DEFAULT_ROTATE_EXPANDED,
             control -> control.getSkin() instanceof DisclosureTitledPaneSkin skin ? skin.rotateExpanded : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),
             CHEVRON_ROTATE, CHEVRON_ROTATE_EXPANDED);

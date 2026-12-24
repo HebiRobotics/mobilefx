@@ -13,7 +13,7 @@ import java.util.HashMap;
 
 /**
  * JavaFX's system clipboard on Android, which Monocle kept inside the app. The text JavaFX copies goes to Android's
- * clipboard through FxClipboard in Dalvik, and while Android's clip is still that copy JavaFX reads back its own
+ * clipboard through DalvikClipboard in Dalvik, and while Android's clip is still that copy JavaFX reads back its own
  * content with all of its formats. After a copy elsewhere, in an EditText or another app, it reads Android's clip as
  * text only. Content without text leaves Android's clip as it was. There is no JVM test of this bridge, only the
  * device check.
@@ -42,15 +42,15 @@ final class AndroidClipboard {
     }
 
     static Object pop(String mimeType) {
-        return Clipboard.TEXT_TYPE.equals(mimeType) ? text() : null;
+        return Clipboard.TEXT_TYPE.equals(mimeType) ? readText() : null;
     }
 
-    static String[] mimeTypes() {
+    static String[] getMimeTypes() {
         return hasText0() != 0 ? new String[]{Clipboard.TEXT_TYPE} : new String[0];
     }
 
-    // Reads the clip a second time when it is longer than the first guess
-    private static String text() {
+    // Reads the clip a second time if it is longer than the first guess
+    private static String readText() {
         int capacity = 4096;
         while (true) {
             char[] chars = new char[capacity];
@@ -70,7 +70,7 @@ final class AndroidClipboard {
     }
 
     // mobilefx_host.c
-    @CFunction("mobilefx_host_clipboard_set")
+    @CFunction("mobilefx_host_clipboard_set_text")
     private static native long set0(PointerBase chars, int length);
 
     @CFunction("mobilefx_host_clipboard_stamp")
@@ -79,7 +79,7 @@ final class AndroidClipboard {
     @CFunction("mobilefx_host_clipboard_has_text")
     private static native int hasText0();
 
-    @CFunction("mobilefx_host_clipboard_text")
+    @CFunction("mobilefx_host_clipboard_get_text")
     private static native int text0(PointerBase chars, int capacity);
 
     private AndroidClipboard() {
@@ -112,7 +112,7 @@ final class Target_com_sun_glass_ui_monocle_MonocleSystemClipboard {
 
     @Substitute
     String[] mimesFromSystem() {
-        return AndroidClipboard.mimeTypes();
+        return AndroidClipboard.getMimeTypes();
     }
 
 }

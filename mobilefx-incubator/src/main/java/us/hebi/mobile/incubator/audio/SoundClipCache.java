@@ -28,7 +28,7 @@ final class SoundClipCache {
         var connection = source.openConnection();
         try (var in = connection.getInputStream()) {
             long length = connection.getContentLengthLong();
-            Path file = cacheDirectory.resolve("mobilefx-sounds").resolve(cacheName(source.toString(), length, connection.getLastModified()));
+            Path file = cacheDirectory.resolve("mobilefx-sounds").resolve(createCacheName(source.toString(), length, connection.getLastModified()));
             if (length < 0 || !Files.isRegularFile(file) || Files.size(file) != length) {
                 Files.createDirectories(file.getParent());
                 Path part = file.resolveSibling(file.getFileName() + ".part");
@@ -40,7 +40,7 @@ final class SoundClipCache {
     }
 
     // <hash of the source>-<length>[-<last modified>].<extension>. The decoder needs the extension to detect the format
-    static String cacheName(String source, long length, long lastModified) {
+    static String createCacheName(String source, long length, long lastModified) {
         String name = Integer.toHexString(source.hashCode()) + "-" + length + (lastModified != 0 ? "-" + lastModified : "");
         String path = source.replaceFirst("[?#].*", "");
         String last = path.substring(path.lastIndexOf('/') + 1);

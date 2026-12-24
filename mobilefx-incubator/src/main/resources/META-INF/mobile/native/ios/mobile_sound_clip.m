@@ -49,7 +49,7 @@ static AVAudioFormat *voice_format(void) {
 }
 
 // Ambient is silenced by the silent switch and mixes with audio from other apps. SoloAmbient is the system default
-static void check_session(void) {
+static void use_ambient_session(void) {
     AVAudioSession *session = [AVAudioSession sharedInstance];
     if (![session.category isEqualToString:AVAudioSessionCategorySoloAmbient]) {
         return;
@@ -136,7 +136,7 @@ int mobile_sound_clip_load(const char *path) {
         }
         __block int sound = 0;
         dispatch_sync(sound_queue(), ^{
-            check_session();
+            use_ambient_session();
             if (sounds == nil) {
                 sounds = [NSMutableDictionary dictionary];
             }
@@ -155,7 +155,7 @@ static void stop_voice(MobileSoundVoice *voice) {
 
 // The engine stops itself when the output changes, and the session stops it for an interruption. Both cut off the
 // voices. The next play starts the engine again
-static void engine_stopped(void) {
+static void stop_all_voices(void) {
     for (MobileSoundVoice *voice in voices) {
         if (voice.sound != 0) {
             stop_voice(voice);
@@ -173,7 +173,7 @@ static void create_engine(void) {
                     usingBlock:^(NSNotification *notification) {
         dispatch_async(sound_queue(), ^{
             @autoreleasepool {
-                engine_stopped();
+                stop_all_voices();
             }
         });
     }];
@@ -185,7 +185,7 @@ static void create_engine(void) {
         }
         dispatch_async(sound_queue(), ^{
             @autoreleasepool {
-                engine_stopped();
+                stop_all_voices();
             }
         });
     }];

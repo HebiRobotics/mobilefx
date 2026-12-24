@@ -52,9 +52,9 @@ final class Ripple extends Region {
 
     /**
      * Plays while the button is armed, from the touch point for a finger and from the middle for a key. For the
-     * button's skin, which places it with {@link #layoutIn} and stops it with {@link #unfollow}.
+     * button's skin, which places it with {@link #layoutIn} and stops it with {@link #uninstall}.
      */
-    void follow(ButtonBase button) {
+    void install(ButtonBase button) {
         this.button = button;
         // a filter, so the point is there before the behavior arms the button
         button.addEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
@@ -62,7 +62,7 @@ final class Ripple extends Region {
         button.addEventHandler(Gestures.CANCELED, onCanceled);
     }
 
-    void unfollow() {
+    void uninstall() {
         button.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
         button.armedProperty().removeListener(onArmed);
         button.removeEventHandler(Gestures.CANCELED, onCanceled);
@@ -164,8 +164,8 @@ final class Ripple extends Region {
         exit.playFromStart();
     }
 
-    private void armedChanged() {
-        boolean animated = Motion.isOn(button);
+    private void onArmedChanged() {
+        boolean animated = Motion.isAnimated(button);
         if (button.isArmed()) {
             double x = Double.isNaN(pressX) ? button.getWidth() / 2 : pressX;
             double y = Double.isNaN(pressY) ? button.getHeight() / 2 : pressY;
@@ -190,16 +190,16 @@ final class Ripple extends Region {
         pressX = event.getX();
         pressY = event.getY();
     };
-    private final InvalidationListener onArmed = obs -> armedChanged();
+    private final InvalidationListener onArmed = obs -> onArmedChanged();
     private final EventHandler<Event> onCanceled = event -> cancel();
 
-    private final Transition enter = Motion.transition(ENTER, Interpolator.LINEAR, fraction -> {
+    private final Transition enter = Motion.createTransition(ENTER, Interpolator.LINEAR, fraction -> {
         double millis = fraction * ENTER.toMillis();
         wave.setRadius(radius * SPREADING.interpolate(0.0, 1.0, Math.min(1, millis / SPREAD.toMillis())));
         wave.setOpacity(Math.min(1, millis / FADE_IN.toMillis()));
     });
 
-    private final Transition exit = Motion.transition(FADE_OUT, Interpolator.LINEAR,
+    private final Transition exit = Motion.createTransition(FADE_OUT, Interpolator.LINEAR,
             fraction -> wave.setOpacity(fadeFrom * (1 - fraction)));
 
     // fitted to the Android 16 phone's frames, max deviation 0.03

@@ -119,7 +119,7 @@ void mobilefx_media_view_set_bar_color(int view, int argb) {
 
 // Shows or hides media3's controls over the video, called directly by the image
 void mobilefx_media_view_set_controls(int view, int shown) {
-    mobile_platform_call_dalvik(VIEW_CLASS, &viewClass, "setControls", "(IZ)V", (jint) view, (jboolean) (shown != 0));
+    mobile_platform_call_dalvik(VIEW_CLASS, &viewClass, "setControlsShown", "(IZ)V", (jint) view, (jboolean) (shown != 0));
 }
 
 // Enters (1) or leaves (0) the fullscreen, called directly by the image

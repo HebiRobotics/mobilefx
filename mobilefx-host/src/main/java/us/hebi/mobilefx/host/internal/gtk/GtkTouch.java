@@ -41,8 +41,8 @@ public final class GtkTouch {
     /**
      * Before the launch, asks quantum for touch and its gestures as on the phones
      */
-    public static void prepare() {
-        if (applies()) {
+    public static void setTouchProperties() {
+        if (isGtkImage()) {
             System.setProperty("com.sun.javafx.touch", "true");
             System.setProperty("com.sun.javafx.gestures.zoom", "true");
             System.setProperty("com.sun.javafx.gestures.rotate", "true");
@@ -54,20 +54,20 @@ public final class GtkTouch {
      * On the FX thread before the first window maps, glass calls the hook on this thread
      */
     public static void install() {
-        if (applies()) {
+        if (isGtkImage()) {
             install0();
         }
     }
 
     static boolean isGlassWindow(long xid) {
-        return view(xid) != null;
+        return findView(xid) != null;
     }
 
-    // Type is a glass TouchEvent type, the id GDK's sequence. A canceled touch is released without a click
-    static void touch(int type, long xid, long id, int x, int y, int xAbs, int yAbs, int modifiers, boolean canceled) {
+    // The type is a glass TouchEvent type, and the id is the GDK sequence. A canceled touch is released without a click
+    static void sendTouchEvent(int type, long xid, long id, int x, int y, int xAbs, int yAbs, int modifiers, boolean canceled) {
         Point point = points.get(id);
         if (type == TouchEvent.TOUCH_PRESSED) {
-            View view = view(xid);
+            View view = findView(xid);
             if (view == null) {
                 return;
             }
@@ -108,27 +108,27 @@ public final class GtkTouch {
             int pressed = modifiers | KeyEvent.MODIFIER_BUTTON_PRIMARY;
             switch (type) {
                 case TouchEvent.TOUCH_PRESSED -> {
-                    mouse(point, MouseEvent.ENTER, MouseEvent.BUTTON_NONE, modifiers);
-                    mouse(point, MouseEvent.DOWN, MouseEvent.BUTTON_LEFT, pressed);
+                    sendMouseEvent(point, MouseEvent.ENTER, MouseEvent.BUTTON_NONE, modifiers);
+                    sendMouseEvent(point, MouseEvent.DOWN, MouseEvent.BUTTON_LEFT, pressed);
                 }
-                case TouchEvent.TOUCH_MOVED -> mouse(point, MouseEvent.DRAG, MouseEvent.BUTTON_LEFT, pressed);
+                case TouchEvent.TOUCH_MOVED -> sendMouseEvent(point, MouseEvent.DRAG, MouseEvent.BUTTON_LEFT, pressed);
                 default -> {
                     if (canceled) {
                         point.xAbs -= point.x + 1;
                         point.yAbs -= point.y + 1;
                         point.x = -1;
                         point.y = -1;
-                        mouse(point, MouseEvent.DRAG, MouseEvent.BUTTON_LEFT, pressed);
+                        sendMouseEvent(point, MouseEvent.DRAG, MouseEvent.BUTTON_LEFT, pressed);
                     }
-                    mouse(point, MouseEvent.UP, MouseEvent.BUTTON_LEFT, modifiers);
-                    mouse(point, MouseEvent.EXIT, MouseEvent.BUTTON_NONE, modifiers);
+                    sendMouseEvent(point, MouseEvent.UP, MouseEvent.BUTTON_LEFT, modifiers);
+                    sendMouseEvent(point, MouseEvent.EXIT, MouseEvent.BUTTON_NONE, modifiers);
                     primary = null;
                 }
             }
         }
     }
 
-    private static void mouse(Point point, int type, int button, int modifiers) {
+    private static void sendMouseEvent(Point point, int type, int button, int modifiers) {
         View.EventHandler handler = point.view.getEventHandler();
         if (handler != null) {
             handler.handleMouseEvent(point.view, System.nanoTime(), type, button,
@@ -136,7 +136,7 @@ public final class GtkTouch {
         }
     }
 
-    private static View view(long xid) {
+    private static View findView(long xid) {
         for (Window window : Window.getWindows()) {
             if (window.getNativeWindow() == xid) {
                 return window.getView();
@@ -145,15 +145,15 @@ public final class GtkTouch {
         return null;
     }
 
-    // Glass's Platform.determinePlatform, package-private, picks GTK on Linux unless told otherwise
-    private static boolean applies() {
+    // As in Platform.determinePlatform of Glass, which is package-private and picks GTK on Linux unless told otherwise
+    private static boolean isGtkImage() {
         String glass = System.getProperty("glass.platform");
-        return inLinuxImage() && (glass == null || glass.equals("gtk") || glass.equals("linux"));
+        return isInLinuxImage() && (glass == null || glass.equals("gtk") || glass.equals("linux"));
     }
 
-    // ImageInfo.inImageRuntimeCode of a desktop Linux image, which the JVM without the provided nativeimage jar
-    // can call. True by Target_us_hebi_mobilefx_host_internal_gtk_GtkTouch
-    private static boolean inLinuxImage() {
+    // True only in desktop Linux images, see Target_us_hebi_mobilefx_host_internal_gtk_GtkTouch. Used instead of
+    // ImageInfo.inImageRuntimeCode, which the JVM can't call without the provided nativeimage jar
+    private static boolean isInLinuxImage() {
         return false;
     }
 
@@ -186,7 +186,7 @@ public final class GtkTouch {
 final class Target_us_hebi_mobilefx_host_internal_gtk_GtkTouch {
 
     @Substitute
-    private static boolean inLinuxImage() {
+    private static boolean isInLinuxImage() {
         return true;
     }
 
@@ -224,7 +224,7 @@ final class GtkEvents {
                     case GDK_TOUCH_UPDATE -> TouchEvent.TOUCH_MOVED;
                     default -> TouchEvent.TOUCH_RELEASED;
                 };
-                GtkTouch.touch(touchType,
+                GtkTouch.sendTouchEvent(touchType,
                         gdkX11WindowGetXid(event.readWord(TOUCH_WINDOW)),
                         event.readLong(TOUCH_SEQUENCE),
                         (int) event.readDouble(TOUCH_X),

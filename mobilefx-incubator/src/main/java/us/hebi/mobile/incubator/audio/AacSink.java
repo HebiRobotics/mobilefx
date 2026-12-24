@@ -31,14 +31,14 @@ final class AacSink implements AudioSink {
     /**
      * @return whether AAC-LC supports the rate, as far as both systems' encoders accept it
      */
-    static boolean hasRate(int sampleRate) {
+    static boolean isSupportedRate(int sampleRate) {
         return RATES.contains(sampleRate);
     }
 
     /**
      * @return [bit/s] 64 kbit/s per channel, two bits per sample below 32 kHz
      */
-    static int bitRate(AudioFormat format) {
+    static int getBitRate(AudioFormat format) {
         return format.getChannels() * Math.min(64_000, 2 * format.getSampleRate());
     }
 
@@ -46,11 +46,11 @@ final class AacSink implements AudioSink {
         channels = format.getChannels();
         try (CCharPointerHolder path = CTypeConversion.toCString(file.toString());
              PinnedObject pinned = PinnedObject.create(error)) {
-            encoder = open0(path.get(), format.getSampleRate(), channels, bitRate(format),
+            encoder = open0(path.get(), format.getSampleRate(), channels, getBitRate(format),
                     pinned.addressOfArrayElement(0), error.length).rawValue();
         }
         if (encoder == 0) {
-            throw new IOException(errorText());
+            throw new IOException(readErrorText());
         }
     }
 
@@ -63,7 +63,7 @@ final class AacSink implements AudioSink {
             result = write0(WordFactory.pointer(encoder), samples, count, pinned.addressOfArrayElement(0), error.length);
         }
         if (result != 0) {
-            throw new IOException(errorText());
+            throw new IOException(readErrorText());
         }
         frames.position(frames.position() + count * channels);
     }
@@ -79,11 +79,11 @@ final class AacSink implements AudioSink {
         }
         encoder = 0;
         if (result != 0) {
-            throw new IOException(errorText());
+            throw new IOException(readErrorText());
         }
     }
 
-    private String errorText() {
+    private String readErrorText() {
         int length = 0;
         while (length < error.length && error[length] != 0) {
             length++;
@@ -102,19 +102,19 @@ final class AacSink implements AudioSink {
 
     // A new or replaced file, null with the system's text in error when it did not open
     private static VoidPointer open0(CCharPointer path, int sampleRate, int channels, int bitRate, CCharPointer error, int errorSize) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return WordFactory.nullPointer();
     }
 
     // 0, or -1 with the system's text in error
     private static int write0(VoidPointer encoder, VoidPointer samples, int frames, CCharPointer error, int errorSize) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return -1;
     }
 
     // Completes the file and frees the encoder, also after a failed write: 0, or -1 with the system's text in error
     private static int finish0(VoidPointer encoder, CCharPointer error, int errorSize) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return -1;
     }
 

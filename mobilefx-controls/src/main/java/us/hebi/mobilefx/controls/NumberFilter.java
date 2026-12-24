@@ -51,10 +51,10 @@ final class NumberFilter<T> implements UnaryOperator<TextFormatter.Change> {
         String text = change.getText();
         // the spinner writes its value with a converter that may be the app's
         if (text.isEmpty() || text.equals(composed) || !isNumeric(spinner.getValueFactory())
-                || change.getControlNewText().equals(valueText())) {
+                || change.getControlNewText().equals(getValueText())) {
             return change;
         }
-        String kept = keep(change);
+        String kept = filterText(change);
         if (kept.length() == text.length()) {
             return change;
         }
@@ -70,7 +70,7 @@ final class NumberFilter<T> implements UnaryOperator<TextFormatter.Change> {
         return change;
     }
 
-    private String keep(TextFormatter.Change change) {
+    private String filterText(TextFormatter.Change change) {
         var factory = spinner.getValueFactory();
         boolean decimal = factory instanceof SpinnerValueFactory.DoubleSpinnerValueFactory;
         boolean signed = factory instanceof SpinnerValueFactory.IntegerSpinnerValueFactory integers ? integers.getMin() < 0
@@ -100,8 +100,8 @@ final class NumberFilter<T> implements UnaryOperator<TextFormatter.Change> {
         return kept.toString();
     }
 
-    // as Spinner writes it
-    private String valueText() {
+    // the same text that Spinner writes for the value
+    private String getValueText() {
         var converter = spinner.getValueFactory().getConverter();
         T value = spinner.getValue();
         String text = converter == null ? null : converter.toString(value);

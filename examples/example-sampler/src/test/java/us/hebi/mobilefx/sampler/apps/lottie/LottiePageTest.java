@@ -23,7 +23,7 @@ import us.hebi.mobilefx.controls.Pager;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Shell.Tab;
 import us.hebi.mobilefx.sampler.SamplerTests;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,24 +42,24 @@ public class LottiePageTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
     }
 
     @AfterEach
-    public void animations() {
-        FxTester.runAndWait(() -> MobileTheme.setAnimations(Animations.SYSTEM));
+    public void restoreAnimations() {
+        FxTestToolkit.runAndWait(() -> MobileTheme.setAnimations(Animations.SYSTEM));
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @Test
     public void scenesRestOnTheirLastFrameWithAnimationsOff() throws Exception {
-        FxTester.runAndWait(() -> MobileTheme.setAnimations(Animations.OFF));
+        FxTestToolkit.runAndWait(() -> MobileTheme.setAnimations(Animations.OFF));
         var shell = show();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var pager = (Pager) shell.getCurrentPage().getContent().lookup(".pager");
             assertEquals(3, pager.getPageCount());
             assertEquals("Cloud Robotics Abstract by Abdul Latif", caption(shell).getText());
@@ -74,9 +74,9 @@ public class LottiePageTest {
 
     @Test
     public void theShownSceneLoopsAndLeavingStopsIt() throws Exception {
-        FxTester.runAndWait(() -> MobileTheme.setAnimations(Animations.FULL));
+        FxTestToolkit.runAndWait(() -> MobileTheme.setAnimations(Animations.FULL));
         var shell = show();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var pager = (Pager) shell.getCurrentPage().getContent().lookup(".pager");
             var scenes = scenes(pager);
             assertTrue(scenes.get(0).isPlaying());
@@ -98,9 +98,9 @@ public class LottiePageTest {
     // the shell keeps a covered page in the scene, so the window alone does not stop the loop
     @Test
     public void aPushedPageStopsTheLoop() throws Exception {
-        FxTester.runAndWait(() -> MobileTheme.setAnimations(Animations.FULL));
+        FxTestToolkit.runAndWait(() -> MobileTheme.setAnimations(Animations.FULL));
         var shell = show();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = shell.getCurrentPage();
             var scenes = scenes((Pager) page.getContent().lookup(".pager"));
             assertTrue(scenes.get(0).isPlaying());
@@ -124,7 +124,7 @@ public class LottiePageTest {
 
     @Test
     public void anotherTabStopsTheLoop() throws Exception {
-        FxTester.runAndWait(() -> MobileTheme.setAnimations(Animations.FULL));
+        FxTestToolkit.runAndWait(() -> MobileTheme.setAnimations(Animations.FULL));
         var other = new ArrayList<Tab>();
         var shell = SamplerTests.show(() -> {
             var tabs = new Shell();
@@ -132,7 +132,7 @@ public class LottiePageTest {
             other.add(tabs.addTab("Other", Icons.REFRESH, new Page("Other")));
             return tabs;
         }, 393, 852);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var lottie = shell.getSelectedTab();
             var scenes = scenes((Pager) shell.getCurrentPage().getContent().lookup(".pager"));
             assertTrue(scenes.get(0).isPlaying());
@@ -148,9 +148,9 @@ public class LottiePageTest {
     // a press, not a tap's release, starts each mark from its start
     @Test
     public void marksPlayOnThePress() throws Exception {
-        FxTester.runAndWait(() -> MobileTheme.setAnimations(Animations.FULL));
+        FxTestToolkit.runAndWait(() -> MobileTheme.setAnimations(Animations.FULL));
         var shell = show();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var marks = marks(shell.getCurrentPage().getContent(), new ArrayList<>());
             assertEquals(2, marks.size());
             assertTrue(marks.get(0).localToScene(0, 0).getX() < marks.get(1).localToScene(0, 0).getX());
@@ -167,10 +167,10 @@ public class LottiePageTest {
     // fits on a tall phone, a short phone, and in landscape
     @Test
     public void theScreenFitsWithoutScrolling() throws Exception {
-        FxTester.runAndWait(() -> MobileTheme.setAnimations(Animations.OFF));
+        FxTestToolkit.runAndWait(() -> MobileTheme.setAnimations(Animations.OFF));
         for (double[] size : new double[][]{{393, 852}, {360, 640}, {852, 393}}) {
             var shell = SamplerTests.show(() -> new Shell(new LottiePage()), size[0], size[1]);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var at = size[0] + "x" + size[1];
                 var content = (Region) shell.getCurrentPage().getContent();
                 var bounds = content.localToScene(content.getLayoutBounds());
@@ -194,10 +194,10 @@ public class LottiePageTest {
     // Canvas keeps its fast path only for a clip on whole pixels of its buffer, which is the output scale rounded up
     @Test
     public void viewportClipsLandOnWholeBufferPixels() throws Exception {
-        FxTester.runAndWait(() -> MobileTheme.setAnimations(Animations.OFF));
+        FxTestToolkit.runAndWait(() -> MobileTheme.setAnimations(Animations.OFF));
         for (double[] size : new double[][]{{393, 852}, {360, 640}, {852, 393}}) {
             var shell = SamplerTests.show(() -> new Shell(new LottiePage()), size[0], size[1]);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var content = shell.getCurrentPage().getContent();
                 var players = new ArrayList<>(scenes((Pager) content.lookup(".pager")));
                 players.addAll(marks(content, new ArrayList<>()));

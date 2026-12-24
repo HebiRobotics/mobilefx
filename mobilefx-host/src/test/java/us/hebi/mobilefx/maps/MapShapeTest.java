@@ -4,7 +4,7 @@ import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.Arrays;
 import java.util.List;
@@ -22,7 +22,7 @@ public class MapShapeTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @Test
@@ -128,10 +128,10 @@ public class MapShapeTest {
 
     @Test
     public void negativeAndNonFiniteSizesAreSentAsZero() {
-        assertEquals(0, MapView.size(-1));
-        assertEquals(0, MapView.size(Double.NaN));
-        assertEquals(0, MapView.size(Double.POSITIVE_INFINITY));
-        assertEquals(250, MapView.size(250));
+        assertEquals(0, MapView.clampSize(-1));
+        assertEquals(0, MapView.clampSize(Double.NaN));
+        assertEquals(0, MapView.clampSize(Double.POSITIVE_INFINITY));
+        assertEquals(250, MapView.clampSize(250));
     }
 
     private static final LatLng OFFICE = new LatLng(40.4589, -79.9584);

@@ -47,7 +47,7 @@ final class FakeLine {
     /**
      * @return DesktopAudioLine's opener, which gives this line
      */
-    DesktopAudioLine.Lines lines() {
+    DesktopAudioLine.LineFactory lines() {
         return format -> (TargetDataLine) Proxy.newProxyInstance(FakeLine.class.getClassLoader(), new Class<?>[]{TargetDataLine.class},
                 (proxy, method, args) -> switch (method.getName()) {
                     case "open", "start", "close" -> null;

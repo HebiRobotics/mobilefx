@@ -19,7 +19,7 @@ final class DevMode {
     /**
      * The commit the sampler was built from, or "a checkout" when it was not built from a git archive
      */
-    static String commit() {
+    static String getCommit() {
         return COMMIT.startsWith("$") ? "a checkout" : COMMIT;
     }
 

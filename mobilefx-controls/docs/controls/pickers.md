@@ -56,20 +56,28 @@ calendar.setOnAction(event -> book(calendar.getValue()));
 
 ## DatePicker
 
-A plain `DatePicker` gets `CalendarDatePickerSkin`, which shows a `CalendarView` in its popup instead of the stock calendar. Picking a day closes it. Inside a `MobileRoot` the iOS theme draws the calendar in the scene like a menu. It drops below the field where it fits, otherwise it opens above. It stays clear of the keyboard and of the system bars passed to `MobileTheme.Host.setSystemSafeArea`. It keeps its height. If it fits neither below nor above, it opens where there is more room and covers the field. Inside a root the Android theme opens a `DatePickerDialog` instead, which is Material 3's date picker. There a tap on a day only selects it, and OK sets the date. Without a root the calendar shows in a JavaFX popup window, placed by JavaFX.
+A plain `DatePicker` gets `CalendarDatePickerSkin`, which shows a `CalendarView` in its popup instead of the stock calendar. Picking a day closes it. Inside a `MobileRoot` the iOS theme draws the calendar in the scene like a menu. It drops below the field where it fits, otherwise it opens above. It stays clear of the keyboard and of the system bars passed to `SystemServices.setSystemSafeArea`. It keeps its height. If it fits neither below nor above, it opens where there is more room and covers the field. Inside a root the Android theme opens a `DatePickerDialog` instead, which is Material 3's date picker. There a tap on a day only selects it, and OK sets the date. Without a root the calendar shows in a JavaFX popup window, placed by JavaFX.
 
 ![DatePicker](../images/controls/date-and-time--date-picker.png)
 
-When the dialog opens it hides the field's keyboard through `MobileTheme.Host.setSystemHideKeyboard`, and the field keeps the focus. Its field requests a keyboard for dates through `InputTraits.setKeyboard`. In the iOS theme the field takes no text, like UIDatePicker's compact style, and a tap on it opens the calendar. A date picker with a day cell factory or another chronology keeps the stock calendar in its popup window, since only that calendar supports them. The calendar has no week numbers.
+On iOS the calendar opens below the field where it fits, otherwise above. If it fits neither below nor above, it opens on the side with more room and covers the field. It never shrinks, and it stays clear of the keyboard and the system bars.
 
-## ColorGrid
+On Android the text field requests a keyboard for dates (see `InputTraits.setKeyboardType`). The dialog hides this keyboard when it opens, and the field keeps the focus.
+
+There are a few limits:
+
+- The calendar has no week numbers.
+- A `DatePicker` with a day cell factory or another chronology keeps the stock calendar in a popup window, because only the stock calendar supports them.
+- Without a `MobileRoot`, the calendar opens in a popup window of JavaFX.
+
+## ColorGridPicker
 
 A color picked from a grid of swatches like UIColorPickerViewController's grid, on both platforms. A row of grays from white to black sits above the hues from dark to light, 12 per row. A thin outline keeps the white and the black swatch visible on a page of the same color. `SWATCHES` lists the colors row by row and `SWATCH_NAMES` what a screen reader says for each. A color that is not a swatch shows no selection.
 
 ```java
-var color = new ColorGrid();
-color.setValue(ColorGrid.SWATCHES.get(4 * ColorGrid.COLUMNS + 2));
+var color = new ColorGridPicker();
+color.setValue(ColorGridPicker.SWATCHES.get(4 * ColorGridPicker.COLUMNS + 2));
 color.valueProperty().addListener((obs, old, value) -> paint(value));
 ```
 
-![ColorGrid](../images/controls/pickers--color-grid.png)
+![ColorGridPicker](../images/controls/pickers--color-grid.png)

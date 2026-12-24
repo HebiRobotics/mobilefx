@@ -409,7 +409,7 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $item-opacity: 0.35,
   $selection-radius: shape.$radius-full
 );
-@use "mobile/color-grid" with (
+@use "mobile/color-grid-picker" with (
   $outline-width: 0.5px
 );
 // UIDatePicker's band ends 9 pt inside the picker's sides, measured on iOS 27

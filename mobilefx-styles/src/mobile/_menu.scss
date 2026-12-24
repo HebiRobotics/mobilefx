@@ -1,11 +1,15 @@
-// The stock menus and lists that drop from a control: ContextMenu (also MenuButton's and ChoiceBox's) and ComboBox's
-// list. UIMenu on iOS, 42 pt rows with 10 pt above the first and below the last, a 1 pt line inset 24.5 pt between
-// groups with 10 pt of air each side and a checkmark on the left of the selected item. Material 3's menu on Android, 48
-// dp rows, a divider between groups and a radio button or check box at the end of a checkable item, the selected item
-// of a ChoiceBox's or ComboBox's in a container color. -color-menu-bg is the container, -color-menu-separator the
-// lines, -color-menu-selected that fill, none on iOS. A ChoiceBox drops its menu below the box, a ComboBox's list
-// scrolls without closing and is a UIMenu on iOS too, where both lie over the box. The closed box of both is as wide as
-// -mobile-width says.
+// The stock menus and lists that open from a control: ContextMenu, which is also the menu of MenuButton and ChoiceBox,
+// and the list of ComboBox.
+// On iOS they look like UIMenu. The rows are 42 pt with 10 pt above the first and below the last one. Groups are
+// separated by a 1 pt line with an inset of 24.5 pt and 10 pt of space on each side. The selected item has a checkmark
+// on the left.
+// On Android they look like the menu of Material 3. The rows are 48 dp, and groups are separated by a divider. A
+// checkable item has a radio button or a check box at the end. The selected item of a ChoiceBox or ComboBox has a
+// container color.
+// -color-menu-bg is the container, -color-menu-separator is the color of the lines, and -color-menu-selected is the
+// fill of the selected item, which is transparent on iOS.
+// On Android a ChoiceBox opens the menu below the box. The list of a ComboBox scrolls without closing. On iOS both look
+// like a UIMenu and lie over the box. -mobile-sizing-strategy sets the width of the closed box of both controls.
 @use "sass:math";
 @use "config" as cfg;
 @use "icons";
@@ -498,11 +502,11 @@ $list-max-width: null !default;
 // UIKit's pop-up button is as wide as its selected title, Android's Spinner as its widest item. An editable
 // ComboBox is a text field, which keeps its width.
 .combo-box, .choice-box {
-  -mobile-width: $box-width;
+  -mobile-sizing-strategy: $box-width;
 }
 
 .combo-box:editable {
-  -mobile-width: widest;
+  -mobile-sizing-strategy: widest;
 }
 
 @if not $ios {

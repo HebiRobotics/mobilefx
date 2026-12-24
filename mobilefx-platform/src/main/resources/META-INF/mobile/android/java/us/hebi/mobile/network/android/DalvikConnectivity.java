@@ -22,15 +22,15 @@ import android.util.Log;
  */
 public final class DalvikConnectivity {
 
-    // The bits of MobileConnectivity.NetworkState.of. Android has no active network for an app it blocks, so only
-    // the deprecated NetworkInfo can tell that case apart, and then without the network's capabilities
-    static int state(Context context) {
+    // The bits of MobileConnectivity.NetworkState.of. Android has no active network for an app that it blocks. Only the
+    // deprecated NetworkInfo can tell that the network is blocked, but it does not have the capabilities of the network
+    static int getState(Context context) {
         ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
         Network network = manager == null ? null : manager.getActiveNetwork();
         if (network == null) {
             return manager != null && Build.VERSION.SDK_INT >= 29 && isBlocked(manager) ? BLOCKED : 0;
         }
-        return flagsOf(manager, manager.getNetworkCapabilities(network), false);
+        return toFlags(manager, manager.getNetworkCapabilities(network), false);
     }
 
     @SuppressWarnings("deprecation")
@@ -71,7 +71,7 @@ public final class DalvikConnectivity {
             return;
         }
         registered = true;
-        if (state(context) == 0) {
+        if (getState(context) == 0) {
             main.post(() -> {
                 if (!reported) {
                     report(null);
@@ -92,10 +92,10 @@ public final class DalvikConnectivity {
     private static void report(NetworkCapabilities current) {
         capabilities = current;
         reported = true;
-        nativeState(flagsOf(manager, current, blocked));
+        nativeState(toFlags(manager, current, blocked));
     }
 
-    private static int flagsOf(ConnectivityManager manager, NetworkCapabilities capabilities, boolean blocked) {
+    private static int toFlags(ConnectivityManager manager, NetworkCapabilities capabilities, boolean blocked) {
         if (capabilities == null) {
             return 0;
         }
@@ -113,13 +113,13 @@ public final class DalvikConnectivity {
         // hasTransport is false for numbers a version does not know, so later transports count as other
         for (int transport = 0; transport < 32; transport++) {
             if (capabilities.hasTransport(transport)) {
-                flags |= transportBit(transport);
+                flags |= getTransportBit(transport);
             }
         }
         return flags;
     }
 
-    private static int transportBit(int transport) {
+    private static int getTransportBit(int transport) {
         switch (transport) {
             case NetworkCapabilities.TRANSPORT_WIFI:
                 return WIFI;

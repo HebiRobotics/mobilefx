@@ -24,23 +24,23 @@ class NotificationsPage extends VBox {
         super(24);
         Button permission = new Button("Permission");
         permission.setOnAction(event -> MobileNotifications.requestPermission()
-                .thenAccept(status -> Platform.runLater(() -> say("permission " + status + ", enabled " + MobileNotifications.isEnabled()))));
+                .thenAccept(status -> Platform.runLater(() -> showResult("permission " + status + ", enabled " + MobileNotifications.isEnabled()))));
         Button later = new Button("In 10 s");
-        later.setOnAction(event -> schedule(builder("later").build()));
+        later.setOnAction(event -> schedule(createBuilder("later").build()));
         Button exact = new Button("Exact in 10 s");
-        exact.setOnAction(event -> schedule(builder("exact").exact(true).build()));
+        exact.setOnAction(event -> schedule(createBuilder("exact").setExact(true).build()));
         Button alert = new Button("Alert in 10 s");
         alert.setOnAction(event -> {
             MobileNotifications.createChannel(ALERTS, "Alerts", MobileNotifications.Importance.HIGH);
-            schedule(builder("alert").channel(ALERTS).build());
+            schedule(createBuilder("alert").setChannel(ALERTS).build());
         });
         Button pending = new Button("Pending");
         pending.setOnAction(event -> MobileNotifications.getPending().whenComplete((list, error) ->
-                Platform.runLater(() -> say(error == null ? "pending " + list : "pending " + error.getMessage()))));
+                Platform.runLater(() -> showResult(error == null ? "pending " + list : "pending " + error.getMessage()))));
         Button cancel = new Button("Cancel all");
         cancel.setOnAction(event -> {
             MobileNotifications.cancelAll();
-            say("cancelled");
+            showResult("canceled");
         });
         Button settings = new Button("Exact alarm settings");
         settings.setOnAction(event -> MobileNotifications.openExactAlarmSettings());
@@ -52,8 +52,8 @@ class NotificationsPage extends VBox {
     }
 
     // The tap that started the app, then each tap
-    static void listen() {
-        taps = "launch tap " + MobileNotifications.getLaunchTap();
+    static void addListeners() {
+        taps = "launch tap " + MobileNotifications.getAndClearLaunchTap();
         System.out.println("services: " + taps);
         MobileNotifications.addTapListener((id, payload) -> {
             taps += ", tapped " + id + " " + payload;
@@ -61,20 +61,20 @@ class NotificationsPage extends VBox {
         }, Runnable::run);
     }
 
-    private static LocalNotification.Builder builder(String id) {
-        return LocalNotification.builder().id(id).title("Services").body("The " + id + " notification")
-                .time(Instant.now().plusSeconds(10)).payload(id + " payload");
+    private static LocalNotification.Builder createBuilder(String id) {
+        return LocalNotification.builder().setId(id).setTitle("Services").setBody("The " + id + " notification")
+                .setTime(Instant.now().plusSeconds(10)).setPayload(id + " payload");
     }
 
     private void schedule(LocalNotification notification) {
         MobileNotifications.schedule(notification).whenComplete((done, error) -> {
             String text = (error == null ? "scheduled " + notification.getId() : "schedule " + error.getMessage())
                     + ", thread " + Thread.currentThread().getName();
-            Platform.runLater(() -> say(text));
+            Platform.runLater(() -> showResult(text));
         });
     }
 
-    private void say(String text) {
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }

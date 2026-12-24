@@ -72,9 +72,9 @@ final class ChatPage extends Page {
         content.getStyleClass().add("chat");
         content.getStylesheets().add(STYLESHEET);
         composer.setOnSend(text -> send(new Message(0, true, NOW, text, null, Delivery.PENDING)));
-        composer.setOnPhoto(() -> send(new Message(0, true, NOW, null, SamplePhotos.all().getFirst(), Delivery.PENDING)));
-        messages.addAll(ChatScript.messages());
-        sync();
+        composer.setOnPhoto(() -> send(new Message(0, true, NOW, null, SamplePhotos.getPhotos().getFirst(), Delivery.PENDING)));
+        messages.addAll(ChatScript.createMessages());
+        updateRows();
         setContent(content);
         setTabBarVisible(false);
     }
@@ -89,7 +89,7 @@ final class ChatPage extends Page {
 
     private void send(Message message) {
         messages.add(message);
-        sync();
+        updateRows();
         list.scrollTo(list.getItems().size() - 1);
         reply.playFromStart();
     }
@@ -97,8 +97,8 @@ final class ChatPage extends Page {
     // the day before the first that shows, as a messaging app loads its history at the top
     private void loadOlder() {
         if (older < ChatScript.OLDER_DAYS) {
-            messages.addAll(0, ChatScript.older(++older));
-            var rows = rows(messages, typing);
+            messages.addAll(0, ChatScript.createOlderMessages(++older));
+            var rows = createRows(messages, typing);
             list.getItems().addAll(0, rows.subList(0, rows.size() - list.getItems().size()));
         }
     }
@@ -106,12 +106,12 @@ final class ChatPage extends Page {
     // moves the own messages in one state on to the other
     private void deliver(Delivery from, Delivery to) {
         messages.replaceAll(message -> message.own() && message.delivery() == from ? message.withDelivery(to) : message);
-        sync();
+        updateRows();
     }
 
-    // the rows that changed in place, so the list keeps its cells and its end
-    private void sync() {
-        var rows = rows(messages, typing);
+    // updates only the rows that changed, so the list keeps the cells and stays at the end
+    private void updateRows() {
+        var rows = createRows(messages, typing);
         var items = list.getItems();
         for (int i = 0; i < rows.size(); i++) {
             if (i >= items.size()) {
@@ -123,7 +123,7 @@ final class ChatPage extends Page {
         items.remove(rows.size(), items.size());
     }
 
-    static List<Row> rows(List<Message> messages, boolean typing) {
+    static List<Row> createRows(List<Message> messages, boolean typing) {
         var rows = new ArrayList<Row>();
         int receipt = -1;
         for (int i = 0; i < messages.size(); i++) {
@@ -134,10 +134,10 @@ final class ChatPage extends Page {
         for (int i = 0; i < messages.size(); i++) {
             var message = messages.get(i);
             if (i == 0 || messages.get(i - 1).day() != message.day()) {
-                rows.add(new Row(Kind.DAY, day(message.day()), time(message.minute()), null, false, false, false));
+                rows.add(new Row(Kind.DAY, formatDay(message.day()), formatTime(message.minute()), null, false, false, false));
             }
-            boolean first = i == 0 || !continues(messages.get(i - 1), message);
-            boolean last = i == messages.size() - 1 || !continues(message, messages.get(i + 1));
+            boolean first = i == 0 || !isSameRun(messages.get(i - 1), message);
+            boolean last = i == messages.size() - 1 || !isSameRun(message, messages.get(i + 1));
             rows.add(new Row(Kind.MESSAGE, null, null, message, first, last, i == receipt));
         }
         if (typing) {
@@ -146,13 +146,13 @@ final class ChatPage extends Page {
         return rows;
     }
 
-    // one run of a sender's messages, each within minutes of the one before
-    private static boolean continues(Message previous, Message next) {
+    // messages are in the same run if they have the same sender and are only a few minutes apart
+    private static boolean isSameRun(Message previous, Message next) {
         return previous.own() == next.own() && previous.day() == next.day() && next.minute() - previous.minute() < RUN_MINUTES;
     }
 
     // as the messaging apps label the days of the last week
-    private static String day(int day) {
+    private static String formatDay(int day) {
         return switch (day) {
             case 0 -> "Today";
             case -1 -> "Yesterday";
@@ -160,7 +160,7 @@ final class ChatPage extends Page {
         };
     }
 
-    static String time(int minute) {
+    static String formatTime(int minute) {
         return String.format(Locale.ROOT, "%d:%02d", minute / 60, minute % 60);
     }
 
@@ -179,7 +179,7 @@ final class ChatPage extends Page {
     private final VBox content = new VBox(list, composer);
     private boolean typing;
     private int replies;
-    // days of ChatScript.older that show
+    // number of days from ChatScript.createOlderMessages that are in the list
     private int older;
     // delivered, read with Support typing, then Support's answer, again from the start for each message sent
     private final Timeline reply = new Timeline(
@@ -191,7 +191,7 @@ final class ChatPage extends Page {
             new KeyFrame(Duration.millis(2700), event -> {
                 typing = false;
                 messages.add(new Message(0, false, NOW, REPLIES[replies++ % REPLIES.length], null, Delivery.READ));
-                sync();
+                updateRows();
             }));
 
 }

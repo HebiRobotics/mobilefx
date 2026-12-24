@@ -78,7 +78,7 @@ final class DesktopAudioLine {
         if (recording) {
             return 0;
         }
-        long nanos = queuedNanos(channels);
+        long nanos = getQueuedNanos(channels);
         int read = read(line, bytes, into, frames, channels);
         if (read > 0) {
             readNanos = nanos;
@@ -104,7 +104,7 @@ final class DesktopAudioLine {
         if (line == null) {
             return 0;
         }
-        long nanos = queuedNanos(channels);
+        long nanos = getQueuedNanos(channels);
         int read = read(line, bytes, into, frames, channels);
         if (read > 0) {
             if (teed.position() == 0) {
@@ -116,14 +116,14 @@ final class DesktopAudioLine {
         return read;
     }
 
-    // The capture time of the line's oldest queued frame
-    private static long queuedNanos(int channels) {
+    // The capture time of the oldest frame that is queued in the line
+    private static long getQueuedNanos(int channels) {
         int queued = line.available() / (channels * Short.BYTES);
         return MobilePlatform.clockNanos() - Math.round(queued * 1E9 / line.getFormat().getSampleRate());
     }
 
     // The capture time of the first frame of the last read that returned frames, as far as the queue shows
-    static long readNanos() {
+    static long getReadNanos() {
         return readNanos;
     }
 
@@ -143,13 +143,13 @@ final class DesktopAudioLine {
     }
 
     // AudioSystem's lines, a fake's in tests
-    interface Lines {
+    interface LineFactory {
 
         TargetDataLine get(javax.sound.sampled.AudioFormat format) throws LineUnavailableException;
 
     }
 
-    static Lines lines = AudioSystem::getTargetDataLine;
+    static LineFactory lines = AudioSystem::getTargetDataLine;
 
     // Never set by the desktop's line, which does not report when it ends. Set by a test's restart until the next start
     static volatile boolean interrupted;

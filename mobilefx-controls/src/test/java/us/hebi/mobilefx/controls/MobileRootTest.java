@@ -33,8 +33,8 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -59,12 +59,12 @@ public class MobileRootTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void contentBelowTheLayers() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var content = new Counting();
             var root = new MobileRoot(content);
             var children = root.getChildrenUnmodifiable();
@@ -106,7 +106,7 @@ public class MobileRootTest {
 
     @FxTest
     public void sizesAreTheContents() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var content = new Region() {
                 @Override
                 public Orientation getContentBias() {
@@ -154,54 +154,54 @@ public class MobileRootTest {
     // a text handle and the lens over a text keep the size and place their control gave them, and no overlay code sees them
     @FxTest
     public void textLayersLeaveTheirNodesAlone() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (Layer layer : new Layer[]{Layer.TEXT_HANDLE, Layer.MAGNIFIER}) {
                 var root = new MobileRoot(new Region());
                 var handle = new Region();
                 handle.setManaged(false);
                 handle.resizeRelocate(40, 50, 10, 20);
-                root.getLayer(layer).children().add(handle);
+                root.getLayer(layer).getNodes().add(handle);
                 root.resize(300, 600);
                 root.layout();
                 assertEquals(new BoundingBox(40, 50, 10, 20), handle.getBoundsInParent(), layer.toString());
-                assertTrue(root.overlays().isEmpty(), layer.toString());
+                assertTrue(root.getOverlays().isEmpty(), layer.toString());
                 assertFalse(root.back(), layer.toString());
             }
         });
     }
 
-    // a native view's cut goes right above what holds its view, places itself and is no child a screen reader gets
+    // a native view's outer hole goes right above what holds its view, places itself and is no child a screen reader gets
     @FxTest
-    public void cutRightAboveItsContent() {
-        FxTester.runAndWait(() -> {
+    public void outerHoleRightAboveItsContent() {
+        FxTestToolkit.runAndWait(() -> {
             var view = new Region();
             var content = new StackPane(view);
             var root = new MobileRoot(content);
             var children = root.getChildrenUnmodifiable();
-            var cut = new Region();
-            cut.resizeRelocate(40, 50, 10, 20);
-            root.addCut(cut, view);
-            assertSame(cut, children.get(1), "above the content, below the layers");
+            var outerHole = new Region();
+            outerHole.resizeRelocate(40, 50, 10, 20);
+            root.addOuterHole(outerHole, view);
+            assertSame(outerHole, children.get(1), "above the content, below the layers");
             assertSame(root.getLayer(Layer.FULL_SCREEN), children.get(2));
-            assertFalse(cut.isManaged());
-            assertTrue(cut.isMouseTransparent());
+            assertFalse(outerHole.isManaged());
+            assertTrue(outerHole.isMouseTransparent());
             root.resize(300, 600);
             root.layout();
-            assertEquals(new BoundingBox(40, 50, 10, 20), cut.getBoundsInParent(), "not laid out");
+            assertEquals(new BoundingBox(40, 50, 10, 20), outerHole.getBoundsInParent(), "not laid out");
             assertEquals(300, content.getWidth());
-            assertFalse(((List<?>) root.queryAccessibleAttribute(AccessibleAttribute.CHILDREN)).contains(cut));
+            assertFalse(((List<?>) root.queryAccessibleAttribute(AccessibleAttribute.CHILDREN)).contains(outerHole));
 
             var inCover = new Region();
             root.showFullScreen(new StackPane(inCover));
             var coverCut = new Region();
-            root.addCut(coverCut, inCover);
+            root.addOuterHole(coverCut, inCover);
             assertSame(coverCut, children.get(children.indexOf(root.getLayer(Layer.FULL_SCREEN)) + 1), "above the full-screen layer");
             assertSame(root.getLayer(Layer.SHEET), children.get(children.indexOf(coverCut) + 1));
             assertFalse(((List<?>) root.queryAccessibleAttribute(AccessibleAttribute.CHILDREN)).contains(coverCut));
 
-            root.removeCut(cut);
-            root.removeCut(coverCut);
-            assertNull(cut.getParent());
+            root.removeOuterHole(outerHole);
+            root.removeOuterHole(coverCut);
+            assertNull(outerHole.getParent());
             assertNull(coverCut.getParent());
             assertEquals(1 + Layer.values().length, children.size());
         });
@@ -209,7 +209,7 @@ public class MobileRootTest {
 
     @FxTest
     public void nearestRootAboveTheNode() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var node = new Region();
             var inner = new MobileRoot(new StackPane(node));
             var beside = new Region();
@@ -237,35 +237,35 @@ public class MobileRootTest {
 
     // open, move, resize and close of an overlay on every layer
     private static void overlayNeverLaysOutTheContent(boolean nested) throws Exception {
-        var content = FxTester.runAndWait(Counting::new);
+        var content = FxTestToolkit.runAndWait(Counting::new);
         var root = show(content, nested);
         for (Layer layer : MobileRoot.OVERLAYS) {
-            var overlay = FxTester.runAndWait(CardOverlay::new);
+            var overlay = FxTestToolkit.runAndWait(CardOverlay::new);
             int contentLayouts = content.layouts;
             int rootLayouts = root.layouts;
 
-            FxTester.runAndWait(() -> root.show(layer, overlay));
-            FxTester.waitForEvents();
+            FxTestToolkit.runAndWait(() -> root.show(layer, overlay));
+            FxTestToolkit.waitForEvents();
             assertTrue(overlay.layouts > 0, layer + ": laid out when it shows");
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(root.getWidth(), overlay.getWidth(), layer.toString());
                 assertEquals(root.getHeight(), overlay.getHeight(), layer.toString());
             });
 
             // moves, e.g. after its opener
             int layouts = overlay.layouts;
-            FxTester.runAndWait(overlay::requestLayout);
-            FxTester.waitForEvents();
+            FxTestToolkit.runAndWait(overlay::requestLayout);
+            FxTestToolkit.waitForEvents();
             assertEquals(layouts + 1, overlay.layouts, layer + ": laid out when it asks");
 
             // its card grows, e.g. a submenu's rows
-            FxTester.runAndWait(() -> overlay.card.setPrefSize(160, 240));
-            FxTester.waitForEvents();
+            FxTestToolkit.runAndWait(() -> overlay.card.setPrefSize(160, 240));
+            FxTestToolkit.waitForEvents();
             assertEquals(layouts + 2, overlay.layouts, layer + ": laid out for its card");
-            assertEquals(240, FxTester.runAndWait(overlay.card::getHeight), layer.toString());
+            assertEquals(240, FxTestToolkit.runAndWait(overlay.card::getHeight), layer.toString());
 
-            FxTester.runAndWait(() -> root.hide(layer, overlay));
-            FxTester.waitForEvents();
+            FxTestToolkit.runAndWait(() -> root.hide(layer, overlay));
+            FxTestToolkit.waitForEvents();
 
             assertEquals(contentLayouts, content.layouts, layer + ": the content was not laid out");
             assertEquals(rootLayouts, root.layouts, layer + ": nor the root");
@@ -283,35 +283,35 @@ public class MobileRootTest {
     }
 
     private static void contentNeverLaysOutAnOverlay(boolean nested) throws Exception {
-        var content = FxTester.runAndWait(Counting::new);
+        var content = FxTestToolkit.runAndWait(Counting::new);
         var root = show(content, nested);
         var overlays = new ArrayList<CardOverlay>();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (Layer layer : MobileRoot.OVERLAYS) {
                 var overlay = new CardOverlay();
                 overlays.add(overlay);
                 root.show(layer, overlay);
             }
         });
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         int contentLayouts = content.layouts;
         int rootLayouts = root.layouts;
         int[] overlayLayouts = overlays.stream().mapToInt(overlay -> overlay.layouts).toArray();
         assertTrue(overlayLayouts[0] > 0);
 
         // the page lays itself out, e.g. a label's text changed
-        FxTester.runAndWait(() -> content.child.setPrefSize(120, 90));
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> content.child.setPrefSize(120, 90));
+        FxTestToolkit.waitForEvents();
         assertEquals(contentLayouts + 1, content.layouts, "the content was laid out");
-        FxTester.runAndWait(content::requestLayout);
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(content::requestLayout);
+        FxTestToolkit.waitForEvents();
         assertEquals(contentLayouts + 2, content.layouts);
         assertArrayEquals(overlayLayouts, overlays.stream().mapToInt(overlay -> overlay.layouts).toArray(), "no overlay was laid out");
         // the content is managed and asks its parent, whose layout finds every layer at its size
         assertEquals(rootLayouts + 2, root.layouts);
 
         // a new size reaches the overlays, e.g. a rotation
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             if (nested) {
                 content.setPrefSize(FRAME_WIDTH - 40, FRAME_HEIGHT - 40);
                 content.setMaxSize(FRAME_WIDTH - 40, FRAME_HEIGHT - 40);
@@ -319,8 +319,8 @@ public class MobileRootTest {
                 root.getScene().getWindow().setHeight(root.getScene().getWindow().getHeight() - 40);
             }
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             for (int i = 0; i < overlays.size(); i++) {
                 assertEquals(overlayLayouts[i] + 1, overlays.get(i).layouts, "laid out at the new size");
                 assertEquals(root.getHeight(), overlays.get(i).getHeight());
@@ -330,58 +330,58 @@ public class MobileRootTest {
 
     @FxTest
     public void overlayNeverRestylesTheContent() throws Exception {
-        var label = FxTester.runAndWait(() -> new CountingRegion());
-        var content = FxTester.runAndWait(Counting::new);
-        FxTester.runAndWait(() -> content.add(label));
+        var label = FxTestToolkit.runAndWait(() -> new CountingRegion());
+        var content = FxTestToolkit.runAndWait(Counting::new);
+        FxTestToolkit.runAndWait(() -> content.add(label));
         var root = show(content, false);
-        FxTester.runAndWait(() -> root.getScene().getStylesheets().add(COUNTED));
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> root.getScene().getStylesheets().add(COUNTED));
+        FxTestToolkit.waitForEvents();
 
         // the count is one of CSS passes over the node
         int before = label.styled;
-        FxTester.runAndWait(() -> label.pseudoClassStateChanged(PseudoClass.getPseudoClass("test"), true));
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> label.pseudoClassStateChanged(PseudoClass.getPseudoClass("test"), true));
+        FxTestToolkit.waitForEvents();
         assertTrue(label.styled > before, "a restyled node counts");
 
         for (Layer layer : MobileRoot.OVERLAYS) {
-            var overlay = FxTester.runAndWait(CardOverlay::new);
-            var text = FxTester.runAndWait(() -> new CountingRegion());
+            var overlay = FxTestToolkit.runAndWait(CardOverlay::new);
+            var text = FxTestToolkit.runAndWait(() -> new CountingRegion());
             before = label.styled;
 
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 overlay.card.getChildren().add(text);
                 root.show(layer, overlay);
             });
-            FxTester.waitForEvents();
+            FxTestToolkit.waitForEvents();
             assertTrue(text.styled > 0, layer + ": the overlay was styled");
 
             // a row lights up
             int styled = text.styled;
-            FxTester.runAndWait(() -> text.pseudoClassStateChanged(PseudoClass.getPseudoClass("test"), true));
-            FxTester.waitForEvents();
+            FxTestToolkit.runAndWait(() -> text.pseudoClassStateChanged(PseudoClass.getPseudoClass("test"), true));
+            FxTestToolkit.waitForEvents();
             assertTrue(text.styled > styled, layer + ": the overlay was restyled");
 
-            FxTester.runAndWait(() -> root.hide(layer, overlay));
-            FxTester.waitForEvents();
+            FxTestToolkit.runAndWait(() -> root.hide(layer, overlay));
+            FxTestToolkit.waitForEvents();
             assertEquals(before, label.styled, layer + ": no CSS pass over the content");
         }
     }
 
     @FxTest
     public void pressGoesThroughEmptyLayersAndStopsAtAScrim() throws Exception {
-        var content = FxTester.runAndWait(Counting::new);
+        var content = FxTestToolkit.runAndWait(Counting::new);
         var root = show(content, false);
         var pressed = new ArrayList<Object>();
-        FxTester.runAndWait(() -> root.getScene().addEventFilter(MouseEvent.MOUSE_PRESSED, event -> pressed.add(event.getTarget())));
+        FxTestToolkit.runAndWait(() -> root.getScene().addEventFilter(MouseEvent.MOUSE_PRESSED, event -> pressed.add(event.getTarget())));
 
         // nine empty layers over the content
         press(root, 60, 60);
         assertEquals(List.of(content), pressed);
 
         // a card without a scrim, e.g. a snackbar or a dropdown on Android: beside it the press goes on
-        var overlay = FxTester.runAndWait(CardOverlay::new);
-        FxTester.runAndWait(() -> root.showOverlay(overlay));
-        FxTester.waitForEvents();
+        var overlay = FxTestToolkit.runAndWait(CardOverlay::new);
+        FxTestToolkit.runAndWait(() -> root.showOverlay(overlay));
+        FxTestToolkit.waitForEvents();
         pressed.clear();
         press(root, CardOverlay.X + 10, CardOverlay.Y + 10);
         assertEquals(List.of(overlay.card), pressed);
@@ -390,8 +390,8 @@ public class MobileRootTest {
         assertEquals(List.of(content), pressed, "10 px beside the card");
 
         // a scrim takes it, also one that draws nothing
-        FxTester.runAndWait(() -> overlay.addScrim(Background.fill(Color.TRANSPARENT)));
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> overlay.addScrim(Background.fill(Color.TRANSPARENT)));
+        FxTestToolkit.waitForEvents();
         pressed.clear();
         press(root, CardOverlay.X - 10, CardOverlay.Y + 10);
         assertEquals(List.of(overlay.scrim), pressed, "a transparent fill is picked");
@@ -400,26 +400,26 @@ public class MobileRootTest {
         assertEquals(List.of(overlay.card), pressed);
 
         // without a fill it is as empty as a layer
-        FxTester.runAndWait(() -> overlay.scrim.setBackground(null));
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> overlay.scrim.setBackground(null));
+        FxTestToolkit.waitForEvents();
         pressed.clear();
         press(root, CardOverlay.X - 10, CardOverlay.Y + 10);
         assertEquals(List.of(content), pressed);
 
         // a rich tooltip's card takes it above the app's overlay, as a plain tooltip takes none itself
-        var tooltip = FxTester.runAndWait(CardOverlay::new);
-        FxTester.runAndWait(() -> root.show(Layer.TOOLTIP, tooltip));
-        FxTester.waitForEvents();
+        var tooltip = FxTestToolkit.runAndWait(CardOverlay::new);
+        FxTestToolkit.runAndWait(() -> root.show(Layer.TOOLTIP, tooltip));
+        FxTestToolkit.waitForEvents();
         pressed.clear();
         press(root, CardOverlay.X + 10, CardOverlay.Y + 10);
         assertEquals(List.of(tooltip.card), pressed);
-        FxTester.runAndWait(() -> root.hide(Layer.TOOLTIP, tooltip));
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> root.hide(Layer.TOOLTIP, tooltip));
+        FxTestToolkit.waitForEvents();
 
         // a menu is above the app's overlay
-        var menu = FxTester.runAndWait(CardOverlay::new);
-        FxTester.runAndWait(() -> root.show(Layer.MENU, menu));
-        FxTester.waitForEvents();
+        var menu = FxTestToolkit.runAndWait(CardOverlay::new);
+        FxTestToolkit.runAndWait(() -> root.show(Layer.MENU, menu));
+        FxTestToolkit.waitForEvents();
         pressed.clear();
         press(root, CardOverlay.X + 10, CardOverlay.Y + 10);
         assertEquals(List.of(menu.card), pressed);
@@ -427,32 +427,32 @@ public class MobileRootTest {
 
     @FxTest
     public void keyboardReachesTheOverlaysOnly() throws Exception {
-        var content = FxTester.runAndWait(Counting::new);
+        var content = FxTestToolkit.runAndWait(Counting::new);
         var root = show(content, true);
-        var overlay = FxTester.runAndWait(CardOverlay::new);
-        FxTester.runAndWait(() -> root.showOverlay(overlay));
-        FxTester.waitForEvents();
+        var overlay = FxTestToolkit.runAndWait(CardOverlay::new);
+        FxTestToolkit.runAndWait(() -> root.showOverlay(overlay));
+        FxTestToolkit.waitForEvents();
         int contentLayouts = content.layouts;
         int rootLayouts = root.layouts;
         int layouts = overlay.layouts;
-        assertEquals(0, FxTester.runAndWait(root::getKeyboardOverlap));
+        assertEquals(0, FxTestToolkit.runAndWait(root::getKeyboardOverlap));
 
-        // the frame ends above the scene's bottom edge, which the keyboard covers first
-        double below = FxTester.runAndWait(() -> root.getScene().getHeight() - Nodes.sceneBounds(root).getMaxY());
+        // the frame ends above the bottom of the scene, and the keyboard covers that gap first
+        double below = FxTestToolkit.runAndWait(() -> root.getScene().getHeight() - Nodes.getSceneBounds(root).getMaxY());
         assertTrue(below > 0);
-        FxTester.runAndWait(() -> root.applyKeyboard(below + 200, Duration.ZERO, null));
-        assertEquals(200, FxTester.runAndWait(root::getKeyboardOverlap), 0.01);
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> root.setKeyboardOverlap(below + 200, Duration.ZERO, null));
+        assertEquals(200, FxTestToolkit.runAndWait(root::getKeyboardOverlap), 0.01);
+        FxTestToolkit.waitForEvents();
         assertEquals(layouts + 1, overlay.layouts, "laid out again at the same size, to place its card by the keyboard");
 
         // under reduced motion without the system's animation
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             root.getScene().getPreferences().setReducedMotion(true);
-            root.applyKeyboard(0, Duration.millis(250), null);
+            root.setKeyboardOverlap(0, Duration.millis(250), null);
             assertEquals(0, root.getKeyboardOverlap());
             root.getScene().getPreferences().setReducedMotion(null);
         });
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         assertEquals(layouts + 2, overlay.layouts);
         assertEquals(contentLayouts, content.layouts, "the content was not laid out");
         assertEquals(rootLayouts, root.layouts);
@@ -460,24 +460,24 @@ public class MobileRootTest {
 
     @FxTest
     public void keyboardOverlapFollowsTheRoot() throws Exception {
-        var root = show(FxTester.runAndWait(Counting::new), true);
-        double below = FxTester.runAndWait(() -> root.getScene().getHeight() - Nodes.sceneBounds(root).getMaxY());
-        FxTester.runAndWait(() -> {
-            root.applyKeyboard(below + 200, Duration.ZERO, null);
+        var root = show(FxTestToolkit.runAndWait(Counting::new), true);
+        double below = FxTestToolkit.runAndWait(() -> root.getScene().getHeight() - Nodes.getSceneBounds(root).getMaxY());
+        FxTestToolkit.runAndWait(() -> {
+            root.setKeyboardOverlap(below + 200, Duration.ZERO, null);
             assertEquals(below + 200, root.getHostKeyboardOverlap(), 0.01);
             assertEquals(200, root.keyboardOverlapProperty().get(), 0.01, "less by the scene below the root");
 
             root.setTranslateY(50);
             assertEquals(250, root.keyboardOverlapProperty().get(), 0.01, "moved down, closer to the keyboard");
             assertEquals(root.keyboardOverlapProperty().get(), root.getKeyboardOverlap());
-            root.applyKeyboard(0, Duration.ZERO, null);
+            root.setKeyboardOverlap(0, Duration.ZERO, null);
             assertEquals(0, root.getKeyboardOverlap());
         });
     }
 
     @FxTest
     public void backClosesTheTopmostOverlay() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var root = new MobileRoot(new Region());
             assertFalse(root.back(), "nothing shows");
             var closed = new ArrayList<Layer>();
@@ -508,20 +508,20 @@ public class MobileRootTest {
     @FxTest
     public void newContentIsSettledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
-            var root = FxTester.runAndWait(() -> new MobileRoot(new Region()));
-            var scene = FxTester.showScene(() -> {
+            var root = FxTestToolkit.runAndWait(() -> new MobileRoot(new Region()));
+            var scene = FxTestToolkit.showScene(() -> {
                 var created = new Scene(root, 300, 400);
                 created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 created.getPreferences().setColorScheme(ColorScheme.LIGHT);
                 return created;
             }, 300, 400);
-            FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL));
-            FxTester.waitForEvents();
-            var page = FxTester.runAndWait(() -> new VBox());
+            FxTestToolkit.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL));
+            FxTestToolkit.waitForEvents();
+            var page = FxTestToolkit.runAndWait(() -> new VBox());
             var frames = new CopyOnWriteArrayList<List<String>>();
             var transitions = new CopyOnWriteArrayList<String>();
-            Runnable pulsed = () -> frames.add(drawn(page));
-            FxTester.runAndWait(() -> {
+            Runnable pulsed = () -> frames.add(describeDrawnFields(page));
+            FxTestToolkit.runAndWait(() -> {
                 root.addEventHandler(TransitionEvent.RUN, event -> transitions.add(event.getPropertyName()));
                 scene.addPostLayoutPulseListener(pulsed);
                 var prompt = new TextField();
@@ -533,9 +533,9 @@ public class MobileRootTest {
                 page.getChildren().addAll(prompt, labeled, password, new TextArea("Several lines\nof text"));
                 root.setContent(page);
             });
-            FxTester.waitOut(Duration.millis(500));
-            FxTester.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
-            assertEquals(FxTester.runAndWait(() -> drawn(page)), frames.getFirst(), platform + " first frame");
+            FxTestToolkit.waitFor(Duration.millis(500));
+            FxTestToolkit.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
+            assertEquals(FxTestToolkit.runAndWait(() -> describeDrawnFields(page)), frames.getFirst(), platform + " first frame");
             assertEquals(List.of(), transitions, platform + " transitions");
         }
     }
@@ -543,8 +543,8 @@ public class MobileRootTest {
     // New content, such as the sign-in page at the end of a session, closes the app's sheets and dialogs, as a new
     // rootViewController does. A snackbar and the app's own overlay stay
     @FxTest
-    public void newContentClosesTheOldOnesOverlays() {
-        FxTester.runAndWait(() -> {
+    public void newContentClosesTheOverlaysOfTheOldContent() {
+        FxTestToolkit.runAndWait(() -> {
             var app = new VBox();
             var root = new MobileRoot(app);
             var scene = new Scene(root, 300, 400);
@@ -590,17 +590,17 @@ public class MobileRootTest {
     // would come up (MatrixFX's sign-in)
     @FxTest
     public void newContentTakesNoFocusFromTheOld() throws Exception {
-        var signIn = FxTester.runAndWait(() -> new TextField("Ada"));
-        var root = FxTester.runAndWait(() -> new MobileRoot(new VBox(signIn)));
-        var scene = FxTester.showScene(() -> new Scene(root, 300, 400), 300, 400);
-        var search = FxTester.runAndWait(() -> new TextField());
-        FxTester.runAndWait(() -> {
+        var signIn = FxTestToolkit.runAndWait(() -> new TextField("Ada"));
+        var root = FxTestToolkit.runAndWait(() -> new MobileRoot(new VBox(signIn)));
+        var scene = FxTestToolkit.showScene(() -> new Scene(root, 300, 400), 300, 400);
+        var search = FxTestToolkit.runAndWait(() -> new TextField());
+        FxTestToolkit.runAndWait(() -> {
             signIn.requestFocus();
             assertSame(signIn, scene.getFocusOwner());
             root.setContent(new VBox(search));
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertSame(root, scene.getFocusOwner(), "the root");
             assertFalse(search.isFocused(), "not the new content's field");
         });
@@ -611,21 +611,21 @@ public class MobileRootTest {
     @FxTest
     public void pushedPageIsSettledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
-            var shell = FxTester.runAndWait(() -> {
+            var shell = FxTestToolkit.runAndWait(() -> {
                 var created = new Shell();
                 created.addTab("First", Icons.CHECK, page("First", new VBox()));
                 return created;
             });
-            var scene = FxTester.showScene(() -> {
+            var scene = FxTestToolkit.showScene(() -> {
                 var created = new Scene(new MobileRoot(shell), 300, 400);
                 created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 created.getPreferences().setColorScheme(ColorScheme.LIGHT);
                 return created;
             }, 300, 400);
             // without the slide, which moves the texts
-            FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF));
-            FxTester.waitForEvents();
-            var content = FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF));
+            FxTestToolkit.waitForEvents();
+            var content = FxTestToolkit.runAndWait(() -> {
                 var labeled = new TextField("Ada Lovelace");
                 labeled.setPromptText("Name");
                 var password = new PasswordField();
@@ -633,14 +633,14 @@ public class MobileRootTest {
                 return new VBox(labeled, password, new TextArea("Several lines\nof text"));
             });
             var frames = new CopyOnWriteArrayList<List<String>>();
-            Runnable pulsed = () -> frames.add(drawn(content));
-            FxTester.runAndWait(() -> {
+            Runnable pulsed = () -> frames.add(describeDrawnFields(content));
+            FxTestToolkit.runAndWait(() -> {
                 scene.addPostLayoutPulseListener(pulsed);
                 shell.push(page("Pushed", content));
             });
-            FxTester.waitOut(Duration.millis(500));
-            FxTester.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
-            assertEquals(FxTester.runAndWait(() -> drawn(content)), frames.getFirst(), platform + " first frame");
+            FxTestToolkit.waitFor(Duration.millis(500));
+            FxTestToolkit.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
+            assertEquals(FxTestToolkit.runAndWait(() -> describeDrawnFields(content)), frames.getFirst(), platform + " first frame");
         }
     }
 
@@ -653,59 +653,59 @@ public class MobileRootTest {
     @FxTest
     public void overlaysAreInPlaceInTheirFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
-            var button = FxTester.runAndWait(() -> new Button("Anchor"));
-            var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
-            var page = FxTester.runAndWait(() -> new VBox(16, button, field));
-            var root = FxTester.runAndWait(() -> new MobileRoot(page));
-            var scene = FxTester.showScene(() -> {
+            var button = FxTestToolkit.runAndWait(() -> new Button("Anchor"));
+            var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
+            var page = FxTestToolkit.runAndWait(() -> new VBox(16, button, field));
+            var root = FxTestToolkit.runAndWait(() -> new MobileRoot(page));
+            var scene = FxTestToolkit.showScene(() -> {
                 var created = new Scene(root, 840, 700);
                 created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return created;
             }, 840, 700);
-            FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF));
-            FxTester.waitForEvents();
-            var popover = FxTester.runAndWait(() -> new Popover(new StackPane(new Label("Content"))));
-            var side = FxTester.runAndWait(() -> new SideSheet("Filters", new Label("Content")));
-            var menu = FxTester.runAndWait(() -> new ContextMenu(new MenuItem("One"), new MenuItem("Two")));
-            var textMenu = FxTester.runAndWait(TextMenu::new);
-            var lens = FxTester.runAndWait(() -> new Magnifier(field, (Text) field.lookup(".text")));
+            FxTestToolkit.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF));
+            FxTestToolkit.waitForEvents();
+            var popover = FxTestToolkit.runAndWait(() -> new Popover(new StackPane(new Label("Content"))));
+            var side = FxTestToolkit.runAndWait(() -> new SideSheet("Filters", new Label("Content")));
+            var menu = FxTestToolkit.runAndWait(() -> new ContextMenu(new MenuItem("One"), new MenuItem("Two")));
+            var textMenu = FxTestToolkit.runAndWait(TextMenu::new);
+            var lens = FxTestToolkit.runAndWait(() -> new Magnifier(field, (Text) field.lookup(".text")));
             Map<String, Runnable> shows = new LinkedHashMap<>();
             shows.put("popover", () -> popover.show(button));
             shows.put("side sheet", () -> side.show(page));
             shows.put("menu", () -> SceneMenu.show(menu, button, 60, 80));
             shows.put("edit menu", () -> textMenu.show(field, field.getLayoutBounds(), field.getLayoutBounds(),
                     Map.of("Copy", () -> {
-                    }), platform == MobileOs.IOS));
+                    }), platform.isIos()));
             shows.put("lens", () -> lens.show(new Point2D(40, field.getHeight() / 2), new Point2D(40, 0), false, false));
             for (var show : shows.entrySet()) {
                 var frames = new CopyOnWriteArrayList<String>();
-                Runnable pulsed = () -> frames.add(overlays(root));
-                FxTester.runAndWait(() -> {
+                Runnable pulsed = () -> frames.add(describeOverlays(root));
+                FxTestToolkit.runAndWait(() -> {
                     scene.addPostLayoutPulseListener(pulsed);
                     show.getValue().run();
                 });
-                FxTester.waitForEvents();
-                FxTester.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
-                var settled = FxTester.runAndWait(() -> overlays(root));
+                FxTestToolkit.waitForEvents();
+                FxTestToolkit.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
+                var settled = FxTestToolkit.runAndWait(() -> describeOverlays(root));
                 assertEquals(settled, frames.getFirst(), platform + " " + show.getKey());
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     root.closeForNavigation();
                     root.back();
                     textMenu.hide();
                     lens.hide();
                 });
-                FxTester.waitForEvents();
+                FxTestToolkit.waitForEvents();
             }
         }
     }
 
-    // each layer's overlays and their parts in the scene
-    private static String overlays(MobileRoot root) {
+    // the overlays of each layer and their parts in the scene
+    private static String describeOverlays(MobileRoot root) {
         var drawn = new StringBuilder();
         for (Layer layer : Layer.values()) {
             for (Node node : root.getLayer(layer).lookupAll("*")) {
                 if (node instanceof Region region && region.isVisible()) {
-                    drawn.append(region.getStyleClass()).append(' ').append(Nodes.sceneBounds(region)).append('\n');
+                    drawn.append(region.getStyleClass()).append(' ').append(Nodes.getSceneBounds(region)).append('\n');
                 }
             }
         }
@@ -714,16 +714,16 @@ public class MobileRootTest {
 
     // The root as the scene's, or in a frame smaller than the scene as a sampler page's, after the first pulses
     private static CountingRoot show(Counting content, boolean nested) throws Exception {
-        var root = FxTester.runAndWait(() -> new CountingRoot(content));
-        FxTester.showScene(() -> {
+        var root = FxTestToolkit.runAndWait(() -> new CountingRoot(content));
+        FxTestToolkit.showScene(() -> {
             if (nested) {
                 content.setPrefSize(FRAME_WIDTH, FRAME_HEIGHT);
                 content.setMaxSize(FRAME_WIDTH, FRAME_HEIGHT);
             }
             return new Scene(nested ? new StackPane(root) : root);
         }, 400, 700);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(content.layouts > 0);
             assertEquals(root.getWidth(), content.getWidth());
             assertEquals(root.getHeight(), content.getHeight());
@@ -739,14 +739,14 @@ public class MobileRootTest {
 
     // picked by the scene, as glass delivers a touch
     private static void press(Node node, double x, double y) {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var at = node.localToScene(x, y);
-            Touch.tap(node.getScene(), at.getX(), at.getY());
+            FakeTouch.tap(node.getScene(), at.getX(), at.getY());
         });
     }
 
-    // each field's box and outline, and its texts with their size, fill and place
-    static List<String> drawn(Parent page) {
+    // the box and outline of each field, and the texts with their size, fill, and place
+    static List<String> describeDrawnFields(Parent page) {
         var lines = new ArrayList<String>();
         for (Node child : page.getChildrenUnmodifiable()) {
             var field = (Region) child;
@@ -755,7 +755,7 @@ public class MobileRootTest {
             for (Node text : field.lookupAll("Text")) {
                 line.append(" '").append(((Text) text).getText()).append("' ").append(((Text) text).getFont().getSize())
                         .append(" ").append(((Text) text).getFill()).append(" ").append(text.isVisible())
-                        .append(" ").append(Nodes.sceneBounds(text));
+                        .append(" ").append(Nodes.getSceneBounds(text));
             }
             lines.add(line.toString());
         }
@@ -850,7 +850,7 @@ public class MobileRootTest {
 
     }
 
-    private static class Closing extends Region implements LayerEntry {
+    private static class Closing extends Region implements BackClosable {
 
         Closing(MobileRoot root, Layer layer, List<Layer> closed) {
             this.root = root;

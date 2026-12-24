@@ -23,7 +23,7 @@ final class WebJson {
         Object value = reader.readValue();
         reader.skipSpace();
         if (reader.pos != json.length()) {
-            throw reader.error("end of input expected");
+            throw reader.createError("end of input expected");
         }
         return value;
     }
@@ -120,7 +120,7 @@ final class WebJson {
 
     private Object readNested() {
         if (++depth > MAX_DEPTH) {
-            throw error("nesting deeper than " + MAX_DEPTH);
+            throw createError("nesting deeper than " + MAX_DEPTH);
         }
         Object value = peek() == '{' ? readObject() : readArray();
         depth--;
@@ -141,7 +141,7 @@ final class WebJson {
             expect(':');
             map.put(key, readValue());
             skipSpace();
-        } while (next(',', '}'));
+        } while (readNext(',', '}'));
         return map;
     }
 
@@ -155,7 +155,7 @@ final class WebJson {
         do {
             list.add(readValue());
             skipSpace();
-        } while (next(',', ']'));
+        } while (readNext(',', ']'));
         return list;
     }
 
@@ -168,7 +168,7 @@ final class WebJson {
             if (c == '"') {
                 return builder.toString();
             } else if (c < 0x20) {
-                throw error("control character in string");
+                throw createError("control character in string");
             } else if (c != '\\') {
                 builder.append(c);
                 continue;
@@ -184,23 +184,23 @@ final class WebJson {
                 case 'f' -> builder.append('\f');
                 case 'u' -> {
                     if (pos + 4 > json.length()) {
-                        throw error("bad unicode escape");
+                        throw createError("bad unicode escape");
                     }
                     try {
                         builder.append((char) Integer.parseInt(json, pos, pos + 4, 16));
                     } catch (NumberFormatException e) {
-                        throw error("bad unicode escape");
+                        throw createError("bad unicode escape");
                     }
                     pos += 4;
                 }
-                default -> throw error("bad escape");
+                default -> throw createError("bad escape");
             }
         }
     }
 
     private Object readWord(String word, Object value) {
         if (!json.startsWith(word, pos)) {
-            throw error("value expected");
+            throw createError("value expected");
         }
         pos += word.length();
         return value;
@@ -235,12 +235,12 @@ final class WebJson {
             pos++;
         }
         if (pos == start) {
-            throw error("digit expected");
+            throw createError("digit expected");
         }
     }
 
-    // the separator continues, the end stops
-    private boolean next(char separator, char end) {
+    // true after the separator, false after the end
+    private boolean readNext(char separator, char end) {
         if (accept(separator)) {
             return true;
         }
@@ -250,7 +250,7 @@ final class WebJson {
 
     private void expect(char c) {
         if (!accept(c)) {
-            throw error("'" + c + "' expected");
+            throw createError("'" + c + "' expected");
         }
     }
 
@@ -264,7 +264,7 @@ final class WebJson {
 
     private char peek() {
         if (pos >= json.length()) {
-            throw error("unexpected end of input");
+            throw createError("unexpected end of input");
         }
         return json.charAt(pos);
     }
@@ -275,7 +275,7 @@ final class WebJson {
         }
     }
 
-    private IllegalArgumentException error(String message) {
+    private IllegalArgumentException createError(String message) {
         return new IllegalArgumentException(message + " at offset " + pos);
     }
 

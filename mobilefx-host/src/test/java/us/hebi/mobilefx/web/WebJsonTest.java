@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class WebJsonTest {
 
     @Test
-    public void values() {
+    public void parsesEveryJsonValueType() {
         assertNull(WebJson.parse("null"));
         assertEquals(true, WebJson.parse("true"));
         assertEquals(false, WebJson.parse(" false "));

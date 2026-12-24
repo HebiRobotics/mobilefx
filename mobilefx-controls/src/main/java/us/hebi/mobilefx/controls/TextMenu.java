@@ -50,10 +50,10 @@ final class TextMenu {
 
     TextMenu() {
         bar.getStyleClass().add("text-menu");
-        next = pager(true);
-        previous = pager(false);
-        more = overflowButton(true);
-        back = overflowButton(false);
+        next = createPagerButton(true);
+        previous = createPagerButton(false);
+        more = createOverflowButton(true);
+        back = createOverflowButton(false);
         column.getStyleClass().add("overflow");
         // cut where it is capped at the band
         column.setMinHeight(0);
@@ -85,14 +85,14 @@ final class TextMenu {
         }
         this.items.clear();
         for (var item : items.entrySet()) {
-            var label = Gestures.buttonLabel(item.getKey());
+            var label = Gestures.createButtonLabel(item.getKey());
             label.getStyleClass().add("item");
             label.setMinWidth(Region.USE_PREF_SIZE);
             if (!ios) {
                 // as wide as the overflow's column
                 label.setMaxWidth(Double.MAX_VALUE);
             }
-            Gestures.target(label).onTap(() -> {
+            Gestures.install(label).onTap(() -> {
                 hide();
                 item.getValue().run();
             });
@@ -102,7 +102,7 @@ final class TextMenu {
         hairlines.clear();
         if (ios) {
             for (int i = 0; i <= this.items.size(); i++) {
-                hairlines.add(hairline());
+                hairlines.add(createHairline());
             }
         }
         this.control = control;
@@ -125,8 +125,8 @@ final class TextMenu {
         }
     }
 
-    // UIKit's next page of items or the last one, in place
-    private void turn(int pages) {
+    // shows another page of items in place, like UIKit
+    private void changePage(int pages) {
         page += pages;
         if (root == null && popup.isShowing()) {
             // the styled bar fills the page in the next pulse
@@ -138,7 +138,7 @@ final class TextMenu {
     }
 
     // AOSP's overflow in place of the row with the items that did not fit, or the row again
-    private void overflow(boolean open) {
+    private void setOverflowOpen(boolean open) {
         overflowing = open;
         if (open) {
             var children = new ArrayList<Node>(items.subList(overflowFrom, items.size()));
@@ -195,7 +195,7 @@ final class TextMenu {
             if (!overflowing) {
                 fillRow(available);
             } else {
-                direct();
+                chooseOverflowDirection();
             }
             return;
         }
@@ -255,7 +255,7 @@ final class TextMenu {
     // FloatingToolbar's direction of the overflow, with the arrow back at the row's edge it opens from. Up where the
     // row went above the selection. The other way where only that fits. Otherwise the way with more room. Down is
     // capped at the band where the overflow is taller.
-    private void direct() {
+    private void chooseOverflowDirection() {
         double height = bar.prefHeight(-1);
         double up = row.getMaxY() - rowTop;
         double down = rowBottom - row.getMinY();
@@ -274,10 +274,11 @@ final class TextMenu {
         }
     }
 
-    // [px] the overflow at the end of the row it opened from, up from its bottom edge or down from its top. It moves
-    // into the band where it does not fit. Or the row again where it was. On a right-to-left bar the end is the left
-    // edge on the screen, on a layer the mirrored right.
-    private Point2D fromRow(double width, double height, double left, double right, boolean endLeft) {
+    // [px] The position of the overflow at the end of the row, either up from the bottom edge or down from the top
+    // edge. It moves into the visible area if it does not fit. Without the overflow this is the previous position of
+    // the row. In a right-to-left window the end is the left edge on the screen. On a layer it is always the right
+    // edge, because the layer is mirrored.
+    private Point2D computePositionAtRow(double width, double height, double left, double right, boolean endLeft) {
         double x = endLeft ? Math.min(right - width, Math.max(left, row.getMinX())) : Math.max(left, Math.min(row.getMaxX(), right) - width);
         if (!overflowing) {
             return new Point2D(x, row.getMinY());
@@ -286,33 +287,33 @@ final class TextMenu {
         return new Point2D(x, Math.max(rowTop, Math.min(y, rowBottom - height)));
     }
 
-    private static Region hairline() {
+    private static Region createHairline() {
         var hairline = new Region();
         hairline.getStyleClass().add("hairline");
         return hairline;
     }
 
-    // UIKit's chevron item. The back chevron is the same glyph turned by the stylesheet, which a right-to-left bar
-    // mirrors.
-    private Label pager(boolean forward) {
-        var pager = Gestures.buttonLabel(null);
+    // The chevron item of UIKit. The stylesheet turns the same glyph for the back chevron, and a right-to-left bar
+    // mirrors it.
+    private Label createPagerButton(boolean forward) {
+        var pager = Gestures.createButtonLabel(null);
         pager.getStyleClass().addAll("item", "pager", forward ? "next" : "previous");
         pager.setGraphic(Icons.CHEVRON.create());
         pager.setMinWidth(Region.USE_PREF_SIZE);
-        pager.setAccessibleText(Strings.get(forward ? "edit.more.ios" : "edit.previous.ios"));
-        Gestures.target(pager).onTap(() -> turn(forward ? 1 : -1));
+        pager.setAccessibleText(Messages.get(forward ? "edit.more.ios" : "edit.previous.ios"));
+        Gestures.install(pager).onTap(() -> changePage(forward ? 1 : -1));
         return pager;
     }
 
-    // AOSP's overflow button, more_vert that opens the column, or the arrow back that returns to the row
-    private Label overflowButton(boolean open) {
-        var button = Gestures.buttonLabel(null);
+    // the overflow button of AOSP (more_vert), or the back arrow that returns to the row
+    private Label createOverflowButton(boolean open) {
+        var button = Gestures.createButtonLabel(null);
         button.getStyleClass().addAll("item", open ? "more" : "back");
         var icon = open ? Icons.MORE : Icons.ARROW_BACK;
         button.setGraphic(icon.create());
         button.setMinWidth(Region.USE_PREF_SIZE);
-        button.setAccessibleText(Strings.get(open ? "edit.more.android" : "edit.close-overflow.android"));
-        Gestures.target(button).onTap(() -> overflow(open));
+        button.setAccessibleText(Messages.get(open ? "edit.more.android" : "edit.close-overflow.android"));
+        Gestures.install(button).onTap(() -> setOverflowOpen(open));
         return button;
     }
 
@@ -339,7 +340,7 @@ final class TextMenu {
         placing = true;
         host.requestLayout();
         fade.stop();
-        if (appears && this.ios && Motion.isOn(control)) {
+        if (appears && this.ios && Motion.isAnimated(control)) {
             bar.setOpacity(0);
             fade.setDuration(Motion.IOS_TEXT_MENU_FADE);
             fade.setFromValue(0);
@@ -360,7 +361,7 @@ final class TextMenu {
         double width = bar.getWidth();
         double height = bar.getHeight();
         if (kept) {
-            var at = fromRow(width, height, ANDROID_SIDE_MARGIN, layer.getWidth() - ANDROID_SIDE_MARGIN, false);
+            var at = computePositionAtRow(width, height, ANDROID_SIDE_MARGIN, layer.getWidth() - ANDROID_SIDE_MARGIN, false);
             bar.relocate(layer.snapPositionX(at.getX()), layer.snapPositionY(at.getY()));
             return;
         }
@@ -372,8 +373,8 @@ final class TextMenu {
         double bottom = Math.min(layer.getHeight(), shownBottom) - MARGIN;
         // Both platforms use the part of the selection that shows. A menu for a selection under the keyboard sits on
         // the keyboard.
-        Bounds text = shown(layer.sceneToLocal(control.localToScene(line)), shownTop, shownBottom);
-        Bounds handles = shown(layer.sceneToLocal(control.localToScene(around)), shownTop, shownBottom);
+        Bounds text = limitTo(layer.sceneToLocal(control.localToScene(line)), shownTop, shownBottom);
+        Bounds handles = limitTo(layer.sceneToLocal(control.localToScene(around)), shownTop, shownBottom);
         // clear of the line and of the handles, whichever is farther
         double above = !ios ? ANDROID_LINE_ABOVE : control instanceof TextArea && control.getSelection().getLength() > 0 ? IOS_AREA_RANGE_ABOVE : IOS_LINE_ABOVE;
         double y = Math.min(text.getMinY() - above, handles.getMinY() - (ios ? IOS_HANDLE_ABOVE : ANDROID_HANDLE_ABOVE)) - height;
@@ -393,9 +394,9 @@ final class TextMenu {
         rowBottom = bottom;
     }
 
-    // [layer px] the bounds cut to the band from the safe area's top to the keyboard, with a line outside it as the
-    // edge
-    private static Bounds shown(Bounds bounds, double from, double to) {
+    // [layer px] limits the bounds to the area from the top of the safe area to the keyboard. A line outside becomes
+    // the edge of that area.
+    private static Bounds limitTo(Bounds bounds, double from, double to) {
         double minY = Math.min(to, Math.max(from, bounds.getMinY()));
         double maxY = Math.min(to, Math.max(from, bounds.getMaxY()));
         return new BoundingBox(bounds.getMinX(), minY, bounds.getWidth(), maxY - minY);
@@ -457,7 +458,7 @@ final class TextMenu {
         var shown = bar.localToScreen(bar.getLayoutBounds());
         if (kept) {
             boolean rightToLeft = bar.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
-            var at = fromRow(width, height, sceneX + ANDROID_SIDE_MARGIN, sceneX + scene.getWidth() - ANDROID_SIDE_MARGIN, rightToLeft);
+            var at = computePositionAtRow(width, height, sceneX + ANDROID_SIDE_MARGIN, sceneX + scene.getWidth() - ANDROID_SIDE_MARGIN, rightToLeft);
             popup.setAnchorX(popup.getAnchorX() + at.getX() - shown.getMinX());
             popup.setAnchorY(popup.getAnchorY() + at.getY() - shown.getMinY());
             return;
@@ -497,10 +498,10 @@ final class TextMenu {
         return popup.isShowing() || root != null;
     }
 
-    // A tap elsewhere closes the menu and goes on to what it hit. One on the text or on a handle goes to TextTouch,
-    // which closes the menu itself and knows that it was showing. It closes at the lift. A drag there that scrolls
-    // the text hides it only while the text moves (TextTouch).
-    private void pressedInScene(MouseEvent event) {
+    // A tap elsewhere closes the menu at the lift and still reaches the node under the finger. TextTouch handles a tap
+    // on the text or on a handle. It closes the menu itself and knows that it was open. A drag that scrolls the text
+    // hides the menu only while the text moves (TextTouch).
+    private void onScenePressed(MouseEvent event) {
         for (Node node = event.getTarget() instanceof Node target ? target : null; node != null; node = node.getParent()) {
             if (node == bar || node == owner || node.getStyleClass().contains("text-handle")) {
                 return;
@@ -509,16 +510,16 @@ final class TextMenu {
         tapping = true;
     }
 
-    private void releasedInScene(MouseEvent event) {
+    private void onSceneReleased(MouseEvent event) {
         if (tapping) {
             hide();
         }
     }
 
     // fills the menu layer, picked only on the bar
-    private final class Host extends Region implements LayerEntry {
+    private final class MenuLayer extends Region implements BackClosable {
 
-        Host() {
+        MenuLayer() {
             setPickOnBounds(false);
         }
 
@@ -554,10 +555,10 @@ final class TextMenu {
 
     private final Popup popup = new Popup();
     private final HBox bar = new HBox();
-    private final Host host = new Host();
+    private final MenuLayer host = new MenuLayer();
     private final FadeTransition fade = new FadeTransition();
-    private final EventHandler<MouseEvent> pressedInScene = this::pressedInScene;
-    private final EventHandler<MouseEvent> releasedInScene = this::releasedInScene;
+    private final EventHandler<MouseEvent> pressedInScene = this::onScenePressed;
+    private final EventHandler<MouseEvent> releasedInScene = this::onSceneReleased;
     private final List<Label> items = new ArrayList<>();
     private final List<Region> hairlines = new ArrayList<>();
     private final Label next;

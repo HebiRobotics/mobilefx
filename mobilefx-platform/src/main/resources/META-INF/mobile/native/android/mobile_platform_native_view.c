@@ -44,7 +44,7 @@ void mobile_platform_native_view_set_interactive(int id, int interactive) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// Android has no per-view style, so a component styles its view through NativeViewHandle.setOnAppearance
+// Android has no per-view style, so a component styles its view through NativeViewHandle.setAppearanceHandler
 void mobile_platform_native_view_set_appearance(int id, int appearance) {
 }
 

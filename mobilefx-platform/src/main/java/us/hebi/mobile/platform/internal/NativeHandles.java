@@ -33,14 +33,14 @@ public final class NativeHandles<T> {
         if (!ImageInfo.inImageRuntimeCode()) {
             return null;
         }
-        ObjectHandle handle = handles().create(object);
+        ObjectHandle handle = getOrCreateHandles().create(object);
         open.incrementAndGet();
         return handle;
     }
 
     /** @return the object of a live handle */
     public T get(ObjectHandle handle) {
-        return handles().get(handle);
+        return getOrCreateHandles().get(handle);
     }
 
     /** Frees the handle, from the native close's unregister or after a create that made no native. Nothing outside an image */
@@ -48,17 +48,17 @@ public final class NativeHandles<T> {
         if (!ImageInfo.inImageRuntimeCode()) {
             return;
         }
-        handles().destroy(handle);
+        getOrCreateHandles().destroy(handle);
         open.decrementAndGet();
     }
 
     /** For a kind without upcalls, such as a plain native view: counts one more open */
-    public void opened() {
+    public void incrementOpenCount() {
         open.incrementAndGet();
     }
 
     /** Counts one less open */
-    public void closed() {
+    public void decrementOpenCount() {
         open.decrementAndGet();
     }
 
@@ -76,7 +76,7 @@ public final class NativeHandles<T> {
         return counts;
     }
 
-    private ObjectHandles handles() {
+    private ObjectHandles getOrCreateHandles() {
         ObjectHandles value = handles;
         if (value == null) {
             synchronized (this) {

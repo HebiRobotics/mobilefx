@@ -67,22 +67,22 @@ public class MobileMetadataSelectionTest {
     @Test
     public void aReachedTypeIncludesItsEntry() {
         MobileMetadataSelection selection = select(true);
-        assertEquals(Set.of(), selection.excludedFiles("camera.jar"));
-        assertEquals(Set.of("android.permission.CAMERA"), selection.androidPermissions());
-        assertEquals("Shows the camera.", selection.iosUsageDescriptions().get("NSCameraUsageDescription"));
-        assertEquals("camera.jar's camera", selection.iosUsageEntries().get("NSCameraUsageDescription"));
-        assertEquals(List.of("camera.jar's camera (" + CAMERA + " reached)", "camera.jar's shared (no condition)"), selection.includedEntries());
-        assertEquals(List.of(), selection.excludedEntries());
+        assertEquals(Set.of(), selection.getExcludedFiles("camera.jar"));
+        assertEquals(Set.of("android.permission.CAMERA"), selection.getAndroidPermissions());
+        assertEquals("Shows the camera.", selection.getIosUsageDescriptions().get("NSCameraUsageDescription"));
+        assertEquals("camera.jar's camera", selection.getIosUsageEntries().get("NSCameraUsageDescription"));
+        assertEquals(List.of("camera.jar's camera (" + CAMERA + " reached)", "camera.jar's shared (no condition)"), selection.describeIncludedEntries());
+        assertEquals(List.of(), selection.describeExcludedEntries());
     }
 
     @Test
     public void anUnreachedTypeLeavesOutWhatOnlyItsEntryNames() {
         MobileMetadataSelection selection = select(false);
-        assertEquals(Set.of(DALVIK_CAMERA), selection.excludedFiles("camera.jar"));
-        assertEquals(Set.of(), selection.excludedFiles("plain.jar"));
-        assertEquals(Set.of(), selection.androidPermissions());
-        assertTrue(selection.iosUsageDescriptions().isEmpty());
-        assertEquals(List.of("camera.jar's camera (" + CAMERA + " not reached)"), selection.excludedEntries());
+        assertEquals(Set.of(DALVIK_CAMERA), selection.getExcludedFiles("camera.jar"));
+        assertEquals(Set.of(), selection.getExcludedFiles("plain.jar"));
+        assertEquals(Set.of(), selection.getAndroidPermissions());
+        assertTrue(selection.getIosUsageDescriptions().isEmpty());
+        assertEquals(List.of("camera.jar's camera (" + CAMERA + " not reached)"), selection.describeExcludedEntries());
     }
 
     @Test
@@ -92,24 +92,24 @@ public class MobileMetadataSelectionTest {
         for (boolean reached : List.of(true, false)) {
             MobileMetadataSelection selection = new MobileMetadataSelection(classPath(json, Set.of(DALVIK_CAMERA, SHARED)), CAMERA::equals,
                     method -> true, name -> reached, method -> true);
-            assertEquals(reached ? Set.of("mobile_camera_start") : Set.of(), selection.androidExports());
-            assertEquals(reached ? Set.of("mobile_camera_stop") : Set.of(), selection.iosExports());
+            assertEquals(reached ? Set.of("mobile_camera_start") : Set.of(), selection.getAndroidExports());
+            assertEquals(reached ? Set.of("mobile_camera_stop") : Set.of(), selection.getIosExports());
         }
     }
 
     @Test
     public void aReachedMethodIncludesItsEntry() {
         MobileMetadataSelection selection = selectByMethod(OPEN::equals, true);
-        assertEquals(Set.of(), selection.excludedFiles("camera.jar"));
-        assertEquals(List.of("camera.jar's camera (" + OPEN + " reached)", "camera.jar's shared (no condition)"), selection.includedEntries());
-        assertTrue(selection.report().contains("\"methodReached\""));
+        assertEquals(Set.of(), selection.getExcludedFiles("camera.jar"));
+        assertEquals(List.of("camera.jar's camera (" + OPEN + " reached)", "camera.jar's shared (no condition)"), selection.describeIncludedEntries());
+        assertTrue(selection.getReport().contains("\"methodReached\""));
     }
 
     @Test
     public void anUnreachedMethodLeavesOutItsEntry() {
         MobileMetadataSelection selection = selectByMethod(OPEN::equals, false);
-        assertEquals(Set.of(DALVIK_CAMERA), selection.excludedFiles("camera.jar"));
-        assertEquals(List.of("camera.jar's camera (" + OPEN + " not reached)"), selection.excludedEntries());
+        assertEquals(Set.of(DALVIK_CAMERA), selection.getExcludedFiles("camera.jar"));
+        assertEquals(List.of("camera.jar's camera (" + OPEN + " not reached)"), selection.describeExcludedEntries());
     }
 
     @Test
@@ -134,8 +134,8 @@ public class MobileMetadataSelectionTest {
 
     @Test
     public void theReportIsDeterministic() {
-        String report = select(false).report();
-        assertEquals(report, select(false).report());
+        String report = select(false).getReport();
+        assertEquals(report, select(false).getReport());
         List<String> order = List.of("\"source\": \"camera.jar\"", "\"name\": \"camera\"", "\"held\": false", "\"included\": false", "\"name\": \"shared\"", "\"held\": true");
         int last = -1;
         for (String part : order) {

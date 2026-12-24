@@ -51,7 +51,7 @@ public final class SoundClip implements AutoCloseable {
      */
     public static SoundClip load(URL source) throws IOException {
         Objects.requireNonNull(source, "source");
-        listenOnce();
+        addAppStateListenerOnce();
         SoundClip clip = new SoundClip(load0(source));
         open.add(clip);
         return clip;
@@ -172,33 +172,33 @@ public final class SoundClip implements AutoCloseable {
         this.cycleCount = cycleCount;
     }
 
-    // Called on the platform's thread. Stops all open clips when the app goes to the background
-    static void appState(MobilePlatform.AppState state) {
+    // Called on the thread of the platform. Stops all open clips when the app goes to the background
+    static void onAppState(MobilePlatform.AppState state) {
         if (state == MobilePlatform.AppState.BACKGROUND) {
             open.forEach(SoundClip::stop);
         }
     }
 
-    private static void listenOnce() {
+    private static void addAppStateListenerOnce() {
         synchronized (open) {
             if (!listening) {
-                MobilePlatform.addAppStateListener(SoundClip::appState, Runnable::run);
+                MobilePlatform.addAppStateListener(SoundClip::onAppState, Runnable::run);
                 listening = true;
             }
         }
     }
 
     // SoundPool only has a left and a right volume, so pan works like a second balance
-    static double leftGain(double volume, double balance, double pan) {
+    static double computeLeftGain(double volume, double balance, double pan) {
         return volume * (1 - Math.max(0, balance)) * (1 - Math.max(0, pan));
     }
 
-    static double rightGain(double volume, double balance, double pan) {
+    static double computeRightGain(double volume, double balance, double pan) {
         return volume * (1 + Math.min(0, balance)) * (1 + Math.min(0, pan));
     }
 
     // AVAudioEngine only has a pan, so balance is added to it
-    static double foldedPan(double balance, double pan) {
+    static double computePan(double balance, double pan) {
         return clamp(pan + balance, -1, 1);
     }
 
@@ -268,7 +268,7 @@ final class SoundClipAndroid {
 
     @Substitute
     private static void play0(long sound, double volume, double balance, double rate, double pan, int cycleCount, int priority) {
-        SoundClipAndroidNatives.play((int) sound, SoundClip.leftGain(volume, balance, pan), SoundClip.rightGain(volume, balance, pan),
+        SoundClipAndroidNatives.play((int) sound, SoundClip.computeLeftGain(volume, balance, pan), SoundClip.computeRightGain(volume, balance, pan),
                 priority, cycleCount == SoundClip.INDEFINITE ? -1 : cycleCount - 1, Math.max(0.5, Math.min(2, rate)));
     }
 
@@ -335,7 +335,7 @@ final class SoundClipIos {
 
     @Substitute
     private static void play0(long sound, double volume, double balance, double rate, double pan, int cycleCount, int priority) {
-        SoundClipIosNatives.play((int) sound, volume, SoundClip.foldedPan(balance, pan), Math.max(0.25, Math.min(4, rate)),
+        SoundClipIosNatives.play((int) sound, volume, SoundClip.computePan(balance, pan), Math.max(0.25, Math.min(4, rate)),
                 cycleCount == SoundClip.INDEFINITE ? -1 : cycleCount - 1, priority);
     }
 

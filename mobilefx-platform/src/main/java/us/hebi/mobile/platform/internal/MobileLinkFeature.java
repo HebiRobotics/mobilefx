@@ -74,11 +74,11 @@ public class MobileLinkFeature implements Feature {
     // NativeLibraries reads the cache right after this callback
     @Override
     public void afterRegistration(AfterRegistrationAccess access) {
-        if (!(Boolean) capOptionValue("UseCAPCache")) {
+        if (!(Boolean) getCapOptionValue("UseCAPCache")) {
             return;
         }
-        Path cache = Path.of((String) capOptionValue("CAPCacheDir")).toAbsolutePath();
-        String prefix = CAP + osDirectory() + "/";
+        Path cache = Path.of((String) getCapOptionValue("CAPCacheDir")).toAbsolutePath();
+        String prefix = CAP + getOsDirectory() + "/";
         for (Path entry : access.getApplicationClassPath()) {
             copyCapFiles(entry, prefix, cache);
         }
@@ -89,17 +89,17 @@ public class MobileLinkFeature implements Feature {
         Path directory = ImageSingletons.lookup(NativeLibraries.class).tempDirectory.resolve("natives");
         Map<String, Path> natives = new LinkedHashMap<>();
         for (Path entry : access.getApplicationClassPath()) {
-            Path sources = nativeSources(entry, directory);
-            if (sources != null && natives.put(MobilePackageFeature.sourceName(entry), sources) != null) {
-                throw UserError.abort("Two class path entries with native sources are named %s", MobilePackageFeature.sourceName(entry));
+            Path sources = findNativeSources(entry, directory);
+            if (sources != null && natives.put(MobilePackageFeature.getSourceName(entry), sources) != null) {
+                throw UserError.abort("Two class path entries with native sources are named %s", MobilePackageFeature.getSourceName(entry));
             }
         }
         if (natives.isEmpty()) {
             return;
         }
-        String os = osDirectory();
-        natives.values().forEach(sources -> prebuiltArchives.addAll(prebuiltArchives(sources, os)));
-        List<String> compiler = compilerCommand();
+        String os = getOsDirectory();
+        natives.values().forEach(sources -> prebuiltArchives.addAll(findPrebuiltArchives(sources, os)));
+        List<String> compiler = createCompilerCommand();
         natives.values().stream().map(sources -> sources.resolve("include")).filter(Files::isDirectory)
                 .forEach(include -> compiler.add("-I" + include));
         String target = Platform.includedIn(Platform.ANDROID.class) ? "android" : "ios";
@@ -110,7 +110,7 @@ public class MobileLinkFeature implements Feature {
     @Override
     public void beforeAnalysis(BeforeAnalysisAccess access) {
         installLoggerFinder(access);
-        String name = (String) optionValue("Class");
+        String name = (String) getOptionValue("Class");
         if (name.isEmpty()) {
             return;
         }
@@ -128,12 +128,12 @@ public class MobileLinkFeature implements Feature {
     private static void installLoggerFinder(BeforeAnalysisAccess access) {
         RuntimeClassInitialization.initializeAtBuildTime(MobileLoggerFinder.class);
         MobileLoggerFinder finder = new MobileLoggerFinder();
-        access.registerFieldValueTransformer(declaredField(System.LoggerFinder.class, "service"), (receiver, value) -> finder);
-        access.registerFieldValueTransformer(declaredField(access.findClassByName("jdk.internal.logger.LazyLoggers"), "provider"),
+        access.registerFieldValueTransformer(getDeclaredField(System.LoggerFinder.class, "service"), (receiver, value) -> finder);
+        access.registerFieldValueTransformer(getDeclaredField(access.findClassByName("jdk.internal.logger.LazyLoggers"), "provider"),
                 (receiver, value) -> finder);
     }
 
-    private static Field declaredField(Class<?> type, String name) {
+    private static Field getDeclaredField(Class<?> type, String name) {
         try {
             return type.getDeclaredField(name);
         } catch (NoSuchFieldException e) {
@@ -143,17 +143,17 @@ public class MobileLinkFeature implements Feature {
 
     @Override
     public void beforeImageWrite(BeforeImageWriteAccess access) {
-        MobileMetadataSelection selection = MobilePackageFeature.selection();
+        MobileMetadataSelection selection = MobilePackageFeature.getSelection();
         List<Path> linked = new ArrayList<>();
         List<String> leftOff = new ArrayList<>();
         archives.forEach((name, archive) -> {
             Map<String, Path> objects = archiveObjects.get(name);
             List<String> sources = List.copyOf(objects.keySet());
-            List<String> included = selection == null ? sources : includedSources(sources, selection.excludedFiles(name));
+            List<String> included = selection == null ? sources : filterIncludedSources(sources, selection.getExcludedFiles(name));
             if (included.isEmpty()) {
                 leftOff.add(archive.getFileName().toString());
             } else {
-                List<String> archiver = archiverCommand(archive);
+                List<String> archiver = createArchiverCommand(archive);
                 included.forEach(source -> archiver.add(objects.get(source).toString()));
                 run(archiver);
                 linked.add(archive);
@@ -173,11 +173,11 @@ public class MobileLinkFeature implements Feature {
             linked.forEach(archive -> options.add(archive.toString()));
             options.add("-Wl,--no-whole-archive");
             options.add("-landroid");
-            write(exports, androidExports(selection == null ? Set.of() : selection.androidExports()));
+            write(exports, createAndroidExports(selection == null ? Set.of() : selection.getAndroidExports()));
             options.add("-Wl,--version-script," + exports);
         } else {
             linked.forEach(archive -> options.add("-Wl,-force_load," + archive));
-            write(exports, iosExports(selection == null ? Set.of() : selection.iosExports()));
+            write(exports, createIosExports(selection == null ? Set.of() : selection.getIosExports()));
             options.add("-Wl,-exported_symbols_list," + exports);
         }
         prebuiltArchives.forEach(archive -> options.add(archive.toString()));
@@ -188,32 +188,33 @@ public class MobileLinkFeature implements Feature {
     }
 
     // A linker version script
-    static String androidExports(Set<String> functions) {
+    static String createAndroidExports(Set<String> functions) {
         StringBuilder script = new StringBuilder("{\n  global:\n    JNI_OnLoad;\n    JNI_OnLoad_*;\n    Java_*;\n");
         functions.forEach(function -> script.append("    ").append(function).append(";\n"));
         return script.append("};\n").toString();
     }
 
     // ld64 fails on a listed name without a wildcard that no archive defines
-    static String iosExports(Set<String> functions) {
+    static String createIosExports(Set<String> functions) {
         StringBuilder list = new StringBuilder("_JNI_OnLoad*\n_Java_*\n");
         functions.forEach(function -> list.append("_").append(function).append("\n"));
         return list.toString();
     }
 
     // The native sources of an entry that the selection keeps, in their order
-    static List<String> includedSources(List<String> sources, Set<String> excluded) {
+    static List<String> filterIncludedSources(List<String> sources, Set<String> excluded) {
         return sources.stream().filter(source -> !excluded.contains(source)).toList();
     }
 
-    // The entry's META-INF/mobile/native, a jar's extracted into the entry's directory, or null without one
-    private static Path nativeSources(Path classPathEntry, Path directory) {
+    // The META-INF/mobile/native directory of the entry, or null without one. For a jar it is extracted into the
+    // directory of the entry.
+    private static Path findNativeSources(Path classPathEntry, Path directory) {
         try {
             if (Files.isDirectory(classPathEntry)) {
                 Path natives = classPathEntry.resolve(NATIVE);
                 return Files.isDirectory(natives) ? natives : null;
             } else if (classPathEntry.getFileName().toString().endsWith(".jar") && Files.isRegularFile(classPathEntry)) {
-                Path natives = directory.resolve(MobilePackageFeature.sourceName(classPathEntry)).resolve("native");
+                Path natives = directory.resolve(MobilePackageFeature.getSourceName(classPathEntry)).resolve("native");
                 boolean found = false;
                 try (ZipFile jar = new ZipFile(classPathEntry.toFile())) {
                     for (ZipEntry entry : jar.stream().filter(entry -> !entry.isDirectory()).toList()) {
@@ -235,8 +236,8 @@ public class MobileLinkFeature implements Feature {
         }
     }
 
-    // The lib*.a of one entry's os directory, sorted
-    static List<Path> prebuiltArchives(Path sources, String os) {
+    // The sorted lib*.a files in the os directory of a class path entry
+    static List<Path> findPrebuiltArchives(Path sources, String os) {
         Path directory = sources.resolve(os);
         if (!Files.isDirectory(directory)) {
             return List.of();
@@ -316,11 +317,11 @@ public class MobileLinkFeature implements Feature {
         archiveObjects.put(name, sourceObjects);
     }
 
-    // The archiver of the image's toolchain, to which the objects are added
-    private static List<String> archiverCommand(Path archive) {
+    // The archiver command of the image toolchain, to which the objects are added
+    private static List<String> createArchiverCommand(Path archive) {
         List<String> archiver = new ArrayList<>();
         if (Platform.includedIn(Platform.ANDROID.class)) {
-            String compilerPath = (String) optionValue("CCompilerPath");
+            String compilerPath = (String) getOptionValue("CCompilerPath");
             archiver.add(compilerPath != null ? Path.of(compilerPath).resolveSibling("llvm-ar").toString() : "llvm-ar");
             archiver.addAll(List.of("rcs", archive.toString()));
         } else {
@@ -329,19 +330,20 @@ public class MobileLinkFeature implements Feature {
         return archiver;
     }
 
-    // The image's compiler and target, with the SDK and target that jdk-mobile-libs links an iOS image with
-    private static List<String> compilerCommand() {
+    // The compiler command for the target of the image. On iOS it has the SDK and target that
+    // jdk-mobile-libs links with
+    private static List<String> createCompilerCommand() {
         List<String> command = new ArrayList<>();
-        String compiler = (String) optionValue("CCompilerPath");
+        String compiler = (String) getOptionValue("CCompilerPath");
         command.add(compiler != null ? compiler : "clang");
-        command.addAll(values(optionValue("CCompilerOption")));
+        command.addAll(getValues(getOptionValue("CCompilerOption")));
         command.addAll(List.of("-c", "-O2", "-Wall"));
         if (Platform.includedIn(Platform.ANDROID.class)) {
             command.add("-fPIC");
         } else {
-            String triple = compilerTriple();
+            String triple = readCompilerTriple();
             if (!triple.contains("-ios")) {
-                command.add("--target=arm64-apple-ios" + iosMinimum());
+                command.add("--target=arm64-apple-ios" + getIosMinimumVersion());
             }
             String sdk = triple.endsWith("-simulator") ? "iphonesimulator" : "iphoneos";
             command.addAll(List.of("-isysroot", run(List.of("xcrun", "--sdk", sdk, "--show-sdk-path"))));
@@ -353,30 +355,32 @@ public class MobileLinkFeature implements Feature {
         return command;
     }
 
-    // The lowest iOS the natives and the framework are for: the version in the --target given to the compiler, e.g.
-    // arm64-apple-ios16.0-simulator, otherwise 15.0, the lowest that jdk-mobile-libs and MobileFxHost support
-    static String iosMinimum() {
+    // The minimum iOS version of the native code and the framework. This is the version in the --target of the
+    // compiler, e.g. 16.0 for arm64-apple-ios16.0-simulator. Without a version it is 15.0, the lowest one that
+    // jdk-mobile-libs and MobileFxHost support
+    static String getIosMinimumVersion() {
         String minimum = iosMinimum;
         if (minimum == null) {
-            Matcher target = IOS_TARGET.matcher(compilerTriple());
+            Matcher target = IOS_TARGET.matcher(readCompilerTriple());
             iosMinimum = minimum = target.find() ? target.group(1) : "15.0";
         }
         return minimum;
     }
 
-    static String osDirectory() {
+    static String getOsDirectory() {
         if (Platform.includedIn(Platform.ANDROID.class)) {
             return "android";
         }
-        return compilerTriple().endsWith("-simulator") ? "ios-simulator" : "ios";
+        return readCompilerTriple().endsWith("-simulator") ? "ios-simulator" : "ios";
     }
 
-    // The C compiler that native-image links with tells the iOS simulator from a device
-    private static String compilerTriple() {
+    // The target triple of the C compiler that native-image links with, such as arm64-apple-ios16.0-simulator. It shows
+    // whether the image is for the simulator or for a device
+    private static String readCompilerTriple() {
         List<String> command = new ArrayList<>();
-        String compiler = (String) optionValue("CCompilerPath");
+        String compiler = (String) getOptionValue("CCompilerPath");
         command.add(compiler != null ? compiler : "clang");
-        command.addAll(values(optionValue("CCompilerOption")));
+        command.addAll(getValues(getOptionValue("CCompilerOption")));
         command.add("-dumpmachine");
         return run(command);
     }
@@ -398,19 +402,19 @@ public class MobileLinkFeature implements Feature {
     }
 
     // Reflective because the option key moved to another package and module in 25.4
-    static Object optionValue(String name) {
-        return optionValue(SubstrateOptions.class, name);
+    static Object getOptionValue(String name) {
+        return getOptionValue(SubstrateOptions.class, name);
     }
 
-    private static Object capOptionValue(String name) {
+    private static Object getCapOptionValue(String name) {
         try {
-            return optionValue(Class.forName("com.oracle.svm.hosted.c.CAnnotationProcessorCache$Options"), name);
+            return getOptionValue(Class.forName("com.oracle.svm.hosted.c.CAnnotationProcessorCache$Options"), name);
         } catch (ClassNotFoundException e) {
             throw new IllegalStateException("Could not read -H:" + name, e);
         }
     }
 
-    private static Object optionValue(Class<?> options, String name) {
+    private static Object getOptionValue(Class<?> options, String name) {
         try {
             Field option = options.getField(name);
             return option.getType().getMethod("getValue").invoke(option.get(null));
@@ -419,7 +423,7 @@ public class MobileLinkFeature implements Feature {
         }
     }
 
-    private static List<String> values(Object multiOptionValue) {
+    private static List<String> getValues(Object multiOptionValue) {
         try {
             return ((List<?>) multiOptionValue.getClass().getMethod("values").invoke(multiOptionValue)).stream()
                     .map(String.class::cast)

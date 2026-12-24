@@ -77,13 +77,13 @@ final class DesktopSoundClip {
     }
 
     // Opens an AudioClip. Tests use a fake
-    interface Players {
+    interface PlayerFactory {
 
         Player open(URL source) throws IOException;
 
     }
 
-    static Players players = DesktopSoundClip::openAudioClip;
+    static PlayerFactory players = DesktopSoundClip::openAudioClip;
 
     private static final AtomicLong handles = new AtomicLong(1);
     private static final Map<Long, Player> loaded = new ConcurrentHashMap<>();

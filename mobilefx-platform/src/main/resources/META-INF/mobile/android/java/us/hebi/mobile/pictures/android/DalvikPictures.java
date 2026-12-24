@@ -57,13 +57,13 @@ public final class DalvikPictures extends ContentProvider {
     static boolean takePicture(final Context context, String path, final long request) {
         final File target = new File(path);
         // one camera at a time
-        if (cameraRefused(context) || !shown.compareAndSet(0, 1)) {
+        if (isCameraPermissionMissing(context) || !shown.compareAndSet(0, 1)) {
             return false;
         }
         final boolean served;
         final File captured;
         try {
-            served = target.getCanonicalPath().startsWith(dataRoot(context));
+            served = target.getCanonicalPath().startsWith(getDataRoot(context));
             captured = (served ? target : new File(context.getCacheDir(), "picture-" + UUID.randomUUID() + ".jpg")).getCanonicalFile();
             if (!captured.createNewFile()) {
                 throw new IOException(captured + " exists");
@@ -80,7 +80,7 @@ public final class DalvikPictures extends ContentProvider {
                 .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         capture.setClipData(ClipData.newRawUri(null, uri));
         writable = captured.getPath();
-        boolean started = MobileHost.startForResult(capture, new MobileHost.ActivityResult() {
+        boolean started = MobileHost.startForResult(capture, new MobileHost.ActivityResultListener() {
             @Override
             public void onResult(int resultCode, Intent data) {
                 writable = null;
@@ -120,18 +120,19 @@ public final class DalvikPictures extends ContentProvider {
         return started;
     }
 
-    // Android throws a SecurityException when an app starts the capture with the camera permission in its manifest,
-    // such as MobileCamera's, but not granted. The exception would hit RequestActivity, so the check comes first
-    private static boolean cameraRefused(Context context) {
-        if (!requestsCamera(context) || context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+    // If the manifest of the app has the camera permission, e.g., for MobileCamera, and the permission is not granted,
+    // Android throws a SecurityException when the capture starts. This would happen in RequestActivity, so check it
+    // first
+    private static boolean isCameraPermissionMissing(Context context) {
+        if (!declaresCameraPermission(context) || context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             return false;
         }
         Log.e(TAG, "no picture, the app declares " + Manifest.permission.CAMERA + " and it is not granted");
         return true;
     }
 
-    // Whether the app's manifest has the camera permission, which the capture then needs granted
-    static boolean requestsCamera(Context context) {
+    // Whether the manifest of the app has the camera permission. In that case the capture needs it to be granted
+    static boolean declaresCameraPermission(Context context) {
         String[] declared;
         try {
             declared = context.getPackageManager().getPackageInfo(context.getPackageName(), PackageManager.GET_PERMISSIONS).requestedPermissions;
@@ -168,12 +169,12 @@ public final class DalvikPictures extends ContentProvider {
         }
     }
 
-    private static String dataRoot(Context context) throws IOException {
+    private static String getDataRoot(Context context) throws IOException {
         return context.getFilesDir().getParentFile().getCanonicalPath() + File.separator;
     }
 
-    // Only the file of the camera that is up. A grant for anything else is a bug
-    private static File fileOf(Uri uri) throws FileNotFoundException {
+    // Only serves the file of the camera that is open. A grant for anything else is a bug
+    private static File toFile(Uri uri) throws FileNotFoundException {
         try {
             File file = new File(uri.getPath()).getCanonicalFile();
             if (file.getPath().equals(writable) && file.isFile()) {
@@ -193,14 +194,14 @@ public final class DalvikPictures extends ContentProvider {
     // In whatever mode the camera asks for, since the file is its own
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        return ParcelFileDescriptor.open(fileOf(uri), ParcelFileDescriptor.parseMode(mode));
+        return ParcelFileDescriptor.open(toFile(uri), ParcelFileDescriptor.parseMode(mode));
     }
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
         File file;
         try {
-            file = fileOf(uri);
+            file = toFile(uri);
         } catch (FileNotFoundException e) {
             return null;
         }

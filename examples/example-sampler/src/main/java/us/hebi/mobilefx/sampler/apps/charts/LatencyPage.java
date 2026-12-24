@@ -28,8 +28,8 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
-import us.hebi.mobilefx.sampler.apps.charts.LatencyData.FastLineRenderer;
-import us.hebi.mobilefx.sampler.apps.charts.LatencyData.FastPointsRenderer;
+import us.hebi.mobilefx.sampler.apps.charts.LatencyProfiler.FastLineRenderer;
+import us.hebi.mobilefx.sampler.apps.charts.LatencyProfiler.FastPointsRenderer;
 
 /**
  * The Wakeup latency check: {@link Thread#sleep(long, int)} and a tiered spin wait against a target interval of 0.5, 1,
@@ -62,7 +62,7 @@ public final class LatencyPage extends Page {
         var scopeY = new DefaultNumericAxis("Wakeup", "ms");
         scopeY.setAutoRangePadding(0.1);
         scopeChart = new XYChart(scopeX, scopeY);
-        scopeChart.getRenderers().setAll(new FastPointsRenderer(latencyData.getSleepScope(), latencyData.getSpinScope()));
+        scopeChart.getRenderers().setAll(new FastPointsRenderer(latencyProfiler.getSleepScope(), latencyProfiler.getSpinScope()));
         scopeZoomer = ChartsPage.addZoomer(scopeChart, AxisMode.XY);
 
         var pctX = new PercentileAxis();
@@ -71,10 +71,10 @@ public final class LatencyPage extends Page {
         pctY.setAutoRangePadding(0.1);
         percentileChart = new XYChart(pctX, pctY);
         percentileChart.getRenderers().setAll(new FastLineRenderer(
-                latencyData.getTargetLine(), latencyData.getSleepPercentile(), latencyData.getSpinPercentile()));
+                latencyProfiler.getTargetLine(), latencyProfiler.getSleepPercentile(), latencyProfiler.getSpinPercentile()));
         percentileZoomer = ChartsPage.addZoomer(percentileChart, AxisMode.X);
 
-        charts.getChildren().setAll(ChartsPage.card(scopeChart), ChartsPage.card(percentileChart));
+        charts.getChildren().setAll(ChartsPage.createCard(scopeChart), ChartsPage.createCard(percentileChart));
         charts.getStyleClass().addAll("charts-pane", "charts-stack");
 
         targetPicker.setMaxWidth(Double.MAX_VALUE);
@@ -82,7 +82,7 @@ public final class LatencyPage extends Page {
         targetPicker.selectedIndexProperty().addListener((obs, old, idx) -> applyTargetInterval(TARGET_NANOS[idx.intValue()]));
 
         spinToggle.addListener((obs, old, on) -> {
-            latencyData.setSpinEnabled(on);
+            latencyProfiler.setSpinEnabled(on);
             setSeriesVisible(scopeChart, "Spin", on);
             setSeriesVisible(percentileChart, "Spin", on);
         });
@@ -105,7 +105,7 @@ public final class LatencyPage extends Page {
         // the charts alone give height where the page fits the screen, the controls keep theirs
         controls.setMinHeight(Region.USE_PREF_SIZE);
 
-        var scroll = Page.groupedScrollPane(column);
+        var scroll = Page.createGroupedScrollPane(column);
         var layout = new HBox(scroll);
         layout.getStyleClass().addAll("charts-demo", Styles.GROUPED);
 
@@ -135,19 +135,25 @@ public final class LatencyPage extends Page {
 
         // stop when the window hides or closes
         showing = layout.sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
-        showing.addListener(obs -> update());
+        showing.addListener(obs -> {
+            if (showing.getValue()) {
+                startIfNeeded();
+            } else {
+                stop();
+            }
+        });
     }
 
     @Override
     public void onShow() {
         shown = true;
-        update();
+        startIfNeeded();
     }
 
     @Override
     public void onHide() {
         shown = false;
-        update();
+        stop();
     }
 
     XYChart getScopeChart() {
@@ -175,11 +181,11 @@ public final class LatencyPage extends Page {
     }
 
     boolean isWorkerRunning() {
-        return latencyData.isWorkerRunning();
+        return latencyProfiler.isWorkerRunning();
     }
 
-    LatencyData getLatencyData() {
-        return latencyData;
+    LatencyProfiler getLatencyProfiler() {
+        return latencyProfiler;
     }
 
     private void applyOrientation(HBox layout, ScrollPane scroll) {
@@ -202,19 +208,19 @@ public final class LatencyPage extends Page {
         layout.pseudoClassStateChanged(LANDSCAPE, landscape);
     }
 
-    // the invented samples of LatencyData.loadPreview, labeled as such in the title until a start measures real ones
+    // the invented samples of LatencyProfiler.loadPreview, labeled as such in the title until a start measures real ones
     private void loadPreview() {
-        latencyData.loadPreview();
+        latencyProfiler.loadPreview();
         scopeChart.setTitle("Wakeup latency (preview)");
         percentileChart.setTitle("Latency percentiles (preview)");
     }
 
     private void applyTargetInterval(long nanos) {
-        latencyData.setTargetNanos(nanos);
+        latencyProfiler.setTargetNanos(nanos);
         if (!isRunning()) {
             loadPreview();
         } else {
-            latencyData.reset();
+            latencyProfiler.reset();
         }
     }
 
@@ -222,7 +228,7 @@ public final class LatencyPage extends Page {
         scopeZoomer.zoomOrigin();
         percentileZoomer.zoomOrigin();
         if (isRunning()) {
-            latencyData.reset();
+            latencyProfiler.reset();
         } else {
             loadPreview();
         }
@@ -230,36 +236,44 @@ public final class LatencyPage extends Page {
 
     private void toggle() {
         wanted = !wanted;
-        update();
-    }
-
-    private void update() {
-        boolean shouldRun = wanted && shown && showing.getValue();
-        if (shouldRun && timer == null) {
-            start();
-        } else if (!shouldRun && timer != null) {
+        if (wanted) {
+            startIfNeeded();
+        } else {
             stop();
         }
+        updateRunButton();
+    }
+
+    private void startIfNeeded() {
+        if (wanted && shown && showing.getValue() && timer == null) {
+            start();
+        }
+    }
+
+    private void updateRunButton() {
         run.setIcon(wanted ? Icons.STOP : Icons.PLAY);
         run.setText(wanted ? "Stop" : "Start");
     }
 
     private void start() {
-        latencyData.reset();
-        latencyData.startWorker();
+        latencyProfiler.reset();
+        latencyProfiler.startWorker();
         scopeChart.setTitle("Wakeup latency");
         percentileChart.setTitle("Latency percentiles");
         timer = new AnimationTimer() {
             @Override
             public void handle(long now) {
-                latencyData.drainToCharts();
+                latencyProfiler.drainToCharts();
             }
         };
         timer.start();
     }
 
     private void stop() {
-        latencyData.stopWorker();
+        if (timer == null) {
+            return;
+        }
+        latencyProfiler.stopWorker();
         timer.stop();
         timer = null;
     }
@@ -278,7 +292,7 @@ public final class LatencyPage extends Page {
     private static final int SCOPE_CAPACITY = 2500;
     private static final long[] TARGET_NANOS = {500_000L, 1_000_000L, 2_000_000L};
 
-    private final LatencyData latencyData = new LatencyData(SCOPE_CAPACITY);
+    private final LatencyProfiler latencyProfiler = new LatencyProfiler(SCOPE_CAPACITY);
     private final XYChart scopeChart;
     private final XYChart percentileChart;
     private final Zoomer scopeZoomer;

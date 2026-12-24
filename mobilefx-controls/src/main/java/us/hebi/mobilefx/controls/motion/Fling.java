@@ -24,17 +24,17 @@ public abstract class Fling {
         double tail = timeConstantSeconds * endPixelsPerSecond;
         return new Fling() {
             @Override
-            public double distance(double pixelsPerSecond) {
+            public double computeDistance(double pixelsPerSecond) {
                 return Math.signum(pixelsPerSecond) * Math.max(0, Math.abs(pixelsPerSecond) - endPixelsPerSecond) * timeConstantSeconds;
             }
 
             @Override
-            public double seconds(double pixels) {
+            public double computeDuration(double pixels) {
                 return timeConstantSeconds * Math.log1p(Math.abs(pixels) / tail);
             }
 
             @Override
-            public double position(double pixels, double seconds) {
+            public double computePosition(double pixels, double seconds) {
                 double way = (Math.abs(pixels) + tail) * -Math.expm1(-seconds / timeConstantSeconds);
                 return Math.signum(pixels) * Math.min(Math.abs(pixels), way);
             }
@@ -61,20 +61,20 @@ public abstract class Fling {
         double deceleration = friction * GRAVITY_INCHES * PIXELS_PER_INCH * PHYSICAL_TUNING;
         return new Fling() {
             @Override
-            public double distance(double pixelsPerSecond) {
+            public double computeDistance(double pixelsPerSecond) {
                 double speed = Math.min(Math.abs(pixelsPerSecond), maxPixelsPerSecond);
                 return Math.signum(pixelsPerSecond) * deceleration
                         * Math.pow(INFLEXION * speed / deceleration, DECELERATION_RATE / (DECELERATION_RATE - 1));
             }
 
             @Override
-            public double seconds(double pixels) {
+            public double computeDuration(double pixels) {
                 return Math.pow(Math.abs(pixels) / deceleration, 1 / DECELERATION_RATE);
             }
 
             @Override
-            public double position(double pixels, double seconds) {
-                double duration = seconds(pixels);
+            public double computePosition(double pixels, double seconds) {
+                double duration = computeDuration(pixels);
                 return seconds >= duration ? pixels : pixels * SPLINE.interpolate(0.0, 1.0, Math.max(0, seconds) / duration);
             }
 
@@ -88,18 +88,18 @@ public abstract class Fling {
     /**
      * @return [px] how far a release at the speed goes on, with the sign of the speed
      */
-    public abstract double distance(double pixelsPerSecond);
+    public abstract double computeDistance(double pixelsPerSecond);
 
     /**
      * @return how long a way of the pixels takes, either sign
      */
-    public abstract double seconds(double pixels);
+    public abstract double computeDuration(double pixels);
 
     /**
-     * @return [px] how far along a way of the pixels it is after the seconds, and the whole way from {@link #seconds}
-     *         on
+     * @return [px] the position after the given time for a fling over a distance. After the duration from
+     *         {@link #computeDuration} this is the whole distance.
      */
-    public abstract double position(double pixels, double seconds);
+    public abstract double computePosition(double pixels, double seconds);
 
     private Fling() {
     }

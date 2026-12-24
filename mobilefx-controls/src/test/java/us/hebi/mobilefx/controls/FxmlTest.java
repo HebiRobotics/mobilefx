@@ -21,7 +21,7 @@ import javafx.scene.shape.Circle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -48,23 +48,23 @@ public class FxmlTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void loadsEachControl() throws Exception {
-        var controller = FxTester.runAndWait(FxmlTest::load);
+        var controller = FxTestToolkit.runAndWait(FxmlTest::load);
         for (Field field : Controller.class.getFields()) {
             assertNotNull(field.get(controller), field.getName());
         }
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertInstanceOf(Label.class, controller.mobileRoot.getContent(), "the default property");
             assertSame(controller.mobileRoot, controller.mobileRoot.getContent().getParent());
             assertEquals(2, controller.carousel.getItems().size());
             assertEquals(Carousel.Layout.HERO, controller.carousel.getLayout());
             assertSame(controller.carousel, controller.pageIndicator.getCarousel());
             assertEquals(2, controller.pageIndicator.getPageCount(), "the carousel's pages");
-            assertEquals(ImageRegion.ContentScale.FIT, controller.imageRegion.getContentScale());
+            assertEquals(ImageRegion.ContentMode.FIT, controller.imageRegion.getContentMode());
             assertEquals(3, controller.pager.getPages().size(), "the default property");
             assertFalse(controller.pager.isPannable());
             assertEquals(3, controller.pagerIndicator.getPageCount(), "the pager's pages");
@@ -101,8 +101,8 @@ public class FxmlTest {
 
     @FxTest
     public void buttonsCallTheController() {
-        var controller = FxTester.runAndWait(FxmlTest::load);
-        FxTester.runAndWait(() -> {
+        var controller = FxTestToolkit.runAndWait(FxmlTest::load);
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(Icons.REFRESH, controller.iconButton.getIcon());
             assertEquals("Refresh", controller.iconButton.queryAccessibleAttribute(AccessibleAttribute.TEXT));
             assertTrue(controller.floatingActionButton.getStyleClass().contains("extended"), "with a text");
@@ -124,8 +124,8 @@ public class FxmlTest {
 
     @FxTest
     public void takesAnAppsOwnIcons() {
-        var controller = FxTester.runAndWait(FxmlTest::load);
-        FxTester.runAndWait(() -> {
+        var controller = FxTestToolkit.runAndWait(FxmlTest::load);
+        FxTestToolkit.runAndWait(() -> {
             var button = controller.appIconButton;
             assertEquals(AppIcons.ROBOT, button.getIcon());
             assertNotNull(button.lookup(".app-icon"));
@@ -140,13 +140,13 @@ public class FxmlTest {
 
     @FxTest
     public void barsTakeTheirActions() {
-        var controller = FxTester.runAndWait(FxmlTest::load);
-        FxTester.runAndWait(() -> {
+        var controller = FxTestToolkit.runAndWait(FxmlTest::load);
+        FxTestToolkit.runAndWait(() -> {
             var bar = controller.topBar;
             assertEquals("Devices", bar.getTitle());
             assertEquals(TopAppBar.TitleSize.LARGE, bar.getTitleSize());
-            assertEquals(Icons.BACK, ((IconButton) bar.getNavigation()).getIcon());
-            assertSame(bar.getNavigation(), bar.lookup(".navigation > .icon-button"));
+            assertEquals(Icons.BACK, ((IconButton) bar.getNavigationIcon()).getIcon());
+            assertSame(bar.getNavigationIcon(), bar.lookup(".navigation > .icon-button"));
             assertEquals(2, bar.getActions().size());
             assertEquals(bar.getActions(), shownActions(bar));
 
@@ -155,7 +155,7 @@ public class FxmlTest {
             bar.getActions().remove(0);
             assertEquals(1, bar.getActions().size(), "the FAB's action is not one of the app's");
             assertEquals(2, shownActions(bar).size(), "it stays last");
-            bar.setNavigation(null);
+            bar.setNavigationIcon(null);
             assertTrue(((Parent) bar.lookup(".navigation")).getChildrenUnmodifiable().isEmpty());
 
             assertEquals(2, controller.bottomAppBar.getActions().size());
@@ -168,8 +168,8 @@ public class FxmlTest {
 
     @FxTest
     public void textHoldersShowTheirText() {
-        var controller = FxTester.runAndWait(FxmlTest::load);
-        FxTester.runAndWait(() -> {
+        var controller = FxTestToolkit.runAndWait(FxmlTest::load);
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(controller.tag.getStyleClass().containsAll(List.of("tag", "warning")));
             controller.tag.setKind(Tag.Kind.OK);
             assertTrue(controller.tag.getStyleClass().contains("ok"));
@@ -183,8 +183,8 @@ public class FxmlTest {
             assertEquals("Devices on the network show here", ((Label) empty.lookup(".text")).getText());
 
             assertEquals("Address", controller.formField.getLabel());
-            assertEquals("Address", controller.formField.getField().getPromptText());
-            assertEquals(" 10.0.0.2 ", controller.formField.getField().getText());
+            assertEquals("Address", controller.formField.getEditor().getPromptText());
+            assertEquals(" 10.0.0.2 ", controller.formField.getEditor().getText());
             assertEquals(" 10.0.0.2 ", controller.formField.getText(), "as typed");
             assertEquals(Icons.SEARCH, controller.formField.getLeadingIcon());
 
@@ -203,21 +203,21 @@ public class FxmlTest {
 
     @FxTest
     public void fieldsTakeTheirInputTraits() {
-        var controller = FxTester.runAndWait(FxmlTest::load);
-        FxTester.runAndWait(() -> {
-            assertEquals(InputTraits.Keys.NUMBER, InputTraits.getKeyboard(controller.traitsField));
+        var controller = FxTestToolkit.runAndWait(FxmlTest::load);
+        FxTestToolkit.runAndWait(() -> {
+            assertEquals(InputTraits.KeyboardType.NUMBER, InputTraits.getKeyboardType(controller.traitsField));
             assertEquals(InputTraits.ReturnKey.NEXT, InputTraits.getReturnKey(controller.traitsField));
             assertEquals(false, InputTraits.getAutocorrect(controller.traitsField));
             assertEquals(InputTraits.Capitalization.WORDS, InputTraits.getCapitalization(controller.traitsField));
             assertEquals(InputTraits.ContentType.POSTAL_CODE, InputTraits.getContentType(controller.traitsField));
-            assertEquals(false, InputTraits.getKeyboardAccessory(controller.traitsField));
+            assertEquals(false, InputTraits.getKeyboardDoneBar(controller.traitsField));
         });
     }
 
     @FxTest
     public void overlaysTakeTheirContent() {
-        var controller = FxTester.runAndWait(FxmlTest::load);
-        FxTester.runAndWait(() -> {
+        var controller = FxTestToolkit.runAndWait(FxmlTest::load);
+        FxTestToolkit.runAndWait(() -> {
             var header = (Parent) controller.actionSheet.lookup(".header");
             assertEquals(2, header.getChildrenUnmodifiable().size(), "title and message");
             assertEquals("Not now", ((Label) controller.actionSheet.lookup(".cancel")).getText());
@@ -263,7 +263,7 @@ public class FxmlTest {
 
     @FxTest
     public void declaresEveryControl() throws Exception {
-        var loader = FxTester.runAndWait(() -> loader(new Controller()));
+        var loader = FxTestToolkit.runAndWait(() -> loader(new Controller()));
         var declared = new TreeSet<String>();
         for (Object value : loader.getNamespace().values()) {
             if (value instanceof Node && value.getClass().getPackage() == MobileRoot.class.getPackage()) {
@@ -280,8 +280,8 @@ public class FxmlTest {
     @FxTest
     public void styledAndLaidOutByTheTheme() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            Parent root = FxTester.runAndWait(() -> loader(new Controller()).getRoot());
-            FxTester.runAndWait(() -> {
+            Parent root = FxTestToolkit.runAndWait(() -> loader(new Controller()).getRoot());
+            FxTestToolkit.runAndWait(() -> {
                 var scene = new Scene(new ScrollPane(root), 393, 852);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getRoot().applyCss();
@@ -322,7 +322,7 @@ public class FxmlTest {
         }
         expected.add(Icons.class.getName()); // <Icons fx:constant="..."/>
         expected.add(Styles.class.getName()); // <styleClass><Styles fx:constant="..."/></styleClass>
-        // <TextField InputTraits.keyboard="NUMBER"/>, through its static setters and the values of its enums
+        // <TextField InputTraits.keyboardType="NUMBER"/>, through its static setters and the values of its enums
         expected.add(InputTraits.class.getName());
         for (Class<?> values : InputTraits.class.getClasses()) {
             expected.add(values.getName());
@@ -391,7 +391,7 @@ public class FxmlTest {
         public ImageRegion imageRegion;
         public Pager pager;
         public PageIndicator pagerIndicator;
-        public ColorGrid colorGrid;
+        public ColorGridPicker colorGrid;
         public ListItem listItem;
         public ListItem switchRow;
         public ListSection listSection;

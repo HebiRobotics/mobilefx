@@ -48,7 +48,7 @@ final class ChatCell extends ListCell<Row> {
         dayLine.setAlignment(Pos.CENTER);
 
         photo.getStyleClass().add("photo");
-        Gestures.area(photo).onTap(() -> {
+        Gestures.installUnstyled(photo).onTap(() -> {
             if (getItem() != null && getItem().message() != null && getItem().message().photo() != null) {
                 new PhotoViewer(List.of(getItem().message().photo())).show(photo);
             }
@@ -127,7 +127,7 @@ final class ChatCell extends ListCell<Row> {
         }
         Nodes.setShown(body, !typing && message.text() != null);
         body.setText(typing ? null : message.text());
-        time.setText(typing ? null : ChatPage.time(message.minute()));
+        time.setText(typing ? null : ChatPage.formatTime(message.minute()));
         Nodes.setShown(clock, delivery == Delivery.PENDING);
         Nodes.setShown(ticks, delivery != null && delivery != Delivery.PENDING);
         status.setText(delivery == Delivery.READ ? "Read " + time.getText() : "Delivered");

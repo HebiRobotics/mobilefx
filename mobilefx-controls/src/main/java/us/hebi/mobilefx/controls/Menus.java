@@ -60,7 +60,7 @@ public final class Menus {
      * A section's caption above its rows, such as "Appearance". It is a disabled item with the style class title,
      * drawn small and muted by the themes, and no tap chooses it
      */
-    public static MenuItem title(String text) {
+    public static MenuItem createTitle(String text) {
         var item = new MenuItem(text);
         item.getStyleClass().add(SceneMenu.TITLE);
         item.setDisable(true);

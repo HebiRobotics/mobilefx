@@ -55,7 +55,7 @@ class BrowserPage extends VBox {
         said.setWrapText(true);
         getChildren().addAll(new FlowPane(12, 12, open, options, closing, signIn, cancelling), said);
         sceneProperty().addListener((property, old, scene) -> {
-            MobileBrowser.setOnClosed(scene == null ? null : () -> say("browser closed " + ++closes), Platform::runLater);
+            MobileBrowser.setOnClosed(scene == null ? null : () -> showResult("browser closed " + ++closes), Platform::runLater);
             if (scene == null && server != null) {
                 server.stop(0);
                 server = null;
@@ -68,12 +68,12 @@ class BrowserPage extends VBox {
         try {
             startServer();
         } catch (IOException e) {
-            say("server failed " + e);
+            showResult("server failed " + e);
             return null;
         }
         String login = "http://127.0.0.1:" + server.getAddress().getPort() + "/login";
         CompletableFuture<String> result = MobileBrowser.authenticate(login, CALLBACK_SCHEME);
-        result.whenComplete((redirect, error) -> Platform.runLater(() -> say(result.isCancelled() ? "cancelled"
+        result.whenComplete((redirect, error) -> Platform.runLater(() -> showResult(result.isCancelled() ? "canceled"
                 : error != null ? "sign-in failed " + error.getMessage() : redirect == null ? "closed" : "redirect " + redirect)));
         return result;
     }
@@ -98,7 +98,7 @@ class BrowserPage extends VBox {
         server.start();
     }
 
-    private void say(String text) {
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }

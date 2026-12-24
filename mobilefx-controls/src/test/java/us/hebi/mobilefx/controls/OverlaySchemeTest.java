@@ -17,7 +17,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.HashSet;
 import java.util.List;
@@ -37,13 +37,13 @@ public class OverlaySchemeTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @FxTest
@@ -59,11 +59,11 @@ public class OverlaySchemeTest {
             var darkInLight = menuFill(root, inDark);
             assertNotEquals(light, darkInLight, platform + " dark in light");
             // the same menu, out of the container
-            FxTester.runAndWait(() -> page.getChildren().add(inDark));
+            FxTestToolkit.runAndWait(() -> page.getChildren().add(inDark));
             assertEquals(light, menuFill(root, inDark), platform + " light again");
 
-            FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
-            FxTester.settle(root.getScene());
+            FxTestToolkit.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+            FxTestToolkit.waitForIdle(root.getScene());
             assertEquals(darkInLight, menuFill(root, plain), platform + " the dark scheme's");
         }
     }
@@ -83,8 +83,8 @@ public class OverlaySchemeTest {
             assertNotEquals(light, darkInLight, platform + " dark in light");
             assertEquals(light, sheetFill(sheet, plain), platform + " light again");
 
-            FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
-            FxTester.settle(plain.getScene());
+            FxTestToolkit.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+            FxTestToolkit.waitForIdle(plain.getScene());
             assertEquals(darkInLight, sheetFill(sheet, plain), platform + " the dark scheme's");
         }
     }
@@ -98,21 +98,21 @@ public class OverlaySchemeTest {
             var dark = new VBox(inDark);
             dark.getStyleClass().add("dark-scheme");
             show(platform, new VBox(plain, dark));
-            var sheet = new BottomSheet("Sheet").footer(new Button("Done"));
+            var sheet = new BottomSheet("Sheet").setFooter(new Button("Done"));
             var light = partsOf(sheet, plain);
             var darkInLight = partsOf(sheet, inDark);
             assertNotEquals(light, darkInLight, platform.name());
 
-            FxTester.runAndWait(() -> sheet.getStyleClass().add("dark-scheme"));
+            FxTestToolkit.runAndWait(() -> sheet.getStyleClass().add("dark-scheme"));
             assertEquals(darkInLight, partsOf(sheet, plain), platform + " dark before it shows");
-            FxTester.runAndWait(() -> sheet.show(plain));
-            FxTester.runAndWait(() -> sheet.getStyleClass().remove("dark-scheme"));
-            FxTester.settle(plain.getScene());
-            assertEquals(light, FxTester.runAndWait(() -> parts(sheet)), platform + " light while it shows");
-            FxTester.runAndWait(() -> sheet.getStyleClass().add("dark-scheme"));
-            FxTester.settle(plain.getScene());
-            assertEquals(darkInLight, FxTester.runAndWait(() -> parts(sheet)), platform + " dark while it shows");
-            FxTester.runAndWait(() -> sheet.hide());
+            FxTestToolkit.runAndWait(() -> sheet.show(plain));
+            FxTestToolkit.runAndWait(() -> sheet.getStyleClass().remove("dark-scheme"));
+            FxTestToolkit.waitForIdle(plain.getScene());
+            assertEquals(light, FxTestToolkit.runAndWait(() -> parts(sheet)), platform + " light while it shows");
+            FxTestToolkit.runAndWait(() -> sheet.getStyleClass().add("dark-scheme"));
+            FxTestToolkit.waitForIdle(plain.getScene());
+            assertEquals(darkInLight, FxTestToolkit.runAndWait(() -> parts(sheet)), platform + " dark while it shows");
+            FxTestToolkit.runAndWait(() -> sheet.hide());
         }
     }
 
@@ -125,24 +125,24 @@ public class OverlaySchemeTest {
             var inFooter = new Button("Footer");
             inContent.getStyleClass().add(Styles.ACCENT);
             inFooter.getStyleClass().add(Styles.ACCENT);
-            var sheet = new BottomSheet("Sheet").buttons(inContent).footer(inFooter);
+            var sheet = new BottomSheet("Sheet").addButtons(inContent).setFooter(inFooter);
             var fills = new HashSet<Paint>();
             // before it shows, and while it shows
             for (var accent : new Color[]{Color.CRIMSON, Color.SEAGREEN, null}) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     MobileTheme.setAccent(sheet, accent, null);
                     if (!sheet.isShowing()) {
                         sheet.show(from);
                     }
                 });
-                FxTester.settle(from.getScene());
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.waitForIdle(from.getScene());
+                FxTestToolkit.runAndWait(() -> {
                     assertEquals(fill(inContent), fill(inFooter), platform + " " + accent);
                     fills.add(fill(inFooter));
                 });
             }
             assertEquals(3, fills.size(), platform + " " + fills);
-            FxTester.runAndWait(() -> sheet.hide());
+            FxTestToolkit.runAndWait(() -> sheet.hide());
         }
     }
 
@@ -153,22 +153,22 @@ public class OverlaySchemeTest {
         var from = new Region();
         show(MobileOs.IOS, from);
         var button = new Button("More");
-        var sheet = new BottomSheet("Sheet").footer(button);
+        var sheet = new BottomSheet("Sheet").setFooter(button);
         var over = new BottomSheet("Over");
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             sheet.getStyleClass().add("dark-scheme");
             sheet.getStylesheets().add(stylesheet);
             MobileTheme.setAccent(sheet, Color.CRIMSON, null);
             sheet.show(from);
         });
-        FxTester.settle(from.getScene());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForIdle(from.getScene());
+        FxTestToolkit.runAndWait(() -> {
             over.show(button);
             var shown = ModalSheet.of(over);
             assertTrue(shown.getStyleClass().contains("dark-scheme"));
             assertEquals(1, shown.getStylesheets().stream().filter(stylesheet::equals).count());
-            assertNotNull(MobileTheme.accentSheet(shown));
-            assertEquals(MobileTheme.accentSheet(sheet), MobileTheme.accentSheet(shown));
+            assertNotNull(MobileTheme.getAccentStylesheet(shown));
+            assertEquals(MobileTheme.getAccentStylesheet(sheet), MobileTheme.getAccentStylesheet(shown));
             over.hide();
             sheet.hide();
         });
@@ -181,9 +181,9 @@ public class OverlaySchemeTest {
     }
 
     private static List<Background> partsOf(BottomSheet sheet, Node from) {
-        FxTester.runAndWait(() -> sheet.show(from));
-        FxTester.settle(from.getScene());
-        return FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> sheet.show(from));
+        FxTestToolkit.waitForIdle(from.getScene());
+        return FxTestToolkit.runAndWait(() -> {
             var parts = parts(sheet);
             sheet.hide();
             return parts;
@@ -196,27 +196,27 @@ public class OverlaySchemeTest {
 
     // a light scene with a shell whose page shows the content
     private static MobileRoot show(MobileOs platform, Node content) throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT);
         });
-        var shell = FxTester.runAndWait(() -> {
+        var shell = FxTestToolkit.runAndWait(() -> {
             var created = new Shell();
             var holder = new StackPane(content);
             created.addTab("First", Icons.CHECK, new Page("First", holder));
             return created;
         });
-        var scene = FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);
-        FxTester.settle(scene);
+        var scene = FxTestToolkit.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);
+        FxTestToolkit.waitForIdle(scene);
         return (MobileRoot) scene.getRoot();
     }
 
     // the fill of the menu's surface while it shows from the button
     private static Paint menuFill(MobileRoot root, MenuButton button) {
-        FxTester.runAndWait(button::show);
-        FxTester.settle(root.getScene());
-        return FxTester.runAndWait(() -> {
-            var menu = root.getLayer(Layer.MENU).children().stream()
+        FxTestToolkit.runAndWait(button::show);
+        FxTestToolkit.waitForIdle(root.getScene());
+        return FxTestToolkit.runAndWait(() -> {
+            var menu = root.getLayer(Layer.MENU).getNodes().stream()
                     .filter(SceneMenu.class::isInstance)
                     .findFirst().orElseThrow();
             var fill = ((Region) menu.lookup(".menu-surface")).getBackground().getFills().get(0).getFill();
@@ -227,9 +227,9 @@ public class OverlaySchemeTest {
 
     // the sheet's fill while it shows from the node
     private static Paint sheetFill(BottomSheet sheet, Node from) {
-        FxTester.runAndWait(() -> sheet.show(from));
-        FxTester.settle(from.getScene());
-        return FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> sheet.show(from));
+        FxTestToolkit.waitForIdle(from.getScene());
+        return FxTestToolkit.runAndWait(() -> {
             assertTrue(sheet.isShowing());
             var fill = ((Region) ModalSheet.of(sheet).lookup(".surface")).getBackground().getFills().get(0).getFill();
             sheet.hide();

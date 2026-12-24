@@ -16,7 +16,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,58 +39,58 @@ public class ShellTopTabBarTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void capsuleAtTheTopFromTheRegularWidth() {
         for (double width : new double[]{690, 834, 1210}) {
             String what = "at " + width;
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(MobileOs.IOS, width, 834);
                 layOut(shell, width, 834);
                 var tabBar = (Region) shell.lookup(".tab-bar");
                 assertTrue(shell.getPseudoClassStates().contains(TOP_TABS), what);
                 assertTrue(isShown(tabBar), what);
                 assertNull(((BorderPane) shell.lookup(".frame")).getBottom(), what + " no bar at the bottom");
-                var capsule = Nodes.sceneBounds(tabBar);
+                var capsule = Nodes.getSceneBounds(tabBar);
                 assertEquals(SAFE_TOP, capsule.getMinY(), what + " at the safe area's top");
                 assertEquals(44, capsule.getHeight(), what);
                 assertEquals(width / 2, capsule.getCenterX(), 0.5, what + " centered");
                 assertEquals(tabBar.prefWidth(-1), capsule.getWidth(), 0.5, what + " as wide as its items");
                 var first = (Region) tabBar.lookup("#tab-first");
                 assertEquals(36, first.getHeight(), what);
-                assertEquals(capsule.getMinY() + 4, Nodes.sceneBounds(first).getMinY(), what);
+                assertEquals(capsule.getMinY() + 4, Nodes.getSceneBounds(first).getMinY(), what);
                 assertFalse(isShown(first.lookup(".pill")), what + " no icon");
-                assertEquals(Nodes.sceneBounds(first).getMaxX(), Nodes.sceneBounds(tabBar.lookup("#tab-second")).getMinX(), 0.5, what + " side by side");
-                assertEquals(0, shell.getCurrentPage().getContentInset(), what + " no inset for a tab bar");
-                assertEquals(834 - 20, Nodes.sceneBounds(shell.getCurrentPage().getContent()).getMaxY(), what + " the content above the home indicator");
+                assertEquals(Nodes.getSceneBounds(first).getMaxX(), Nodes.getSceneBounds(tabBar.lookup("#tab-second")).getMinX(), 0.5, what + " side by side");
+                assertEquals(0, shell.getCurrentPage().getBottomContentInset(), what + " no inset for a tab bar");
+                assertEquals(834 - 20, Nodes.getSceneBounds(shell.getCurrentPage().getContent()).getMaxY(), what + " the content above the home indicator");
             });
         }
     }
 
     @FxTest
     public void bottomBarBelowTheRegularWidth() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 689, 834);
             layOut(shell, 689, 834);
             var tabBar = (Region) shell.lookup(".tab-bar");
             assertFalse(shell.getPseudoClassStates().contains(TOP_TABS));
-            assertEquals(834, Nodes.sceneBounds(tabBar).getMaxY(), "at the bottom");
+            assertEquals(834, Nodes.getSceneBounds(tabBar).getMaxY(), "at the bottom");
             assertEquals(689, tabBar.getWidth(), "across the width");
             assertTrue(isShown(tabBar.lookup("#tab-first .pill")), "with the icons");
 
             layOut(shell, 834, 834);
-            assertEquals(SAFE_TOP, Nodes.sceneBounds(tabBar).getMinY(), "at the top from the regular width");
+            assertEquals(SAFE_TOP, Nodes.getSceneBounds(tabBar).getMinY(), "at the top from the regular width");
             layOut(shell, 689, 834);
-            assertEquals(834, Nodes.sceneBounds(tabBar).getMaxY(), "and back");
+            assertEquals(834, Nodes.getSceneBounds(tabBar).getMaxY(), "and back");
             assertEquals(689, tabBar.getWidth());
         });
     }
 
     @FxTest
     public void showButtonWhereTheSidebarCanShow() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 834, 834);
             layOut(shell, 834, 834);
             assertTrue(isShown(show(shell)), "for the sidebar over the pages below its width");
@@ -102,8 +102,8 @@ public class ShellTopTabBarTest {
             assertSame(show, tabBar.getChildrenUnmodifiable().stream().filter(Node::isManaged).findFirst().orElseThrow(), "the first item");
             assertEquals(56, show.getWidth());
             assertEquals(36, show.getHeight());
-            assertEquals(Nodes.sceneBounds(show).getMaxX(), Nodes.sceneBounds(tabBar.lookup("#tab-first")).getMinX(), 0.5);
-            assertNull(shell.getCurrentPage().getTopAppBar().getNavigation(), "in place of the top bar's");
+            assertEquals(Nodes.getSceneBounds(show).getMaxX(), Nodes.getSceneBounds(tabBar.lookup("#tab-first")).getMinX(), 0.5);
+            assertNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon(), "in place of the top bar's");
             assertEquals(0, shell.getCurrentPage().getTopAppBar().lookupAll(".sidebar-button").size());
 
             fire(show);
@@ -124,7 +124,7 @@ public class ShellTopTabBarTest {
 
     @FxTest
     public void titleInARowBelow() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = new Shell();
             shell.addTab("First", Icons.CHECK, new Page("", new StackPane()));
             shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
@@ -135,16 +135,16 @@ public class ShellTopTabBarTest {
 
             var detail = new Page("Detail", new StackPane());
             shell.push(detail);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             layOut(shell, 1210, 834);
             var bar = detail.getTopAppBar();
             assertEquals(SAFE_TOP + 2 * ROW, bar.getHeight(), "the title's row below");
-            var title = Nodes.sceneBounds(bar.lookup(".title"));
+            var title = Nodes.getSceneBounds(bar.lookup(".title"));
             assertEquals(SAFE_TOP + ROW, title.getMinY(), "below the tab bar");
             assertEquals(605, title.getCenterX(), 0.5, "centered on the bar");
-            var capsule = Nodes.sceneBounds(shell.lookup(".tab-bar"));
-            assertTrue(Nodes.sceneBounds(bar.getNavigation()).getMaxX() <= capsule.getMinX(), "the back button beside the tab bar");
-            var back = Nodes.sceneBounds(bar.getNavigation());
+            var capsule = Nodes.getSceneBounds(shell.lookup(".tab-bar"));
+            assertTrue(Nodes.getSceneBounds(bar.getNavigationIcon()).getMaxX() <= capsule.getMinX(), "the back button beside the tab bar");
+            var back = Nodes.getSceneBounds(bar.getNavigationIcon());
             assertTrue(back.getMinY() >= SAFE_TOP && back.getMaxY() <= SAFE_TOP + ROW, "in its row");
 
             select(shell, "Second");
@@ -161,7 +161,7 @@ public class ShellTopTabBarTest {
     // a subtitled title and its graphic in a row as high as the subtitled bar's, clear of the tab bar (Pi 5, Chat)
     @FxTest
     public void subtitledTitleInARowBelowClearOfTheTabBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = new Shell();
             shell.addTab("First", Icons.CHECK, new Page("", new StackPane()));
             shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
@@ -170,35 +170,35 @@ public class ShellTopTabBarTest {
             detail.getTopAppBar().setTitleGraphic(new Avatar("HEBI Support"));
             detail.getTopAppBar().setSubtitle("Online");
             shell.push(detail);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             layOut(shell, 1210, 834);
             var bar = detail.getTopAppBar();
-            var capsule = Nodes.sceneBounds(shell.lookup(".tab-bar"));
-            var title = Nodes.sceneBounds(bar.lookup(".title"));
+            var capsule = Nodes.getSceneBounds(shell.lookup(".tab-bar"));
+            var title = Nodes.getSceneBounds(bar.lookup(".title"));
             assertTrue(title.getMinY() >= capsule.getMaxY(), "title at " + title + " below the tab bar at " + capsule);
-            assertTrue(title.getMaxY() <= Nodes.sceneBounds(bar).getMaxY(), "within the bar");
+            assertTrue(title.getMaxY() <= Nodes.getSceneBounds(bar).getMaxY(), "within the bar");
         });
     }
 
     @FxTest
     public void keptOverAPageThatHidesTheTabBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 834, 834);
             shell.getScene().getPreferences().setReducedMotion(false);
             layOut(shell, 834, 834);
             var detail = new Page("Detail", new StackPane());
             detail.setTabBarVisible(false);
             shell.push(detail);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             layOut(shell, 834, 834);
             var tabBar = shell.lookup(".tab-bar");
             assertTrue(isShown(tabBar), "as UIKit keeps it");
             assertEquals(1, tabBar.getOpacity(), "not faded out");
-            assertEquals(SAFE_TOP, Nodes.sceneBounds(tabBar).getMinY());
-            assertEquals(0, detail.getContentInset());
+            assertEquals(SAFE_TOP, Nodes.getSceneBounds(tabBar).getMinY());
+            assertEquals(0, detail.getBottomContentInset());
 
             shell.back();
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             layOut(shell, 834, 834);
             assertTrue(isShown(tabBar));
             assertEquals(1, tabBar.getOpacity());
@@ -207,7 +207,7 @@ public class ShellTopTabBarTest {
 
     @FxTest
     public void badgeBesideTheLabel() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = new Shell();
             shell.addTab("First", Icons.CHECK, new Page("First", new StackPane()));
             var second = shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
@@ -217,11 +217,11 @@ public class ShellTopTabBarTest {
             var tabBar = shell.lookup(".tab-bar");
             var badge = tabBar.lookup("#tab-second .badge-count");
             assertTrue(isShown(badge), "shown without the icon's pill");
-            var label = Nodes.sceneBounds(tabBar.lookup("#tab-second .label"));
-            var at = Nodes.sceneBounds(badge);
+            var label = Nodes.getSceneBounds(tabBar.lookup("#tab-second .label"));
+            var at = Nodes.getSceneBounds(badge);
             assertEquals(label.getMaxX(), at.getMinX(), 0.5, "beside the label");
             assertEquals(label.getMinY(), at.getCenterY(), 0.5, "at its top");
-            assertEquals(44, Nodes.sceneBounds(tabBar).getHeight(), "the capsule's height");
+            assertEquals(44, Nodes.getSceneBounds(tabBar).getHeight(), "the capsule's height");
 
             layOut(shell, 689, 834);
             assertTrue(isShown(tabBar.lookup("#tab-second .pill .badge-count")), "at the icon in the bar at the bottom");
@@ -230,7 +230,7 @@ public class ShellTopTabBarTest {
 
     @FxTest
     public void tabsPageWhereTheyDoNotFit() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = new Shell();
             var tabs = new ArrayList<Shell.Tab>();
             for (int i = 1; i <= 10; i++) {
@@ -241,8 +241,8 @@ public class ShellTopTabBarTest {
             var tabBar = (Region) shell.lookup(".tab-bar");
             var previous = tabBar.lookup(".tab-page");
             var next = tabBar.lookupAll(".tab-page").stream().filter(pager -> pager != previous).findFirst().orElseThrow();
-            assertEquals(Strings.get("tabs.next.ios"), next.queryAccessibleAttribute(AccessibleAttribute.TEXT));
-            assertEquals(Strings.get("tabs.previous.ios"), previous.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            assertEquals(Messages.get("tabs.next.ios"), next.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            assertEquals(Messages.get("tabs.previous.ios"), previous.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
             var first = shownTabs(tabs);
             assertTrue(first.size() > 1 && first.size() < 10, "a page of " + first.size());
@@ -256,24 +256,24 @@ public class ShellTopTabBarTest {
             var after = (Region) tabs.get(first.size()).button;
             assertTrue(width + after.prefWidth(-1) > 436, "the next tab would not fit whole");
             assertTrue(isShown(show(shell)), "the show button");
-            assertEquals(Nodes.sceneBounds(show(shell)).getMaxX(), Nodes.sceneBounds(first.getFirst()).getMinX(), 0.5, "first, then the tabs");
+            assertEquals(Nodes.getSceneBounds(show(shell)).getMaxX(), Nodes.getSceneBounds(first.getFirst()).getMinX(), 0.5, "first, then the tabs");
             assertFalse(isShown(previous), "no way back on the first page");
             assertTrue(isShown(next));
-            var at = Nodes.sceneBounds(next);
+            var at = Nodes.getSceneBounds(next);
             assertEquals(26.5, at.getWidth(), 0.5, "on whole pixels");
             assertEquals(36, at.getHeight());
-            assertEquals(Nodes.sceneBounds(first.getLast()).getMaxX(), at.getMinX(), 0.5, "after the page's tabs");
-            assertEquals(Nodes.sceneBounds(tabBar).getMaxX() - 4, at.getMaxX(), 0.5, "at the end");
+            assertEquals(Nodes.getSceneBounds(first.getLast()).getMaxX(), at.getMinX(), 0.5, "after the page's tabs");
+            assertEquals(Nodes.getSceneBounds(tabBar).getMaxX() - 4, at.getMaxX(), 0.5, "at the end");
 
             fire(next);
             layOut(shell, 1210, 834);
             var second = shownTabs(tabs);
             assertSame(after, second.getFirst(), "the next page");
             assertTrue(isShown(previous));
-            assertEquals(26.5, Nodes.sceneBounds(previous).getWidth(), 0.5);
-            assertEquals(Nodes.sceneBounds(show(shell)).getMaxX(), Nodes.sceneBounds(previous).getMinX(), 0.5, "after the show button");
-            assertEquals(Nodes.sceneBounds(previous).getMaxX(), Nodes.sceneBounds(second.getFirst()).getMinX(), 0.5, "before the tabs");
-            assertEquals(605, Nodes.sceneBounds(tabBar).getCenterX(), 0.5, "centered as wide as its items");
+            assertEquals(26.5, Nodes.getSceneBounds(previous).getWidth(), 0.5);
+            assertEquals(Nodes.getSceneBounds(show(shell)).getMaxX(), Nodes.getSceneBounds(previous).getMinX(), 0.5, "after the show button");
+            assertEquals(Nodes.getSceneBounds(previous).getMaxX(), Nodes.getSceneBounds(second.getFirst()).getMinX(), 0.5, "before the tabs");
+            assertEquals(605, Nodes.getSceneBounds(tabBar).getCenterX(), 0.5, "centered as wide as its items");
 
             fire(previous);
             layOut(shell, 1210, 834);
@@ -281,11 +281,11 @@ public class ShellTopTabBarTest {
             fire(next);
             layOut(shell, 1210, 834);
             shell.select(tabs.get(1));
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             layOut(shell, 1210, 834);
             assertEquals(first, shownTabs(tabs), "the selected tab's page after a selection from elsewhere");
             shell.select(tabs.getLast());
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             layOut(shell, 1210, 834);
             assertTrue(shownTabs(tabs).contains(tabs.getLast().button));
         });
@@ -293,7 +293,7 @@ public class ShellTopTabBarTest {
 
     @FxTest
     public void barButtonsBesideTheTabBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var first = new Page("First", new StackPane());
             for (var icon : new Icons[]{Icons.CHECK, Icons.REFRESH, Icons.CLOSE, Icons.MENU}) {
                 first.getTopAppBar().getActions().add(new IconButton(icon, () -> {}));
@@ -301,59 +301,59 @@ public class ShellTopTabBarTest {
             var shell = shell(first, "Second", "Third", "Fourth", "Fifth");
             show(shell, MobileOs.IOS, 690, 834);
             layOut(shell, 690, 834);
-            var capsule = Nodes.sceneBounds(shell.lookup(".tab-bar"));
+            var capsule = Nodes.getSceneBounds(shell.lookup(".tab-bar"));
             var bar = first.getTopAppBar();
             var shown = bar.getActions().stream().filter(ShellTopTabBarTest::isShown).toList();
             assertTrue(shown.size() < 4, "the others in the overflow menu: " + shown.size());
             assertTrue(isShown(bar.lookup(".overflow")));
             for (var button : shown) {
-                assertTrue(Nodes.sceneBounds(button).getMinX() >= capsule.getMaxX(), "an action beside the tab bar " + Nodes.sceneBounds(button));
+                assertTrue(Nodes.getSceneBounds(button).getMinX() >= capsule.getMaxX(), "an action beside the tab bar " + Nodes.getSceneBounds(button));
             }
-            assertTrue(Nodes.sceneBounds(bar.lookup(".overflow")).getMinX() >= capsule.getMaxX(), "the overflow button beside it");
-            assertTrue(Nodes.sceneBounds(bar.lookup(".overflow")).getMaxX() <= 690);
+            assertTrue(Nodes.getSceneBounds(bar.lookup(".overflow")).getMinX() >= capsule.getMaxX(), "the overflow button beside it");
+            assertTrue(Nodes.getSceneBounds(bar.lookup(".overflow")).getMaxX() <= 690);
 
             shell.push(new Page("Detail", new StackPane()));
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             layOut(shell, 690, 834);
-            var back = Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar().getNavigation());
+            var back = Nodes.getSceneBounds(shell.getCurrentPage().getTopAppBar().getNavigationIcon());
             assertTrue(back.getMaxX() <= capsule.getMinX(), "the back button before it " + back);
         });
     }
 
     @FxTest
     public void tiledPanesKeepTheirButtonsBesideTheTabBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new Page("List", new StackPane());
             list.getTopAppBar().getActions().addAll(new IconButton(Icons.CHECK, () -> {}), new IconButton(Icons.REFRESH, () -> {}));
             var split = new ListDetailPage(list, new Page("", new StackPane()));
             var shell = shell(split, "Second", "Third", "Fourth");
             show(shell, MobileOs.IOS, 840, 834);
             var detail = new Page("Detail", new StackPane());
-            detail.getTopAppBar().setNavigation(new IconButton(Icons.CLOSE, () -> {}));
+            detail.getTopAppBar().setNavigationIcon(new IconButton(Icons.CLOSE, () -> {}));
             detail.getTopAppBar().getActions().add(new IconButton(Icons.MENU, () -> {}));
             split.showDetail(detail);
             layOut(shell, 840, 834);
             layOut(shell, 840, 834);
-            var capsule = Nodes.sceneBounds(shell.lookup(".tab-bar"));
-            var listBar = Nodes.sceneBounds(list.getTopAppBar());
+            var capsule = Nodes.getSceneBounds(shell.lookup(".tab-bar"));
+            var listBar = Nodes.getSceneBounds(list.getTopAppBar());
             assertTrue(capsule.getMinX() < listBar.getMaxX() && capsule.getMaxX() > listBar.getMaxX(), "over the list bar's end " + capsule);
             for (var button : list.getTopAppBar().getActions()) {
                 if (isShown(button)) {
-                    var at = Nodes.sceneBounds(button);
+                    var at = Nodes.getSceneBounds(button);
                     assertTrue(at.getMaxX() <= capsule.getMinX(), "the list's action before the tab bar " + at);
                 }
             }
             assertTrue(list.getTopAppBar().getActions().stream().anyMatch(ShellTopTabBarTest::isShown), "an action left");
-            var close = Nodes.sceneBounds(detail.getTopAppBar().getNavigation());
+            var close = Nodes.getSceneBounds(detail.getTopAppBar().getNavigationIcon());
             assertTrue(close.getMinX() >= capsule.getMaxX(), "the detail's navigation beyond it " + close);
-            var menu = Nodes.sceneBounds(detail.getTopAppBar().getActions().getFirst());
+            var menu = Nodes.getSceneBounds(detail.getTopAppBar().getActions().getFirst());
             assertTrue(menu.getMinX() >= close.getMaxX() && menu.getMaxX() <= 840, "the detail's action after it " + menu);
         });
     }
 
     @FxTest
     public void collapsedTitleHidesUnderTheTabBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 1210, 834);
             layOut(shell, 1210, 834);
             var rows = new VBox();
@@ -367,7 +367,7 @@ public class ShellTopTabBarTest {
             var detail = new Page("Detail", scroll);
             detail.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
             shell.push(detail);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             layOut(shell, 1210, 834);
             double range = rows.getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
             scroll.setVvalue(200 / range);
@@ -379,57 +379,57 @@ public class ShellTopTabBarTest {
 
     @FxTest
     public void contentBelowTheRowWithoutATopBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var content = new StackPane();
             var first = new Page("First", content);
             first.setTopAppBarVisible(false);
             var shell = shell(first, "Second");
             show(shell, MobileOs.IOS, 834, 834);
             layOut(shell, 834, 834);
-            assertEquals(SAFE_TOP + ROW, Nodes.sceneBounds(content).getMinY(), "below the tab bar's row, as UIKit's safe area");
+            assertEquals(SAFE_TOP + ROW, Nodes.getSceneBounds(content).getMinY(), "below the tab bar's row, as UIKit's safe area");
 
             layOut(shell, 600, 834);
-            assertEquals(SAFE_TOP, Nodes.sceneBounds(content).getMinY(), "below the status bar with the tab bar at the bottom");
+            assertEquals(SAFE_TOP, Nodes.getSceneBounds(content).getMinY(), "below the status bar with the tab bar at the bottom");
         });
     }
 
     @FxTest
     public void tapBesideTheTabBarReachesTheTopBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var first = new Page("First", new StackPane());
             var action = new IconButton(Icons.CHECK, () -> {});
             first.getTopAppBar().getActions().add(action);
             var shell = shell(first, "Second");
             show(shell, MobileOs.IOS, 834, 834);
             layOut(shell, 834, 834);
-            var at = Nodes.sceneBounds(action);
-            assertTrue(at.getMinX() >= Nodes.sceneBounds(shell.lookup(".tab-bar")).getMaxX(), "beside the tab bar");
+            var at = Nodes.getSceneBounds(action);
+            assertTrue(at.getMinX() >= Nodes.getSceneBounds(shell.lookup(".tab-bar")).getMaxX(), "beside the tab bar");
             assertTrue(at.getMinY() >= SAFE_TOP && at.getMaxY() <= SAFE_TOP + ROW, "in its row");
             var root = shell.getScene().getRoot();
             assertTrue(isIn(pick(root, at.getCenterX(), at.getCenterY()), action), "through the tab bar's layer");
-            var capsule = Nodes.sceneBounds(shell.lookup(".tab-bar"));
+            var capsule = Nodes.getSceneBounds(shell.lookup(".tab-bar"));
             assertTrue(isIn(pick(root, capsule.getCenterX(), capsule.getCenterY()), shell.lookup(".tab-bar")), "the capsule its own");
         });
     }
 
     @FxTest
     public void bottomBarBelowTheTabBarAtTheTop() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var first = new Page("First", new StackPane());
             var bottomBar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {}));
-            first.setBottomBar(bottomBar);
+            first.setBottomAppBar(bottomBar);
             var shell = shell(first, "Second");
             show(shell, MobileOs.IOS, 834, 834);
             layOut(shell, 834, 834);
             assertTrue(shell.getPseudoClassStates().contains(TOP_TABS));
             var tabBar = shell.lookup(".tab-bar");
             assertTrue(isShown(tabBar), "the tab bar");
-            assertEquals(SAFE_TOP, Nodes.sceneBounds(tabBar).getMinY(), "at the top");
+            assertEquals(SAFE_TOP, Nodes.getSceneBounds(tabBar).getMinY(), "at the top");
             assertTrue(isShown(bottomBar), "the bottom bar");
-            assertEquals(834, Nodes.sceneBounds(bottomBar).getMaxY(), "at the bottom");
+            assertEquals(834, Nodes.getSceneBounds(bottomBar).getMaxY(), "at the bottom");
             assertSame(tabBar, ((BorderPane) tabBar.getParent()).getTop(), "the tab bar in the top slot");
             assertSame(bottomBar, ((BorderPane) bottomBar.getParent()).getBottom(), "the bottom bar in the bottom slot");
-            assertTrue(first.getContentInset() > 0, "the page's end under the bottom bar");
+            assertTrue(first.getBottomContentInset() > 0, "the page's end under the bottom bar");
         });
     }
 
@@ -437,55 +437,55 @@ public class ShellTopTabBarTest {
     // beside the sidebar
     @FxTest
     public void panesRunOnUnderTheHomeIndicator() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (boolean scrolls : new boolean[]{true, false}) {
                 String what = scrolls ? "beside a scroller" : "beside content that does not scroll";
                 var row = new Region();
                 row.setMinHeight(2000);
-                var scroll = Page.groupedScrollPane(row);
+                var scroll = Page.createGroupedScrollPane(row);
                 var list = new Page("List", scroll);
-                var content = scrolls ? Page.scrollPane(new VBox()) : new StackPane();
+                var content = scrolls ? Page.createScrollPane(new VBox()) : new StackPane();
                 var shell = shell(MobileOs.IOS, 1210, 834);
                 layOut(shell, 1210, 834);
                 shell.push(new ListDetailPage(list, new Page("Detail", content)));
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 layOut(shell, 1210, 834);
                 scroll.setVvalue(1);
                 layOut(shell, 1210, 834);
                 for (Node pane : new Node[]{scroll, content}) {
-                    assertEquals(834, Nodes.sceneBounds(pane.getParent().getParent()).getMaxY(), what);
+                    assertEquals(834, Nodes.getSceneBounds(pane.getParent().getParent()).getMaxY(), what);
                 }
                 assertEquals(scroll.getBackground(), ((Region) scroll.getParent().getParent()).getBackground(), what + " in the list's background");
-                assertEquals(814, Nodes.sceneBounds(row).getMaxY(), 0.5, what + " the list's end");
+                assertEquals(814, Nodes.getSceneBounds(row).getMaxY(), 0.5, what + " the list's end");
                 var bar = scroll.lookupAll(".scroll-bar").stream().map(ScrollBar.class::cast)
                         .filter(candidate -> candidate.getOrientation() == Orientation.VERTICAL).findFirst().orElseThrow();
-                assertTrue(Nodes.sceneBounds(bar.lookup(".thumb")).getMaxY() <= 814, what + " its scroll bar " + Nodes.sceneBounds(bar.lookup(".thumb")));
-                assertEquals(scrolls ? 834 : 814, Nodes.sceneBounds(content).getMaxY(), what);
+                assertTrue(Nodes.getSceneBounds(bar.lookup(".thumb")).getMaxY() <= 814, what + " its scroll bar " + Nodes.getSceneBounds(bar.lookup(".thumb")));
+                assertEquals(scrolls ? 834 : 814, Nodes.getSceneBounds(content).getMaxY(), what);
             }
         });
     }
 
     @FxTest
     public void barsOverThePageKeepOutOfTheHomeIndicator() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (boolean scrolls : new boolean[]{true, false}) {
                 String what = scrolls ? "over a scroller" : "over content that does not scroll";
-                var first = new Page("First", scrolls ? Page.scrollPane(new VBox()) : new StackPane());
+                var first = new Page("First", scrolls ? Page.createScrollPane(new VBox()) : new StackPane());
                 var shell = shell(first, "Second");
                 show(shell, MobileOs.IOS, 1210, 834);
                 layOut(shell, 1210, 834);
                 var snackbar = new Snackbar("Saved");
-                snackbar.setStyle("-mobile-side: bottom");
+                snackbar.setStyle("-mobile-snackbar-side: bottom");
                 snackbar.show(shell);
                 layOut(shell, 1210, 834);
-                assertEquals(814 - 8, Nodes.sceneBounds(snackbar.getBar()).getMaxY(), 0.5, what + " a snackbar");
+                assertEquals(814 - 8, Nodes.getSceneBounds(snackbar.getBar()).getMaxY(), 0.5, what + " a snackbar");
 
                 var toolbar = new FloatingToolbar(new IconButton(Icons.SEARCH, () -> {}));
                 first.setFloatingToolbar(toolbar);
                 layOut(shell, 1210, 834);
-                var at = Nodes.sceneBounds(toolbar);
+                var at = Nodes.getSceneBounds(toolbar);
                 assertEquals(scrolls ? 834 - 16 : 814 - 16, at.getMaxY(), 0.5, what + " a floating toolbar");
-                assertEquals(at.getMinY() - 8, Nodes.sceneBounds(snackbar.getBar()).getMaxY(), 0.5, what + " a snackbar above it");
+                assertEquals(at.getMinY() - 8, Nodes.getSceneBounds(snackbar.getBar()).getMaxY(), 0.5, what + " a snackbar above it");
                 snackbar.hide();
             }
         });
@@ -493,25 +493,25 @@ public class ShellTopTabBarTest {
 
     @FxTest
     public void sidebarOverThePagesKeepsOutOfTheHomeIndicator() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (boolean scrolls : new boolean[]{true, false}) {
                 String what = scrolls ? "over a scroller" : "over content that does not scroll";
-                var shell = shell(new Page("First", scrolls ? Page.scrollPane(new VBox()) : new StackPane()), "Second");
+                var shell = shell(new Page("First", scrolls ? Page.createScrollPane(new VBox()) : new StackPane()), "Second");
                 show(shell, MobileOs.IOS, 834, 834);
                 layOut(shell, 834, 834);
                 shell.setSidebarExpanded(true);
                 layOut(shell, 834, 834);
                 var rail = (Region) shell.lookup(".rail");
                 assertTrue(isShown(rail), what);
-                assertEquals(834, Nodes.sceneBounds(rail).getMaxY(), what);
-                assertEquals(814, Nodes.sceneBounds(rail).getMaxY() - rail.getPadding().getBottom(), what + " its rows");
+                assertEquals(834, Nodes.getSceneBounds(rail).getMaxY(), what);
+                assertEquals(814, Nodes.getSceneBounds(rail).getMaxY() - rail.getPadding().getBottom(), what + " its rows");
             }
         });
     }
 
     @FxTest
     public void iPhoneKeepsTheBottomBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = new Shell();
             shell.addTab("First", Icons.CHECK, new Page("First", new StackPane()));
             shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
@@ -520,18 +520,18 @@ public class ShellTopTabBarTest {
             assertFalse(shell.getPseudoClassStates().contains(TOP_TABS));
             var tabBar = (Region) shell.lookup(".tab-bar");
             assertTrue(isShown(tabBar));
-            assertEquals(852, Nodes.sceneBounds(tabBar).getMaxY(), "at the bottom, over the home indicator");
+            assertEquals(852, Nodes.getSceneBounds(tabBar).getMaxY(), "at the bottom, over the home indicator");
             assertEquals(393, tabBar.getWidth(), "across the width");
             assertTrue(isShown(tabBar.lookup("#tab-first .pill")), "with the icons");
-            assertEquals(59, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinY() + shell.getCurrentPage().getTopAppBar().snappedTopInset(),
+            assertEquals(59, Nodes.getSceneBounds(shell.getCurrentPage().getTopAppBar()).getMinY() + shell.getCurrentPage().getTopAppBar().snappedTopInset(),
                     "the top bar's row below the status bar");
-            assertTrue(shell.getCurrentPage().getContentInset() > 0, "the page's end under the bar");
+            assertTrue(shell.getCurrentPage().getBottomContentInset() > 0, "the page's end under the bar");
         });
     }
 
     @FxTest
     public void doesNotMinimizeOnScroll() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox();
             for (int i = 0; i < 40; i++) {
                 var row = new Region();
@@ -549,7 +549,7 @@ public class ShellTopTabBarTest {
             double width = shell.lookup(".tab-bar").getLayoutBounds().getWidth();
             scroll.setVvalue(0.5);
             layOut(shell, 834, 834);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             layOut(shell, 834, 834);
             assertTrue(isShown(shell.lookup("#tab-second")));
             assertEquals(width, shell.lookup(".tab-bar").getLayoutBounds().getWidth());
@@ -558,12 +558,12 @@ public class ShellTopTabBarTest {
 
     @FxTest
     public void compactHeightKeepsTheBottomBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 1210, 500);
             layOut(shell, 1210, 500);
             var tabBar = (Region) shell.lookup(".tab-bar");
             assertFalse(shell.getPseudoClassStates().contains(TOP_TABS));
-            assertEquals(500, Nodes.sceneBounds(tabBar).getMaxY(), "at the bottom");
+            assertEquals(500, Nodes.getSceneBounds(tabBar).getMaxY(), "at the bottom");
             assertEquals(1210, tabBar.getWidth());
             assertFalse(isShown(show(shell)));
             assertEquals(1, shell.getCurrentPage().getTopAppBar().lookupAll(".sidebar-button").size(), "the top bar's show button");
@@ -573,14 +573,14 @@ public class ShellTopTabBarTest {
     @FxTest
     public void androidKeepsItsBars() {
         for (double width : new double[]{400, 834}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(MobileOs.ANDROID, width, 834);
                 layOut(shell, width, 834);
                 assertFalse(shell.getPseudoClassStates().contains(TOP_TABS), "at " + width);
                 var tabBar = (Region) shell.lookup(".tab-bar");
                 if (width == 400) {
                     assertTrue(isShown(tabBar));
-                    assertEquals(834, Nodes.sceneBounds(tabBar).getMaxY(), "at the bottom");
+                    assertEquals(834, Nodes.getSceneBounds(tabBar).getMaxY(), "at the bottom");
                     assertEquals(400, tabBar.getWidth());
                 } else {
                     assertTrue(isShown(shell.lookup(".rail")), "the rail");

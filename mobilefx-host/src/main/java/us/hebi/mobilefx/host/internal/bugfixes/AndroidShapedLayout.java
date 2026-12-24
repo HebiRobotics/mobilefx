@@ -39,8 +39,8 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
     public void layout(TextRun run, PGFont font, FontStrike strike, char[] text) {
         FontResource resource = strike.getFontResource();
         boolean rtl = (run.getLevel() & 1) != 0;
-        ShapedRun shaped = shape(text, run.getStart(), run.getLength(), rtl, fileOf(resource), strike.getSize(),
-                styleOf(resource));
+        ShapedRun shaped = shape(text, run.getStart(), run.getLength(), rtl, getFile(resource), strike.getSize(),
+                getStyle(resource));
         if (shaped == UNSHAPED) {
             layoutPerCodePoint(run, resource, strike.getSize(), text, rtl);
         } else {
@@ -78,7 +78,7 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
 
     private static void place(TextRun run, ShapedRun shaped, FontResource resource) {
         int count = shaped.count;
-        int slot = fallbackSlotOf(resource);
+        int slot = findFallbackSlot(resource);
         AndroidFallbackFont fallback = slot < 0 ? null
                 : (AndroidFallbackFont) ((CompositeFontResource) resource).getSlotResource(slot);
         boolean color = count > 0;
@@ -92,7 +92,7 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
             if (font == ShapedRun.APP_FONT) {
                 glyphs[i] = shaped.glyph[i];
             } else if (fallback != null) {
-                glyphs[i] = (slot << 24) | fallback.handleOf(font, shaped.glyph[i], color);
+                glyphs[i] = (slot << 24) | fallback.getOrCreateHandle(font, shaped.glyph[i], color);
             } else {
                 glyphs[i] = CharToGlyphMapper.MISSING_GLYPH;
             }
@@ -125,7 +125,7 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
         run.shape(length, glyphs, positions, indices);
     }
 
-    private static int fallbackSlotOf(FontResource resource) {
+    private static int findFallbackSlot(FontResource resource) {
         if (resource instanceof CompositeFontResource composite) {
             for (int slot = 1; slot < composite.getNumSlots(); slot++) {
                 if (composite.getSlotResource(slot) instanceof AndroidFallbackFont) {
@@ -136,8 +136,9 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
         return -1;
     }
 
-    // The primary's, which the shaper's glyph ids are then valid in. A collection's face index is unknown here
-    private static String fileOf(FontResource resource) {
+    // The file of the primary font, since the glyph ids from the shaper have to be valid in it. Null for a collection,
+    // because the face index is unknown here
+    private static String getFile(FontResource resource) {
         FontResource primary = resource instanceof CompositeFontResource composite
                 ? composite.getSlotResource(0)
                 : resource;
@@ -145,7 +146,7 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
         return file == null || file.endsWith(".ttc") || file.endsWith(".otc") ? null : file;
     }
 
-    private static int styleOf(FontResource resource) {
+    private static int getStyle(FontResource resource) {
         return (resource.isBold() ? GlyphSource.BOLD : 0) | (resource.isItalic() ? GlyphSource.ITALIC : 0);
     }
 

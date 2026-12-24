@@ -33,15 +33,15 @@ public class CupertinoProgressBarSkin extends ProgressSkin<ProgressBar> {
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return topInset + Skins.height(track) + bottomInset;
+        return topInset + Skins.computeHeight(track) + bottomInset;
     }
 
     @Override
-    void place() {
+    void placeParts() {
         var control = getSkinnable();
         double x = control.snappedLeftInset();
         double width = control.getWidth() - x - control.snappedRightInset();
-        double thickness = snapSizeY(Skins.height(track));
+        double thickness = snapSizeY(Skins.computeHeight(track));
         double y = snapPositionY(control.snappedTopInset()
                 + (control.getHeight() - control.snappedTopInset() - control.snappedBottomInset() - thickness) / 2);
         track.resizeRelocate(snapPositionX(x), y, snapSizeX(width), thickness);
@@ -49,7 +49,7 @@ public class CupertinoProgressBarSkin extends ProgressSkin<ProgressBar> {
         double to = Math.clamp(control.getProgress(), 0, 1) * width;
         if (control.isIndeterminate()) {
             double segment = width / 3;
-            double fraction = loop.isRunning() ? loop.fraction() : 0.5;
+            double fraction = loop.isRunning() ? loop.getFraction() : 0.5;
             from = -segment + (width + segment) * Motion.ACCELERATE_DECELERATE.interpolate(0.0, 1.0, fraction);
             to = from + segment;
         }

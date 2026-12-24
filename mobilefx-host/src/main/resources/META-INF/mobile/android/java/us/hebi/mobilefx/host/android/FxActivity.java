@@ -62,7 +62,7 @@ import java.util.List;
  * onNewIntent instead of a second activity in the other app's task. While TalkBack runs, the nodes of
  * the scene sent by ScreenReader in the image are virtual views of the surface. The surface is
  * translucent and on top of the window. The views of MobileNativeViews go below it and get the
- * gestures for which JavaFX picks their holes (FxNativeTouch).
+ * gestures for which JavaFX picks their holes (DalvikNativeTouch).
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -89,7 +89,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         MobileNativeViews.setParent(BELOW_FX);
         MobileHost.start(this);
         if (savedInstanceState == null) {
-            MobileHost.opened(getIntent());
+            MobileHost.deliverIntent(getIntent());
         }
 
         requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -103,9 +103,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         view.getHolder().setFormat(PixelFormat.TRANSLUCENT);
         setContentView(view);
         drawEdgeToEdge();
-        MobileHost.showBarIcons(this, getResources().getConfiguration());
+        MobileHost.setBarIconColors(this, getResources().getConfiguration());
         if (!covered) {
-            cover();
+            showLaunchScreen();
         }
 
         // Android 16 sends no back key to an app that targets it, and versions before 13 have no callback.
@@ -123,15 +123,15 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         // selection, which the editor keeps
         instance = this;
         if (observed) {
-            observe();
+            addWindowListeners();
         }
-        textInput.backEndsSelection();
+        textInput.setBackEndsSelection(textInput.hasSelection());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        MobileHost.opened(intent);
+        MobileHost.deliverIntent(intent);
     }
 
     // A finish may come after the next activity's onCreate, and a recreate's onCreate follows in the same
@@ -158,7 +158,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     @Override
     public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
-        MobileHost.showBarIcons(this, configuration);
+        MobileHost.setBarIconColors(this, configuration);
     }
 
     // What Android 15 does by itself for an app that targets it. The navigation bar keeps the scrim the
@@ -186,7 +186,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     }
 
     // On the decor view, so the background sits where the window has it, behind the system bars too
-    private void cover() {
+    private void showLaunchScreen() {
         covered = true;
         TypedArray attributes = getTheme().obtainStyledAttributes(new int[]{android.R.attr.windowBackground});
         cover = new View(this);
@@ -214,44 +214,44 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     }
 
     // Called by TextInput on the image's FX thread: a keyboard that starts on the state it sent before, or none
-    static void textInput(int kind, int returnKey, boolean autocorrect, int capitalization, int contentType, boolean multiLine) {
+    static void setKeyboardType(int kind, int returnKey, boolean autocorrect, int capitalization, int contentType, boolean multiLine) {
         FxActivity activity = instance;
         if (activity != null) {
-            activity.textInput.textInput(kind, returnKey, autocorrect, capitalization, contentType, multiLine);
+            activity.textInput.setKeyboardType(kind, returnKey, autocorrect, capitalization, contentType, multiLine);
         }
     }
 
     // Called by TextInput on the image's FX thread, when the user may have closed the keyboard
-    static void textShow() {
+    static void reopenKeyboard() {
         FxActivity activity = instance;
         if (activity != null) {
-            activity.textInput.textShow();
+            activity.textInput.reopenKeyboard();
         }
     }
 
     // Called by TextInput on the image's FX thread: what the node has now, where nothing is composed. The
     // keyboard starts over if that takes away its text or what it composes, and is told about a selection
     // it did not make
-    static void textState(int version, String state, int selectionStart, int selectionEnd) {
+    static void setKeyboardText(int version, String state, int selectionStart, int selectionEnd) {
         FxActivity activity = instance;
         if (activity != null) {
-            activity.textInput.textState(version, state, selectionStart, selectionEnd);
+            activity.textInput.setKeyboardText(version, state, selectionStart, selectionEnd);
         }
     }
 
     // Called by AutofillForm on the image's FX thread: the fields of the form of the node that takes text, one per line
-    static void autofillForm(String encoded) {
+    static void setAutofillForm(String encoded) {
         FxActivity activity = instance;
         if (activity != null) {
-            activity.textInput.autofillForm(encoded);
+            activity.textInput.setAutofillForm(encoded);
         }
     }
 
     // Called by AutofillForm on the image's FX thread
-    static void autofillCommit() {
+    static void commitAutofill() {
         FxActivity activity = instance;
         if (activity != null) {
-            activity.textInput.autofillCommit();
+            activity.textInput.commitAutofill();
         }
     }
 
@@ -261,21 +261,25 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         MAIN.post(REDRAW);
     }
 
-    // Called by AndroidVsync on JavaFX's threads: a pulse in every frame of the display while on
-    static void frames(boolean on) {
-        FxFrameCounter.frames(on);
+    // Called by AndroidVsync on JavaFX's threads: a pulse in every frame of the display until stopPulses
+    static void startPulses() {
+        DalvikVsync.startPulses();
+    }
+
+    static void stopPulses() {
+        DalvikVsync.stopPulses();
     }
 
     // Called by FrameCounter on the image's FX thread
-    static void frameCounter(boolean on) {
+    static void setFrameCounterVisible(boolean on) {
         FxActivity activity = instance;
         if (activity != null) {
-            activity.counter.frameCounter(on);
+            activity.counter.setVisible(on);
         }
     }
 
-    // Called by HostBridge on the image's FX thread
-    static void observeWindow() {
+    // Called by HostBridge on the FX thread of the image
+    static void startWindowReports() {
         final FxActivity activity = instance;
         if (activity == null) {
             return;
@@ -284,13 +288,13 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             @Override
             public void run() {
                 if (!activity.observing) {
-                    activity.observe();
+                    activity.addWindowListeners();
                 }
             }
         });
     }
 
-    private void observe() {
+    private void addWindowListeners() {
         observing = true;
         observed = true;
         content = findViewById(android.R.id.content);
@@ -300,7 +304,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             @Override
             public void onLayoutChange(View view, int left, int top, int right, int bottom,
                                        int oldLeft, int oldTop, int oldRight, int oldBottom) {
-                sendSafeArea(false);
+                sendSafeAreaIfChanged();
             }
         });
 
@@ -311,7 +315,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             @Override
             public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
                 WindowInsets applied = view.onApplyWindowInsets(insets);
-                sendSafeArea(false);
+                sendSafeAreaIfChanged();
                 return applied;
             }
         });
@@ -330,7 +334,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
                 @Override
                 public WindowInsetsAnimation.Bounds onStart(WindowInsetsAnimation animation, WindowInsetsAnimation.Bounds bounds) {
-                    // FxKeyboardScroll's has no duration, and its frames go one by one
+                    // DalvikKeyboardScroll's has no duration, and its frames go one by one
                     if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0 && animation.getDurationMillis() >= 0) {
                         sendKeyboard(decor.getRootWindowInsets(), animation.getDurationMillis() / 1000.0);
                     }
@@ -358,7 +362,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                         sendKeyboard(decor.getRootWindowInsets(), 0);
                         return;
                     }
-                    // FxKeyboardScroll's: the root's insets have the keyboard hidden until its control returns the
+                    // DalvikKeyboardScroll's: the root's insets have the keyboard hidden until its control returns the
                     // visibility, also when it finished shown. That is a message later on the S20 (Android 13), and
                     // later still on Android 16. The last frame of the animation stays until the root's insets agree
                     // with that frame.
@@ -377,7 +381,15 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 }
             });
         }
+        sendSafeArea();
+    }
+
+    private void sendSafeArea() {
         sendSafeArea(true);
+    }
+
+    private void sendSafeAreaIfChanged() {
+        sendSafeArea(false);
     }
 
     // Top, right, bottom, left of the system bars and cutout that overlap the FxView, in dp,
@@ -432,7 +444,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             logSafeArea(insets, values);
             nativeSafeArea(values[0], values[1], values[2], values[3]);
         }
-        counter.followSafeArea();
+        counter.moveToSafeArea();
     }
 
     private static void logSafeArea(WindowInsets insets, double[] values) {
@@ -446,7 +458,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         Log.i(TAG, "safe area dp top, right, bottom, left " + Arrays.toString(values) + bottoms);
     }
 
-    // The root's keyboard, once it agrees with how FxKeyboardScroll's control finished
+    // The root's keyboard, once it agrees with how DalvikKeyboardScroll's control finished
     private void sendRootKeyboard() {
         WindowInsets insets = getWindow().getDecorView().getRootWindowInsets();
         if (controlledShown != null) {
@@ -464,10 +476,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         if (insets == null) {
             return;
         }
-        double height = overlap(insets.getInsets(WindowInsets.Type.ime()).bottom);
-        // the whole keyboard from the root's insets, not from the frames of FxKeyboardScroll's control
+        double height = computeKeyboardOverlap(insets.getInsets(WindowInsets.Type.ime()).bottom);
+        // only from the root insets, which have the whole keyboard, and not from the frames of DalvikKeyboardScroll
         if (height > 0 && (!keyboardMoving || seconds > 0)) {
-            keyboardShown = height;
+            shownKeyboardOverlap = height;
         }
         if (height != lastKeyboard) {
             lastKeyboard = height;
@@ -475,8 +487,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // [dp] the keyboard's overlap of the FxView from its bottom inset in px
-    double overlap(int ime) {
+    // [dp] how far the keyboard covers the FxView, for a bottom inset in px
+    double computeKeyboardOverlap(int ime) {
         int[] location = new int[2];
         view.getLocationInWindow(location);
         int below = getWindow().getDecorView().getHeight() - location[1] - view.getHeight();
@@ -489,18 +501,18 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     public void surfaceCreated(SurfaceHolder holder) {
         Rect frame = holder.getSurfaceFrame();
         nativeSetSurface(holder.getSurface(), frame.width(), frame.height(), density);
-        FxFrameCounter.resumePulses();
+        DalvikVsync.resumePulses();
         if (!launched) {
             launched = true;
-            new Launch(application).start();
+            new LaunchThread(application).start();
         }
     }
 
     // Static, since it lives as long as the application and would otherwise keep this activity. No lambda, since
     // android.jar has no LambdaMetafactory for javac to compile one against
-    private static final class Launch extends Thread {
+    private static final class LaunchThread extends Thread {
 
-        Launch(String name) {
+        LaunchThread(String name) {
             super("fx-launch");
             this.name = name;
         }
@@ -529,7 +541,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     @Override
     public void surfaceDestroyed(SurfaceHolder holder) {
-        FxFrameCounter.pausePulses();
+        DalvikVsync.pausePulses();
         nativeSetSurface(null, 0, 0, density);
     }
 
@@ -555,11 +567,12 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             int width = MeasureSpec.getSize(widthMeasureSpec);
             int height = MeasureSpec.getSize(heightMeasureSpec);
-            setMeasuredDimension((int) Math.ceil(Math.ceil(width / density) * density), wholeDpAndPx(height));
+            setMeasuredDimension((int) Math.ceil(Math.ceil(width / density) * density), roundUpToWholeDpAndPx(height));
         }
 
-        // A density of n/160 has whole px at most every 160 dp. A density that is not that exact keeps the ceiling
-        private int wholeDpAndPx(int px) {
+        // With a density of n/160, whole dp are also whole px at least once every 160 dp. A less exact density keeps
+        // the rounded up value
+        private int roundUpToWholeDpAndPx(int px) {
             int first = (int) Math.ceil(px / density);
             for (int dp = first; dp < first + 160; dp++) {
                 float scaled = dp * density;
@@ -588,23 +601,23 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
         @Override
         public AccessibilityNodeProvider getAccessibilityNodeProvider() {
-            return FxReader.readerOn || reader.hasElements() ? reader : super.getAccessibilityNodeProvider();
+            return DalvikAccessibilityProvider.readerOn || reader.hasElements() ? reader : super.getAccessibilityNodeProvider();
         }
 
         // TalkBack's exploring finger, which does not reach JavaFX while it runs
         @Override
         public boolean dispatchHoverEvent(MotionEvent event) {
-            if (!FxReader.readerOn) {
+            if (!DalvikAccessibilityProvider.readerOn) {
                 return super.dispatchHoverEvent(event);
             }
             int action = event.getActionMasked();
-            View under = action == MotionEvent.ACTION_HOVER_EXIT ? null : reader.nativeAt(event.getX(), event.getY());
+            View under = action == MotionEvent.ACTION_HOVER_EXIT ? null : reader.findNativeViewAt(event.getX(), event.getY());
             if (hoveredNative != null && hoveredNative != under) {
                 hoverNative(hoveredNative, event, MotionEvent.ACTION_HOVER_EXIT);
                 hoveredNative = null;
             }
             if (under != null && (action == MotionEvent.ACTION_HOVER_ENTER || action == MotionEvent.ACTION_HOVER_MOVE)) {
-                reader.hover(AccessibilityNodeProvider.HOST_VIEW_ID);
+                reader.setHovered(AccessibilityNodeProvider.HOST_VIEW_ID);
                 hoverNative(under, event, hoveredNative == null ? MotionEvent.ACTION_HOVER_ENTER : MotionEvent.ACTION_HOVER_MOVE);
                 hoveredNative = under;
                 return true;
@@ -612,10 +625,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             switch (action) {
                 case MotionEvent.ACTION_HOVER_ENTER:
                 case MotionEvent.ACTION_HOVER_MOVE:
-                    reader.hover(reader.at(event.getX(), event.getY()));
+                    reader.setHovered(reader.findIdAt(event.getX(), event.getY()));
                     return true;
                 case MotionEvent.ACTION_HOVER_EXIT:
-                    reader.hover(AccessibilityNodeProvider.HOST_VIEW_ID);
+                    reader.setHovered(AccessibilityNodeProvider.HOST_VIEW_ID);
                     return true;
                 default:
                     return super.dispatchHoverEvent(event);
@@ -639,8 +652,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         // As TextView does: back ends a selection before the keyboard sees it, and the keyboard stays up
         @Override
         public boolean onKeyPreIme(int keyCode, KeyEvent event) {
-            if (keyCode != KeyEvent.KEYCODE_BACK || FxTextInput.textKind == FxTextInput.TEXT_NONE
-                    || Selection.getSelectionStart(FxTextInput.text) == Selection.getSelectionEnd(FxTextInput.text)) {
+            if (keyCode != KeyEvent.KEYCODE_BACK || DalvikTextInput.textKind == DalvikTextInput.TEXT_NONE
+                    || Selection.getSelectionStart(DalvikTextInput.text) == Selection.getSelectionEnd(DalvikTextInput.text)) {
                 return super.onKeyPreIme(keyCode, event);
             }
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
@@ -672,14 +685,14 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     // The software keyboard's backspace and characters are edits like its others. JavaFX gets the rest
     // as keys, and the editor then gets from TextInput what they did to the node.
     private void sendKey(KeyEvent event) {
-        Editable text = FxTextInput.text;
+        Editable text = DalvikTextInput.text;
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
         int selectionStart = Selection.getSelectionStart(text);
         int selectionEnd = Selection.getSelectionEnd(text);
         int character = event.getUnicodeChar();
         boolean typed = character >= ' ' && (character & KeyCharacterMap.COMBINING_ACCENT) == 0
                 && !event.isCtrlPressed() && !event.isAltPressed() && !event.isMetaPressed();
-        boolean software = FxTextInput.textKind != FxTextInput.TEXT_NONE && event.getDeviceId() == KeyCharacterMap.VIRTUAL_KEYBOARD;
+        boolean software = DalvikTextInput.textKind != DalvikTextInput.TEXT_NONE && event.getDeviceId() == KeyCharacterMap.VIRTUAL_KEYBOARD;
         if (software && selectionStart >= 0 && (typed || event.getKeyCode() == KeyEvent.KEYCODE_DEL && selectionEnd > 0)) {
             if (down && typed) {
                 // the caret after it, as with QwertyKeyListener, where a replace keeps the selection's start where it
@@ -693,7 +706,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 text.delete(Math.min(selectionStart, selectionEnd), Math.max(selectionStart, selectionEnd));
                 textInput.sendText();
             } else if (down) {
-                text.delete(FxTextInput.backspaceStart(view, text, selectionEnd), selectionEnd);
+                text.delete(DalvikTextInput.findBackspaceStart(view, text, selectionEnd), selectionEnd);
                 textInput.sendText();
             }
             return;
@@ -701,7 +714,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
         // what the keyboard edited in the same batch comes first, such as its correction of the last word before Enter
         textInput.sendText();
-        int key = glassKey(event.getKeyCode());
+        int key = toGlassKey(event.getKeyCode());
         int state = event.getMetaState();
         int modifiers = ((state & KeyEvent.META_SHIFT_MASK) != 0 ? MODIFIER_SHIFT : 0)
                 | ((state & KeyEvent.META_CTRL_MASK) != 0 ? MODIFIER_CONTROL : 0)
@@ -719,8 +732,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // Android's key as glass's VK, 0 for a key of which JavaFX only gets the character
-    private static int glassKey(int keyCode) {
+    // Converts an Android key code to the VK code of glass. For 0, JavaFX only gets the character
+    private static int toGlassKey(int keyCode) {
         if (keyCode >= KeyEvent.KEYCODE_A && keyCode <= KeyEvent.KEYCODE_Z) {
             return 'A' + keyCode - KeyEvent.KEYCODE_A;
         }
@@ -764,7 +777,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             sampledPointer = event.getPointerId(0);
-            nativeTouchSample(TOUCH_PRESS, eventNanos(event), event.getX() / density, event.getY() / density);
+            nativeTouchSample(TOUCH_PRESS, getEventNanos(event), event.getX() / density, event.getY() / density);
             return;
         }
         int index = event.findPointerIndex(sampledPointer);
@@ -772,7 +785,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             // glass turns a cancel into a release too, also after the first finger lifted while another stayed down
             int at = Math.max(index, 0);
             sampledPointer = MotionEvent.INVALID_POINTER_ID;
-            nativeTouchSample(TOUCH_CANCEL, eventNanos(event), event.getX(at) / density, event.getY(at) / density);
+            nativeTouchSample(TOUCH_CANCEL, getEventNanos(event), event.getX(at) / density, event.getY(at) / density);
             return;
         }
         if (index < 0) {
@@ -786,7 +799,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                     nativeTouchSample(TOUCH_MOVE, nanos, event.getHistoricalX(index, i) / density,
                             event.getHistoricalY(index, i) / density);
                 }
-                nativeTouchSample(TOUCH_MOVE, eventNanos(event), event.getX(index) / density, event.getY(index) / density);
+                nativeTouchSample(TOUCH_MOVE, getEventNanos(event), event.getX(index) / density, event.getY(index) / density);
                 break;
             case MotionEvent.ACTION_POINTER_UP:
                 if (event.getActionIndex() == index) {
@@ -795,7 +808,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 break;
             case MotionEvent.ACTION_UP:
                 sampledPointer = MotionEvent.INVALID_POINTER_ID;
-                nativeTouchSample(TOUCH_LIFT, eventNanos(event), event.getX(index) / density, event.getY(index) / density);
+                nativeTouchSample(TOUCH_LIFT, getEventNanos(event), event.getX(index) / density, event.getY(index) / density);
                 break;
             default:
                 break;
@@ -803,7 +816,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     }
 
     // On the clock of SystemClock.uptimeMillis, in whole milliseconds before Android 14
-    private static long eventNanos(MotionEvent event) {
+    private static long getEventNanos(MotionEvent event) {
         return Build.VERSION.SDK_INT >= 34 ? event.getEventTimeNanos() : event.getEventTime() * NANOS_PER_MILLI;
     }
 
@@ -830,7 +843,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     // Called by HostBridge on the image's FX thread on Android 11 and later: [dp] a drag moved the keyboard,
     // positive toward shown
-    static void keyboardScrolled(final double dp) {
+    static void moveKeyboardBy(final double dp) {
         final FxActivity activity = instance;
         if (activity == null || Build.VERSION.SDK_INT < 30) {
             return;
@@ -840,7 +853,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             public void run() {
                 // a step posted before onDestroy, whose close already gave the keyboard back
                 if (!activity.isDestroyed()) {
-                    activity.keyboardScroll().scrolled(dp);
+                    activity.getKeyboardScroll().moveBy(dp);
                 }
             }
         });
@@ -848,7 +861,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     // Called by HostBridge on the image's FX thread: [dp/s] the drag that moved the keyboard was released, positive
     // toward shown
-    static void keyboardReleased(final double dpPerSecond) {
+    static void releaseKeyboard(final double dpPerSecond) {
         final FxActivity activity = instance;
         if (activity == null || Build.VERSION.SDK_INT < 30) {
             return;
@@ -858,7 +871,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             public void run() {
                 // a release posted before onDestroy, whose close already gave the keyboard back
                 if (!activity.isDestroyed()) {
-                    activity.keyboardScroll().released(dpPerSecond);
+                    activity.getKeyboardScroll().release(dpPerSecond);
                 }
             }
         });
@@ -866,21 +879,22 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     // Called by HostBridge on the image's FX thread as a drag takes over the keyboard: [dp] its overlap once shown, 0
     // for unknown
-    static double keyboardShown() {
+    static double getShownKeyboardOverlap() {
         FxActivity activity = instance;
-        return activity == null ? 0 : activity.keyboardShown;
+        return activity == null ? 0 : activity.shownKeyboardOverlap;
     }
 
     // UI thread only, Android 11 and later
-    private FxKeyboardScroll keyboardScroll() {
+    private DalvikKeyboardScroll getKeyboardScroll() {
         if (keyboardScroll == null) {
-            keyboardScroll = new FxKeyboardScroll(this);
+            keyboardScroll = new DalvikKeyboardScroll(this);
         }
         return keyboardScroll;
     }
 
-    // Called by HostBridge on the image's FX thread: the native view that the waiting gesture goes to, 0 for JavaFX
-    static void nativeViewPicked(final int id) {
+    // Called by HostBridge on the FX thread of the image: the native view that the waiting gesture goes to, 0 for
+    // JavaFX
+    static void onNativeViewPicked(final int id) {
         final FxActivity activity = instance;
         if (activity == null) {
             return;
@@ -888,24 +902,24 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                activity.nativeTouch.picked(id);
+                activity.nativeTouch.onViewPicked(id);
             }
         });
     }
 
     // Called by ScreenReader on the image's FX thread: reports whether TalkBack explores by touch now and each change
-    static void readerObserve() {
+    static void startReaderReports() {
         FxActivity activity = instance;
         if (activity != null) {
-            activity.reader.readerObserve();
+            activity.reader.startReaderReports();
         }
     }
 
     // Called by ScreenReader on the image's FX thread: the elements of the scene, one per line
-    static void readerTree(String encoded) {
+    static void setReaderTree(String encoded) {
         FxActivity activity = instance;
         if (activity != null) {
-            activity.reader.readerTree(encoded);
+            activity.reader.setReaderTree(encoded);
         }
     }
 
@@ -921,7 +935,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     // The time on the clock of SystemClock.uptimeMillis, the position in dp
     private static native void nativeTouchSample(int phase, long nanos, double x, double y);
 
-    // [dp] of the content frame, answered through nativeViewPicked
+    // [dp] of the content frame, answered through onNativeViewPicked
     static native void nativePickNativeView(double x, double y);
 
     // Type, key and modifiers as in com.sun.glass.events.KeyEvent
@@ -959,10 +973,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     float density;
     FxView view;
-    private final FxTextInput textInput = new FxTextInput(this);
-    private final FxReader reader = new FxReader(this);
-    private final FxFrameCounter counter = new FxFrameCounter(this);
-    private final FxNativeTouch nativeTouch = new FxNativeTouch(this);
+    private final DalvikTextInput textInput = new DalvikTextInput(this);
+    private final DalvikAccessibilityProvider reader = new DalvikAccessibilityProvider(this);
+    private final DalvikFrameCounter counter = new DalvikFrameCounter(this);
+    private final DalvikNativeTouch nativeTouch = new DalvikNativeTouch(this);
 
     // UI thread only
     private boolean observing;
@@ -970,9 +984,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     double[] lastSafeArea;
     private double lastKeyboard;
     private boolean keyboardMoving;
-    volatile double keyboardShown; // [dp] written on the UI thread, read on the FX thread
-    private Boolean controlledShown; // how FxKeyboardScroll's control finished, while the root's insets disagree, else null
-    private FxKeyboardScroll keyboardScroll; // UI thread only, Android 11 and later
+    volatile double shownKeyboardOverlap; // [dp] written on the UI thread, read on the FX thread
+    private Boolean controlledShown; // how DalvikKeyboardScroll's control finished, while the root's insets disagree, else null
+    private DalvikKeyboardScroll keyboardScroll; // UI thread only, Android 11 and later
     private int sampledPointer = MotionEvent.INVALID_POINTER_ID; // the id of the finger whose samples go to the image
 
     static final Handler MAIN = new Handler(Looper.getMainLooper());

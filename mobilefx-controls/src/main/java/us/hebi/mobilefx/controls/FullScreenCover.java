@@ -21,21 +21,21 @@ class FullScreenCover extends StackPane {
     static void show(MobileRoot root, Region content) {
         var host = root.getLayer(MobileRoot.Layer.FULL_SCREEN);
         Node focusBefore = null;
-        for (Node node : host.snapshot()) {
+        for (Node node : host.copyChildren()) {
             if (node instanceof FullScreenCover previous && previous.content == content) {
-                focusBefore = previous.focusReturn.take();
+                focusBefore = previous.focusReturn.getAndClear();
                 previous.progress.stop();
-                host.children().remove(previous);
+                host.getNodes().remove(previous);
             }
         }
         root.closeForNavigation();
-        new FullScreenCover(root, content).join(focusBefore);
+        new FullScreenCover(root, content).showOnRoot(focusBefore);
     }
 
     /**
      * @param focusBefore gets the focus back, null for the focus owner
      */
-    void join(Node focusBefore) {
+    void showOnRoot(Node focusBefore) {
         focusReturn.capture(root.getLayer(MobileRoot.Layer.FULL_SCREEN), focusBefore);
         root.show(MobileRoot.Layer.FULL_SCREEN, this);
         appear();
@@ -60,7 +60,7 @@ class FullScreenCover extends StackPane {
     }
 
     // shown and at rest after its enter, so what it covers needs no drawing
-    boolean covers() {
+    boolean isFullyShown() {
         return showing && atRest;
     }
 
@@ -70,7 +70,7 @@ class FullScreenCover extends StackPane {
     }
 
     /**
-     * @param velocity [progress/s] on iOS
+     * @param velocity [progress/s] where 1 is the whole way from hidden to shown. Only used on iOS
      */
     void hide(double velocity) {
         if (!showing) {
@@ -80,8 +80,8 @@ class FullScreenCover extends StackPane {
         atRest = false;
         // what is below takes taps while it leaves
         setMouseTransparent(true);
-        root.cover();
-        followBelow();
+        root.updateCoveredVisibility();
+        updateShownPage();
         animate(0, velocity, this::remove);
     }
 
@@ -96,7 +96,7 @@ class FullScreenCover extends StackPane {
             return false;
         }
         boolean above = own == root.getContent();
-        for (Node child : root.getLayer(MobileRoot.Layer.FULL_SCREEN).children()) {
+        for (Node child : root.getLayer(MobileRoot.Layer.FULL_SCREEN).getNodes()) {
             if (above && child instanceof FullScreenCover cover && cover.isShowing()) {
                 return true;
             }
@@ -106,57 +106,59 @@ class FullScreenCover extends StackPane {
     }
 
     // [px] how far the cover around the node is below its place while it comes up or leaves, 0 without one
-    static double offset(Node node) {
+    static double getOffset(Node node) {
         for (Node at = node; at != null; at = at.getParent()) {
             if (at instanceof FullScreenCover cover) {
-                return cover.moving().getTranslateY();
+                return cover.getMovingNode().getTranslateY();
             }
         }
         return 0;
     }
 
     // the page showing below takes back the phone's orientation lock and screen-on, as on a navigation
-    private void followBelow() {
+    private void updateShownPage() {
         Node below = root.getContent();
-        for (Node node : root.getLayer(MobileRoot.Layer.FULL_SCREEN).children()) {
+        for (Node node : root.getLayer(MobileRoot.Layer.FULL_SCREEN).getNodes()) {
             if (node instanceof FullScreenCover cover && cover.isShowing()) {
                 below = cover;
             }
         }
         if (below != null && below.lookup(".shell") instanceof Shell shell && shell.getCurrentPage() != null) {
-            MobileTheme.followPage(shell.getCurrentPage());
+            MobileTheme.setShownPage(shell.getCurrentPage());
         }
     }
 
     private void appear() {
         // for its whole life, so it leaves as it came
-        material = root.getMotion() == Motion.Scheme.ANDROID;
+        material = root.getMotion().isAndroid();
         fades = Motion.isCrossFade(this);
         // a text field below would keep its keyboard up
         requestFocus();
-        progress.set(0);
-        rest(0);
+        progress.setValue(0);
+        animateIntoPlace(0);
     }
 
-    // to its place
-    void rest(double velocity) {
+    /**
+     * @param velocity [progress/s] where 1 is the whole way from hidden to shown. Only used on iOS
+     */
+    void animateIntoPlace(double velocity) {
         animate(1, velocity, () -> {
             atRest = true;
-            root.cover();
+            root.updateCoveredVisibility();
         });
     }
 
     private void animate(double shown, double velocity, Runnable end) {
         progress.setOnFinished(null);
-        if (!Motion.isOn(this)) {
-            progress.set(shown);
+        if (!Motion.isAnimated(this)) {
+            progress.setValue(shown);
             end.run();
             return;
         }
         if (material) {
             progress.animateTo(shown, shown == 1 ? Motion.FULL_SCREEN_IN : Motion.FULL_SCREEN_OUT, shown == 1 ? Motion.ENTER : Motion.EXIT);
         } else {
-            progress.animateTo(Motion.SHEET, shown, velocity);
+            progress.animateTo(shown, Motion.SHEET, velocity);
         }
         if (progress.getStatus() == Animation.Status.STOPPED) {
             end.run();
@@ -183,7 +185,7 @@ class FullScreenCover extends StackPane {
     void remove() {
         var host = root.getLayer(MobileRoot.Layer.FULL_SCREEN);
         if (getParent() == host) {
-            host.children().remove(this);
+            host.getNodes().remove(this);
             focusReturn.restore(host, root.getMotion());
         }
         // a cover that the app keeps would hold on to the node below
@@ -191,7 +193,7 @@ class FullScreenCover extends StackPane {
     }
 
     // what comes up and leaves
-    Region moving() {
+    Region getMovingNode() {
         return this;
     }
 

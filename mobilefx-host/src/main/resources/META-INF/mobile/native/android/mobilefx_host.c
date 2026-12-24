@@ -68,7 +68,7 @@ static void callActivity(const char *method, const char *signature, jint argumen
 
 // Called by HostBridge. Dalvik finds the image's thread itself
 void mobilefx_host_observe(void) {
-    callActivity("observeWindow", "()V", JNI_FALSE);
+    callActivity("startWindowReports", "()V", JNI_FALSE);
 }
 
 // Called by TextInput on the FX thread
@@ -79,7 +79,7 @@ void mobilefx_host_text_input(int kind, int returnKey, int autocorrect, int capi
     if (env == NULL) {
         return;
     }
-    jmethodID id = activityMethod(env, "textInput", "(IIZIIZ)V");
+    jmethodID id = activityMethod(env, "setKeyboardType", "(IIZIIZ)V");
     if (id != NULL) {
         (*env)->CallStaticVoidMethod(env, activityClass, id, kind, returnKey, autocorrect ? JNI_TRUE : JNI_FALSE,
                                      capitalization, contentType, multiLine ? JNI_TRUE : JNI_FALSE);
@@ -88,7 +88,7 @@ void mobilefx_host_text_input(int kind, int returnKey, int autocorrect, int capi
 }
 
 void mobilefx_host_text_show(void) {
-    callActivity("textShow", "()V", 0);
+    callActivity("reopenKeyboard", "()V", 0);
 }
 
 // iOS's Writing Tools, which have no counterpart on Android
@@ -105,7 +105,7 @@ void mobilefx_host_text_state(int version, const jchar *chars, int length, int s
     if (env == NULL) {
         return;
     }
-    jmethodID id = activityMethod(env, "textState", "(ILjava/lang/String;II)V");
+    jmethodID id = activityMethod(env, "setKeyboardText", "(ILjava/lang/String;II)V");
     jstring text = id == NULL ? NULL : (*env)->NewString(env, chars, length);
     if (text != NULL) {
         (*env)->CallStaticVoidMethod(env, activityClass, id, version, text, selectionStart, selectionEnd);
@@ -121,7 +121,7 @@ void mobilefx_host_autofill_form(const jchar *chars, int length) {
     if (env == NULL) {
         return;
     }
-    jmethodID id = activityMethod(env, "autofillForm", "(Ljava/lang/String;)V");
+    jmethodID id = activityMethod(env, "setAutofillForm", "(Ljava/lang/String;)V");
     jstring form = id == NULL ? NULL : (*env)->NewString(env, chars, length);
     if (form != NULL) {
         (*env)->CallStaticVoidMethod(env, activityClass, id, form);
@@ -131,12 +131,12 @@ void mobilefx_host_autofill_form(const jchar *chars, int length) {
 }
 
 void mobilefx_host_autofill_commit(void) {
-    callActivity("autofillCommit", "()V", 0);
+    callActivity("commitAutofill", "()V", 0);
 }
 
 // Called by AndroidVsync from JavaFX's threads
-void mobilefx_host_frames(int on) {
-    callActivity("frames", "(Z)V", on != 0);
+void mobilefx_host_set_pulses_enabled(int on) {
+    callActivity(on ? "startPulses" : "stopPulses", "()V", 0);
 }
 
 // Presents and pulses since FxActivity's frame counter last read them, counted only while it shows
@@ -202,13 +202,13 @@ __attribute__((visibility("hidden"))) unsigned int eglSwapBuffers(void *display,
 }
 
 // Called by FrameCounter on the FX thread
-void mobilefx_host_pulsed(void) {
+void mobilefx_host_count_pulse(void) {
     atomic_fetch_add(&pulses, 1);
 }
 
-void mobilefx_host_frame_counter(int on) {
+void mobilefx_host_set_frame_counter_visible(int on) {
     atomic_store(&counting, on != 0);
-    callActivity("frameCounter", "(Z)V", on != 0);
+    callActivity("setFrameCounterVisible", "(Z)V", on != 0);
 }
 
 JNIEXPORT jlong JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeFrames(JNIEnv *env, jclass type) {
@@ -218,7 +218,7 @@ JNIEXPORT jlong JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeFram
 
 // Called by ScreenReader on the FX thread
 void mobilefx_host_reader_observe(void) {
-    callActivity("readerObserve", "()V", 0);
+    callActivity("startReaderReports", "()V", 0);
 }
 
 void mobilefx_host_reader_tree(const jchar *chars, int length) {
@@ -227,7 +227,7 @@ void mobilefx_host_reader_tree(const jchar *chars, int length) {
     if (env == NULL) {
         return;
     }
-    jmethodID id = activityMethod(env, "readerTree", "(Ljava/lang/String;)V");
+    jmethodID id = activityMethod(env, "setReaderTree", "(Ljava/lang/String;)V");
     jstring tree = id == NULL ? NULL : (*env)->NewString(env, chars, length);
     if (tree != NULL) {
         (*env)->CallStaticVoidMethod(env, activityClass, id, tree);
@@ -236,7 +236,7 @@ void mobilefx_host_reader_tree(const jchar *chars, int length) {
     mobile_platform_detach_dalvik(env, attached);
 }
 
-static jclass glyphsClass; // FxGlyphs
+static jclass glyphsClass; // DalvikGlyphs
 
 // The text and the matrix, NULL for none, as Dalvik arrays and strings. 0 if one could not be made
 static int glyphArguments(JNIEnv *env, const jchar *chars, int length, const float *matrix, jstring *text, jfloatArray *values) {
@@ -256,7 +256,7 @@ static int glyphArguments(JNIEnv *env, const jchar *chars, int length, const flo
 int mobilefx_host_glyph_measure(const jchar *chars, int length, float sizePx, const float *matrix, int flags, int *out) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxGlyphs", &glyphsClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.DalvikGlyphs", &glyphsClass,
             "measure", "(Ljava/lang/String;F[FI[I)Z", &id, &attached);
     if (env == NULL) {
         return 0;
@@ -284,7 +284,7 @@ void mobilefx_host_glyph_render(const jchar *chars, int length, float sizePx, co
                                 jbyte *into, int size) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxGlyphs", &glyphsClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.DalvikGlyphs", &glyphsClass,
             "render", "(Ljava/lang/String;F[FI[B)V", &id, &attached);
     if (env == NULL) {
         return;
@@ -304,12 +304,12 @@ void mobilefx_host_glyph_render(const jchar *chars, int length, float sizePx, co
     mobile_platform_detach_dalvik(env, attached);
 }
 
-// A glyph id of one of FxShaper's fonts, from the render thread
+// A glyph id of one of DalvikShaper's fonts, from the render thread
 void mobilefx_host_glyph_render_id(int font, int glyph, float sizePx, const float *matrix, int flags, int left, int top,
                                    int width, int height, jbyte *into, int size) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxGlyphs", &glyphsClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.DalvikGlyphs", &glyphsClass,
             "renderGlyph", "(IIF[FIIIII[B)V", &id, &attached);
     if (env == NULL) {
         return;
@@ -334,7 +334,7 @@ void mobilefx_host_glyph_render_id(int font, int glyph, float sizePx, const floa
     mobile_platform_detach_dalvik(env, attached);
 }
 
-static jclass shaperClass; // FxShaper
+static jclass shaperClass; // DalvikShaper
 
 // Called by AndroidShaper from the FX thread. Returns the glyph count, -1 below Android 12 or on a failure. ints
 // and floats are filled only when the glyphs fit: fonts, glyph ids, and clusters, then x, y, and the advance
@@ -342,7 +342,7 @@ int mobilefx_host_shape(const jchar *chars, int length, int rtl, const jchar *fi
                         int *ints, int intCount, float *floats, int floatCount) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxShaper", &shaperClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.DalvikShaper", &shaperClass,
             "shape", "(Ljava/lang/String;ZLjava/lang/String;FI[I[F)I", &id, &attached);
     if (env == NULL) {
         return -1;
@@ -370,13 +370,13 @@ int mobilefx_host_shape(const jchar *chars, int length, int rtl, const jchar *fi
     return count;
 }
 
-static jclass clipboardClass; // FxClipboard
+static jclass clipboardClass; // DalvikClipboard
 
-// Called by AndroidClipboard from the FX thread. Returns the new clip's timestamp, 0 on a failure
-long long mobilefx_host_clipboard_set(const jchar *chars, int length) {
+// Called by AndroidClipboard from the FX thread. Returns the timestamp of the new clip, or 0 if copying failed
+long long mobilefx_host_clipboard_set_text(const jchar *chars, int length) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxClipboard", &clipboardClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.DalvikClipboard", &clipboardClass,
             "setText", "(Landroid/content/Context;Ljava/lang/String;)J", &id, &attached);
     if (env == NULL) {
         return 0;
@@ -397,8 +397,8 @@ long long mobilefx_host_clipboard_set(const jchar *chars, int length) {
 long long mobilefx_host_clipboard_stamp(void) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxClipboard", &clipboardClass,
-            "stamp", "(Landroid/content/Context;)J", &id, &attached);
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.DalvikClipboard", &clipboardClass,
+            "getTimestamp", "(Landroid/content/Context;)J", &id, &attached);
     if (env == NULL) {
         return 0;
     }
@@ -413,7 +413,7 @@ long long mobilefx_host_clipboard_stamp(void) {
 int mobilefx_host_clipboard_has_text(void) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxClipboard", &clipboardClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.DalvikClipboard", &clipboardClass,
             "hasText", "(Landroid/content/Context;)Z", &id, &attached);
     if (env == NULL) {
         return 0;
@@ -426,12 +426,12 @@ int mobilefx_host_clipboard_has_text(void) {
     return has;
 }
 
-// The clip's length in chars, -1 for no text. chars gets them only when they fit
-int mobilefx_host_clipboard_text(jchar *chars, int capacity) {
+// Returns the length of the clip in chars, -1 for no text. chars is only filled if the text fits
+int mobilefx_host_clipboard_get_text(jchar *chars, int capacity) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxClipboard", &clipboardClass,
-            "text", "(Landroid/content/Context;)Ljava/lang/String;", &id, &attached);
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.DalvikClipboard", &clipboardClass,
+            "getText", "(Landroid/content/Context;)Ljava/lang/String;", &id, &attached);
     if (env == NULL) {
         return -1;
     }
@@ -450,7 +450,7 @@ int mobilefx_host_clipboard_text(jchar *chars, int capacity) {
 
 // Called by HostBridge on the FX thread, with the answer to nativePickNativeView
 void mobilefx_host_native_view_picked(int id) {
-    callActivity("nativeViewPicked", "(I)V", id);
+    callActivity("onNativeViewPicked", "(I)V", id);
 }
 
 // Calls a static void method of FxActivity that takes one double from a thread of the image
@@ -468,22 +468,23 @@ static void callActivityDouble(const char *method, jdouble argument) {
 }
 
 // Called by HostBridge on the FX thread, while a drag moves the keyboard
-void mobilefx_host_keyboard_scrolled(double dp) {
-    callActivityDouble("keyboardScrolled", dp);
+void mobilefx_host_move_keyboard_by(double dp) {
+    callActivityDouble("moveKeyboardBy", dp);
 }
 
-void mobilefx_host_keyboard_released(double dpPerSecond) {
-    callActivityDouble("keyboardReleased", dpPerSecond);
+void mobilefx_host_release_keyboard(double dpPerSecond) {
+    callActivityDouble("releaseKeyboard", dpPerSecond);
 }
 
-// Called by HostBridge on the FX thread, as a drag takes over the keyboard: [dp] its overlap once shown
-double mobilefx_host_keyboard_shown(void) {
+// Called by HostBridge on the FX thread when a drag takes over the keyboard. Returns the overlap [dp] of the keyboard
+// when it is fully shown
+double mobilefx_host_get_shown_keyboard_overlap(void) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
     if (env == NULL) {
         return 0;
     }
-    jmethodID id = activityMethod(env, "keyboardShown", "()D");
+    jmethodID id = activityMethod(env, "getShownKeyboardOverlap", "()D");
     jdouble shown = id == NULL ? 0 : (*env)->CallStaticDoubleMethod(env, activityClass, id);
     mobile_platform_detach_dalvik(env, attached);
     return shown;

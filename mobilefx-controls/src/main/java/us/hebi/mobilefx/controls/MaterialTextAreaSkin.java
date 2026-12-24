@@ -25,7 +25,7 @@ public class MaterialTextAreaSkin extends CaretTextAreaSkin {
     public MaterialTextAreaSkin(TextArea control) {
         super(control);
         registerInvalidationListener(floating.label.textProperty(), obs -> floating.updateLabeled());
-        registerInvalidationListener(control.layoutXProperty(), obs -> floating.showLabel());
+        registerInvalidationListener(control.layoutXProperty(), obs -> floating.updateTransforms());
         registerInvalidationListener(control.focusedProperty(), obs -> floating.moveLabel());
         registerInvalidationListener(control.textProperty(), obs -> floating.moveLabel());
     }
@@ -55,7 +55,7 @@ public class MaterialTextAreaSkin extends CaretTextAreaSkin {
             double left = scrollPane.snappedLeftInset() + content.snappedLeftInset();
             double right = scrollPane.snappedRightInset() + content.snappedRightInset();
             double top = scrollPane.snappedTopInset() + content.snappedTopInset();
-            floating.layout(x + left, y + top, width - left - right, rowHeight());
+            floating.layout(x + left, y + top, width - left - right, computeRowHeight());
         } else {
             floating.layout(x, y, width, height);
         }

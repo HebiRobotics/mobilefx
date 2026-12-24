@@ -6,11 +6,16 @@ Taps, long presses, swipes, pans, and pinches on any node, and `Drag` for contro
 
 ## Target or area
 
-`Gestures.target(node)` gives the node the gestures and the style class `tappable`, which the themes use for the pressed state of a card. `Gestures.area(node)` gives the same gestures to a plain area without the class, for example the page between its buttons. Targets can be nested. The innermost one gets the press, so a bulb in a row lights up and the row does not.
+There are two ways to add gestures to a node:
+
+- `Gestures.install(node)` is for nodes that work like a button, such as a card. It also adds the style class `tappable`, which the themes use for the pressed state of a card.
+- `Gestures.installUnstyled(node)` does not add the style class. It is for plain areas, for example the page between its buttons.
+
+Both return an object for adding the handlers:
 
 ```java
-Gestures.target(card).onTap(() -> shell.push(new ArmPage()));
-Gestures.area(page).onDoubleTap(at -> zoomTo(at));
+Gestures.install(card).onTap(() -> shell.push(new ArmPage()));
+Gestures.installUnstyled(page).onDoubleTap(at -> zoomTo(at));
 ```
 
 When another gesture takes over the touch, for example a scroll or the swipe back from the edge, the pressed node gets the event `Gestures.CANCELED`. The press ends without the fade of a release, and later drags and the release no longer act on the node.
@@ -24,7 +29,7 @@ When another gesture takes over the touch, for example a scroll or the swipe bac
 ![Double tap](../images/gestures/double-tap.svg)
 
 ```java
-Gestures.area(photo)
+Gestures.installUnstyled(photo)
         .onTap(this::toggleBars)
         .onDoubleTap(at -> zoomAround(at.getX(), at.getY()));
 ```
@@ -38,7 +43,7 @@ Gestures.area(photo)
 A menu opened by a long press shows at that point in the scene:
 
 ```java
-Gestures.target(card).onLongPress(at -> {
+Gestures.install(card).onLongPress(at -> {
     var p = card.localToScene(at);
     Menus.show(menu, card, p.getX(), p.getY());
 });
@@ -51,8 +56,8 @@ Gestures.target(card).onLongPress(at -> {
 ![Swipe](../images/gestures/swipe.svg)
 
 ```java
-Gestures.area(chart).onSwipe(swipe -> {
-    if (swipe == Gestures.Swipe.LEFT) showNextDay();
+Gestures.installUnstyled(chart).onSwipe(swipe -> {
+    if (swipe == Gestures.SwipeDirection.LEFT) showNextDay();
 });
 ```
 
@@ -63,7 +68,7 @@ Gestures.area(chart).onSwipe(swipe -> {
 ![Tap or pan](../images/gestures/tap-vs-pan.svg)
 
 ```java
-Gestures.area(plot).onPan(pan -> {
+Gestures.installUnstyled(plot).onPan(pan -> {
     plot.scrollBy(-pan.getDeltaX(), -pan.getDeltaY());
     if (pan.isEnd()) plot.snap();
 });
@@ -86,7 +91,7 @@ On iOS, the shell's swipe back from the left edge of a pushed page has priority 
 ![Pinch](../images/gestures/pinch.svg)
 
 ```java
-Gestures.area(photo).onPinch(pinch -> {
+Gestures.installUnstyled(photo).onPinch(pinch -> {
     scale *= pinch.getZoomFactor();
     photo.setScaleX(scale);
     photo.setScaleY(scale);
@@ -97,15 +102,15 @@ A node that only has a pinch does not take the press, so the drags of a node und
 
 ## Drag
 
-`Drag.install` is for controls that follow a finger from the press on, without a touch slop, such as a slider, a joystick, or a dial. It tracks its finger by the touch point, so two thumbs can use two controls at once. `Gestures` only sees the first finger. The swipe back from the edge does not interfere with such a control. To keep a scroller around it from scrolling, the control also calls `Scrolling.ownsDrags`, as the joystick does.
+`Drag.install` is for controls that follow a finger from the press on, without a touch slop, such as a slider, a joystick, or a dial. It tracks its finger by the touch point, so two thumbs can use two controls at once. `Gestures` only sees the first finger. The swipe back from the edge does not interfere with such a control. To keep a scroller around it from scrolling, the control also calls `Scrolling.claimDrags`, as the joystick does.
 
 ```java
-Drag.install(knob, new Drag.Listener() {
-    public void pressed(Point2D local) { setValue(valueAt(local)); }
-    public void dragged(Point2D local) { setValue(valueAt(local)); }
-    public void released() { commit(); }
+Drag.install(knob, new Drag.DragListener() {
+    public void onPressed(Point2D local) { setValue(computeValueAt(local)); }
+    public void onDragged(Point2D local) { setValue(computeValueAt(local)); }
+    public void onReleased() { commit(); }
 });
-Scrolling.ownsDrags(knob);
+Scrolling.claimDrags(knob);
 ```
 
 Use `onPan` for content that moves with the finger and should still get taps and long presses, such as a plot or a map. Use `Drag` when the press itself already sets a value.

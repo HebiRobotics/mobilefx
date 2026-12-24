@@ -145,7 +145,7 @@ public class FormField extends VBox {
     /**
      * The field inside: a TextField, a PasswordField for {@link #secure()}, or a TextArea for {@link #multiline()}
      */
-    public TextInputControl getField() {
+    public TextInputControl getEditor() {
         return field;
     }
 
@@ -347,9 +347,9 @@ public class FormField extends VBox {
     }
 
     /**
-     * What Return runs, as TextField.onAction on every kind of field and Compose's keyboard action. In a multiline
-     * field Return stays a new line until its return key, InputTraits.setReturnKey on {@link #getField()}, is set to
-     * an action.
+     * Called when users press Return, for all kinds of fields. In a multiline field Return adds a new line, unless the
+     * return key of {@link #getEditor()} is set to an action with InputTraits.setReturnKey. Similar to
+     * TextField.onAction and to the keyboard actions in Compose.
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
         return onAction;
@@ -378,7 +378,7 @@ public class FormField extends VBox {
     private void updateCounter() {
         int length = field.getText() == null ? 0 : field.getText().length();
         int max = getMaxLength();
-        counter.setText(max <= 0 ? "" : Strings.format("field.counter", length, max));
+        counter.setText(max <= 0 ? "" : Messages.format("field.counter", length, max));
     }
 
     // the area's skin lets the pref row count win over a lower max
@@ -391,14 +391,14 @@ public class FormField extends VBox {
 
     // the box draws the outline while a slot shows, and its pseudo-classes tell which
     private void updateSlots() {
-        show(leading, LEADING, !leading.getChildren().isEmpty());
-        show(prefix, PREFIX, prefix.getText() != null && !prefix.getText().isEmpty());
-        show(suffix, SUFFIX, suffix.getText() != null && !suffix.getText().isEmpty());
-        show(trailing, TRAILING, !trailing.getChildren().isEmpty());
+        setSlotShown(leading, LEADING, !leading.getChildren().isEmpty());
+        setSlotShown(prefix, PREFIX, prefix.getText() != null && !prefix.getText().isEmpty());
+        setSlotShown(suffix, SUFFIX, suffix.getText() != null && !suffix.getText().isEmpty());
+        setSlotShown(trailing, TRAILING, !trailing.getChildren().isEmpty());
         box.pseudoClassStateChanged(SLOTS, leading.isVisible() || prefix.isVisible() || suffix.isVisible() || trailing.isVisible());
     }
 
-    private void show(Node slot, PseudoClass state, boolean shown) {
+    private void setSlotShown(Node slot, PseudoClass state, boolean shown) {
         Nodes.setShown(slot, shown);
         box.pseudoClassStateChanged(state, shown);
     }

@@ -135,7 +135,7 @@ public enum Icons implements Icon {
 
     @Override
     public String getText() {
-        return Strings.get("icon." + textKey);
+        return Messages.get("icon." + textKey);
     }
 
     /**
@@ -146,18 +146,23 @@ public enum Icons implements Icon {
         return PathIcon.create(name().toLowerCase(), path);
     }
 
-    /** Gives the button the platform's overflow look, the ellipsis on iOS and more_vert on Android, and its words */
-    public static void bindOverflow(Labeled button) {
+    /**
+     * Gives the button the icon and the accessible text of the overflow menu of the platform. The icon is the ellipsis
+     * on iOS and more_vert on Android.
+     */
+    public static void bindOverflowButton(Labeled button) {
         button.graphicProperty().bind(Bindings.createObjectBinding(
-                () -> (MobileTheme.getPlatform() == MobileOs.IOS ? MORE_HORIZ : MORE).create(),
+                () -> (MobileTheme.getPlatform().isIos() ? MORE_HORIZ : MORE).create(),
                 MobileTheme.platformProperty()));
         button.accessibleTextProperty().bind(Bindings.createStringBinding(
-                () -> Strings.get("overflow", MobileTheme.getPlatform() == MobileOs.IOS),
+                () -> Messages.get("overflow", MobileTheme.getPlatform().isIos()),
                 MobileTheme.platformProperty()));
     }
 
-    /** UIKit's chevron and Material's arrow of a back button. The theme shows the one of its platform */
-    public static Node backArrow() {
+    /**
+     * Creates the arrow of a back button. The theme shows the chevron of UIKit or the arrow of Material.
+     */
+    public static Node createBackArrow() {
         var arrow = new StackPane(BACK.create(), ARROW_BACK.create());
         arrow.getStyleClass().add("back-arrow");
         return arrow;

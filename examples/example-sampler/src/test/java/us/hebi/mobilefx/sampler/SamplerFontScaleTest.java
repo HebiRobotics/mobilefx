@@ -24,7 +24,7 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -55,9 +55,9 @@ public class SamplerFontScaleTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
-        frozen = FxTester.freezeMotion();
-        host = FxTester.runAndWait(FakeHost::install);
+        FxTestToolkit.ensureStarted();
+        frozen = FxTestToolkit.freezeMotion();
+        host = FxTestToolkit.runAndWait(FakeHost::install);
         snapshots = SnapshotWriter.toDirectory(DIRECTORY);
         snapshots.setScale(1);
     }
@@ -66,18 +66,18 @@ public class SamplerFontScaleTest {
     public static void reset() throws Exception {
         snapshots.close();
         frozen.close();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             host.setFontScale(1);
             host.close();
         });
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
         writeReport();
         System.out.println("Font scale snapshots: " + DIRECTORY.toAbsolutePath());
     }
 
-    // one test per theme and scale, each with FxTester's 10 s of its own, and 1.0 first as the base of the theme's others
+    // one test per theme and scale, each with FxTestToolkit's 10 s of its own, and 1.0 first as the base of the theme's others
     @TestFactory
-    @ExtendWith(FxTest.OnFxThread.class)
+    @ExtendWith(FxTest.FxThreadExtension.class)
     public List<DynamicTest> snapshotEveryPage() {
         double[] scales = DoubleStream.concat(DoubleStream.of(BASE_SCALE), Arrays.stream(SCALES).filter(scale -> scale != BASE_SCALE)).toArray();
         var tests = new ArrayList<DynamicTest>();
@@ -93,34 +93,34 @@ public class SamplerFontScaleTest {
     }
 
     private static void snapshotEveryPage(MobileOs platform, ColorScheme scheme, double scale) throws Exception {
-        FxTester.useTheme(platform, scheme);
-        String theme = FxTester.runAndWait(MobileTheme::getName);
+        FxTestToolkit.useTheme(platform, scheme);
+        String theme = FxTestToolkit.runAndWait(MobileTheme::getName);
         // the font sizes at 1.0 by page and by each node's identity and occurrence, to find those that stay at 2.0
         var baseSizes = BASE_SIZES.computeIfAbsent(theme, key -> new LinkedHashMap<>());
         var baseHits = BASE_HITS.computeIfAbsent(theme, key -> new LinkedHashMap<>());
         String scaleName = String.valueOf(scale);
-        FxTester.runAndWait(() -> host.setFontScale(scale));
+        FxTestToolkit.runAndWait(() -> host.setFontScale(scale));
         snapshots.setDirectory(scaleName + "/" + theme);
         var images = new LinkedHashMap<String, Image>();
         var hits = new LinkedHashMap<String, List<String>>();
-        for (var page : SamplerPages.all()) {
-            var content = FxTester.runAndWait(page::create);
+        for (var page : Samples.getAll()) {
+            var content = FxTestToolkit.runAndWait(page::createContent);
             var root = show(page, content);
             check(page.getName(), root, scale, baseSizes, baseHits, hits);
-            var image = FxTester.runAndWait(() -> SamplerSnapshotTest.withPopups(root, content));
+            var image = FxTestToolkit.runAndWait(() -> SamplerSnapshotTest.withPopups(root, content));
             images.put(page.getName(), image);
-            snapshots.write(SamplerExport.fileName(page.getName()), image);
+            snapshots.write(SamplerExport.toFileName(page.getName()), image);
             if (page.isDemo()) {
                 String name = page.getName() + " - demo";
-                var demo = FxTester.runAndWait(() -> page.openDemo(content));
-                FxTester.waitForEvents();
+                var demo = FxTestToolkit.runAndWait(() -> page.openDemo(content));
+                FxTestToolkit.waitForEvents();
                 check(name, demo, scale, baseSizes, baseHits, hits);
-                var demoImage = FxTester.runAndWait(() -> SamplerSnapshotTest.withPopups(root, demo));
+                var demoImage = FxTestToolkit.runAndWait(() -> SamplerSnapshotTest.withPopups(root, demo));
                 images.put(name, demoImage);
-                snapshots.write(SamplerExport.fileName(name), demoImage);
+                snapshots.write(SamplerExport.toFileName(name), demoImage);
             }
         }
-        var sheet = FxTester.runAndWait(() -> SamplerSnapshotTest.contactSheet(scaleName + " " + theme, images));
+        var sheet = FxTestToolkit.runAndWait(() -> SamplerSnapshotTest.contactSheet(scaleName + " " + theme, images));
         snapshots.setDirectory(scaleName);
         snapshots.write(theme, sheet);
         synchronized (REPORT) {
@@ -129,20 +129,20 @@ public class SamplerFontScaleTest {
     }
 
     // the page's content in a MobileRoot frame at the page's width, with its #open control opened
-    static VBox show(SamplerPages.SamplerPage page, Region content) throws Exception {
-        FxTester.runAndWait(() -> content.setMinHeight(Region.USE_PREF_SIZE));
+    static VBox show(Samples.SamplerPage page, Region content) throws Exception {
+        FxTestToolkit.runAndWait(() -> content.setMinHeight(Region.USE_PREF_SIZE));
         var frame = new MobileRoot(new VBox(content));
         VBox.setVgrow(frame, Priority.ALWAYS);
         var root = new VBox(frame);
         root.setPrefWidth(SamplerSnapshotTest.width(page));
-        FxTester.showScene(() -> {
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(root);
             SamplerFonts.install(scene);
             return scene;
         }, SamplerSnapshotTest.width(page), SamplerSnapshotTest.STAGE_HEIGHT);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> SamplerSnapshotTest.open(content.lookup("#" + SamplerPages.OPEN)));
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> SamplerSnapshotTest.open(content.lookup("#" + Samples.OPEN)));
+        FxTestToolkit.waitForEvents();
         return root;
     }
 
@@ -151,7 +151,7 @@ public class SamplerFontScaleTest {
                               Map<String, Set<String>> baseHits, Map<String, List<String>> hits) {
         var found = new ArrayList<String>();
         var sizes = new LinkedHashMap<String, Double>();
-        FxTester.runAndWait(() -> walk(from, found, sizes));
+        FxTestToolkit.runAndWait(() -> walk(from, found, sizes));
         if (scale == BASE_SCALE) {
             baseSizes.put(page, sizes);
             baseHits.put(page, found.stream().map(SamplerFontScaleTest::withoutNumbers).collect(Collectors.toSet()));
@@ -282,7 +282,7 @@ public class SamplerFontScaleTest {
         Files.writeString(DIRECTORY.resolve("text-fit.md"), md);
     }
 
-    private static FxTester.FrozenMotion frozen;
+    private static FxTestToolkit.FrozenMotion frozen;
     private static FakeHost host;
     private static SnapshotWriter snapshots;
     private static final Map<String, Map<String, Map<String, List<String>>>> REPORT = new TreeMap<>();

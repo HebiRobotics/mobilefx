@@ -89,10 +89,10 @@ public class SceneDialog extends StackPane implements Overlay {
      * @param message null for none
      */
     public SceneDialog(String title, String message, ButtonType... buttons) {
-        this(pane(title, message, buttons), null);
+        this(createPane(title, message, buttons), null);
     }
 
-    private static DialogPane pane(String title, String message, ButtonType... buttons) {
+    private static DialogPane createPane(String title, String message, ButtonType... buttons) {
         var pane = new DialogPane();
         pane.setHeaderText(title);
         pane.setContentText(message);
@@ -109,8 +109,8 @@ public class SceneDialog extends StackPane implements Overlay {
                 overlayState.fireHidden();
             }
         });
-        scrim = Scrim.create(() -> {
-            if (motion.get() == Motion.Scheme.ANDROID) {
+        scrim = Scrims.create(() -> {
+            if (motion.get().isAndroid()) {
                 back();
             }
         });
@@ -132,8 +132,8 @@ public class SceneDialog extends StackPane implements Overlay {
                     value.contentTextProperty().addListener(messageChanged);
                     value.contentProperty().addListener(messageChanged);
                 }
-                closeOnButtons();
-                showMessage();
+                addButtonActions();
+                updateNoMessageState();
             }
         });
         // only while it shows, as an app may show one pane in a new dialog each time
@@ -148,8 +148,8 @@ public class SceneDialog extends StackPane implements Overlay {
                     pane.expandableContentProperty().addListener(expandableChanged);
                     pane.contentTextProperty().addListener(messageChanged);
                     pane.contentProperty().addListener(messageChanged);
-                    closeOnButtons();
-                    showMessage();
+                    addButtonActions();
+                    updateNoMessageState();
                 }
             }
         });
@@ -184,7 +184,7 @@ public class SceneDialog extends StackPane implements Overlay {
      * Compose's AlertDialog with a CircularProgressIndicator. UIKit has no such dialog. Back and the scrim leave it
      * open, and the app closes it with {@link #hide()} when done.
      */
-    public static SceneDialog progress(Node from, String text) {
+    public static SceneDialog showProgress(Node from, String text) {
         var message = new Label(text);
         message.setWrapText(true);
         var row = new HBox(2 * SPACING, new ProgressIndicator(), message);
@@ -217,7 +217,7 @@ public class SceneDialog extends StackPane implements Overlay {
     public static SceneDialog prompt(Node from, String title, String text, String value, Consumer<String> onText) {
         var field = new TextField();
         field.setText(value);
-        return withField(from, title, text, field, ButtonType.OK, ButtonType.CANCEL, onText);
+        return showWithField(from, title, text, field, ButtonType.OK, ButtonType.CANCEL, onText);
     }
 
     /**
@@ -226,27 +226,27 @@ public class SceneDialog extends StackPane implements Overlay {
      * @param title null for none
      * @param text  null for none, the message above the field
      */
-    public static SceneDialog securePrompt(Node from, String title, String text, Consumer<String> onText) {
-        return withField(from, title, text, new PasswordField(), ButtonType.OK, ButtonType.CANCEL, onText);
+    public static SceneDialog promptPassword(Node from, String title, String text, Consumer<String> onText) {
+        return showWithField(from, title, text, new PasswordField(), ButtonType.OK, ButtonType.CANCEL, onText);
     }
 
     /**
-     * Shows a secure prompt as {@link #securePrompt(Node, String, String, Consumer)} does, with the field's prompt
+     * Shows a secure prompt as {@link #promptPassword(Node, String, String, Consumer)} does, with the field's prompt
      * text and the app's button labels, as UIAlertController's placeholder and UIAlertAction's titles
      *
      * @param placeholder null for none
      * @param cancel      null for the stock Cancel
      */
-    public static SceneDialog securePrompt(Node from, String title, String text, String placeholder, String action,
+    public static SceneDialog promptPassword(Node from, String title, String text, String placeholder, String action,
                                            String cancel, Consumer<String> onText) {
         var field = new PasswordField();
         field.setPromptText(placeholder);
         var actionType = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
         var cancelType = cancel == null ? ButtonType.CANCEL : new ButtonType(cancel, ButtonBar.ButtonData.CANCEL_CLOSE);
-        return withField(from, title, text, field, actionType, cancelType, onText);
+        return showWithField(from, title, text, field, actionType, cancelType, onText);
     }
 
-    private static SceneDialog withField(Node from, String title, String text, TextField field, ButtonType action,
+    private static SceneDialog showWithField(Node from, String title, String text, TextField field, ButtonType action,
                                          ButtonType cancel, Consumer<String> onText) {
         var fields = new VBox(field);
         fields.getStyleClass().add("alert-fields");
@@ -383,11 +383,11 @@ public class SceneDialog extends StackPane implements Overlay {
         }
         var shown = new SceneDialog(pane, dialog);
         dialog.addEventHandler(DialogEvent.DIALOG_HIDDEN, shown.dialogHidden);
-        if (MobileRoot.host(MobileRoot.Layer.DIALOG, from) != null) {
+        if (MobileRoot.findLayer(MobileRoot.Layer.DIALOG, from) != null) {
             Event.fireEvent(dialog, new DialogEvent(dialog, DialogEvent.DIALOG_SHOWING));
         }
         shown.show(from, ignored -> {
-            shown.release();
+            shown.returnPane();
             if (onResult != null) {
                 onResult.accept(shown.hidden ? dialog.getResult() : null);
             }
@@ -443,17 +443,17 @@ public class SceneDialog extends StackPane implements Overlay {
      *                 cancel button or another dialog replaced it before it was closing
      */
     public void show(Node from, Consumer<ButtonType> onResult) {
-        var host = MobileRoot.host(MobileRoot.Layer.DIALOG, from);
+        var host = MobileRoot.findLayer(MobileRoot.Layer.DIALOG, from);
         if (host == null) {
             if (onResult != null) {
                 onResult.accept(null);
             }
             return;
         }
-        var overlays = host.children();
-        // a dialog shown again leaves its layer here and is back at once
+        var overlays = host.getNodes();
+        // a dialog that is shown again gets removed here and added back below
         replacing = true;
-        for (var node : host.snapshot()) {
+        for (var node : host.copyChildren()) {
             if (node instanceof SceneDialog previous) {
                 // Its caller learns that it went without a choice, or the choice made on its way out.
                 var result = previous.closing ? previous.closingWith : null;
@@ -473,30 +473,30 @@ public class SceneDialog extends StackPane implements Overlay {
         focusReturn.capture(host, null);
         MobileRoot.inheritStyle(this, from);
         host.show(this);
-        placeFields();
-        // Styled as it joins, since the next lines read its styled values. Its motion style decides its motion. The
-        // stock ButtonBarSkin gives its default button the focus when this pass creates it, which a hidden one cannot
-        // take.
-        pane.setVisible(!(focusReturn.before() instanceof TextInputControl));
+        updateFieldPositionStates();
+        // The next lines read styled values such as the motion style, so the CSS has to be applied now. The stock
+        // ButtonBarSkin gives the focus to the default button when this pass creates the skin. A hidden button can't
+        // take the focus, so a focused text field keeps it.
+        pane.setVisible(!(focusReturn.getFocusBefore() instanceof TextInputControl));
         applyCss();
         pane.setVisible(true);
         stopMotion();
-        if (Motion.isOn(this)) {
-            if (motion.get() == Motion.Scheme.ANDROID) {
+        if (Motion.isAnimated(this)) {
+            if (motion.get().isAndroid()) {
                 var scale = new ScaleTransition(Motion.DIALOG_IN, pane);
                 scale.setFromX(MATERIAL_FROM);
                 scale.setFromY(MATERIAL_FROM);
                 scale.setToX(1);
                 scale.setToY(1);
                 scale.setInterpolator(Motion.ENTER);
-                playMotion(new ParallelTransition(Motion.fade(scrim, 0, 1, Motion.DIALOG_SCRIM_IN), Motion.fade(pane, 0, 1, Motion.DIALOG_FADE_IN), scale));
+                playMotion(new ParallelTransition(Motion.createFade(scrim, 0, 1, Motion.DIALOG_SCRIM_IN), Motion.createFade(pane, 0, 1, Motion.DIALOG_FADE_IN), scale));
             } else {
-                // UIAlertController only fades in under Reduce Motion
-                current = spring(0, 1, Motion.isReduced(this) ? 1 : IOS_FROM);
+                // with Reduce Motion UIAlertController only fades in
+                current = playSpring(0, 1, Motion.isReduced(this) ? 1 : IOS_FROM);
             }
         }
-        if (leavesKeyboard()) {
-            focusReturn.before().getProperties().remove(MobileRoot.class);
+        if (keepsKeyboardOpen()) {
+            focusReturn.getFocusBefore().getProperties().remove(MobileRoot.class);
             focusReturn.clear();
             // a traversable button takes the focus at its press
             for (Node each : pane.lookupAll(".button")) {
@@ -508,9 +508,10 @@ public class SceneDialog extends StackPane implements Overlay {
             return;
         }
         // UIAlertController's first text field, so that the keyboard rises with the alert
-        var field = motion.get() == Motion.Scheme.IOS ? pane.lookup(".text-input") : null;
-        // Also without a default button. Otherwise a text field under the scrim would keep its keyboard up.
-        var button = defaultButton();
+        var field = motion.get().isIos() ? pane.lookup(".text-input") : null;
+        // The dialog also takes the focus without a default button. Otherwise a text field under the scrim would keep
+        // the keyboard open.
+        var button = findDefaultButton();
         if (field != null) {
             MobileTheme.showKeyboard(field);
         } else {
@@ -518,7 +519,7 @@ public class SceneDialog extends StackPane implements Overlay {
         }
     }
 
-    private void placeFields() {
+    private void updateFieldPositionStates() {
         for (Node fields : pane.lookupAll(".alert-fields")) {
             var children = ((Parent) fields).getChildrenUnmodifiable();
             for (int i = 0; i < children.size(); i++) {
@@ -541,7 +542,7 @@ public class SceneDialog extends StackPane implements Overlay {
             }
             return;
         }
-        close(cancelType(pane));
+        close(findCancelType(pane));
     }
 
     // a new root content: as hide, and a Dialog kept by its own rule closes with a null result
@@ -559,8 +560,9 @@ public class SceneDialog extends StackPane implements Overlay {
         }
     }
 
-    // Dialog.close's: the first CANCEL_CLOSE, otherwise the last that counts as a cancel button, null without one
-    static ButtonType cancelType(DialogPane pane) {
+    // As in Dialog.close, the first CANCEL_CLOSE, otherwise the last one that counts as a cancel button. Null without
+    // one.
+    static ButtonType findCancelType(DialogPane pane) {
         ButtonType cancel = null;
         for (ButtonType type : pane.getButtonTypes()) {
             if (type.getButtonData() == ButtonBar.ButtonData.CANCEL_CLOSE) {
@@ -583,20 +585,20 @@ public class SceneDialog extends StackPane implements Overlay {
         stopMotion();
         Runnable done = () -> {
             closing = false;
-            host.children().remove(this);
+            host.getNodes().remove(this);
             returnFocus(host);
             if (onResult != null) {
                 onResult.accept(result);
             }
         };
-        if (!Motion.isOn(this)) {
+        if (!Motion.isAnimated(this)) {
             done.run();
             return;
         }
-        if (motion.get() == Motion.Scheme.ANDROID) {
-            playMotion(new ParallelTransition(Motion.fade(scrim, 1, 0, Motion.DIALOG_OUT), Motion.fade(pane, 1, 0, Motion.DIALOG_OUT)));
+        if (motion.get().isAndroid()) {
+            playMotion(new ParallelTransition(Motion.createFade(scrim, 1, 0, Motion.DIALOG_OUT), Motion.createFade(pane, 1, 0, Motion.DIALOG_OUT)));
         } else {
-            current = spring(1, 0, 1);
+            current = playSpring(1, 0, 1);
         }
         current.setOnFinished(event -> done.run());
     }
@@ -650,7 +652,7 @@ public class SceneDialog extends StackPane implements Overlay {
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         String header = pane == null ? null : pane.getHeaderText();
-        Object answer = MobileRoot.pane(attribute, header == null || header.isBlank() ? "Dialog" : header);
+        Object answer = MobileRoot.queryPaneAttribute(attribute, header == null || header.isBlank() ? "Dialog" : header);
         return answer != null ? answer : super.queryAccessibleAttribute(attribute, parameters);
     }
 
@@ -688,12 +690,12 @@ public class SceneDialog extends StackPane implements Overlay {
     }
 
     // DialogPane measures its content label even when there is no message
-    private void showMessage() {
+    private void updateNoMessageState() {
         String message = pane.getContentText();
         pseudoClassStateChanged(NO_MESSAGE, pane.getContent() == null && (message == null || message.isEmpty()));
     }
 
-    private void closeOnButtons() {
+    private void addButtonActions() {
         // the pane puts its Show Details link into the button bar as well
         pseudoClassStateChanged(NO_BUTTONS, pane.getButtonTypes().isEmpty() && pane.getExpandableContent() == null);
         for (ButtonType type : pane.getButtonTypes()) {
@@ -718,8 +720,9 @@ public class SceneDialog extends StackPane implements Overlay {
         }
     }
 
-    // The pane back as its Dialog had it, without a parent for the Dialog's own show
-    private void release() {
+    // Gives the pane back to the Dialog in the original state. It must not have a parent, so that the Dialog can show
+    // it in a window.
+    private void returnPane() {
         dialog.removeEventHandler(DialogEvent.DIALOG_HIDDEN, dialogHidden);
         pane.getButtonTypes().removeListener(buttonsChanged);
         // not when the Dialog shows in the next one already
@@ -735,10 +738,11 @@ public class SceneDialog extends StackPane implements Overlay {
         }
     }
 
-    // MaterialAlertDialog without a field of its own leaves the keyboard up over a focused field, and typing goes on
-    // after it (S20). So the focus stays where it is. UIKit's alert takes the keyboard down until it closed.
-    private boolean leavesKeyboard() {
-        return motion.get() == Motion.Scheme.ANDROID && focusReturn.before() instanceof TextInputControl
+    // A MaterialAlertDialog without a text field keeps the keyboard open for the focused field, and typing continues
+    // after the dialog is closed (seen on Android 13). So the focus stays where it is. The alert of UIKit hides the
+    // keyboard until it is closed.
+    private boolean keepsKeyboardOpen() {
+        return motion.get().isAndroid() && focusReturn.getFocusBefore() instanceof TextInputControl
                 && pane.lookupAll(".text-input").isEmpty();
     }
 
@@ -750,7 +754,7 @@ public class SceneDialog extends StackPane implements Overlay {
         focusReturn.clear();
     }
 
-    private Button defaultButton() {
+    private Button findDefaultButton() {
         Button byData = null;
         for (ButtonType type : pane.getButtonTypes()) {
             if (pane.lookupButton(type) instanceof Button button) {
@@ -765,8 +769,8 @@ public class SceneDialog extends StackPane implements Overlay {
         return byData;
     }
 
-    // UIAlertController's single spring for the dim and the alpha, on the way in also for the scale
-    private SpringTransition spring(double from, double to, double scaleFrom) {
+    // UIAlertController uses a single spring for the dim and the alpha, and on the way in also for the scale
+    private SpringTransition playSpring(double from, double to, double scaleFrom) {
         var spring = new SpringTransition(PRECISION, shown -> {
             double scale = scaleFrom + (1 - scaleFrom) * shown;
             scrim.setOpacity(shown);
@@ -774,8 +778,8 @@ public class SceneDialog extends StackPane implements Overlay {
             pane.setScaleX(scale);
             pane.setScaleY(scale);
         });
-        spring.set(from);
-        spring.animateTo(Motion.ALERT, to);
+        spring.setValue(from);
+        spring.animateTo(to, Motion.ALERT);
         return spring;
     }
 
@@ -804,12 +808,12 @@ public class SceneDialog extends StackPane implements Overlay {
         close(null);
     };
     private boolean hidden;
-    private final ListChangeListener<ButtonType> buttonsChanged = change -> closeOnButtons();
-    private final InvalidationListener expandableChanged = obs -> closeOnButtons();
-    private final InvalidationListener messageChanged = obs -> showMessage();
+    private final ListChangeListener<ButtonType> buttonsChanged = change -> addButtonActions();
+    private final InvalidationListener expandableChanged = obs -> addButtonActions();
+    private final InvalidationListener messageChanged = obs -> updateNoMessageState();
     private final Region scrim;
     private final BooleanProperty cancelable = new SimpleBooleanProperty(this, "cancelable", true);
-    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.createStyleProperty(this, MOTION);
     private Consumer<ButtonType> onResult;
     // the scene's focus owner when it was shown, until it closes, also for the tests
     final FocusReturn focusReturn = new FocusReturn();
@@ -833,7 +837,7 @@ public class SceneDialog extends StackPane implements Overlay {
     private static final PseudoClass LAST = PseudoClass.getPseudoClass("last");
     private static final PseudoClass NO_BUTTONS = PseudoClass.getPseudoClass("no-buttons");
     private static final PseudoClass NO_MESSAGE = PseudoClass.getPseudoClass("no-message");
-    private static final CssMetaData<SceneDialog, Motion.Scheme> MOTION = Motion.styleMetaData(dialog -> dialog.motion);
+    private static final CssMetaData<SceneDialog, Motion.Style> MOTION = Motion.createStyleMetaData(dialog -> dialog.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(StackPane.getClassCssMetaData(),
             MOTION);
 

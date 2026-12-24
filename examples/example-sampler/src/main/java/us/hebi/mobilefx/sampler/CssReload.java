@@ -34,7 +34,7 @@ class CssReload {
             Sampler.log("sampler: css reload cannot create " + directory + ": " + e);
         }
         var reload = new CssReload(directory, Sampler::log);
-        var thread = new Thread(reload::watch, "css-reload");
+        var thread = new Thread(reload::pollForChanges, "css-reload");
         thread.setDaemon(true);
         thread.start();
     }
@@ -45,21 +45,21 @@ class CssReload {
         // by the time this listener runs, MobileTheme's own listener has set the theme's stylesheet
         MobileTheme.platformProperty().addListener((obs, old, platform) -> {
             applied = null;
-            check();
+            reloadIfChanged();
         });
         log.accept("sampler: css reload watches " + directory);
-        check();
+        reloadIfChanged();
     }
 
     /**
      * Loads the platform's file when it is new or has changed, and the theme's own stylesheet once the file is gone.
      * On the FX thread.
      */
-    void check() {
+    void reloadIfChanged() {
         MobileOs platform = MobileTheme.getPlatform();
-        Path file = directory.resolve(fileName(platform));
-        BasicFileAttributes attributes = attributes(file);
-        String version = version(attributes);
+        Path file = directory.resolve(getFileName(platform));
+        BasicFileAttributes attributes = readAttributes(file);
+        String version = getVersion(attributes);
         if (Objects.equals(version, applied)) {
             return;
         }
@@ -82,20 +82,20 @@ class CssReload {
 
     // The file times and sizes are read off the FX thread, which is only told about a change. No Timeline, since a
     // running animation requests a pulse every frame and the phone surveys count the frames at rest.
-    private void watch() {
+    private void pollForChanges() {
         try {
-            String seen = versions();
-            // checks once more at the start, for a push between the first check and here
+            String seen = getVersions();
+            // checks once more at the start, in case a file was pushed between the first check and here
             boolean changing = true;
             while (true) {
                 Thread.sleep(POLL_MILLIS);
-                String now = versions();
-                // a copy that is still being written differs from poll to poll, so it is read once it rests
+                String now = getVersions();
+                // a file changes between polls while it is being copied, so it is only read once it stays the same
                 if (!now.equals(seen)) {
                     changing = true;
                 } else if (changing) {
                     changing = false;
-                    Platform.runLater(this::check);
+                    Platform.runLater(this::reloadIfChanged);
                 }
                 seen = now;
             }
@@ -104,17 +104,18 @@ class CssReload {
         }
     }
 
-    private String versions() {
-        return version(attributes(directory.resolve(fileName(MobileOs.IOS))))
-                + " " + version(attributes(directory.resolve(fileName(MobileOs.ANDROID))));
+    private String getVersions() {
+        return getVersion(readAttributes(directory.resolve(getFileName(MobileOs.IOS))))
+                + " " + getVersion(readAttributes(directory.resolve(getFileName(MobileOs.ANDROID))));
     }
 
-    static String fileName(MobileOs platform) {
-        return platform == MobileOs.IOS ? "ios.css" : "android.css";
+    static String getFileName(MobileOs platform) {
+        return platform.isIos() ? "ios.css" : "android.css";
     }
 
-    // null without the file. An empty file counts as none, for a host that can copy files but not remove them.
-    static BasicFileAttributes attributes(Path file) {
+    // Null if the file is missing or empty. Some hosts can copy files but not remove them, so an empty file counts as
+    // removed.
+    static BasicFileAttributes readAttributes(Path file) {
         try {
             var attributes = Files.readAttributes(file, BasicFileAttributes.class);
             return attributes.size() == 0 ? null : attributes;
@@ -123,7 +124,7 @@ class CssReload {
         }
     }
 
-    private static String version(BasicFileAttributes attributes) {
+    private static String getVersion(BasicFileAttributes attributes) {
         return attributes == null ? null : attributes.lastModifiedTime().toMillis() + "-" + attributes.size();
     }
 

@@ -99,7 +99,7 @@ void mobile_notifications_schedule(long long request, const char *record, OnSche
 // The upcall follows on the calling thread before this returns, with NULL records when Android failed
 void mobile_notifications_pending(long long request, OnPending onPending) {
     int failed;
-    char *records = callForString("pending", "(Landroid/content/Context;)Ljava/lang/String;", NULL, &failed);
+    char *records = callForString("getPendingRecords", "(Landroid/content/Context;)Ljava/lang/String;", NULL, &failed);
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
         onPending(thread, request, failed ? NULL : records);

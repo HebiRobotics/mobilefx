@@ -52,7 +52,11 @@ public class FloatingToolbar extends ToolBar {
         setPickOnBounds(false);
         scrollBehavior.addListener(obs -> {
             exit.clamp();
-            settleWith();
+            if (isExitAlways()) {
+                addBarSettleIfNeeded();
+            } else {
+                removeBarSettle();
+            }
         });
     }
 
@@ -117,36 +121,42 @@ public class FloatingToolbar extends ToolBar {
         if (this.material != material) {
             this.material = material;
             exit.clamp();
-            settleWith();
+            if (isExitAlways()) {
+                addBarSettleIfNeeded();
+            } else {
+                removeBarSettle();
+            }
         }
     }
 
     // The page's ScrollPane followed by EXIT_ALWAYS, set by the shell. Null for none, which brings the toolbar back
-    void exitWith(ScrollPane scroll) {
-        if (exit.getScroll() != null && exit.getScroll() != scroll) {
-            Scrolling.removeBarSettle(exit.getScroll(), this);
+    void setExitScroll(ScrollPane scroll) {
+        if (exit.getExitScroll() != null && exit.getExitScroll() != scroll) {
+            removeBarSettle();
         }
-        exit.follow(scroll);
-        settleWith();
+        exit.setExitScroll(scroll);
+        addBarSettleIfNeeded();
     }
 
-    private void settleWith() {
-        if (exit.getScroll() == null) {
-            return;
-        }
-        if (exits()) {
-            Scrolling.install(exit.getScroll()).onBarSettle(this, exit::settle);
-        } else {
-            Scrolling.removeBarSettle(exit.getScroll(), this);
+    private void addBarSettleIfNeeded() {
+        if (exit.getExitScroll() != null && isExitAlways()) {
+            FingerScroller.install(exit.getExitScroll()).addBarSnapHandler(this, exit::settle);
         }
     }
 
-    private boolean exits() {
+    private void removeBarSettle() {
+        if (exit.getExitScroll() != null) {
+            FingerScroller.removeBarSnapHandler(exit.getExitScroll(), this);
+        }
+    }
+
+    private boolean isExitAlways() {
         return material && getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS;
     }
 
-    // as Compose's offsetLimit, from its top to the end of what it floats over, including its offset from the bottom
-    private double exitDistance() {
+    // as offsetLimit in Compose, from the top of the toolbar to the bottom of the parent, including the offset from the
+    // bottom
+    private double computeExitDistance() {
         return getParent() instanceof Region parent ? parent.getHeight() - getLayoutY() : getHeight();
     }
 
@@ -154,8 +164,9 @@ public class FloatingToolbar extends ToolBar {
         return exit.getHeightOffset();
     }
 
-    // down off the screen, unclipped as in Compose, and a snackbar above it at its current place
-    private void moved() {
+    // Moves the toolbar down off the screen without clipping, as in Compose. The layout also moves a snackbar above the
+    // toolbar.
+    private void onHeightOffsetChanged() {
         setTranslateY(-exit.getHeightOffset());
         requestLayout();
     }
@@ -182,7 +193,8 @@ public class FloatingToolbar extends ToolBar {
 
     private final ObjectProperty<ScrollBehavior> scrollBehavior = new SimpleObjectProperty<>(this, "scrollBehavior", ScrollBehavior.PINNED);
     private boolean material;
-    private final ExitAlways exit = new ExitAlways(this, this::exitDistance, Motion.Token.DEFAULT_EFFECTS, this::exits, this::moved);
+    // exitAlwaysScrollBehavior in Compose (FloatingToolbar.kt:722-735, androidx-main 0fdef378)
+    private final ExitAlwaysBehavior exit = new ExitAlwaysBehavior(this, this::computeExitDistance, Motion.Token.DEFAULT_EFFECTS, this::isExitAlways, this::onHeightOffsetChanged);
     // package-private for the tests
     final SpringTransition exitSnap = exit.snap;
 

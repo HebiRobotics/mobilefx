@@ -15,7 +15,7 @@ import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.sampler.SamplerTests;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -30,19 +30,19 @@ public class ServicesPageTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.DARK);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.DARK);
+        FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     // the snackbars still waiting go with the shell, their timers had shown them in a later class's theme
     @AfterEach
-    public void leave() {
-        FxTester.runAndWait(() -> {
+    public void hideWaitingSnackbars() {
+        FxTestToolkit.runAndWait(() -> {
             var root = MobileRoot.of(shell);
             root.setContent(null);
             root.lookupAll(".snackbar").forEach(snackbar -> ((Snackbar) snackbar).hide());
@@ -52,7 +52,7 @@ public class ServicesPageTest {
     @Test
     public void hapticPadTriggersWithoutKeepingASelection() throws Exception {
         var page = page(show());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(4, page.getHapticButtons().size());
             assertNull(page.getLastHaptic());
 
@@ -73,7 +73,7 @@ public class ServicesPageTest {
     public void nativeRowsHandleDesktopGracefully() throws Exception {
         var shell = show();
         var page = page(shell);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertNotNull(page.getNetworkTag().getText());
             assertTrue(page.getNetworkTag().getText().equals("Online") || page.getNetworkTag().getText().equals("Offline"));
 
@@ -91,7 +91,7 @@ public class ServicesPageTest {
     }
 
     private static ServicesPage page(Shell shell) {
-        return FxTester.runAndWait(() -> (ServicesPage) shell.getCurrentPage());
+        return FxTestToolkit.runAndWait(() -> (ServicesPage) shell.getCurrentPage());
     }
 
     private static Shell shell;

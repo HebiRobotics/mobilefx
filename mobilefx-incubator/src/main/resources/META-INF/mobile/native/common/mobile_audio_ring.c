@@ -140,7 +140,7 @@ long long mobile_audio_dropped_frames(void) {
     return atomic_load_explicit(&stream_ring.dropped, memory_order_relaxed);
 }
 
-int mobile_audio_interrupted(void) {
+int mobile_audio_is_interrupted(void) {
     return atomic_load_explicit(&interrupted, memory_order_acquire);
 }
 
@@ -161,7 +161,7 @@ int mobile_audio_record_read(int16_t *dst, int max_frames) {
     return ring_read(&file_ring, dst, max_frames, &t);
 }
 
-long long mobile_audio_record_skip(void) {
+long long mobile_audio_record_discard(void) {
     uint32_t t = atomic_load_explicit(&file_ring.tail, memory_order_relaxed);
     uint32_t h = atomic_load_explicit(&file_ring.head, memory_order_acquire);
     atomic_store_explicit(&file_ring.tail, h, memory_order_release);

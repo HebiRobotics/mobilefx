@@ -42,8 +42,11 @@ final class RealFft {
         }
     }
 
-    /** Writes |X[k]|^2 of the {@code size} samples to {@code power[0..size/2]}, unnormalized as the plain DFT sum. */
-    void powerSpectrum(float[] samples, float[] power) {
+    /**
+     * Writes |X[k]|^2 of the {@code size} samples to {@code power[0..size/2]}, without normalization like the plain DFT
+     * sum.
+     */
+    void computePowerSpectrum(float[] samples, float[] power) {
         int half = size / 2;
 
         // the even samples as real, the odd ones as imaginary parts, in bit-reversed order

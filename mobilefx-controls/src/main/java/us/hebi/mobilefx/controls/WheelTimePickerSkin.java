@@ -25,24 +25,24 @@ import java.util.stream.IntStream;
  * @since 12 Oct 2026
  */
 @Reachable(condition = TimePicker.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class WheelTimePickerSkin extends WheelsSkin<TimePicker> {
+public class WheelTimePickerSkin extends WheelGroupSkin<TimePicker> {
 
     public WheelTimePickerSkin(TimePicker control) {
         super(control);
-        hours.setAccessibleText(Strings.get("picker.hour"));
-        minutes.setAccessibleText(Strings.get("picker.minute"));
-        period.setAccessibleText(Strings.get("picker.period"));
+        hours.setAccessibleText(Messages.get("picker.hour"));
+        minutes.setAccessibleText(Messages.get("picker.minute"));
+        period.setAccessibleText(Messages.get("picker.period"));
         // endless like UIDatePicker's and NumberPicker's, with the minutes on their own
         hours.setWrapAround(true);
         minutes.setWrapAround(true);
-        minutes.setConverter(converter(minute -> String.format("%02d", minute)));
+        minutes.setConverter(createConverter(minute -> String.format("%02d", minute)));
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         var periods = DateTimeFormatter.ofPattern("a", locale);
         // CLDR's world-English locales write am/pm as in running text, the JDK's only context. The native wheels write
         // the symbol in capitals (iOS 27 en_AT measured, en_US already).
         UnaryOperator<String> symbol = text -> "en".equals(locale.getLanguage()) ? text.toUpperCase(locale) : text;
         period.getItems().setAll(symbol.apply(periods.format(LocalTime.MIDNIGHT)), symbol.apply(periods.format(LocalTime.NOON)));
-        var pattern = TimePicker.localizedPattern(null, FormatStyle.SHORT);
+        var pattern = TimePicker.getPatternWithoutQuotes(null, FormatStyle.SHORT);
         // a 24 hour locale has AM/PM in its 12 hour pattern only, "ah:mm" in China
         if (pattern.contains("H") || pattern.contains("k")) {
             pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern("hm", IsoChronology.INSTANCE, locale).replaceAll("'[^']*'", "");
@@ -51,20 +51,20 @@ public class WheelTimePickerSkin extends WheelsSkin<TimePicker> {
         rebuild();
         registerChangeListener(control.use24HourProperty(), obs -> rebuild());
         registerChangeListener(control.minuteStepProperty(), obs -> rebuild());
-        registerChangeListener(control.valueProperty(), obs -> show());
-        registerChangeListener(hours.selectedIndexProperty(), obs -> pick());
-        registerChangeListener(minutes.selectedIndexProperty(), obs -> pick());
-        registerChangeListener(period.selectedIndexProperty(), obs -> pick());
-        registerChangeListener(hours.turns, obs -> passTwelve());
-        registerChangeListener(hours.rests, obs -> pick());
+        registerChangeListener(control.valueProperty(), obs -> updateWheels());
+        registerChangeListener(hours.selectedIndexProperty(), obs -> updateValue());
+        registerChangeListener(minutes.selectedIndexProperty(), obs -> updateValue());
+        registerChangeListener(period.selectedIndexProperty(), obs -> updateValue());
+        registerChangeListener(hours.turnCount, obs -> updatePeriod());
+        registerChangeListener(hours.restCount, obs -> updateValue());
     }
 
     private void rebuild() {
         boolean use24Hour = getSkinnable().isUse24Hour();
-        int step = minuteStep();
+        int step = getMinuteStep();
         syncing = true;
         // 0 is 12 on a 12 hour clock, so the row is the hour of the day modulo 12
-        hours.setConverter(converter(use24Hour ? hour -> String.format("%02d", hour) : hour -> hour == 0 ? "12" : String.valueOf(hour)));
+        hours.setConverter(createConverter(use24Hour ? hour -> String.format("%02d", hour) : hour -> hour == 0 ? "12" : String.valueOf(hour)));
         hours.getItems().setAll(IntStream.range(0, use24Hour ? 24 : 12).boxed().toList());
         minutes.getItems().setAll(IntStream.range(0, 60 / step).mapToObj(row -> row * step).toList());
         syncing = false;
@@ -73,19 +73,19 @@ public class WheelTimePickerSkin extends WheelsSkin<TimePicker> {
             wheels.add(periodFirst ? 0 : wheels.size(), period);
         }
         setWheels(wheels);
-        show();
+        updateWheels();
     }
 
-    private void show() {
+    private void updateWheels() {
         var time = getSkinnable().getValue() == null ? LocalTime.MIDNIGHT : getSkinnable().getValue();
         syncing = true;
         hours.setSelectedIndex(getSkinnable().isUse24Hour() ? time.getHour() : time.getHour() % 12);
-        minutes.setSelectedIndex(time.getMinute() / minuteStep());
+        minutes.setSelectedIndex(time.getMinute() / getMinuteStep());
         period.setSelectedIndex(time.getHour() < 12 ? 0 : 1);
         syncing = false;
     }
 
-    private void pick() {
+    private void updateValue() {
         if (syncing || minutes.getSelectedItem() == null) {
             return;
         }
@@ -93,12 +93,12 @@ public class WheelTimePickerSkin extends WheelsSkin<TimePicker> {
         getSkinnable().setValue(LocalTime.of(hour, minutes.getSelectedItem()));
     }
 
-    // AM/PM changes each time the hour wheel passes between 11 and 12 under a finger or in a fling. This is as
-    // remembered of UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured. The value follows once
-    // the hour wheel rests. Before that it would pair the new half of the day with the old hour.
-    private void passTwelve() {
-        boolean odd = (hours.turns.get() - hourTurns) % 2 != 0;
-        hourTurns = hours.turns.get();
+    // AM/PM changes each time the hour wheel passes between 11 and 12 in a drag or a fling. UIDatePicker and the hour
+    // spinner of TimePickerSpinnerDelegate do the same, but this is from memory and not measured. The value only
+    // changes once the hour wheel rests, because until then it would combine the new half of the day with the old hour.
+    private void updatePeriod() {
+        boolean odd = (hours.turnCount.get() - hourTurns) % 2 != 0;
+        hourTurns = hours.turnCount.get();
         if (odd && !getSkinnable().isUse24Hour()) {
             syncing = true;
             period.setSelectedIndex(1 - period.getSelectedIndex());
@@ -106,12 +106,12 @@ public class WheelTimePickerSkin extends WheelsSkin<TimePicker> {
         }
     }
 
-    private int minuteStep() {
+    private int getMinuteStep() {
         int step = getSkinnable().getMinuteStep();
         return step >= 1 && step <= 30 && 60 % step == 0 ? step : 1;
     }
 
-    private static StringConverter<Integer> converter(IntFunction<String> text) {
+    private static StringConverter<Integer> createConverter(IntFunction<String> text) {
         return new StringConverter<>() {
             @Override
             public String toString(Integer value) {

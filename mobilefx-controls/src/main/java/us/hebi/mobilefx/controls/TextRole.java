@@ -8,7 +8,7 @@ import java.util.Locale;
 /**
  * The role a text plays, with its size at the platform's default text size as in the themes' _type.scss
  * (iOS Dynamic Type at Large, Material 3's sp as px). The controls give their text the role's style class
- * "type-&lt;role&gt;", which {@link FontScaleSheet} sizes for the system's text size. The class sets the size, and
+ * "type-&lt;role&gt;", which {@link FontScaleStylesheet} sizes for the system's text size. The class sets the size, and
  * the weight of a role that is not regular. The color and other weights come from the control's own rules. The first
  * fourteen are the platforms' text styles. The others are the text of one kind of control. For some of those iOS
  * fixes or caps the size, as UIKit's control does.
@@ -119,13 +119,13 @@ public enum TextRole {
     /**
      * A label of the text in this role, such as TextRole.CAPTION_1.label("12 modules")
      */
-    public Label label(String text) {
+    public Label createLabel(String text) {
         var label = new Label(text);
         label.getStyleClass().add(styleClass);
         return label;
     }
 
-    int basePx(MobileOs platform) {
+    int getBasePx(MobileOs platform) {
         return switch (platform) {
             case IOS -> iosPx;
             case ANDROID -> androidPx;
@@ -133,7 +133,7 @@ public enum TextRole {
         };
     }
 
-    Weight weight(MobileOs platform) {
+    Weight getWeight(MobileOs platform) {
         return switch (platform) {
             case IOS -> iosWeight;
             case ANDROID -> androidWeight;

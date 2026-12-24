@@ -23,7 +23,7 @@ final class GlyphRegistry {
     }
 
     // MISSING_GLYPH once all codes are taken
-    synchronized int handleOf(int font, int glyph, boolean color) {
+    synchronized int getOrCreateHandle(int font, int glyph, boolean color) {
         long key = ((long) font << 32) | ((long) glyph << 1) | (color ? 1 : 0);
         Integer handle = handles.get(key);
         if (handle == null) {
@@ -44,11 +44,11 @@ final class GlyphRegistry {
         return handle;
     }
 
-    synchronized int fontOf(int handle) {
+    synchronized int getFont(int handle) {
         return fonts[handle - FIRST];
     }
 
-    synchronized int glyphOf(int handle) {
+    synchronized int getGlyph(int handle) {
         return glyphs[handle - FIRST];
     }
 

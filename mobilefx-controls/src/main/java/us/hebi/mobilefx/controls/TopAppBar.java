@@ -84,27 +84,27 @@ public class TopAppBar extends HBox {
             applyTitleSize();
             markTitleBelow();
             if (enterScroll != null) {
-                showScrolled();
+                updateScrolled();
             }
         });
         scrollBehavior.addListener(obs -> {
             setHeightOffset(heightOffset);
-            restWith();
+            installBarSnap();
         });
         applyTitleSize();
-        navigationButton.addListener(obs -> showNavigation());
-        actionButtons.addListener((ListChangeListener<Node>) change -> layoutActions());
-        overflowItems.addListener((ListChangeListener<MenuItem>) change -> layoutActions());
+        navigationButton.addListener(obs -> updateNavigation());
+        actionButtons.addListener((ListChangeListener<Node>) change -> updateActions());
+        overflowItems.addListener((ListChangeListener<MenuItem>) change -> updateActions());
         maxActions.addListener(obs -> requestLayout());
         searchSlot.getStyleClass().add("search-slot");
         search.addListener(obs -> placeSearch());
-        largeTitle.localToSceneTransformProperty().addListener(obs -> collapse());
-        largeTitle.heightProperty().addListener(obs -> collapse());
+        largeTitle.localToSceneTransformProperty().addListener(obs -> updateTitle());
+        largeTitle.heightProperty().addListener(obs -> updateTitle());
         this.title.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(this.title, Priority.ALWAYS);
         this.title.alignmentProperty().addListener(obs -> requestLayout());
         this.title.graphicProperty().addListener(obs -> {
-            collapse();
+            updateTitle();
             markTitleBelow();
         });
         this.title.textProperty().addListener(obs -> markTitleBelow());
@@ -114,13 +114,13 @@ public class TopAppBar extends HBox {
         subtitle.setManaged(false);
         subtitle.setMouseTransparent(true);
         subtitle.textProperty().addListener(obs -> {
-            collapse();
+            updateTitle();
             requestLayout();
         });
-        navigation.getStyleClass().add("navigation");
+        navigationIcon.getStyleClass().add("navigation");
         actions.getStyleClass().add("actions");
         // the title truncates, and the buttons keep their size
-        navigation.setMinWidth(Region.USE_PREF_SIZE);
+        navigationIcon.setMinWidth(Region.USE_PREF_SIZE);
         actions.setMinWidth(Region.USE_PREF_SIZE);
         // centered in a bar taller than they are, Material's 64 dp around its 48 dp buttons
         actions.setAlignment(Pos.CENTER_RIGHT);
@@ -128,7 +128,7 @@ public class TopAppBar extends HBox {
         scrolledContainer.setManaged(false);
         scrolledContainer.setMouseTransparent(true);
         scrolledContainer.setOpacity(0);
-        getChildren().addAll(scrolledContainer, navigation, this.title, subtitle, actions);
+        getChildren().addAll(scrolledContainer, navigationIcon, this.title, subtitle, actions);
         edgeFade.getStyleClass().add("top-edge-fade");
         edgeFade.setManaged(false);
         edgeFade.setMouseTransparent(true);
@@ -142,30 +142,30 @@ public class TopAppBar extends HBox {
     /**
      * Back or close on the left, null for none. The contextual bar shows its own close in its place.
      */
-    public final ObjectProperty<Node> navigationProperty() {
+    public final ObjectProperty<Node> navigationIconProperty() {
         return navigationButton;
     }
 
-    public final Node getNavigation() {
+    public final Node getNavigationIcon() {
         return navigationButton.get();
     }
 
-    public final void setNavigation(Node button) {
+    public final void setNavigationIcon(Node button) {
         navigationButton.set(button);
     }
 
-    // the contextual bar's close in place of the navigation, which comes back with it
-    private void showNavigation() {
-        var button = contextual ? closeButton() : getNavigation();
+    // the contextual bar replaces the navigation button with a close button, and the button returns afterward
+    private void updateNavigation() {
+        var button = contextual ? getCloseButton() : getNavigationIcon();
         if (button == null) {
-            navigation.getChildren().clear();
+            navigationIcon.getChildren().clear();
         } else {
-            navigation.getChildren().setAll(button);
+            navigationIcon.getChildren().setAll(button);
         }
         markSearchNeighbors();
     }
 
-    private IconButton closeButton() {
+    private IconButton getCloseButton() {
         if (close == null) {
             close = new IconButton(Icons.CLOSE, this::closeContextual);
         }
@@ -216,7 +216,7 @@ public class TopAppBar extends HBox {
     // the page's FAB as the last action on iOS, from the shell
     void setFabAction(Node button) {
         fabAction = button;
-        layoutActions();
+        updateActions();
     }
 
     /**
@@ -243,19 +243,19 @@ public class TopAppBar extends HBox {
         return overflowItems;
     }
 
-    private MenuButton overflowButton() {
+    private MenuButton getOverflowButton() {
         if (overflow == null) {
             overflow = new MenuButton();
             overflow.getStyleClass().addAll("button-icon", "overflow");
-            Icons.bindOverflow(overflow);
+            Icons.bindOverflowButton(overflow);
         }
         return overflow;
     }
 
-    // The actions, the overflow button while there are actions or items, then the FAB's action. The layout only shows
-    // and hides them, so each is styled in the CSS pass before the layout.
-    private void layoutActions() {
-        // a removed action leaves visible, as it came
+    // Adds the actions, the overflow button if there are actions or items, and the action of the FAB. The layout only
+    // shows and hides these nodes, so all of them are styled in the CSS pass before the layout.
+    private void updateActions() {
+        // an action that was removed while it was in the menu becomes visible again
         for (Node action : overflowed) {
             if (!actionButtons.contains(action)) {
                 Nodes.setShown(action, true);
@@ -265,7 +265,7 @@ public class TopAppBar extends HBox {
         menuItems.keySet().retainAll(actionButtons);
         var children = new ArrayList<Node>(actionButtons);
         if (!actionButtons.isEmpty() || !overflowItems.isEmpty()) {
-            children.add(overflowButton());
+            children.add(getOverflowButton());
         }
         if (fabAction != null) {
             children.add(fabAction);
@@ -273,15 +273,16 @@ public class TopAppBar extends HBox {
         if (!actions.getChildren().equals(children)) {
             actions.getChildren().setAll(children);
         }
-        fillOverflow();
+        updateOverflowMenu();
         markSearchNeighbors();
     }
 
-    // The overflow button while its menu has items. An open menu and its button stay while the items stay the same.
-    private void fillOverflow() {
+    // Shows the overflow button if the menu has items. The menu is only changed if the items differ, so an open menu
+    // stays open.
+    private void updateOverflowMenu() {
         var items = new ArrayList<MenuItem>();
         for (Node action : overflowed) {
-            items.add(menuItems.computeIfAbsent(action, ActionMenuItem::of));
+            items.add(menuItems.computeIfAbsent(action, ActionMenuItems::of));
         }
         if (!items.isEmpty() && !overflowItems.isEmpty()) {
             items.add(overflowSeparator);
@@ -307,17 +308,17 @@ public class TopAppBar extends HBox {
                 shown--;
             }
         }
-        double room = getWidth() - snappedLeftInset() - snappedRightInset() - snapSizeX(navigation.prefWidth(-1))
+        double room = getWidth() - snappedLeftInset() - snappedRightInset() - snapSizeX(navigationIcon.prefWidth(-1))
                 - TITLE_MIN_WIDTH - 2 * getSpacing() - actions.snappedLeftInset() - actions.snappedRightInset();
         if (!Double.isNaN(tabLeft)) {
-            double navigationWidth = snapSizeX(navigation.prefWidth(-1));
-            // on the same side of the tab bar
+            double navigationWidth = snapSizeX(navigationIcon.prefWidth(-1));
+            // the navigation button and the actions are on the same side of the tab bar
             boolean together = navigationBeyondTabs != actionsBeforeTabs;
             room = Math.min(room, (actionsBeforeTabs ? tabLeft - snappedLeftInset() : getWidth() - snappedRightInset() - tabRight)
                     - getSpacing() - (together && navigationWidth > 0 ? navigationWidth + getSpacing() : 0)
                     - actions.snappedLeftInset() - actions.snappedRightInset());
         }
-        for (int i = actionButtons.size() - 1; i >= 0 && getWidth() > 0 && actionsWidth(out) > room; i--) {
+        for (int i = actionButtons.size() - 1; i >= 0 && getWidth() > 0 && computeActionsWidth(out) > room; i--) {
             if (!out.contains(actionButtons.get(i)) && canOverflow(actionButtons.get(i))) {
                 out.add(actionButtons.get(i));
             }
@@ -332,43 +333,43 @@ public class TopAppBar extends HBox {
                 Nodes.setShown(action, false);
             }
             this.overflowed = overflowed;
-            fillOverflow();
+            updateOverflowMenu();
         }
     }
 
     private boolean canOverflow(Node action) {
-        return !isPinned(action) && menuItems.computeIfAbsent(action, ActionMenuItem::of) != null;
+        return !isPinned(action) && menuItems.computeIfAbsent(action, ActionMenuItems::of) != null;
     }
 
-    // [px] of the buttons that stay, the overflow button and the FAB's action, without the actions' insets
-    private double actionsWidth(List<Node> out) {
+    // [px] of the visible buttons, the overflow button, and the action of the FAB, without the insets of the actions
+    private double computeActionsWidth(List<Node> out) {
         double width = 0;
         int count = 0;
         for (Node action : actionButtons) {
             if (!out.contains(action)) {
-                width += widthOf(action);
+                width += computeWidth(action);
                 count++;
             }
         }
         if (!out.isEmpty() || !overflowItems.isEmpty()) {
-            width += overflowWidth();
+            width += computeOverflowWidth();
             count++;
         }
         // not the FAB's iOS button, which Android hides
         if (fabAction != null && fabAction.isManaged()) {
-            width += widthOf(fabAction);
+            width += computeWidth(fabAction);
             count++;
         }
         return width + Math.max(0, count - 1) * actions.getSpacing();
     }
 
-    // styled in the bar also while it does not show
-    private double overflowWidth() {
-        return widthOf(overflowButton());
+    // the overflow button is in the bar and styled even while it is hidden
+    private double computeOverflowWidth() {
+        return computeWidth(getOverflowButton());
     }
 
-    // as HBox lays it out, such as an icon button's 48 px target around a smaller icon
-    private double widthOf(Node node) {
+    // the same width as in the layout of HBox, e.g., the 48 px touch target of an icon button around a smaller icon
+    private double computeWidth(Node node) {
         return snapSizeX(Math.max(node.minWidth(-1), node.prefWidth(-1)));
     }
 
@@ -477,9 +478,9 @@ public class TopAppBar extends HBox {
         markSearchNeighbors();
         if (bar != null) {
             HBox.setHgrow(bar, Priority.ALWAYS);
-            int at = getChildren().indexOf(isSearchInRow() ? title : bar);
+            int at = getChildren().indexOf(isSearchShownInBar() ? title : bar);
             if (at >= 0) {
-                getChildren().set(at, isSearchInRow() ? bar : title);
+                getChildren().set(at, isSearchShownInBar() ? bar : title);
             }
             if (isSearchInBar()) {
                 searchSlot.getChildren().clear();
@@ -488,10 +489,10 @@ public class TopAppBar extends HBox {
             }
         }
         largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar() && !transparent);
-        collapse();
+        updateTitle();
         // also from each of the shell's chrome passes, which must not lay the page out anew
-        if (isHosted()) {
-            var stacked = stacked(scroll != null ? column.getChildren().getLast() : null);
+        if (isLargeTitleInScroller()) {
+            var stacked = createColumnChildren(scroll != null ? column.getChildren().getLast() : null);
             if (!column.getChildren().equals(stacked)) {
                 column.getChildren().setAll(stacked);
             }
@@ -503,8 +504,8 @@ public class TopAppBar extends HBox {
     private void markSearchNeighbors() {
         var bar = getSearch();
         if (bar != null) {
-            bar.pseudoClassStateChanged(AFTER_NAVIGATION, isSearchInRow() && getNavigation() != null);
-            bar.pseudoClassStateChanged(BEFORE_ACTIONS, isSearchInRow() && !actions.getChildren().isEmpty());
+            bar.pseudoClassStateChanged(AFTER_NAVIGATION, isSearchShownInBar() && getNavigationIcon() != null);
+            bar.pseudoClassStateChanged(BEFORE_ACTIONS, isSearchShownInBar() && !actions.getChildren().isEmpty());
         }
     }
 
@@ -512,13 +513,13 @@ public class TopAppBar extends HBox {
         return material && getSearch() != null;
     }
 
-    // Material's contextual bar shows the title in the search bar's place, and keeps the large title out as before
-    private boolean isSearchInRow() {
+    // The contextual bar of Material shows the title in place of the search bar. The large title stays hidden.
+    private boolean isSearchShownInBar() {
         return isSearchInBar() && !contextual;
     }
 
-    // the large title, iOS's search bar, and the page's content. Above a list there is no content.
-    private List<Node> stacked(Node content) {
+    // the large title, the search bar of iOS, and the content of the page (null for the header of a list)
+    private List<Node> createColumnChildren(Node content) {
         var stacked = new ArrayList<Node>(List.of(largeTitle));
         if (!searchSlot.getChildren().isEmpty()) {
             stacked.add(searchSlot);
@@ -545,44 +546,44 @@ public class TopAppBar extends HBox {
     }
 
     // The page's ScrollPane, followed by ENTER_ALWAYS and :scrolled. Set once by the shell.
-    void enterWith(ScrollPane scroll) {
+    void setEnterScroll(ScrollPane scroll) {
         if (enterScroll != null) {
             return;
         }
         enterScroll = scroll;
-        scrollOffset = Scrolling.getOffset(scroll);
+        scrollOffset = Scrolling.getVerticalOffset(scroll);
         scroll.vvalueProperty().addListener(obs -> {
             // the content takes the bar along again
             barFling.stop();
             barSnap.stop();
-            double down = Scrolling.getOffset(scroll) - scrollOffset;
+            double down = Scrolling.getVerticalOffset(scroll) - scrollOffset;
             scrollOffset += down;
             setHeightOffset(heightOffset - down);
-            showScrolled();
+            updateScrolled();
         });
         // a new range moves the pixels without a scroll
         scroll.viewportBoundsProperty().addListener(obs -> {
-            scrollOffset = Scrolling.getOffset(scroll);
+            scrollOffset = Scrolling.getVerticalOffset(scroll);
             setHeightOffset(heightOffset);
-            showScrolled();
+            updateScrolled();
         });
-        restWith();
-        showScrolled();
+        installBarSnap();
+        updateScrolled();
     }
 
-    // Material's scrolled container color, as on Compose's small bar once the content is under it by more than 1 % of
-    // the row. The medium and large bars blend it with the title's collapse, see blend.
-    private void showScrolled() {
+    // The scrolled container color of Material. The small bar in Compose uses it once more than 1 % of the row covers
+    // the content. The medium and large bars blend the color as the title collapses, see blend.
+    private void updateScrolled() {
         double row = Math.max(0, getHeight() - snappedTopInset());
         pseudoClassStateChanged(SCROLLED, getTitleSize() == TitleSize.SMALL
-                && Scrolling.getOffset(enterScroll) > SCROLLED_FRACTION * row);
+                && Scrolling.getVerticalOffset(enterScroll) > SCROLLED_FRACTION * row);
     }
 
-    // Only with a bar that snaps at rest. Otherwise a page's pane that may scroll sideways keeps its own
-    // (Scrolling.along).
-    private void restWith() {
+    // Only for a bar that snaps at rest. Installing it for every page would replace the direction of a ScrollPane that
+    // may scroll sideways (FingerScroller.switchDirection).
+    private void installBarSnap() {
         if (enterScroll != null && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS) {
-            Scrolling.install(enterScroll).onRest(this::rest, this::getHeight).onEdgeFling(this::settle);
+            FingerScroller.install(enterScroll).setSnap(this::computeRestOffset, this::getHeight).onEdgeFling(this::settle);
         }
     }
 
@@ -592,10 +593,10 @@ public class TopAppBar extends HBox {
         if (!isPartWay()) {
             return;
         }
-        double way = -Motion.SCROLL_SPLINE.distance(velocity);
+        double way = -Motion.SCROLL_SPLINE.computeDistance(velocity);
         if (Math.abs(velocity) <= 1 || way == 0) {
             snapBar();
-        } else if (!Motion.isOn(this)) {
+        } else if (!Motion.isAnimated(this)) {
             setHeightOffset(heightOffset + way);
             snapBar();
         } else {
@@ -603,24 +604,24 @@ public class TopAppBar extends HBox {
         }
     }
 
-    // only the bar, to its nearer end from rest, as rest() does with the content
+    // only the bar, to its nearer end from rest, as computeRestOffset() does with the content
     private void snapBar() {
         if (!isPartWay()) {
             return;
         }
         double row = Math.max(0, getHeight() - snappedTopInset());
         double to = -heightOffset / row < ENTER_SNAP_FRACTION ? 0 : -row;
-        if (!Motion.isOn(this)) {
+        if (!Motion.isAnimated(this)) {
             setHeightOffset(to);
             return;
         }
         var scheme = enterScroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getScheme() : MobileTheme.AndroidMotion.STANDARD;
-        var spring = Motion.Token.DEFAULT_EFFECTS.spring(scheme, this);
-        barSnap.set(heightOffset);
+        var spring = Motion.Token.DEFAULT_EFFECTS.getSpring(scheme, this);
+        barSnap.setValue(heightOffset);
         if (spring != null) {
-            barSnap.animateTo(spring, to, 0);
+            barSnap.animateTo(to, spring, 0);
         } else {
-            barSnap.animateTo(to, Motion.topAppBarSnap(Math.abs(to - heightOffset), getHeight()), Motion.DECELERATE);
+            barSnap.animateTo(to, Motion.computeTopAppBarSnapDuration(Math.abs(to - heightOffset), getHeight()), Motion.DECELERATE);
         }
     }
 
@@ -634,14 +635,14 @@ public class TopAppBar extends HBox {
     // The iPad's tab bar at the top in the bar's row, from the shell. A pushed page's small title goes to a row below
     // it, added by the stylesheet as the bar's bottom padding (:title-below). A tab's first page shows no title in the
     // bar, as in UIKit.
-    void setTitleBelow(boolean tabsInRow, boolean firstPage) {
+    void setTabBarInRow(boolean tabsInRow, boolean firstPage) {
         if (tabsInRow == this.tabsInRow && firstPage == this.firstPage) {
             return;
         }
         this.tabsInRow = tabsInRow;
         this.firstPage = firstPage;
         markTitleBelow();
-        collapse();
+        updateTitle();
     }
 
     private void markTitleBelow() {
@@ -649,8 +650,8 @@ public class TopAppBar extends HBox {
         pseudoClassStateChanged(TITLE_BELOW, tabsInRow && !firstPage && titled && getTitleSize() == TitleSize.SMALL);
     }
 
-    // the bar's title makes room for the tab bar at the top, see setTitleBelow
-    private boolean isTitleUnderTabs() {
+    // the title in the bar is hidden to make room for the tab bar at the top, see setTabBarInRow
+    private boolean isTitleReplacedByTabs() {
         return tabsInRow && firstPage;
     }
 
@@ -670,11 +671,10 @@ public class TopAppBar extends HBox {
         requestLayout();
     }
 
-    // The tab bar in the bar's coordinates where it reaches the bar, at the bar's place in this layout. Also on which
-    // side of the tab bar the navigation and the actions go. The navigation goes beyond the tab bar where the tab bar
-    // covers the bar's start. The actions go before the tab bar where it leaves no room for the last of them at the
-    // end.
-    private void spanTabs() {
+    // Converts the span of the tab bar to the coordinates of this bar, if the two overlap. Also picks the side of the
+    // tab bar for the buttons. The navigation button moves to the right of the tab bar if there is no room for it on
+    // the left. The actions move to the left of the tab bar if not even the last one fits on the right.
+    private void updateTabSpan() {
         double x = 0;
         for (Node at = this; at != null && !(at instanceof Shell); at = at.getParent()) {
             x += at.getLayoutX();
@@ -682,22 +682,22 @@ public class TopAppBar extends HBox {
         boolean over = !Double.isNaN(tabStart) && tabEnd - x > 0 && tabStart - x < getWidth();
         tabLeft = over ? tabStart - x : Double.NaN;
         tabRight = over ? tabEnd - x : Double.NaN;
-        double navigationWidth = snapSizeX(navigation.prefWidth(-1));
+        double navigationWidth = snapSizeX(navigationIcon.prefWidth(-1));
         navigationBeyondTabs = over && navigationWidth > 0 && tabLeft - getSpacing() - snappedLeftInset() < navigationWidth;
         actionsBeforeTabs = over && !actions.getChildren().isEmpty()
-                && getWidth() - snappedRightInset() - tabRight - getSpacing() < widthOf(actions.getChildren().getLast());
+                && getWidth() - snappedRightInset() - tabRight - getSpacing() < computeWidth(actions.getChildren().getLast());
     }
 
     // after HBox's layout, by a translation like the title's
     private void keepClearOfTabs() {
-        navigation.setTranslateX(navigationBeyondTabs ? tabRight + getSpacing() - navigation.getLayoutX() : 0);
+        navigationIcon.setTranslateX(navigationBeyondTabs ? tabRight + getSpacing() - navigationIcon.getLayoutX() : 0);
         actions.setTranslateX(actionsBeforeTabs ? tabLeft - getSpacing() - actions.getWidth() - actions.getLayoutX() : 0);
     }
 
-    private void hideTitleUnderTabs(boolean hidden) {
+    private void setTitleUnderTabBar(boolean hidden) {
         if (hidden != titleUnderTabBar) {
             titleUnderTabBar = hidden;
-            collapse();
+            updateTitle();
         }
     }
 
@@ -718,18 +718,18 @@ public class TopAppBar extends HBox {
         if (clamped != heightOffset) {
             heightOffset = clamped;
             applyHeightOffset();
-            moveSnackbars();
+            requestSnackbarLayout();
         }
     }
 
-    // the shell's layout, which puts a snackbar at the top under the bar where it is now, only while one shows there
-    private void moveSnackbars() {
+    // A snackbar at the top is placed below the bar by the layout of the shell. This is only needed while one is shown.
+    private void requestSnackbarLayout() {
         var root = MobileRoot.of(this);
         var shell = Shell.of(this);
         if (root == null || shell == null) {
             return;
         }
-        for (var node : root.getLayer(MobileRoot.Layer.SNACKBAR).children()) {
+        for (var node : root.getLayer(MobileRoot.Layer.SNACKBAR).getNodes()) {
             if (node instanceof Snackbar snackbar && snackbar.isTop()) {
                 shell.requestLayout();
                 return;
@@ -760,7 +760,7 @@ public class TopAppBar extends HBox {
             setClip(barClip);
         }
         if (enterScroll != null && enterScroll.getSkin() instanceof ScrollingScrollPaneSkin skin) {
-            skin.setAbove(-heightOffset);
+            skin.setShownAbove(-heightOffset);
         }
     }
 
@@ -782,51 +782,51 @@ public class TopAppBar extends HBox {
         largeTitle.getStyleClass().setAll("large-title", getTitleSize().name().toLowerCase());
         largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar() && !transparent);
         Nodes.setShown(searchSlot, !transparent);
-        collapse();
+        updateTitle();
     }
 
     // Puts the large title on top of the page's scroll content. The shell calls this and moves the title to the next
     // scroller of the page.
-    void collapseWith(ScrollPane scroll) {
+    void installLargeTitle(ScrollPane scroll) {
         if (this.scroll == scroll) {
             return;
         }
-        release();
+        uninstallLargeTitle();
         if (getTitleSize() == TitleSize.SMALL) {
             return;
         }
         this.scroll = scroll;
         scroll.contentProperty().addListener(onContent);
-        wrap();
-        Scrolling.install(scroll).onRest(this::rest, this::getHeight);
+        wrapScrollContent();
+        FingerScroller.install(scroll).setSnap(this::computeRestOffset, this::getHeight);
     }
 
     // Makes the large title the header of the page's list. The header collapses before the rows scroll. A skin set
     // later gets it too.
-    void collapseWith(ListView<?> list) {
+    void installLargeTitle(ListView<?> list) {
         if (this.list == list) {
             return;
         }
-        release();
+        uninstallLargeTitle();
         if (getTitleSize() == TitleSize.SMALL) {
             return;
         }
         this.list = list;
         list.skinProperty().addListener(onSkin);
-        host();
+        updateListHeader();
     }
 
     // Takes the large title out of its scroller, and gives a ScrollPane its content back. For a page that no longer
     // scrolls, or that gets another scroller. The title then shows in the bar.
-    void release() {
+    void uninstallLargeTitle() {
         if (scroll != null) {
             scroll.contentProperty().removeListener(onContent);
             if (scroll != enterScroll) {
-                Scrolling.install(scroll).onRest(null, null);
+                FingerScroller.install(scroll).setSnap(null, null);
             }
             if (scroll.getContent() == column) {
                 var content = column.getChildren().getLast();
-                column.getChildren().setAll(stacked(null));
+                column.getChildren().setAll(createColumnChildren(null));
                 VBox.setVgrow(content, null);
                 scroll.setContent(content);
             }
@@ -835,68 +835,68 @@ public class TopAppBar extends HBox {
             list.skinProperty().removeListener(onSkin);
             if (list.getSkin() instanceof ScrollingListViewSkin<?> skin && skin.getHeader() == column) {
                 skin.setHeader(null);
-                skin.scrolling().onRest(null, null);
+                skin.getScroller().setSnap(null, null);
             }
             list = null;
         } else {
             return;
         }
-        collapse();
+        updateTitle();
     }
 
-    private void host() {
+    private void updateListHeader() {
         if (list.getSkin() instanceof ScrollingListViewSkin<?> skin) {
-            column.getChildren().setAll(stacked(null));
+            column.getChildren().setAll(createColumnChildren(null));
             skin.setHeader(column);
-            skin.scrolling().onRest(this::rest, this::getHeight);
+            skin.getScroller().setSnap(this::computeRestOffset, this::getHeight);
         }
-        collapse();
+        updateTitle();
     }
 
     // on top of the page's scroll content or the rows of its list
-    private boolean isHosted() {
+    private boolean isLargeTitleInScroller() {
         return scroll != null ? scroll.getContent() == column
                 : list != null && list.getSkin() instanceof ScrollingListViewSkin<?> skin && skin.getHeader() == column;
     }
 
     // Once the page rests, UINavigationBar's large title shows whole or not at all. So do Material's large title and
     // its ENTER_ALWAYS bar, as in Compose's settleAppBar. This scrolls the content as far as the bar has to go.
-    double rest(double offset) {
+    double computeRestOffset(double offset) {
         if (isPartWay()) {
             double row = Math.max(0, getHeight() - snappedTopInset());
             return offset + heightOffset + (-heightOffset / row < ENTER_SNAP_FRACTION ? 0 : row);
         }
         // with iOS's search bar below it, which scrolls away with it, hidesSearchBarWhenScrolling
         double height = largeTitle.getHeight() + (searchSlot.getParent() == column ? searchSlot.getHeight() : 0);
-        if (!isHosted() || transparent || offset <= 0 || offset >= height) {
+        if (!isLargeTitleInScroller() || transparent || offset <= 0 || offset >= height) {
             return offset;
         }
         return offset < height * SNAP_FRACTION ? 0 : height;
     }
 
-    // new content of the page goes below the title as well, and the column itself stays
-    private void wrap() {
+    // moves the content of the page below the title, also content that is set later
+    private void wrapScrollContent() {
         var content = scroll.getContent();
         if (content == null || content == column) {
             return;
         }
         VBox.setVgrow(content, Priority.ALWAYS);
-        column.getChildren().setAll(stacked(content));
+        column.getChildren().setAll(createColumnChildren(content));
         scroll.setContent(column);
-        collapse();
+        updateTitle();
     }
 
     // The large title scrolls with the content, also past the top. The bar's own title fades in over the second half
     // of its way under the bar. A screen reader sees each only while it shows. A title graphic stays alone in the bar
     // meanwhile, as UIKit's titleView.
-    private void collapse() {
+    private void updateTitle() {
         double height = largeTitle.getHeight();
-        if (!isHosted() || getTitleSize() == TitleSize.SMALL || isSearchInBar() || transparent) {
+        if (!isLargeTitleInScroller() || getTitleSize() == TitleSize.SMALL || isSearchInBar() || transparent) {
             largeTitle.setVisible(false);
             pseudoClassStateChanged(TITLE_VIEW, false);
             markSubtitled(false);
-            showTitle(1);
-            blend(0);
+            setTitleOpacity(1);
+            updateScrolledColor(0);
             return;
         }
         // through the property, which listens again only once it was read
@@ -907,14 +907,14 @@ public class TopAppBar extends HBox {
         largeTitle.setVisible(height <= 0 || offset < height);
         pseudoClassStateChanged(TITLE_VIEW, titleView);
         markSubtitled(titleView);
-        showTitle(titleView ? 1 : height <= 0 ? 0 : Math.max(0, Math.min(1, (offset / height - FADE_START) / (1 - FADE_START))));
-        blend(height <= 0 ? 0 : Math.max(0, Math.min(1, offset / height)));
+        setTitleOpacity(titleView ? 1 : height <= 0 ? 0 : Math.max(0, Math.min(1, (offset / height - FADE_START) / (1 - FADE_START))));
+        updateScrolledColor(height <= 0 ? 0 : Math.max(0, Math.min(1, offset / height)));
     }
 
-    // Compose's TwoRowsTopAppBar: lerp(containerColor, scrolledContainerColor,
-    // FastOutLinearInEasing(collapsedFraction)). Here a layer of the scrolled color over the bar's own, colored by the
-    // stylesheet on Android.
-    private void blend(double collapsedFraction) {
+    // TwoRowsTopAppBar in Compose uses lerp(containerColor, scrolledContainerColor,
+    // FastOutLinearInEasing(collapsedFraction)). Here a layer with the scrolled color fades in over the bar. The color
+    // comes from the stylesheet on Android.
+    private void updateScrolledColor(double collapsedFraction) {
         scrolledContainer.setOpacity(material ? Motion.FAST_OUT_LINEAR_IN.interpolate(0.0, 1.0, collapsedFraction) : 0);
     }
 
@@ -930,8 +930,8 @@ public class TopAppBar extends HBox {
         return getPseudoClassStates().contains(SUBTITLED);
     }
 
-    private void showTitle(double opacity) {
-        if (isTitleUnderTabs() || titleUnderTabBar) {
+    private void setTitleOpacity(double opacity) {
+        if (isTitleReplacedByTabs() || titleUnderTabBar) {
             opacity = 0;
         }
         title.setOpacity(opacity);
@@ -973,7 +973,7 @@ public class TopAppBar extends HBox {
      */
     @Override
     protected void layoutChildren() {
-        spanTabs();
+        updateTabSpan();
         fitActions();
         super.layoutChildren();
         keepClearOfTabs();
@@ -985,15 +985,15 @@ public class TopAppBar extends HBox {
         }
         if (title.getAlignment().getHpos() != HPos.CENTER || title.getParent() != this) {
             title.setTranslateX(0);
-            hideTitleUnderTabs(false);
+            setTitleUnderTabBar(false);
             placeSubtitle();
             return;
         }
         // the row below the tab bar's has the bar's whole width
         boolean below = isTitleBelow();
-        double left = below ? snappedLeftInset() : navigation.getLayoutX() + navigation.getTranslateX() + navigation.getWidth();
+        double left = below ? snappedLeftInset() : navigationIcon.getLayoutX() + navigationIcon.getTranslateX() + navigationIcon.getWidth();
         double right = below ? getWidth() - snappedRightInset() : actions.getLayoutX() + actions.getTranslateX();
-        double width = Math.max(0, Math.min(Math.max(title.prefWidth(-1), isSubtitled() ? beforeText() + subtitle.prefWidth(-1) : 0), right - left));
+        double width = Math.max(0, Math.min(Math.max(title.prefWidth(-1), isSubtitled() ? computeTextOffset() + subtitle.prefWidth(-1) : 0), right - left));
         double center = snappedLeftInset() + (getWidth() - snappedLeftInset() - snappedRightInset()) / 2;
         double x = Math.max(left, Math.min(center - width / 2, right - width));
         if (!material && x != center - width / 2) {
@@ -1003,7 +1003,7 @@ public class TopAppBar extends HBox {
         // back, which gives a layout on every pulse. A translation asks for none.
         title.resize(snapSizeX(width), title.getHeight());
         title.setTranslateX(snapPositionX(x) - title.getLayoutX());
-        hideTitleUnderTabs(!below && !Double.isNaN(tabLeft) && x < tabRight && x + width > tabLeft);
+        setTitleUnderTabBar(!below && !Double.isNaN(tabLeft) && x < tabRight && x + width > tabLeft);
         placeSubtitle();
     }
 
@@ -1013,32 +1013,32 @@ public class TopAppBar extends HBox {
         double overlap = 0;
         if (isSubtitled()) {
             double height = title.getHeight();
-            double titleEnd = middle(title, height) + lineHeight(title) / 2;
-            double subtitleStart = middle(subtitle, height) - lineHeight(subtitle) / 2;
+            double titleEnd = computeTextMiddle(title, height) + getLineHeight(title) / 2;
+            double subtitleStart = computeTextMiddle(subtitle, height) - getLineHeight(subtitle) / 2;
             overlap = Math.max(0, titleEnd - subtitleStart);
         }
         // less the distance down to the row below the tab bar's
         titleLift = snapSizeY(overlap / 2) - (isTitleBelow() ? snappedBottomInset() : 0);
         title.setTranslateY(heightOffset - titleLift);
-        double before = beforeText();
+        double before = computeTextOffset();
         subtitle.resizeRelocate(title.getLayoutX() + title.getTranslateX() + before, title.getLayoutY() + snapSizeY(overlap - titleLift),
                 Math.max(0, title.getWidth() - before), title.getHeight());
     }
 
-    // [px] of the title graphic and its gap before the title's text, under which the subtitle starts, 0 without a text
-    private double beforeText() {
+    // [px] width of the title graphic and the gap before the text. The subtitle starts after it. 0 without a text.
+    private double computeTextOffset() {
         var graphic = title.getGraphic();
         boolean hasText = title.getText() != null && !title.getText().isEmpty();
         return graphic == null || !hasText ? 0 : snapSizeX(graphic.prefWidth(-1) + title.getGraphicTextGap());
     }
 
-    // [px] below the top of a label of this height of the middle of its padded area, where the themes center its text
-    private static double middle(Label label, double height) {
+    // [px] from the top of the label to the middle of the padded area, where the themes center the text
+    private static double computeTextMiddle(Label label, double height) {
         return label.snappedTopInset() + (height - label.snappedTopInset() - label.snappedBottomInset()) / 2;
     }
 
-    // [px] of a line of the label's text, as Labeled measures its own
-    private double lineHeight(Label label) {
+    // [px] height of a line, measured the same way as in Labeled
+    private double getLineHeight(Label label) {
         return TextUtils.getHeight(label.getFont(), "1", 0, TextBoundsType.LOGICAL_VERTICAL_CENTER);
     }
 
@@ -1050,7 +1050,7 @@ public class TopAppBar extends HBox {
     public void setContextual(boolean value) {
         contextual = value;
         pseudoClassStateChanged(CONTEXTUAL, value);
-        showNavigation();
+        updateNavigation();
         placeSearch();
     }
 
@@ -1077,8 +1077,8 @@ public class TopAppBar extends HBox {
     private final Region scrolledContainer = new Region();
     // not a child, the shell's page view holds it below the bar
     private final Region edgeFade = new Region();
-    private final StackPane navigation = new StackPane();
-    // where the theme wraps it (Material), cut after the second line so a long title leaves the page its room
+    private final StackPane navigationIcon = new StackPane();
+    // a title that wraps (Material) is cut off after the second line, so a long title leaves room for the page
     private final Label title = new Label() {
         @Override
         protected double computePrefHeight(double width) {
@@ -1099,7 +1099,7 @@ public class TopAppBar extends HBox {
     };
     private final Label subtitle = new Label();
     private final HBox actions = new HBox();
-    private final ObjectProperty<Node> navigationButton = new SimpleObjectProperty<>(this, "navigation");
+    private final ObjectProperty<Node> navigationButton = new SimpleObjectProperty<>(this, "navigationIcon");
     private final ObservableList<Node> actionButtons = FXCollections.observableArrayList();
     private final IntegerProperty maxActions = new SimpleIntegerProperty(this, "maxActions", Integer.MAX_VALUE);
     private final ObservableList<MenuItem> overflowItems = FXCollections.observableArrayList();
@@ -1160,8 +1160,8 @@ public class TopAppBar extends HBox {
     private final ObjectProperty<TitleSize> titleSize = new SimpleObjectProperty<>(this, "titleSize", TitleSize.SMALL);
     private ScrollPane scroll;
     private ListView<?> list;
-    private final InvalidationListener onContent = obs -> wrap();
-    private final InvalidationListener onSkin = obs -> host();
+    private final InvalidationListener onContent = obs -> wrapScrollContent();
+    private final InvalidationListener onSkin = obs -> updateListHeader();
     private final ObjectProperty<ScrollBehavior> scrollBehavior = new SimpleObjectProperty<>(this, "scrollBehavior", ScrollBehavior.PINNED);
     private ScrollPane enterScroll;
     // [px] of enterScroll, as of the last change
@@ -1174,7 +1174,7 @@ public class TopAppBar extends HBox {
     private boolean tabsInRow;
     // the bar of a tab's first page
     private boolean firstPage;
-    // [px] in the shell and in the bar, NaN for none, see setTabSpan and spanTabs
+    // [px] in the shell and in the bar, NaN for none, see setTabSpan and updateTabSpan
     private double tabStart = Double.NaN;
     private double tabEnd = Double.NaN;
     private double tabLeft = Double.NaN;

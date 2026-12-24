@@ -24,7 +24,7 @@ flowchart TB
         features["build features: link and package"]
     end
     views --> controls
-    controls -. "asks through MobileTheme.Host" .-> host
+    controls -. "asks through SystemServices" .-> host
     host --> platform
     host --> jfx["JavaFX 27: scene graph, CSS, Prism, glass"]
     controls --> jfx
@@ -34,7 +34,7 @@ flowchart TB
 
 Two rules keep the parts apart:
 
-- `mobilefx-controls` never imports the host or the platform layer. It gets what it needs from the system (the dark appearance, the safe area, the keyboard, haptics, and the touch samples) through a small set of hooks in `MobileTheme.Host`. The host sets them at launch. On the desktop JVM and in tests the hooks are not set, and the controls use JavaFX's own values instead. That is why the whole library runs and is tested without a phone.
+- `mobilefx-controls` never imports the host or the platform layer. It gets what it needs from the system (the dark appearance, the safe area, the keyboard, haptics, and the touch samples) through a small set of hooks in `SystemServices`. The host sets them at launch. On the desktop JVM and in tests the hooks are not set, and the controls use JavaFX's own values instead. That is why the whole library runs and is tested without a phone.
 - `mobilefx-platform` and its services never import JavaFX. A library without a user interface can use them on their own, and the caller decides how a result reaches its thread.
 
 ## Themes and skins
@@ -140,7 +140,7 @@ The animation level (system, full, reduced, cross-fade, or off) follows the syst
 
 JavaFX turns touches into mouse events, and on a phone those are not enough to move content the way the system does. The events carry no time, Android delivers whole pixels, and several samples collected by the system within one frame arrive as one event. A fling computed from them feels wrong.
 
-So the host keeps the system's own samples of each finger with their times and sub-pixel positions, and `mobilefx-controls` reads them through `MobileTheme.Host` when a drag ends. The release speed comes from a least-squares fit over the last samples, using each platform's own time window. On the desktop and in tests the same code falls back to the times at which the handlers ran.
+So the host keeps the system's own samples of each finger with their times and sub-pixel positions, and `mobilefx-controls` reads them through `SystemServices` when a drag ends. The release speed comes from a least-squares fit over the last samples, using each platform's own time window. On the desktop and in tests the same code falls back to the times at which the handlers ran.
 
 _Scrolling_ is the one engine behind scroll panes, lists, and menus. It follows the finger once the finger moves past the touch slop, and it coasts with the platform's fling. On iOS the fling is the decay of UIScrollView. On Android it is the spline of the Android scroller. At the edge it rubber-bands on iOS and stretches on Android. Nested scrollers hand a drag over to each other by claiming it. _Gestures_ and _Drag_ are the smaller pieces for taps, long presses, swipes, and following a finger, and they are public for an app's own controls.
 
@@ -168,7 +168,7 @@ sequenceDiagram
     Image->>Image: set up glass for the phone,<br/>watch keyboard and screen reader
     Image->>App: main(args)
     App->>Image: MobileFxLauncher.launch(app)
-    Image->>Image: fill MobileTheme.Host, install the theme,<br/>create the scene with a MobileRoot
+    Image->>Image: fill SystemServices, install the theme,<br/>create the scene with a MobileRoot
     Image->>App: start(root)
     Image->>Host: first frame presented
     Host->>OS: remove the launch cover
@@ -178,7 +178,7 @@ sequenceDiagram
 - **iOS.** The Swift package `MobileFxHost` provides the app and scene delegates. It starts the library as the app launches, and it starts the launch thread once the scene comes to the foreground. JavaFX's iOS glass creates the view, and Prism renders with OpenGL ES. The host then presents each frame through a `CAMetalLayer` instead of the OpenGL layer, because under load the OpenGL layer held a 120 Hz screen at about 80 frames per second. Glass's display link pauses while nothing is drawn.
 - **Desktop.** The same _MobileApplication_ opens a phone-sized window with the theme. Escape acts as back, and `-Dmobilefx.safeArea` pads the content like a phone's bars.
 
-_MobileFx_ has what an app binds to on the FX thread: the app's state, dark mode, the orientation, the safe area, the keyboard, and the back handler. Everything else the controls need from the system goes through `MobileTheme.Host`. The launcher fills it on a phone.
+_MobileFx_ has what an app binds to on the FX thread: the app's state, dark mode, the orientation, the safe area, the keyboard, and the back handler. Everything else the controls need from the system goes through `SystemServices`. The launcher fills it on a phone.
 
 The host reaches into JavaFX in a few places that are not public API. On Android it interposes the buffer swap to see the first frame, to count frames, and to ask for one more redraw when a frame went out at a size other than the window's (Android's EGL resizes a surface's buffers only after the next swap), and on iOS it replaces the present of glass's view. These hooks depend on the JavaFX version the release is built with, see the versions in [Your own project](your-own-project.md).
 
@@ -215,14 +215,14 @@ Most problems can be found on the desktop, where the app is a normal Java progra
 
 | Tool | Where | What it is for |
 |---|---|---|
-| JVM preview | any app, desktop | the app in a phone-sized window, with the IDE's debugger. `-Dmobilefx.style=ios` or `android` picks the theme. `-Dmobilefx.safeArea=iphone`, `android-tall` or `top,right,bottom,left` adds a phone's insets. `-Dmobilefx.keyboard=true` draws the theme's software keyboard for a tap on a field. `-Dmobilefx.keyboard.locale=de-CH` gives its keys a language, and `de,en` gives several that its globe key cycles through. `-Dmobilefx.kiosk=true` makes the window permanently full screen and hides the cursor, for a touch panel as [Kiosk mode](kiosk.md) describes. It turns the keyboard on unless `mobilefx.keyboard` is false. Escape acts as back |
-| `MobileTheme` setters | any app | switch the platform, appearance, accent, animations, and Android's motion scheme while the app runs |
-| `us.hebi.mobilefx.testing` | any app's tests | `@FxTest` runs a test on the FX thread with stepped time, `FxTester` steps frames, `Find` looks up nodes, `Touch` taps and drags, and `FakeHost` stands in for the phone |
-| `SlowPaths` | any app's tests | `assertNone(root)` fails when a scene would draw slowly on a phone, and `find` lists the nodes and rules |
-| Slow path outlines | any app, phones | outlines each slow path on the screen and labels it with its rule. An app binds `SlowPathsOverlay.install(root).showingProperty()` to a settings switch |
-| `SnapshotWriter` | any app's tests | writes nodes as PNG files without AWT, into a directory or a zip. `-Dmobilefx.snapshotWriter.timing=true` prints the times of each write |
-| Frame counter | any app, phones | shows presented frames and pulses per second in a native label, with `-Dmobilefx.frameCounter=true` or `MobileFx.frameCounterProperty()`. A still page shows 0 |
-| Render counters | any app, phones | `RenderCounters` reports Prism's slow paths per node in an image built with `-Dstaticfx.renderCallback=us.hebi.mobilefx.host.diagnostics.RenderCounters`. Experimental |
+| JVM preview | any app, desktop | the app in a phone-sized window, with the debugger of the IDE. The [start parameters](host.md#start-parameters) pick the theme (`-Dmobilefx.style=ios` or `android`), add the insets of a phone (`-Dmobilefx.safeArea=iphone`, `android-tall`, or `top,right,bottom,left`), show a software keyboard drawn by JavaFX (`-Dmobilefx.keyboard=true`), and set the language of its keys (`-Dmobilefx.keyboard.locale=de-CH`, or `de,en` for several that the globe key cycles through). `-Dmobilefx.kiosk=true` makes the window permanently full screen for a touch panel, hides the cursor, and turns the keyboard on unless `mobilefx.keyboard` is false (see [Kiosk mode](kiosk.md)). Escape acts as back |
+| `MobileTheme` setters | any app | switch the platform, appearance, accent, animations, and the motion scheme of Android while the app runs |
+| `us.hebi.mobilefx.testing` | tests of any app | `@FxTest` runs a test on the FX thread with stepped time, `FxTestToolkit` steps frames, `Find` looks up nodes, `FakeTouch` taps and drags, and `FakeHost` stands in for the phone |
+| `SlowPaths` | tests of any app | `assertNone(root)` fails when a scene would draw slowly on a phone, and `find` lists the nodes and rules |
+| Slow path outlines | any app, phones | outlines each slow path on the screen and labels it with the rule. An app binds `SlowPathOutlines.install(root).showingProperty()` to a settings switch |
+| `SnapshotWriter` | tests of any app | writes nodes as PNG files without AWT, into a directory or a zip file. `-Dmobilefx.snapshotWriter.timing=true` prints the times of each write |
+| Frame counter | any app, phones | shows presented frames and pulses per second in a native label, with `-Dmobilefx.frameCounter=true` or `MobileFx.frameCounterVisibleProperty()`. A still page shows 0 |
+| Render counters | any app, phones | `RenderCounters` reports the slow paths of Prism per node in an image built with `-Dstaticfx.renderCallback=us.hebi.mobilefx.host.diagnostics.RenderCounters`. Experimental |
 | Screen reader tree | any app | `-Dmobilefx.screenReader=true` keeps the tree running without a reader, so the elements can be checked |
 | Logging | any app, phones | `System.Logger` goes to logcat and to the iOS system log. On Android, `System.out` and `System.err` go to logcat as well, under the tags `stdout` and `stderr` |
 | Snapshots of every page | sampler | its tests render each page in both themes, in light and dark, and at three text sizes |
@@ -234,6 +234,6 @@ The last three tools live in the sampler and are not library API. Tests in `mobi
 ## What to keep in mind when changing things
 
 - JavaFX is pinned. The fixes above and the host's hooks into glass are written against one JavaFX version, and an upgrade means going through all of them.
-- The controls must keep working without a host, so every call into `MobileTheme.Host` has a fallback for the desktop.
+- The controls must keep working without a host, so every call into `SystemServices` has a fallback for the desktop.
 - A new control gets a separate skin per platform only where the platforms differ. Check its styles against [Performance](performance.md) and add it to the sampler, whose tests then cover its drawing cost and how it looks at larger text sizes.
 - A new platform call belongs in `mobilefx-platform`, without JavaFX and with a Java fallback for the JVM.

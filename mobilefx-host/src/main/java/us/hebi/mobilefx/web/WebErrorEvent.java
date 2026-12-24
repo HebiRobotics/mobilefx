@@ -91,7 +91,7 @@ public final class WebErrorEvent extends Event {
     static final int IOS_URL = 2;
     static final int IOS_OTHER = 3;
 
-    static Reason reasonOf(int domain, int code) {
+    static Reason toReason(int domain, int code) {
         switch (domain) {
             case ANDROID:
                 switch (code) {

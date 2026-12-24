@@ -15,7 +15,7 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -33,12 +33,12 @@ public class LargeTitleTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void collapsesIntoTheBarOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page, true);
             var bar = page.getTopAppBar();
@@ -52,7 +52,7 @@ public class LargeTitleTest {
             double[][] steps = {{0, 0}, {20, 0}, {39, 0.5}, {53, 1}, {200, 1}};
             for (double[] step : steps) {
                 scrollTo(shell, page.scroll, step[0]);
-                assertEquals(step[0], Scrolling.getOffset(page.scroll), 0.5);
+                assertEquals(step[0], Scrolling.getVerticalOffset(page.scroll), 0.5);
                 assertEquals(viewportTop(page.scroll) - step[0], large.localToScene(0, 0).getY(), 0.5, "the title at " + step[0]);
                 assertEquals(step[1], title.getOpacity(), 0.02, "opacity at " + step[0]);
                 assertEquals(step[1] > 0, title.isVisible(), "bar title shows at " + step[0]);
@@ -66,7 +66,7 @@ public class LargeTitleTest {
 
     @FxTest
     public void followsThePullPastTheTop() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page, false);
             var large = page.getTopAppBar().getLargeTitle();
@@ -84,7 +84,7 @@ public class LargeTitleTest {
             assertTrue(large.isVisible());
             fire(row, MouseEvent.MOUSE_RELEASED, y + 100);
             assertTrue(large.localToScene(0, 0).getY() > top, "on its way back");
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(top, large.localToScene(0, 0).getY(), "back after the bounce");
         });
     }
@@ -97,30 +97,30 @@ public class LargeTitleTest {
         double[][] ios = {{30, 0}, {40, 52}, {70, 60}};
         double[][] android = {{30, 0}, {40, 56}, {70, 60}};
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var page = FxTester.runAndWait(() -> new ScrollPage(TopAppBar.TitleSize.LARGE));
-            var shell = FxTester.runAndWait(() -> shell(platform, page, false));
+            var page = FxTestToolkit.runAndWait(() -> new ScrollPage(TopAppBar.TitleSize.LARGE));
+            var shell = FxTestToolkit.runAndWait(() -> shell(platform, page, false));
             // the skin made in the first pass gets its -mobile-motion in the second
-            FxTester.runAndWait(shell::applyCss);
-            for (double[] drag : platform == MobileOs.IOS ? ios : android) {
+            FxTestToolkit.runAndWait(shell::applyCss);
+            for (double[] drag : platform.isIos() ? ios : android) {
                 var row = page.rows.getChildren().get(3);
-                double y = FxTester.runAndWait(() -> {
+                double y = FxTestToolkit.runAndWait(() -> {
                     scrollTo(shell, page.scroll, 0);
                     double start = row.localToScene(0, 10).getY();
                     fire(row, MouseEvent.MOUSE_PRESSED, start);
                     for (int i = 1; i <= drag[0] / 10; i++) {
                         fire(row, MouseEvent.MOUSE_DRAGGED, start - 10 * i);
                     }
-                    assertEquals(drag[0] - 10, Scrolling.getOffset(page.scroll), 0.5, platform + " under the finger");
+                    assertEquals(drag[0] - 10, Scrolling.getVerticalOffset(page.scroll), 0.5, platform + " under the finger");
                     return start;
                 });
                 // held still, so it does not fling
-                FxTester.advance(Duration.millis(150));
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.advance(Duration.millis(150));
+                FxTestToolkit.runAndWait(() -> {
                     fire(row, MouseEvent.MOUSE_RELEASED, y - drag[0]);
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                     shell.layout();
                     var bar = page.getTopAppBar();
-                    assertEquals(drag[1], Scrolling.getOffset(page.scroll), 0.5, platform + " at rest after " + drag[0]);
+                    assertEquals(drag[1], Scrolling.getVerticalOffset(page.scroll), 0.5, platform + " at rest after " + drag[0]);
                     assertEquals(drag[1] < 52, bar.getLargeTitle().isVisible(), platform + " large title after " + drag[0]);
                     assertEquals(drag[1] < 52 ? 0 : 1, bar.lookup(".title").getOpacity(), 0.02, platform + " bar title after " + drag[0]);
                 });
@@ -132,11 +132,11 @@ public class LargeTitleTest {
     @FxTest
     public void snapsAfterATapOnItsWay() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var page = FxTester.runAndWait(() -> new ScrollPage(TopAppBar.TitleSize.LARGE));
-            var shell = FxTester.runAndWait(() -> shell(platform, page, false));
-            FxTester.runAndWait(shell::applyCss);
+            var page = FxTestToolkit.runAndWait(() -> new ScrollPage(TopAppBar.TitleSize.LARGE));
+            var shell = FxTestToolkit.runAndWait(() -> shell(platform, page, false));
+            FxTestToolkit.runAndWait(shell::applyCss);
             var row = page.rows.getChildren().get(3);
-            double y = FxTester.runAndWait(() -> {
+            double y = FxTestToolkit.runAndWait(() -> {
                 double start = row.localToScene(0, 10).getY();
                 fire(row, MouseEvent.MOUSE_PRESSED, start);
                 for (int i = 1; i <= 3; i++) {
@@ -144,23 +144,23 @@ public class LargeTitleTest {
                 }
                 return start;
             });
-            FxTester.advance(Duration.millis(150));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.advance(Duration.millis(150));
+            FxTestToolkit.runAndWait(() -> {
                 fire(row, MouseEvent.MOUSE_RELEASED, y - 30);
                 fire(row, MouseEvent.MOUSE_PRESSED, y);
-                FxTester.finishTransitions();
-                assertTrue(Scrolling.getOffset(page.scroll) > 0, platform + " held by the press");
+                FxTestToolkit.waitForIdle();
+                assertTrue(Scrolling.getVerticalOffset(page.scroll) > 0, platform + " held by the press");
                 fire(row, MouseEvent.MOUSE_RELEASED, y);
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 shell.layout();
-                assertEquals(0, Scrolling.getOffset(page.scroll), 0.5, platform.name());
+                assertEquals(0, Scrolling.getVerticalOffset(page.scroll), 0.5, platform.name());
             });
         }
     }
 
     @FxTest
     public void materialBarHeights() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var size : new TopAppBar.TitleSize[]{TopAppBar.TitleSize.MEDIUM, TopAppBar.TitleSize.LARGE}) {
                 var page = new ScrollPage(size);
                 var shell = shell(MobileOs.ANDROID, page, true);
@@ -174,7 +174,7 @@ public class LargeTitleTest {
                 // the title's line of 36 and 44 dp at the band's top, where Compose clamps the padding below its baseline
                 var text = label.lookup(".text");
                 double top = large.localToScene(0, 0).getY();
-                assertEquals(top + (medium ? 36 : 44) / 2.0, Nodes.sceneBounds(text).getCenterY(), 0.5, size + " title's line");
+                assertEquals(top + (medium ? 36 : 44) / 2.0, Nodes.getSceneBounds(text).getCenterY(), 0.5, size + " title's line");
 
                 scrollTo(shell, page.scroll, large.getHeight() + 1);
                 assertEquals(1, bar.lookup(".title").getOpacity(), 0.02, size + " collapsed");
@@ -187,7 +187,7 @@ public class LargeTitleTest {
     // FastOutLinearInEasing, here as the layer over the whole bar. The small bar keeps :scrolled, iOS neither.
     @FxTest
     public void blendsTheScrolledColorWithTheCollapse() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var scrolled = PseudoClass.getPseudoClass("scrolled");
             for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
                 for (var size : TopAppBar.TitleSize.values()) {
@@ -195,9 +195,9 @@ public class LargeTitleTest {
                     var shell = shell(platform, page, true);
                     var bar = page.getTopAppBar();
                     var layer = (Region) bar.lookup(".scrolled-container");
-                    boolean blends = platform == MobileOs.ANDROID && size != TopAppBar.TitleSize.SMALL;
+                    boolean blends = platform.isAndroid() && size != TopAppBar.TitleSize.SMALL;
                     String of = platform + " " + size;
-                    assertEquals(platform == MobileOs.ANDROID, layer.getBackground() != null, of + " colored by the stylesheet");
+                    assertEquals(platform.isAndroid(), layer.getBackground() != null, of + " colored by the stylesheet");
                     assertEquals(bar.getLayoutBounds(), layer.getBoundsInParent(), of + " over the whole bar");
                     // the collapsed fraction, for the small bar 0, 30 and 200 px
                     for (double fraction : new double[]{0, 0.5, 1}) {
@@ -226,9 +226,9 @@ public class LargeTitleTest {
     // UINavigationBar's titles are semibold and bold, Material's regular. JavaFX has one heavier weight to ask for.
     @FxTest
     public void titleWeights() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                boolean ios = platform == MobileOs.IOS;
+                boolean ios = platform.isIos();
                 for (var size : TopAppBar.TitleSize.values()) {
                     var page = new ScrollPage(size);
                     shell(platform, page, true);
@@ -246,7 +246,7 @@ public class LargeTitleTest {
 
     @FxTest
     public void smallAndOtherContentStayAsTheyWere() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
             shell(MobileOs.IOS, page, true);
             assertSame(page.rows, page.scroll.getContent(), "no title on top");
@@ -266,7 +266,7 @@ public class LargeTitleTest {
     // a page whose content wraps its ScrollPane, e.g. under an empty state, names it as UIKit's contentScrollView
     @FxTest
     public void wrappedScrollerNamedByThePage() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var scrolling = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var empty = new Label("No modules");
             var content = new StackPane(scrolling.scroll, empty);
@@ -284,8 +284,8 @@ public class LargeTitleTest {
 
     // UINavigationBar's title is centered in the bar, which must not make each layout of the bar ask for the next one
     @FxTest
-    public void barRestsAfterItsLayout() {
-        FxTester.runAndWait(() -> {
+    public void barRequestsNoLayoutAfterItsLayout() {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (var size : TopAppBar.TitleSize.values()) {
                     var page = new ScrollPage(size);
@@ -300,7 +300,7 @@ public class LargeTitleTest {
                         assertFalse(bar.isNeedsLayout(), platform + " " + size + " after pass " + pass);
                     }
                     assertEquals(0, requests[0], platform + " " + size + " layouts asked for at rest");
-                    if (platform == MobileOs.IOS) {
+                    if (platform.isIos()) {
                         var inBar = title.getBoundsInParent();
                         assertEquals(bar.getWidth() / 2, (inBar.getMinX() + inBar.getMaxX()) / 2, 0.5, size + " title in the bar's middle");
                     }
@@ -317,7 +317,7 @@ public class LargeTitleTest {
 
     @FxTest
     public void screenReaderSeesOneTitle() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page, true);
             var title = page.getTopAppBar().lookup(".title");
@@ -333,7 +333,7 @@ public class LargeTitleTest {
 
     @FxTest
     public void contentSetLaterKeepsTheTitle() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page, true);
             var large = page.getTopAppBar().getLargeTitle();

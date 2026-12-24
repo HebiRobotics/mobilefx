@@ -10,7 +10,7 @@ import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -27,13 +27,13 @@ public class TopAppBarSubtitleTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     // UINavigationBar's 54 pt, the title's line ending 24 pt below its top and the subtitle's starting at 23.67
     @FxTest
     public void belowTheTitleOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
             shell(MobileOs.IOS, page);
             var bar = page.getTopAppBar();
@@ -51,7 +51,7 @@ public class TopAppBarSubtitleTest {
     // Title Large's 28 dp line on Label Medium's 16 dp, no gap, centered in the 64 dp row
     @FxTest
     public void belowTheTitleOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
             shell(MobileOs.ANDROID, page);
             var bar = page.getTopAppBar();
@@ -68,7 +68,7 @@ public class TopAppBarSubtitleTest {
     // 55.58 below, both at x 16; the bar's own pair once it collapsed
     @FxTest
     public void belowTheLargeTitleOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var size : List.of(TopAppBar.TitleSize.MEDIUM, TopAppBar.TitleSize.LARGE)) {
                 var page = new ScrollPage(size);
                 var shell = shell(MobileOs.IOS, page);
@@ -101,7 +101,7 @@ public class TopAppBarSubtitleTest {
     // pair in the 64 dp row
     @FxTest
     public void belowTheLargeTitleOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var size : List.of(TopAppBar.TitleSize.MEDIUM, TopAppBar.TitleSize.LARGE)) {
                 boolean medium = size == TopAppBar.TitleSize.MEDIUM;
                 var page = new ScrollPage(size);
@@ -131,8 +131,8 @@ public class TopAppBarSubtitleTest {
     // UINavigationBar's 54 pt at every text size, the title's line ending 24 pt below its top and the subtitle's
     // starting at 23.67, both capped from XXXL on (iOS 27 at Large, XXXL and AX5)
     @FxTest
-    public void apartAtLargerTextOnIos() {
-        FxTester.runAndWait(() -> {
+    public void barKeepsItsHeightAtLargerTextOnIos() {
+        FxTestToolkit.runAndWait(() -> {
             for (double body : new double[]{17, 23, 53}) {
                 var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
                 shell(MobileOs.IOS, body / 17, page);
@@ -152,8 +152,8 @@ public class TopAppBarSubtitleTest {
     // Compose's Column of the two centered in the 64 dp row, which at 2.0 holds Title Large's 35 sp over Label Medium's
     // 24 sp, larger than their lines
     @FxTest
-    public void apartAtLargerTextOnAndroid() {
-        FxTester.runAndWait(() -> {
+    public void linesStayCenteredAtLargerTextOnAndroid() {
+        FxTestToolkit.runAndWait(() -> {
             for (double scale : new double[]{1, 2}) {
                 var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
                 shell(MobileOs.ANDROID, scale, page);
@@ -177,7 +177,7 @@ public class TopAppBarSubtitleTest {
                 {33, 96.17, 48, 51.23, 24, 80.03},
                 {53, 127.00, 60, 67.16, 40, 111.22}
         };
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (double[] size : sizes) {
                 var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
                 shell(MobileOs.IOS, size[0] / 17, page);
@@ -198,13 +198,13 @@ public class TopAppBarSubtitleTest {
     // the chat's "Online" was under its avatar and title together, not under the title's text
     @FxTest
     public void belowTheTitlesTextPastItsGraphic() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
                 page.getTopAppBar().setTitleGraphic(new Rectangle(32, 32));
                 shell(platform, page);
                 var bar = page.getTopAppBar();
-                if (platform == MobileOs.IOS) {
+                if (platform.isIos()) {
                     assertEquals(centerX(title(bar)), centerX(subtitle(bar)), 0.5, "centered under the text");
                 } else {
                     assertEquals(text(title(bar)).getMinX(), text(subtitle(bar)).getMinX(), 0.5, "at the text's start");
@@ -216,19 +216,19 @@ public class TopAppBarSubtitleTest {
     // the Files app's select mode shows the count alone, UIKit's titleView over a large title leaves the subtitle out
     @FxTest
     public void leftOutOfTheContextualBarAndTheTitleView() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
                 var shell = shell(platform, page);
                 var bar = page.getTopAppBar();
                 bar.setContextual(true);
                 bar.setTitle("3 selected");
-                settle(shell);
+                applyCssAndLayOutTwice(shell);
                 assertFalse(subtitle(bar).isVisible(), platform + " contextual");
-                assertEquals(platform == MobileOs.IOS ? 17 : 22, title(bar).getFont().getSize(), platform + " contextual");
-                assertEquals(platform == MobileOs.IOS ? 44 : 64, bar.getHeight(), platform + " contextual");
+                assertEquals(platform.isIos() ? 17 : 22, title(bar).getFont().getSize(), platform + " contextual");
+                assertEquals(platform.isIos() ? 44 : 64, bar.getHeight(), platform + " contextual");
                 bar.setContextual(false);
-                settle(shell);
+                applyCssAndLayOutTwice(shell);
                 assertTrue(subtitle(bar).isVisible(), platform + " back");
 
                 var graphic = new ScrollPage(TopAppBar.TitleSize.LARGE);
@@ -246,7 +246,7 @@ public class TopAppBarSubtitleTest {
 
     @FxTest
     public void noneWhenEmpty() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             page.getTopAppBar().setSubtitle("");
             var shell = shell(MobileOs.IOS, page);
@@ -256,7 +256,7 @@ public class TopAppBarSubtitleTest {
             assertFalse(subtitle(bar).isVisible());
             assertEquals(17, title(bar).getFont().getSize());
             bar.setSubtitle(null);
-            settle(shell);
+            applyCssAndLayOutTwice(shell);
             assertFalse(subtitle(bar).isVisible());
         });
     }
@@ -271,7 +271,7 @@ public class TopAppBarSubtitleTest {
 
     private static Bounds text(Label label) {
         var text = label.lookup(".text");
-        return Nodes.sceneBounds(text);
+        return Nodes.getSceneBounds(text);
     }
 
     private static double centerX(Label label) {
@@ -289,18 +289,18 @@ public class TopAppBarSubtitleTest {
         shell.addTab("First", Icons.CHECK, page);
         var root = new MobileRoot(shell);
         var scene = new Scene(root, 393, 700);
-        scene.setUserAgentStylesheet(scale == 1 ? MobileTheme.getStylesheet(platform) : FontScaleSheet.of(platform, scale));
+        scene.setUserAgentStylesheet(scale == 1 ? MobileTheme.getStylesheet(platform) : FontScaleStylesheet.of(platform, scale));
         scene.getPreferences().setReducedMotion(true);
         var window = new Stage();
         window.setScene(scene);
         window.setRenderScaleX(3);
         window.setRenderScaleY(3);
-        settle(shell);
+        applyCssAndLayOutTwice(shell);
         return shell;
     }
 
     // the next pulse styles what a layout set
-    private static void settle(Shell shell) {
+    private static void applyCssAndLayOutTwice(Shell shell) {
         var root = MobileRoot.of(shell);
         for (int pass = 0; pass < 2; pass++) {
             root.applyCss();

@@ -146,10 +146,10 @@ public final class SnapshotWriter implements AutoCloseable {
      */
     public void write(String name, Node node) {
         checkFxThread();
-        double scale = scale(node);
+        double scale = resolveScale(node);
         var restore = NativeView.hideHoles(node);
         try {
-            write(path(name, scale), node, scale, fill);
+            write(resolvePath(name, scale), node, scale, fill);
         } finally {
             restore.run();
         }
@@ -161,7 +161,7 @@ public final class SnapshotWriter implements AutoCloseable {
         }
     }
 
-    private double scale(Node node) {
+    private double resolveScale(Node node) {
         if (!Double.isNaN(scale)) {
             return scale;
         }
@@ -178,7 +178,7 @@ public final class SnapshotWriter implements AutoCloseable {
         var scene = node.getScene();
         var bounds = scene != null && scene.getRoot() == node
                 ? new Rectangle2D(0, 0, scene.getWidth() * scale, scene.getHeight() * scale)
-                : snapshotBounds(node, params);
+                : computeSnapshotBounds(node, params);
         int x = (int) Math.floor(bounds.getMinX());
         int y = (int) Math.floor(bounds.getMinY());
         int width = Math.max((int) Math.ceil(bounds.getMaxX()) - x, 1);
@@ -192,7 +192,7 @@ public final class SnapshotWriter implements AutoCloseable {
         long waiting = System.nanoTime();
         resizeBuffers(scene, scale, width, height);
         long waited = System.nanoTime() - waiting;
-        var page = new Page(path, Math.min(width, bufferWidth));
+        var page = new PendingSnapshot(path, Math.min(width, bufferWidth));
         int bandRows = bufferHeight;
         long rendering = 0;
         int bands = 0;
@@ -218,7 +218,7 @@ public final class SnapshotWriter implements AutoCloseable {
                 }
                 worker.execute(() -> encode(page, band, bandHeight, last));
             } catch (RuntimeException | Error e) {
-                giveBack(band);
+                returnBuffer(band);
                 throw e;
             }
             if (last && zip != null) {
@@ -228,7 +228,7 @@ public final class SnapshotWriter implements AutoCloseable {
     }
 
     // On the worker, the only owner of pngBuffers and the stores, so pages are encoded and stored in write order.
-    private void encode(Page page, WritableImage band, int rows, boolean last) {
+    private void encode(PendingSnapshot page, WritableImage band, int rows, boolean last) {
         try {
             if (failure != null) {
                 return;
@@ -237,7 +237,7 @@ public final class SnapshotWriter implements AutoCloseable {
             if (page.png == null) {
                 page.png = new PngEncoder(page.width, false, pngBuffers);
             }
-            page.png.write(band, 0, rows);
+            page.png.writeRows(band, 0, rows);
             page.encoding += System.nanoTime() - encoding;
             if (!last) {
                 return;
@@ -253,7 +253,7 @@ public final class SnapshotWriter implements AutoCloseable {
         } catch (RuntimeException | Error e) {
             failure = new IllegalStateException("snapshot " + page.path + " not written", e);
         } finally {
-            giveBack(band);
+            returnBuffer(band);
         }
     }
 
@@ -286,13 +286,14 @@ public final class SnapshotWriter implements AutoCloseable {
         }
     }
 
-    private void giveBack(WritableImage buffer) {
+    private void returnBuffer(WritableImage buffer) {
         buffers.add(buffer);
         freeBuffers.release();
     }
 
-    // as Node.doSnapshot sizes its image, in floats after the CSS and layout pass, which a 1 px snapshot runs
-    private static Rectangle2D snapshotBounds(Node node, SnapshotParameters params) {
+    // Computes the same size as Node.doSnapshot, which uses floats after the CSS and layout pass. The snapshot of 1 px
+    // runs this pass.
+    private static Rectangle2D computeSnapshotBounds(Node node, SnapshotParameters params) {
         params.setViewport(new Rectangle2D(0, 0, 1, 1));
         node.snapshot(params, null);
         params.setViewport(null);
@@ -310,11 +311,11 @@ public final class SnapshotWriter implements AutoCloseable {
         if (Double.isNaN(scale)) {
             throw new IllegalStateException("an image needs the scale it was taken at");
         }
-        var path = path(name, scale);
+        var path = resolvePath(name, scale);
         freeBuffers.acquireUninterruptibly(BUFFERS);
         try {
             checkFailure();
-            var png = PngWriter.encoder(image);
+            var png = PngWriter.createEncoder(image);
             if (zip != null) {
                 entries.put(path, scale);
             }
@@ -324,13 +325,13 @@ public final class SnapshotWriter implements AutoCloseable {
         }
     }
 
-    // relative to the root, checked before the snapshot and the encode
-    private String path(String name, double scale) {
+    // returns the path relative to the root, called before the snapshot and the encoding so an error shows early
+    private String resolvePath(String name, double scale) {
         if (closed) {
             throw new IllegalStateException("closed");
         }
         checkFailure();
-        var path = (directory.isEmpty() || directory.endsWith("/") ? directory : directory + "/") + fileName(name, scale);
+        var path = (directory.isEmpty() || directory.endsWith("/") ? directory : directory + "/") + createFileName(name, scale);
         if (zip != null && entries.containsKey(path)) {
             throw new IllegalArgumentException("duplicate entry " + path);
         }
@@ -348,7 +349,7 @@ public final class SnapshotWriter implements AutoCloseable {
             try {
                 var crc = new CheckedOutputStream(OutputStream.nullOutputStream(), new CRC32());
                 png.writeTo(crc);
-                writeEntry(path, png.size(), crc.getChecksum().getValue(), png::writeTo);
+                writeEntry(path, png.finishAndGetSize(), crc.getChecksum().getValue(), png::writeTo);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -365,8 +366,8 @@ public final class SnapshotWriter implements AutoCloseable {
         }
     }
 
-    // as ImageTools.getScaledImageName: none at 1, otherwise such as @2x or @2.625x
-    private static String fileName(String name, double scale) {
+    // same as ImageTools.getScaledImageName: no suffix at a scale of 1, otherwise a suffix such as @2x or @2.625x
+    private static String createFileName(String name, double scale) {
         if (name.isEmpty() || name.contains("/") || name.contains("\\")) {
             throw new IllegalArgumentException("name " + name);
         }
@@ -379,10 +380,10 @@ public final class SnapshotWriter implements AutoCloseable {
         if (scale == 1) {
             return name + ".png";
         }
-        return name + "@" + decimal(scale) + "x.png";
+        return name + "@" + formatDecimal(scale) + "x.png";
     }
 
-    private static String decimal(double value) {
+    private static String formatDecimal(double value) {
         return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 
@@ -455,7 +456,7 @@ public final class SnapshotWriter implements AutoCloseable {
         String separator = "\n";
         for (var entry : entries.entrySet()) {
             json.append(separator).append("    {\"path\": ").append(quote(entry.getKey()))
-                    .append(", \"scale\": ").append(decimal(entry.getValue())).append("}");
+                    .append(", \"scale\": ").append(formatDecimal(entry.getValue())).append("}");
             separator = ",\n";
         }
         json.append(entries.isEmpty() ? "]\n}\n" : "\n  ]\n}\n");
@@ -507,9 +508,9 @@ public final class SnapshotWriter implements AutoCloseable {
     private volatile RuntimeException failure;
 
     // One write's encoder and times. The FX thread sets its part before it hands over the last band.
-    private static final class Page {
+    private static final class PendingSnapshot {
 
-        Page(String path, int width) {
+        PendingSnapshot(String path, int width) {
             this.path = path;
             this.width = width;
         }

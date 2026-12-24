@@ -24,8 +24,13 @@ import java.util.List;
  * every frame in scene px snapped to device pixels. It shows while the node is in a showing window, visible, and not
  * empty. On the desktop it is a transparent placeholder.
  * <p>
- * An app writes its own native node by extending NativeView with super(MobileFx.handleOf(...)) and closes the node with
- * close(). The node's children are private to NativeView.
+ * The view follows the node in every frame, snapped to device pixels. It shows while the node is visible, not empty,
+ * and in a window that is showing. On the desktop the node is a transparent placeholder.
+ * <p>
+ * To create a custom native node, extend NativeView and call super(MobileFx.createPeer(...)). The app has to call
+ * {@link #close()} when it no longer needs the node. The children of the node are private to NativeView.
+ * <p>
+ * Similar to UIKitView and AndroidView in Compose.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -33,9 +38,10 @@ import java.util.List;
 public class NativeView extends Region implements AutoCloseable {
 
     /**
-     * The platform's side, such as a NativeViewHandle of mobilefx-platform through MobileFx.handleOf of mobilefx-host
+     * Controls the view of the platform. MobileFx.createPeer in mobilefx-host creates it from a NativeViewHandle of
+     * mobilefx-platform.
      */
-    public interface Handle {
+    public interface Peer {
 
         /**
          * [scene px]
@@ -53,7 +59,7 @@ public class NativeView extends Region implements AutoCloseable {
 
     }
 
-    public NativeView(Handle view) {
+    public NativeView(Peer view) {
         this.view = view;
         getStyleClass().add("native-view");
         hole.setManaged(false);
@@ -123,7 +129,7 @@ public class NativeView extends Region implements AutoCloseable {
         view.close();
     }
 
-    /** Hides the holes and cuts of the views in the node for a snapshot, shown again by the returned restore */
+    /** Hides the holes and outer holes of the views in the node for a snapshot, shown again by the returned restore */
     static Runnable hideHoles(Node node) {
         var hidden = new ArrayList<Node>();
         hideHoles(node, hidden);
@@ -132,7 +138,7 @@ public class NativeView extends Region implements AutoCloseable {
 
     private static void hideHoles(Node node, List<Node> hidden) {
         if (node instanceof NativeView view) {
-            for (Node shape : new Node[]{view.hole, view.cut}) {
+            for (Node shape : new Node[]{view.hole, view.outerHole}) {
                 if (shape != null && shape.isVisible()) {
                     shape.setVisible(false);
                     hidden.add(shape);
@@ -157,41 +163,41 @@ public class NativeView extends Region implements AutoCloseable {
         }
         scene.addPostLayoutPulseListener(pulse);
         view.setInteractive(isInteractive());
-        holds = CacheHolds.hold(this);
+        holds = CacheSuspension.suspendCaches(this);
         root = MobileRoot.of(this);
-        cut = root == null ? null : MobileTheme.newCut(hole, root);
-        if (cut != null) {
-            root.addCut(cut, this);
-            hole.localToSceneTransformProperty().addListener(follow);
-            hole.layoutBoundsProperty().addListener(follow);
-            hole.arcWidthProperty().addListener(follow);
-            hole.arcHeightProperty().addListener(follow);
-            follow();
+        outerHole = root == null ? null : MobileTheme.createOuterHole(hole, root);
+        if (outerHole != null) {
+            root.addOuterHole(outerHole, this);
+            hole.localToSceneTransformProperty().addListener(onHoleChanged);
+            hole.layoutBoundsProperty().addListener(onHoleChanged);
+            hole.arcWidthProperty().addListener(onHoleChanged);
+            hole.arcHeightProperty().addListener(onHoleChanged);
+            updateOuterHole();
         }
     }
 
     private void detach(Scene scene) {
         scene.removePostLayoutPulseListener(pulse);
-        CacheHolds.release(holds);
+        CacheSuspension.resumeCaches(holds);
         holds = List.of();
-        if (cut != null) {
-            hole.localToSceneTransformProperty().removeListener(follow);
-            hole.layoutBoundsProperty().removeListener(follow);
-            hole.arcWidthProperty().removeListener(follow);
-            hole.arcHeightProperty().removeListener(follow);
-            // Out after the root's change, which may be the one that takes this view out of its children. There a
-            // removal of the cut would remove the wrong child.
-            var removed = cut;
+        if (outerHole != null) {
+            hole.localToSceneTransformProperty().removeListener(onHoleChanged);
+            hole.layoutBoundsProperty().removeListener(onHoleChanged);
+            hole.arcWidthProperty().removeListener(onHoleChanged);
+            hole.arcHeightProperty().removeListener(onHoleChanged);
+            // Removes the outer hole after the current change of the root. That change may be the one that removes this
+            // view from the children, and removing the outer hole at the same time would remove the wrong child.
+            var removed = outerHole;
             var from = root;
             removed.setVisible(false);
-            from.afterNextLayout(() -> from.removeCut(removed));
-            cut = null;
+            from.runAfterNextLayout(() -> from.removeOuterHole(removed));
+            outerHole = null;
         }
         root = null;
         setShown(false);
     }
 
-    private void pulse() {
+    private void onPulse() {
         if (closed) {
             return;
         }
@@ -256,20 +262,20 @@ public class NativeView extends Region implements AutoCloseable {
         hole.setArcHeight(2 * radius);
     }
 
-    // the cut's copy of the hole in the root's coordinates
-    private void follow() {
-        Bounds bounds = root.sceneToLocal(Nodes.sceneBounds(hole));
+    // the outer hole's copy of the hole in the root's coordinates
+    private void updateOuterHole() {
+        Bounds bounds = root.sceneToLocal(Nodes.getSceneBounds(hole));
         Transform transform = hole.getLocalToSceneTransform();
-        cut.setX(bounds.getMinX());
-        cut.setY(bounds.getMinY());
-        cut.setWidth(bounds.getWidth());
-        cut.setHeight(bounds.getHeight());
-        cut.setArcWidth(hole.getArcWidth() * Math.hypot(transform.getMxx(), transform.getMyx()));
-        cut.setArcHeight(hole.getArcHeight() * Math.hypot(transform.getMxy(), transform.getMyy()));
+        outerHole.setX(bounds.getMinX());
+        outerHole.setY(bounds.getMinY());
+        outerHole.setWidth(bounds.getWidth());
+        outerHole.setHeight(bounds.getHeight());
+        outerHole.setArcWidth(hole.getArcWidth() * Math.hypot(transform.getMxx(), transform.getMyx()));
+        outerHole.setArcHeight(hole.getArcHeight() * Math.hypot(transform.getMxy(), transform.getMyy()));
     }
 
-    private final Handle view;
-    private final Rectangle hole = MobileTheme.newHole();
+    private final Peer view;
+    private final Rectangle hole = MobileTheme.createHole();
     private final BooleanProperty interactive = new SimpleBooleanProperty(this, "interactive", true) {
         @Override
         protected void invalidated() {
@@ -280,11 +286,11 @@ public class NativeView extends Region implements AutoCloseable {
         }
     };
     private final BooleanProperty nativeAccessibility = new SimpleBooleanProperty(this, "nativeAccessibility");
-    private final Runnable pulse = this::pulse;
-    private final InvalidationListener follow = obs -> follow();
+    private final Runnable pulse = this::onPulse;
+    private final InvalidationListener onHoleChanged = obs -> updateOuterHole();
     private List<Node> holds = List.of();
     private MobileRoot root;
-    private Rectangle cut;
+    private Rectangle outerHole;
     private Bounds frame;
     private boolean shown;
     private boolean closed;

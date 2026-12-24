@@ -24,7 +24,7 @@ public final class DalvikStoreReview {
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             @Override
             public void run() {
-                Activity activity = MobileHost.current();
+                Activity activity = MobileHost.getCurrentActivity();
                 if (activity == null) {
                     nativeReviewed(request, NO_ACTIVITY);
                     return;
@@ -37,7 +37,7 @@ public final class DalvikStoreReview {
                             nativeReviewed(request, "the review prompt is unavailable: " + info.getException());
                             return;
                         }
-                        Activity current = MobileHost.current();
+                        Activity current = MobileHost.getCurrentActivity();
                         if (current == null) {
                             nativeReviewed(request, NO_ACTIVITY);
                             return;

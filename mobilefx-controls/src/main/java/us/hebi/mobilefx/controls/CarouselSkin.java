@@ -52,7 +52,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         clip.widthProperty().bind(control.widthProperty());
         clip.heightProperty().bind(control.heightProperty());
         control.setClip(clip);
-        Scrolling.ownsDrags(control, Orientation.HORIZONTAL, this::atEdge);
+        Scrolling.claimDrags(control, Orientation.HORIZONTAL, this::isAtEdge);
         position = Math.max(0, control.getSelectedIndex());
         rebuild();
         registerListChangeListener(control.getItems(), change -> rebuild());
@@ -66,7 +66,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         control.addEventFilter(Gestures.CANCELED, onCanceled);
         control.addEventHandler(KeyEvent.KEY_PRESSED, onKey);
         control.addEventHandler(ScrollEvent.SCROLL, onScroll);
-        Drag.mark(control);
+        Drag.markDraggable(control);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -100,7 +100,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
 
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return leftInset + itemWidth() + spacing.get() + smallWidth.get() + rightInset;
+        return leftInset + getItemWidth() + spacing.get() + smallWidth.get() + rightInset;
     }
 
     @Override
@@ -118,7 +118,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         this.y = y;
         this.width = width;
         this.height = height;
-        arrange();
+        computeSlotWidths();
         getSkinnable().setPageCount(items.isEmpty() ? 0 : (int) Math.round(maxPosition) + 1);
         if (!tracking && !isMoving()) {
             double rest = clamp(position);
@@ -130,10 +130,10 @@ class CarouselSkin extends MotionSkin<Carousel> {
         place();
     }
 
-    // the slots from the start edge at rest, large ones, then medium and small, or none for uncontained
-    private void arrange() {
+    // computes the widths of the slots from the start edge: large ones, then medium and small, or none for uncontained
+    private void computeSlotWidths() {
         double small = smallWidth.get();
-        double target = Math.max(small, itemWidth());
+        double target = Math.max(small, getItemWidth());
         double gap = spacing.get();
         if (items.isEmpty() || getSkinnable().getLayout() == Carousel.Layout.UNCONTAINED) {
             slots = null;
@@ -146,7 +146,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         if (getSkinnable().getLayout() == Carousel.Layout.HERO) {
             large = Math.max(small, width - small - gap);
             focal = 1;
-            resize(2);
+            allocateSlots(2);
             slots[0] = large;
             slots[1] = small;
         } else {
@@ -156,11 +156,11 @@ class CarouselSkin extends MotionSkin<Carousel> {
             double medium = rest - gap;
             if (medium >= small) {
                 large = target;
-                resize(focal + 2);
+                allocateSlots(focal + 2);
                 slots[focal] = medium;
             } else {
                 large = Math.max(small, (width - small - focal * gap) / focal);
-                resize(focal + 1);
+                allocateSlots(focal + 1);
             }
             for (int i = 0; i < focal; i++) {
                 slots[i] = large;
@@ -171,8 +171,9 @@ class CarouselSkin extends MotionSkin<Carousel> {
         maxPosition = Math.max(0, items.size() - slots.length);
     }
 
-    // the slots and the place buffers, kept while their number stays the same, so the frames of a glide reuse them
-    private void resize(int n) {
+    // Allocates the buffers for the slots. They are kept while the number of slots stays the same, so a glide does not
+    // allocate in every frame.
+    private void allocateSlots(int n) {
         if (slots == null || slots.length != n) {
             slots = new double[n];
             shiftedWidths = new double[n];
@@ -187,7 +188,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         double rest = clamp(position);
         // past an edge only on iOS, as UIScrollView's rubber band
         double past = (position - rest) * stride;
-        double shift = past == 0 || width <= 0 ? 0 : -Scrolling.rubberBand(past, width);
+        double shift = past == 0 || width <= 0 ? 0 : -Scrolling.computeRubberBand(past, width);
         if (slots == null) {
             for (int i = 0; i < items.size(); i++) {
                 double left = (i - rest) * stride + shift;
@@ -201,7 +202,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         double[] lefts = placeLefts;
         double small = smallWidth.get();
         double gap = spacing.get();
-        double[] shifted = shiftedSlots(rest);
+        double[] shifted = computeShiftedSlots(rest);
         widths[0] = small;
         lefts[0] = -gap - small;
         for (int k = 1; k <= n + 1; k++) {
@@ -226,15 +227,15 @@ class CarouselSkin extends MotionSkin<Carousel> {
      * The slot widths at a position. They start with the start arrangement. Over the last items before the end, the
      * small and medium slots move one by one to the start, such as L L M S, S L L M, S M L L
      */
-    private double[] shiftedSlots(double rest) {
+    private double[] computeShiftedSlots(double rest) {
         int steps = slots.length - focal;
         double start = Math.max(0, maxPosition - steps);
         double step = maxPosition > start ? (rest - start) / (maxPosition - start) * steps : 0;
         step = Math.max(0, Math.min(steps, step));
         int before = (int) Math.floor(step);
         double fraction = step - before;
-        double[] from = widthsAfter(before, fromWidths);
-        double[] to = widthsAfter(Math.min(steps, before + 1), toWidths);
+        double[] from = computeWidthsAfter(before, fromWidths);
+        double[] to = computeWidthsAfter(Math.min(steps, before + 1), toWidths);
         double[] widths = shiftedWidths;
         for (int k = 0; k < widths.length; k++) {
             widths[k] = Numbers.lerp(from[k], to[k], fraction);
@@ -242,8 +243,8 @@ class CarouselSkin extends MotionSkin<Carousel> {
         return widths;
     }
 
-    // the slot widths once that many of the small and medium slots moved to the start
-    private double[] widthsAfter(int moved, double[] widths) {
+    // the widths of the slots after this many of the small and medium slots have moved to the start
+    private double[] computeWidthsAfter(int moved, double[] widths) {
         int k = 0;
         for (int i = 0; i < moved; i++) {
             widths[k++] = slots[slots.length - 1 - i];
@@ -302,7 +303,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
             finger.press(pressNanos, pressX, event.isSynthesized());
             tracking = false;
         } else if (event.getEventType() == MouseEvent.MOUSE_DRAGGED) {
-            dragged(event);
+            onMouseDragged(event);
         } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED && !Double.isNaN(pressX)) {
             pressX = Double.NaN;
             boolean wasTracking = tracking;
@@ -311,25 +312,25 @@ class CarouselSkin extends MotionSkin<Carousel> {
                 event.consume();
                 Gestures.disarm(event.getTarget(), getSkinnable());
             }
-            settle(wasTracking ? -finger.lift(nanoTime.getAsLong(), getMotion()) / stride : 0);
+            finishDrag(wasTracking ? -finger.getReleaseVelocity(nanoTime.getAsLong(), getMotion()) / stride : 0);
         }
     }
 
-    private void dragged(MouseEvent event) {
+    private void onMouseDragged(MouseEvent event) {
         if (Double.isNaN(pressX)) {
             return;
         }
         double sceneX = event.getSceneX();
         if (!tracking) {
             var claim = Gestures.claimHorizontal(event, this, getSkinnable(), pressX, pressY,
-                    getMotion() == Motion.Scheme.IOS, nanoTime.getAsLong() - pressNanos);
+                    getMotion().isIos(), nanoTime.getAsLong() - pressNanos);
             if (claim == Gestures.Claim.WAIT) {
                 return;
             }
             if (claim == Gestures.Claim.YIELD) {
                 // the page's, which scrolls, or that of a control in an item
                 pressX = Double.NaN;
-                settle(0);
+                finishDrag(0);
                 return;
             }
             // before tracking, as the cancel passes this filter too
@@ -339,9 +340,9 @@ class CarouselSkin extends MotionSkin<Carousel> {
         } else {
             event.consume();
         }
-        finger.add(nanoTime.getAsLong(), sceneX);
+        finger.addSample(nanoTime.getAsLong(), sceneX);
         double next = pressPosition - (sceneX - pressX) / stride;
-        show(getMotion() == Motion.Scheme.IOS && isAnimated() ? next : clamp(next));
+        show(getMotion().isIos() && isAnimated() ? next : clamp(next));
     }
 
     private void handle(KeyEvent event) {
@@ -372,14 +373,14 @@ class CarouselSkin extends MotionSkin<Carousel> {
         moveTo(Math.round(isMoving() ? heading : position) + direction, 0);
     }
 
-    private void canceled() {
+    private void onCanceled() {
         if (Gestures.isCanceling(this)) {
             return;
         }
         pressX = Double.NaN;
         if (tracking) {
             tracking = false;
-            settle(0);
+            finishDrag(0);
         }
     }
 
@@ -388,29 +389,29 @@ class CarouselSkin extends MotionSkin<Carousel> {
      *
      * @param velocity [items/s] positive toward the end
      */
-    private void settle(double velocity) {
+    private void finishDrag(double velocity) {
         if (slots == null) {
-            glide(velocity);
+            fling(velocity);
             return;
         }
-        moveTo(Motion.pageTarget(getMotion(), position, velocity, stride, MIN_FLING), velocity);
+        moveTo(Motion.computePageTarget(getMotion(), position, velocity, stride, MIN_FLING), velocity);
     }
 
     /**
      * Uncontained, the fling of the platform's page from the speed that flings one. {@link Motion#SCROLL_DECAY}
      * for -mobile-motion ios and {@link Motion#SCROLL_SPLINE} for android. It stops at the edges
      */
-    private void glide(double velocity) {
+    private void fling(double velocity) {
         double at = position;
         double rest = clamp(at);
-        boolean android = getMotion() == Motion.Scheme.ANDROID;
+        boolean android = getMotion().isAndroid();
         if (rest != at || Math.abs(velocity * stride) <= (android ? Motion.SCROLL_SPLINE_MIN : Motion.SCROLL_DECAY_MIN)) {
             moveTo(rest, velocity);
             return;
         }
         Fling curve = android ? Motion.SCROLL_SPLINE : Motion.SCROLL_DECAY;
-        // [px] to where the fling ends
-        double way = curve.distance(velocity * stride);
+        // [px] distance to the end of the fling
+        double way = curve.computeDistance(velocity * stride);
         double end = clamp(at + way / stride);
         if (!isAnimated()) {
             show(end);
@@ -418,7 +419,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
             return;
         }
         heading = end;
-        glide.play(curve.seconds(way), t -> clamp(at + curve.position(way, t) / stride), end);
+        glide.play(curve.computeDuration(way), t -> clamp(at + curve.computePosition(way, t) / stride), end);
     }
 
     /**
@@ -439,10 +440,10 @@ class CarouselSkin extends MotionSkin<Carousel> {
         if (!isAnimated() || rest == position) {
             show(rest);
             select(rest);
-        } else if (getMotion() == Motion.Scheme.IOS) {
-            spring.set(position);
+        } else if (getMotion().isIos()) {
+            spring.setValue(position);
             spring.setOnFinished(event -> select(rest));
-            spring.animateTo(Motion.CAROUSEL, rest, velocity);
+            spring.animateTo(rest, Motion.CAROUSEL, velocity);
             if (spring.getStatus() != Animation.Status.RUNNING) {
                 select(rest);
             }
@@ -454,8 +455,8 @@ class CarouselSkin extends MotionSkin<Carousel> {
         }
     }
 
-    // at rest and scrolled fully to the end for a drag toward the end, or to the start for a drag toward the start
-    private boolean atEdge(double toward) {
+    // whether the carousel is at rest at the end for a drag toward the end, or at the start for a drag toward the start
+    private boolean isAtEdge(double toward) {
         return !tracking && !caught && !isMoving() && (toward > 0 ? position >= maxPosition : position <= 0);
     }
 
@@ -466,11 +467,11 @@ class CarouselSkin extends MotionSkin<Carousel> {
     private void show(double position) {
         this.position = position;
         place();
-        rest(!tracking && !isMoving());
+        setItemsCached(!tracking && !isMoving());
     }
 
     private void select(double position) {
-        rest(true);
+        setItemsCached(true);
         settling = true;
         getSkinnable().setSelectedIndex((int) Math.round(position));
         settling = false;
@@ -479,7 +480,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
     // cached while still, as the rounded masks render offscreen in every frame in which the page around them scrolls.
     // The item in view and the hidden ones, which no frame draws, are cached at once. The others on screen are cached
     // one per frame, nearest first, so that no frame builds every cache
-    private void rest(boolean resting) {
+    private void setItemsCached(boolean resting) {
         if (this.resting == resting) {
             return;
         }
@@ -520,8 +521,8 @@ class CarouselSkin extends MotionSkin<Carousel> {
         return Math.max(0, Math.min(maxPosition, position));
     }
 
-    // the width of the theme for a large or uncontained item
-    private double itemWidth() {
+    // the width of a large or uncontained item from the theme
+    private double getItemWidth() {
         return items.isEmpty() ? 0 : items.get(0).prefWidth(-1);
     }
 
@@ -591,9 +592,9 @@ class CarouselSkin extends MotionSkin<Carousel> {
     /**
      * Moves the position along a path over the seconds since the start, such as a curve or a fling's decay
      */
-    final class Glide extends Transition {
+    final class PathTransition extends Transition {
 
-        Glide() {
+        PathTransition() {
             setInterpolator(Interpolator.LINEAR);
         }
 
@@ -646,9 +647,9 @@ class CarouselSkin extends MotionSkin<Carousel> {
     };
     private final SpringTransition spring = new SpringTransition(PRECISION, this::show);
     // package-private for the tests, which step it by hand
-    final Glide glide = new Glide();
+    final PathTransition glide = new PathTransition();
     private final EventHandler<MouseEvent> onMouse = this::handle;
-    private final EventHandler<Event> onCanceled = event -> canceled();
+    private final EventHandler<Event> onCanceled = event -> onCanceled();
     private final EventHandler<KeyEvent> onKey = this::handle;
     private final EventHandler<ScrollEvent> onScroll = this::handle;
     private final StyleableDoubleProperty spacing = new SimpleStyleableDoubleProperty(SPACING, this, "spacing", DEFAULT_SPACING) {
@@ -708,9 +709,9 @@ class CarouselSkin extends MotionSkin<Carousel> {
     private static final double DEFAULT_SPACING = 8;
     private static final double DEFAULT_SMALL_WIDTH = 56;
 
-    private static final CssMetaData<Carousel, Number> SPACING = Css.size("-mobile-item-spacing", DEFAULT_SPACING,
+    private static final CssMetaData<Carousel, Number> SPACING = Css.createSize("-mobile-item-spacing", DEFAULT_SPACING,
             control -> control.getSkin() instanceof CarouselSkin skin ? skin.spacing : null);
-    private static final CssMetaData<Carousel, Number> SMALL_WIDTH = Css.size("-mobile-small-item-width", DEFAULT_SMALL_WIDTH,
+    private static final CssMetaData<Carousel, Number> SMALL_WIDTH = Css.createSize("-mobile-small-item-width", DEFAULT_SMALL_WIDTH,
             control -> control.getSkin() instanceof CarouselSkin skin ? skin.smallWidth : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),
             SPACING, SMALL_WIDTH);

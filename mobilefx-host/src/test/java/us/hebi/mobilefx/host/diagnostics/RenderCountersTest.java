@@ -10,7 +10,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.host.internal.diagnostics.RenderCounts;
+import us.hebi.mobilefx.host.internal.diagnostics.RenderCountCollector;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -53,24 +53,24 @@ public class RenderCountersTest {
             root.getStyleClass().add("page");
             var inner = track.getChildren().get(0);
 
-            RenderCounts.enter(NodeHelper.getPeer(root));
-            RenderCounts.enter(NodeHelper.getPeer(track));
-            RenderCounts.enter(NodeHelper.getPeer(inner));
-            RenderCounts.mask(false, false, 100, 20);
-            RenderCounts.mask(false, false, 100, 20);
-            RenderCounts.mask(true, true, 10, 10);
-            RenderCounts.exit();
-            RenderCounts.exit();
-            RenderCounts.offscreen(200, 100);
-            RenderCounts.exit();
-            RenderCounts.enter(NodeHelper.getPeer(new Rectangle()));
-            RenderCounts.nodeOffscreen(50, 50);
-            RenderCounts.exit();
-            RenderCounts.cacheRebuild(NodeHelper.getPeer(track), true, 100, 10);
+            RenderCountCollector.enter(NodeHelper.getPeer(root));
+            RenderCountCollector.enter(NodeHelper.getPeer(track));
+            RenderCountCollector.enter(NodeHelper.getPeer(inner));
+            RenderCountCollector.recordMask(false, false, 100, 20);
+            RenderCountCollector.recordMask(false, false, 100, 20);
+            RenderCountCollector.recordMask(true, true, 10, 10);
+            RenderCountCollector.exit();
+            RenderCountCollector.exit();
+            RenderCountCollector.recordOffscreen(200, 100);
+            RenderCountCollector.exit();
+            RenderCountCollector.enter(NodeHelper.getPeer(new Rectangle()));
+            RenderCountCollector.recordNodeOffscreen(50, 50);
+            RenderCountCollector.exit();
+            RenderCountCollector.cacheRebuild(NodeHelper.getPeer(track), true, 100, 10);
 
-            var report = RenderCounters.report(root, "test", 2).lines().toList();
+            var report = RenderCounters.getAndClearCounts(root, "test", 2).lines().toList();
             assertEquals(List.of("render-counters test summary frames=0 root-passes=0 zero-area=0"),
-                    RenderCounters.report(root, "test", 0).lines().toList(), "report clears the counts");
+                    RenderCounters.getAndClearCounts(root, "test", 0).lines().toList(), "report clears the counts");
             return report;
         });
         assertEquals(List.of(
@@ -86,11 +86,11 @@ public class RenderCountersTest {
     public void reportsRawCountsWithoutFrames() {
         List<String> lines = onFx(() -> {
             var root = new VBox();
-            RenderCounts.enter(NodeHelper.getPeer(root));
-            RenderCounts.mask(true, false, 10, 100);
-            RenderCounts.mask(true, false, 10, 100);
-            RenderCounts.exit();
-            return RenderCounters.report(root, "raw", 0).lines().toList();
+            RenderCountCollector.enter(NodeHelper.getPeer(root));
+            RenderCountCollector.recordMask(true, false, 10, 100);
+            RenderCountCollector.recordMask(true, false, 10, 100);
+            RenderCountCollector.exit();
+            return RenderCounters.getAndClearCounts(root, "raw", 0).lines().toList();
         });
         assertEquals(List.of(
                 "render-counters raw mask-stroke 2.00 2.00 VBox -",
@@ -101,11 +101,11 @@ public class RenderCountersTest {
     public void countsEmptyIntersectionsAsNoArea() {
         List<String> lines = onFx(() -> {
             var root = new VBox();
-            RenderCounts.enter(NodeHelper.getPeer(root));
-            RenderCounts.offscreen(-100, 50);
-            RenderCounts.offscreen(-100, -50);
-            RenderCounts.exit();
-            return RenderCounters.report(root, "empty", 0).lines().toList();
+            RenderCountCollector.enter(NodeHelper.getPeer(root));
+            RenderCountCollector.recordOffscreen(-100, 50);
+            RenderCountCollector.recordOffscreen(-100, -50);
+            RenderCountCollector.exit();
+            return RenderCounters.getAndClearCounts(root, "empty", 0).lines().toList();
         });
         assertEquals(List.of(
                 "render-counters empty offscreen 2.00 0.00 VBox -",
@@ -116,14 +116,14 @@ public class RenderCountersTest {
     public void countsZeroAreaEventsPerPage() {
         List<String> summaries = onFx(() -> {
             var root = new VBox();
-            RenderCounts.enter(NodeHelper.getPeer(root));
-            RenderCounts.mask(true, false, 0, 8);
-            RenderCounts.mask(true, false, 1, 8);
-            RenderCounts.offscreen(-10, 10);
-            RenderCounts.exit();
-            RenderCounts.cacheRebuild(NodeHelper.getPeer(root), false, 100, 0);
-            var first = RenderCounters.report(root, "page", 2).lines().toList();
-            var second = RenderCounters.report(root, "page", 2).lines().toList();
+            RenderCountCollector.enter(NodeHelper.getPeer(root));
+            RenderCountCollector.recordMask(true, false, 0, 8);
+            RenderCountCollector.recordMask(true, false, 1, 8);
+            RenderCountCollector.recordOffscreen(-10, 10);
+            RenderCountCollector.exit();
+            RenderCountCollector.cacheRebuild(NodeHelper.getPeer(root), false, 100, 0);
+            var first = RenderCounters.getAndClearCounts(root, "page", 2).lines().toList();
+            var second = RenderCounters.getAndClearCounts(root, "page", 2).lines().toList();
             return List.of(first.get(first.size() - 1), second.get(second.size() - 1));
         });
         assertEquals(List.of(

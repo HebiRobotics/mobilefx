@@ -4,12 +4,13 @@ import javafx.beans.InvalidationListener;
 import javafx.scene.control.Button;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.EmptyState;
+import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
-import us.hebi.mobilefx.sampler.SamplerPages;
+import us.hebi.mobilefx.sampler.Samples;
 import us.hebi.mobilefx.web.WebView;
 
 import java.util.LinkedHashMap;
@@ -27,17 +28,17 @@ public final class HybridPage extends Page {
     public HybridPage() {
         super("Web View");
         if (webView == null) {
-            setContent(new EmptyState(WebApp.GLOBE, "Runs on the phone",
+            setContent(new EmptyState(GLOBE, "Runs on the phone",
                     "The page shows in WKWebView on iOS and in Android's WebView. The desktop has no web view."));
             return;
         }
-        webView.addFunction("deviceInfo", arg -> deviceInfo());
+        webView.addFunction("deviceInfo", arg -> getDeviceInfo());
         webView.setOnPageFinished(event -> dark.invalidated(null));
 
         ask.getStyleClass().add(Styles.FLAT);
         ask.setOnAction(event -> ask());
         getTopAppBar().getActions().add(ask);
-        webView.loadContent(SamplerPages.readText(HybridPage.class, "page.html"));
+        webView.loadContent(Samples.readText(HybridPage.class, "page.html"));
 
         // Follows the app's light or dark while the page shows. Beside a list the shell moves the panes into new views,
         // e.g. on a tab switch.
@@ -67,14 +68,18 @@ public final class HybridPage extends Page {
                 : "The page did not answer: " + error.getMessage()));
     }
 
-    // what the page's app.deviceInfo() resolves to
-    private static Map<String, Object> deviceInfo() {
+    // the result of app.deviceInfo() in the page
+    private static Map<String, Object> getDeviceInfo() {
         var info = new LinkedHashMap<String, Object>();
         info.put("theme", MobileTheme.getName());
         info.put("os", System.getProperty("os.name"));
         info.put("java", Runtime.version().toString());
         return info;
     }
+
+    // after Material's public, a globe
+    public static final Icon GLOBE = Icon.ofPath("public", "Browse", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM3 12h18"
+            + "M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z");
 
     private final WebView webView = MobileOs.current() == MobileOs.DESKTOP ? null : new WebView();
     private final Button ask = new Button("Ask");

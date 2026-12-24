@@ -25,10 +25,10 @@ final class WavSink implements AudioSink {
         channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
         try {
             ByteBuffer header = ByteBuffer.allocate(HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN);
-            header.put(ascii("RIFF")).putInt(HEADER_BYTES - 8).put(ascii("WAVE"));
-            header.put(ascii("fmt ")).putInt(16).putShort((short) 1).putShort((short) format.getChannels())
+            header.put(toAscii("RIFF")).putInt(HEADER_BYTES - 8).put(toAscii("WAVE"));
+            header.put(toAscii("fmt ")).putInt(16).putShort((short) 1).putShort((short) format.getChannels())
                     .putInt(format.getSampleRate()).putInt((int) secondBytes).putShort((short) frameBytes).putShort((short) 16);
-            header.put(ascii("data")).putInt(0);
+            header.put(toAscii("data")).putInt(0);
             writeFully(header.flip());
         } catch (IOException e) {
             channel.close();
@@ -74,7 +74,7 @@ final class WavSink implements AudioSink {
         }
     }
 
-    private static byte[] ascii(String id) {
+    private static byte[] toAscii(String id) {
         return id.getBytes(StandardCharsets.US_ASCII);
     }
 

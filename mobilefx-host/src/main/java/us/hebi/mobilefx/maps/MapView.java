@@ -81,8 +81,8 @@ public class MapView extends NativeView {
         if (map.getId() == 0) {
             MAPS.destroy(upcalls);
         }
-        map.setOnAppearance(appearance -> setDark(map, appearance == MobilePlatform.Appearance.DARK));
-        super(MobileFx.handleOf(map));
+        map.setAppearanceHandler(appearance -> setDark(map, appearance == MobilePlatform.Appearance.DARK));
+        super(MobileFx.createPeer(map));
         self[0] = this;
         setNativeAccessibility(true);
         accessibleTextProperty().addListener(observable -> setDescription());
@@ -403,10 +403,11 @@ public class MapView extends NativeView {
         }
     }
 
-    // The platform's camera and corners after its last applied move. They are kept only from the last move sent, and
-    // during an animation the camera only once it stops or the user takes over. Then the event fires: 0 move started,
-    // 1 move, 2 idle, and none for 3, a move applied. Nothing once closed
-    void cameraChanged(int type, double latitude, double longitude, double zoom, double bearing, double tilt,
+    // Receives the camera and the corners after the last move that the platform applied. They are only kept if no newer
+    // move was sent. During an animation the camera only updates once the animation stops or the user takes over. Fires
+    // the event of the type: 0 move started, 1 move, 2 idle, and no event for 3, a move applied. Does nothing once
+    // closed.
+    void handleCameraChanged(int type, double latitude, double longitude, double zoom, double bearing, double tilt,
             boolean gesture, long sequence, double[] corners) {
         if (isClosed()) {
             return;
@@ -433,7 +434,7 @@ public class MapView extends NativeView {
         fireEvent(new MapCameraEvent(this, eventType, reported, gesture && type == 0));
     }
 
-    private final CameraMailbox cameraMailbox = new CameraMailbox(this::cameraChanged); // the platform's camera
+    private final CameraEventQueue cameraEventQueue = new CameraEventQueue(this::handleCameraChanged); // from the native map
     private final UnsentWrites unsentWrites = new UnsentWrites(this, new UnsentWrites.Sender() {
         @Override
         public boolean hasView() {
@@ -463,8 +464,8 @@ public class MapView extends NativeView {
         return sequence;
     }
 
-    // The platform's tap or long press: 0 clicked, 1 long pressed. Nothing once closed
-    void pressed(int type, double latitude, double longitude) {
+    // A tap or long press from the platform: 0 clicked, 1 long pressed. Does nothing once the map is closed
+    void handleMapPressed(int type, double latitude, double longitude) {
         if (isClosed()) {
             return;
         }
@@ -488,7 +489,7 @@ public class MapView extends NativeView {
     }
 
     // one of the options of setOption0, true or false
-    private BooleanProperty option(String name, int option, boolean initialValue) {
+    private BooleanProperty createOptionProperty(String name, int option, boolean initialValue) {
         return new SimpleBooleanProperty(this, name, initialValue) {
             @Override
             protected void invalidated() {
@@ -571,14 +572,14 @@ public class MapView extends NativeView {
             }
         }
     };
-    private final BooleanProperty showsCompass = option("showsCompass", COMPASS, true);
-    private final BooleanProperty showsBuildings = option("showsBuildings", BUILDINGS, true);
-    private final BooleanProperty showsTraffic = option("showsTraffic", TRAFFIC, false);
-    private final BooleanProperty showsPointsOfInterest = option("showsPointsOfInterest", POINTS_OF_INTEREST, true);
-    private final BooleanProperty scrollGesturesEnabled = option("scrollGesturesEnabled", SCROLL_GESTURES, true);
-    private final BooleanProperty zoomGesturesEnabled = option("zoomGesturesEnabled", ZOOM_GESTURES, true);
-    private final BooleanProperty rotateGesturesEnabled = option("rotateGesturesEnabled", ROTATE_GESTURES, true);
-    private final BooleanProperty tiltGesturesEnabled = option("tiltGesturesEnabled", TILT_GESTURES, true);
+    private final BooleanProperty showsCompass = createOptionProperty("showsCompass", COMPASS, true);
+    private final BooleanProperty showsBuildings = createOptionProperty("showsBuildings", BUILDINGS, true);
+    private final BooleanProperty showsTraffic = createOptionProperty("showsTraffic", TRAFFIC, false);
+    private final BooleanProperty showsPointsOfInterest = createOptionProperty("showsPointsOfInterest", POINTS_OF_INTEREST, true);
+    private final BooleanProperty scrollGesturesEnabled = createOptionProperty("scrollGesturesEnabled", SCROLL_GESTURES, true);
+    private final BooleanProperty zoomGesturesEnabled = createOptionProperty("zoomGesturesEnabled", ZOOM_GESTURES, true);
+    private final BooleanProperty rotateGesturesEnabled = createOptionProperty("rotateGesturesEnabled", ROTATE_GESTURES, true);
+    private final BooleanProperty tiltGesturesEnabled = createOptionProperty("tiltGesturesEnabled", TILT_GESTURES, true);
     private final DoubleProperty minZoom = new SimpleDoubleProperty(this, "minZoom", Double.NaN) {
         @Override
         protected void invalidated() {
@@ -631,24 +632,24 @@ public class MapView extends NativeView {
      */
     public final Point2D toLocal(LatLng coordinate) {
         Objects.requireNonNull(coordinate, "coordinate");
-        MapProjection projection = projection();
+        MapProjection projection = getProjection();
         return projection == null ? null : projection.toLocal(coordinate.getLatitude(), coordinate.getLongitude());
     }
 
-    /** The coordinate shown at the point [local px], null where it shows no map */
-    public final LatLng fromLocal(Point2D point) {
+    /** Returns the coordinate at the point [local px], or null if the point shows no map or the map has no size yet */
+    public final LatLng toCoordinate(Point2D point) {
         Objects.requireNonNull(point, "point");
-        MapProjection projection = projection();
+        MapProjection projection = getProjection();
         return projection == null ? null : projection.fromLocal(point.getX(), point.getY());
     }
 
     /** The corners of the area inside mapPadding, null in the same cases as fromLocal */
     public final VisibleRegion getVisibleRegion() {
-        MapProjection projection = projection();
+        MapProjection projection = getProjection();
         if (projection == null) {
             return null;
         }
-        Insets padding = padding();
+        Insets padding = getMapPaddingOrEmpty();
         double left = padding.getLeft();
         double right = getWidth() - padding.getRight();
         double top = padding.getTop();
@@ -667,16 +668,16 @@ public class MapView extends NativeView {
      * later when the map closes first or cannot answer
      */
     public final CompletableFuture<VisibleRegion> queryVisibleRegion() {
-        return query(MapView::region, (id, request) -> visibleRegion0(id, request));
+        return query(MapView::toVisibleRegion, (id, request) -> visibleRegion0(id, request));
     }
 
     /**
      * The point [local px] of the view that shows the coordinate, answered by the phone and exact under tilt. Completes
      * and fails as queryVisibleRegion
      */
-    public final CompletableFuture<Point2D> queryLocal(LatLng coordinate) {
+    public final CompletableFuture<Point2D> queryPoint(LatLng coordinate) {
         Objects.requireNonNull(coordinate, "coordinate");
-        return query(MapView::point, (id, request) -> toLocal0(id, request, coordinate.getLatitude(),
+        return query(MapView::toPoint, (id, request) -> toLocal0(id, request, coordinate.getLatitude(),
                 coordinate.getLongitude()));
     }
 
@@ -686,7 +687,7 @@ public class MapView extends NativeView {
      */
     public final CompletableFuture<LatLng> queryCoordinate(Point2D point) {
         Objects.requireNonNull(point, "point");
-        return query(MapView::coordinate, (id, request) -> fromLocal0(id, request, point.getX(), point.getY()));
+        return query(MapView::toLatLng, (id, request) -> fromLocal0(id, request, point.getX(), point.getY()));
     }
 
     /**
@@ -699,16 +700,17 @@ public class MapView extends NativeView {
         return query(Image.class::cast, (id, request) -> snapshot0(id, request));
     }
 
-    // the projection of the corners, else the untilted one of the camera, null before the map has a size
-    private MapProjection projection() {
+    // The projection of the corners, or of the camera without tilt if there are no corners. Null before the map has a
+    // size.
+    private MapProjection getProjection() {
         if (!(getWidth() > 0 && getHeight() > 0)) {
             return null;
         }
         return cornerProjection != null ? cornerProjection
-                : MapProjection.of(getCamera(), getWidth(), getHeight(), padding());
+                : MapProjection.of(getCamera(), getWidth(), getHeight(), getMapPaddingOrEmpty());
     }
 
-    private Insets padding() {
+    private Insets getMapPaddingOrEmpty() {
         return getMapPadding() == null ? Insets.EMPTY : getMapPadding();
     }
 
@@ -729,12 +731,12 @@ public class MapView extends NativeView {
                     new IllegalStateException(isClosed() ? "the map is closed" : "no map on the desktop"));
         }
         var future = new CompletableFuture<T>();
-        send.send(id, pending(future, value));
+        send.send(id, registerQuery(future, value));
         return future;
     }
 
-    // the request id under which the answer completes the future with its value
-    <T> long pending(CompletableFuture<T> future, Function<Object, T> value) {
+    // Registers the future and returns the request id. The answer completes the future with the converted value.
+    <T> long registerQuery(CompletableFuture<T> future, Function<Object, T> value) {
         long request = ++lastQuery;
         queries.put(request, answer -> {
             if (answer instanceof Throwable error) {
@@ -746,35 +748,35 @@ public class MapView extends NativeView {
         return request;
     }
 
-    // The platform's answer to the request, numbers or an image, null for none. Nothing once closed
-    void answered(long request, Object answer) {
+    // Receives the answer to a request, which is numbers, an image, or null for no answer. Does nothing once closed.
+    void completeQuery(long request, Object answer) {
         Consumer<Object> query = queries.remove(request);
         if (query != null) {
             query.accept(answer == null ? new IllegalStateException("the map has no answer") : answer);
         }
     }
 
-    // near left, near right, far left and far right as latitude and longitude [deg]
-    static VisibleRegion region(Object answer) {
+    // near left, near right, far left, and far right as latitude and longitude [deg]
+    static VisibleRegion toVisibleRegion(Object answer) {
         double[] corners = (double[]) answer;
         return new VisibleRegion(new LatLng(corners[0], corners[1]), new LatLng(corners[2], corners[3]),
                 new LatLng(corners[4], corners[5]), new LatLng(corners[6], corners[7]));
     }
 
     // x and y [local px]
-    static Point2D point(Object answer) {
+    static Point2D toPoint(Object answer) {
         double[] point = (double[]) answer;
         return new Point2D(point[0], point[1]);
     }
 
     // latitude and longitude [deg]
-    static LatLng coordinate(Object answer) {
+    static LatLng toLatLng(Object answer) {
         double[] coordinate = (double[]) answer;
         return new LatLng(coordinate[0], coordinate[1]);
     }
 
-    // Android's ARGB ints as bytes, iOS's premultiplied BGRA
-    private static Image image(byte[] pixels, int width, int height) {
+    // Android sends ARGB ints as bytes, and iOS sends premultiplied BGRA
+    private static Image createImage(byte[] pixels, int width, int height) {
         var image = new WritableImage(width, height);
         PixelFormat<ByteBuffer> format = MobilePlatform.isIos()
                 ? PixelFormat.getByteBgraPreInstance() : PixelFormat.getByteBgraInstance();
@@ -870,9 +872,10 @@ public class MapView extends NativeView {
         return onMarkerDragEnded;
     }
 
-    // The platform's marker event: 0 clicked, 1 drag started, 2 drag, 3 drag ended, the drag events at the marker's
-    // new coordinate, and 4 deselected without an event. Nothing once closed or for a marker that left the map
-    void markerEvent(int type, int markerId, double latitude, double longitude) {
+    // Receives the marker events of the platform: 0 clicked, 1 drag started, 2 drag, 3 drag ended, and 4 deselected.
+    // The drag events come with the new coordinate, and 4 does not fire an event. Does nothing once closed or for a
+    // marker that left the map.
+    void handleMarkerEvent(int type, int markerId, double latitude, double longitude) {
         MapMarker marker = markersById.get(markerId);
         if (isClosed() || marker == null) {
             return;
@@ -902,7 +905,7 @@ public class MapView extends NativeView {
     }
 
     // A property of a marker on the map changed, MARKER_COORDINATE to MARKER_SNIPPET
-    void markerChanged(MapMarker marker, int property) {
+    void handleMarkerChanged(MapMarker marker, int property) {
         Icon old = marker.nativeIcon;
         if (property == MARKER_ICON) {
             marker.nativeIcon = acquireIcon(marker);
@@ -912,7 +915,7 @@ public class MapView extends NativeView {
                 unsentWrites.flush();
                 sendMarker(marker, property);
             } else {
-                unsentWrites.markerChanged(marker, property);
+                unsentWrites.addMarkerChange(marker, property);
             }
         }
         if (property == MARKER_ICON) {
@@ -1194,10 +1197,10 @@ public class MapView extends NativeView {
         return STYLESHEET;
     }
 
-    // The points or the style of a shape on the map changed, sent again as a whole
-    void shapeChanged(MapShape shape, boolean geometry) {
+    // The points or the style of a shape on the map changed. Only the changed part is sent, but always as a whole.
+    void handleShapeChanged(MapShape shape, boolean geometry) {
         if (getNativeId() != 0) {
-            unsentWrites.shapeChanged(shape, geometry);
+            unsentWrites.addShapeChange(shape, geometry);
         }
     }
 
@@ -1237,7 +1240,7 @@ public class MapView extends NativeView {
     private void sendShapeGeometry(MapShape shape) {
         if (shape instanceof MapCircle circle) {
             LatLng center = circle.getCenter();
-            setCircle0(getNativeId(), shape.id, center.getLatitude(), center.getLongitude(), size(circle.getRadius()));
+            setCircle0(getNativeId(), shape.id, center.getLatitude(), center.getLongitude(), clampSize(circle.getRadius()));
             return;
         }
         List<List<LatLng>> rings = new ArrayList<>();
@@ -1269,16 +1272,16 @@ public class MapView extends NativeView {
     private void sendShapeStyle(MapShape shape) {
         Color fill = shape instanceof MapPolygon polygon ? polygon.getFill()
                 : shape instanceof MapCircle circle ? circle.getFill() : null;
-        setShapeStyle0(getNativeId(), shape.id, argb(shape.getStroke()), size(shape.getStrokeWidth()), argb(fill));
+        setShapeStyle0(getNativeId(), shape.id, toArgb(shape.getStroke()), clampSize(shape.getStrokeWidth()), toArgb(fill));
     }
 
     // a negative or non-finite size is sent as 0
-    static double size(double value) {
+    static double clampSize(double value) {
         return Double.isFinite(value) && value > 0 ? value : 0;
     }
 
     // 0xAARRGGBB, 0 for none
-    private static int argb(Color color) {
+    private static int toArgb(Color color) {
         if (color == null) {
             return 0;
         }
@@ -1340,10 +1343,10 @@ public class MapView extends NativeView {
 
     // ================== UPCALLS ==================
 
-    // On the OS's main thread, which is the FX thread on iOS
-    private static void onFx(ObjectHandle handle, Consumer<MapView> event) {
+    // Called on the main thread of the OS, which is the FX thread on iOS
+    private static void runOnFx(ObjectHandle handle, Consumer<MapView> event) {
         MapView[] map = MAPS.get(handle);
-        FxThread.onFx(() -> event.accept(map[0]));
+        FxThread.runOnFx(() -> event.accept(map[0]));
     }
 
     // 0 move started, 1 move, 2 idle, 3 a move applied. Gesture 1 for a start by the user's gesture. Sequence is the
@@ -1356,21 +1359,21 @@ public class MapView extends NativeView {
         if (map == null) {
             return;
         }
-        CameraMailbox mailbox = map.cameraMailbox;
-        synchronized (mailbox) {
-            mailbox.post(type, latitude, longitude, zoom, bearing, tilt, gesture != 0, sequence, count);
+        CameraEventQueue queue = map.cameraEventQueue;
+        synchronized (queue) {
+            queue.post(type, latitude, longitude, zoom, bearing, tilt, gesture != 0, sequence, count);
             for (int i = 0; i < count; i++) {
-                mailbox.corner(i, corners.read(i));
+                queue.setCorner(i, corners.read(i));
             }
         }
-        mailbox.send();
+        queue.send();
     }
 
     // 0 clicked, 1 long pressed, at the point of the map under the finger
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPress(IsolateThread thread, ObjectHandle handle, int type, double latitude, double longitude) {
-        onFx(handle, map -> map.pressed(type, latitude, longitude));
+        runOnFx(handle, map -> map.handleMapPressed(type, latitude, longitude));
     }
 
     // the native close's last step
@@ -1388,7 +1391,7 @@ public class MapView extends NativeView {
         for (int i = 0; i < count; i++) {
             answer[i] = values.read(i);
         }
-        onFx(handle, map -> map.answered(request, answer));
+        runOnFx(handle, map -> map.completeQuery(request, answer));
     }
 
     // The pixels of a snapshot, copied before the return, none for null: Android's ARGB ints, iOS's premultiplied BGRA
@@ -1400,7 +1403,7 @@ public class MapView extends NativeView {
         if (copy != null) {
             CTypeConversion.asByteBuffer(pixels, copy.length).get(copy);
         }
-        onFx(handle, map -> map.answered(request, copy == null ? null : image(copy, width, height)));
+        runOnFx(handle, map -> map.completeQuery(request, copy == null ? null : createImage(copy, width, height)));
     }
 
     // markers: 0 clicked, 1 drag started, 2 drag, 3 drag ended, 4 deselected, at the marker's coordinate
@@ -1408,147 +1411,147 @@ public class MapView extends NativeView {
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onMarker(IsolateThread thread, ObjectHandle handle, int type, int marker, double latitude,
             double longitude) {
-        onFx(handle, map -> map.markerEvent(type, marker, latitude, longitude));
+        runOnFx(handle, map -> map.handleMarkerEvent(type, marker, latitude, longitude));
     }
 
     // ================== NATIVE SECTION ==================
 
     // 1 when the platform draws maps, 0 on the desktop
     private static int available0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // the id of a new map that passes the handle to its upcalls, dark for 1. 0 on the desktop
     private static int create0(ObjectHandle handle, int dark) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // moves the map's camera at once for 0 [ms], else animated, as the move of the sequence
     private static void moveCamera0(int id, double latitude, double longitude, double zoom, double bearing,
             double tilt, int durationMs, long sequence) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // 0 standard, 1 satellite, 2 hybrid, 3 terrain
     private static void setType0(int id, int type) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // dark for 1, else light
     private static void setDark0(int id, int dark) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // the dot for 1, none for 0
     private static void showUserLocation0(int id, int shown) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // Google's padding [dp] on Android, MapKit's layoutMargins [pt] on iOS
     private static void setPadding0(int id, double top, double right, double bottom, double left) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // one of COMPASS to TILT_GESTURES on for 1, off for 0
     private static void setOption0(int id, int option, int on) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // the zoom levels the camera stays in, NaN for the platform's own
     private static void setZoomRange0(int id, double min, double max) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // the area [deg] the camera's target stays in, NaN for anywhere
     private static void setCameraBounds0(int id, double south, double west, double north, double east) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // the map's description for screen readers, empty for none
     private static void setDescription0(int id, CCharPointer text) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // answers the request with the corners of the map in the view
     private static void visibleRegion0(int id, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // answers the request with the view's point [local px] of the coordinate [deg]
     private static void toLocal0(int id, long request, double latitude, double longitude) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // answers the request with the coordinate [deg] at the view's point [local px]
     private static void fromLocal0(int id, long request, double x, double y) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // answers the request with the map's pixels
     private static void snapshot0(int id, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // markers: a new marker with the id at the coordinate and the index of the map's markers, the first lowest, with
     // the platform's defaults
     private static void addMarker0(int id, int marker, double latitude, double longitude, int index) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void removeMarker0(int id, int marker) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void selectMarker0(int id, int marker) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // MARKER_COORDINATE [deg] and MARKER_ANCHOR in a and b. MARKER_DRAGGABLE and MARKER_VISIBLE 1 or 0 in a, and
     // MARKER_ICON the icon's id in a, 0 for the platform's pin
     private static void setMarker0(int id, int marker, int property, double a, double b) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // MARKER_TITLE or MARKER_SNIPPET, null for none
     private static void setMarkerText0(int id, int marker, int property, CCharPointer text) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // an icon with the id from the pixels as ints of non-premultiplied ARGB, row by row, copied before it returns. At
     // scale pixels per scene px
     private static void addIcon0(int id, int icon, CIntPointer argb, int width, int height, double scale) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void removeIcon0(int id, int icon) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // shapes: a new shape with the id and kind at the index of the map's shapes, the first lowest, with the
     // platform's defaults
     private static void addShape0(int id, int shape, int kind, int index) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void removeShape0(int id, int shape) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // latitude, longitude pairs [deg] of all rings in a row, with ringSizes[r] points in ring r. A polyline has one
     // ring, a polygon its outline and then its holes
     private static void setShapePoints0(int id, int shape, CDoublePointer latLon, CIntPointer ringSizes, int rings) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setCircle0(int id, int shape, double latitude, double longitude, double radius) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // colors as 0xAARRGGBB, alpha 0 for none, a polyline's fill 0
     private static void setShapeStyle0(int id, int shape, int stroke, double strokeWidth, int fill) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }

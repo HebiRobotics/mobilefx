@@ -75,8 +75,8 @@ final class ContextMenuLift {
             if (child == menus) {
                 break;
             }
-            if (child.isVisible() && !(child instanceof MobileRoot.LayerRegion layer && layer.children().isEmpty())) {
-                var each = new Blurred(child);
+            if (child.isVisible() && !(child instanceof MobileRoot.LayerRegion layer && layer.getNodes().isEmpty())) {
+                var each = new BlurredNode(child);
                 blurred.add(each);
                 child.setEffect(each.blur);
                 child.setCacheHint(CacheHint.DEFAULT);
@@ -92,7 +92,7 @@ final class ContextMenuLift {
     /**
      * Moves back toward the control's place and size from now on
      */
-    void returning() {
+    void startReturn() {
         returning = true;
         update();
     }
@@ -100,8 +100,8 @@ final class ContextMenuLift {
     /**
      * Shows the control again and restores what was blurred, once
      */
-    void drop() {
-        for (Blurred each : blurred) {
+    void restore() {
+        for (BlurredNode each : blurred) {
             each.node.setEffect(each.effect);
             each.node.setCache(each.cache);
             each.node.setCacheHint(each.hint);
@@ -112,7 +112,7 @@ final class ContextMenuLift {
             // theme's own value comes in the next CSS pass without a fade
             owner.setOpacity(opacity);
             ((StyleableProperty<Number>) owner.opacityProperty()).applyStyle(opacityOrigin, opacity);
-            Gestures.endFades(owner);
+            Gestures.skipNextFades(owner);
             hidden = false;
         }
         preview.getChildren().clear();
@@ -126,7 +126,7 @@ final class ContextMenuLift {
      * @param maxWidth [px] of the menu's area
      * @return where the lifted preview is without a shift
      */
-    Bounds layout(Bounds source, double maxWidth) {
+    Bounds placePreview(Bounds source, double maxWidth) {
         double width = custom == null ? source.getWidth() : preview.snapSizeX(Math.min(preview.prefWidth(-1), maxWidth));
         double height = custom == null ? source.getHeight() : preview.snapSizeY(preview.prefHeight(width));
         preview.resizeRelocate(source.getCenterX() - width / 2, source.getCenterY() - height / 2, width, height);
@@ -140,12 +140,12 @@ final class ContextMenuLift {
     }
 
     /**
-     * @param shiftX [px] right the lifted preview moves to stay inside the menu's area
-     * @param shift [px] down the lifted preview moves to make room for the menu
+     * @param shiftX [px] how far the lifted preview moves right to stay inside the area of the menu
+     * @param shiftY [px] how far the lifted preview moves down to make room for the menu
      */
-    void setShift(double shiftX, double shift) {
+    void setShift(double shiftX, double shiftY) {
         this.shiftX = shiftX;
-        this.shift = shift;
+        this.shiftY = shiftY;
         update();
     }
 
@@ -153,9 +153,9 @@ final class ContextMenuLift {
      * @param progress from the control's place (0) to the lift (1), may pass 1 with the spring
      * @param dim of what lies under the menus, from none (0) to the full blur (1), as the scrim's
      */
-    void apply(double progress, double dim) {
+    void setProgress(double progress, double dim) {
         this.progress = progress;
-        for (Blurred each : blurred) {
+        for (BlurredNode each : blurred) {
             each.blur.setRadius(BLUR_RADIUS * dim);
         }
         update();
@@ -174,13 +174,13 @@ final class ContextMenuLift {
         preview.setScaleX(scale);
         preview.setScaleY(scale);
         preview.setTranslateX(shiftX * progress);
-        preview.setTranslateY(shift * progress);
+        preview.setTranslateY(shiftY * progress);
     }
 
     // what a node under the menus had before its blur
-    private static final class Blurred {
+    private static final class BlurredNode {
 
-        Blurred(Node node) {
+        BlurredNode(Node node) {
             this.node = node;
             effect = node.getEffect();
             cache = node.isCache();
@@ -199,7 +199,7 @@ final class ContextMenuLift {
     // the app's own preview, null for the picture
     private final Node custom;
     private final StackPane preview = new StackPane();
-    private final List<Blurred> blurred = new ArrayList<>();
+    private final List<BlurredNode> blurred = new ArrayList<>();
     // whether the lift hid the control, and its opacity before
     private boolean hidden;
     private double opacity;
@@ -210,7 +210,7 @@ final class ContextMenuLift {
     private double progress;
     // [px]
     private double shiftX;
-    private double shift;
+    private double shiftY;
 
     // the picture over the control, not measured
     static final double LIFT_SCALE = 1.04;

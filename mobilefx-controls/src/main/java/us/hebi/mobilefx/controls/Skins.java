@@ -26,22 +26,22 @@ import java.util.List;
 final class Skins {
 
     // the themes size the parts with min and max, which a pref size alone would ignore
-    static double width(Region part) {
+    static double computeWidth(Region part) {
         return Math.max(part.minWidth(-1), Math.min(part.prefWidth(-1), part.maxWidth(-1)));
     }
 
-    static double height(Region part) {
-        return height(part, -1);
+    static double computeHeight(Region part) {
+        return computeHeight(part, -1);
     }
 
-    static double height(Region part, double width) {
+    static double computeHeight(Region part, double width) {
         return Math.max(part.minHeight(width), Math.min(part.prefHeight(width), part.maxHeight(width)));
     }
 
     /**
      * The part with the style class, created by the stock skin that the skin extends
      */
-    static Region part(SkinBase<?> skin, String styleClass) {
+    static Region findPart(SkinBase<?> skin, String styleClass) {
         for (Node child : skin.getChildren()) {
             if (child instanceof Region region && region.getStyleClass().contains(styleClass)) {
                 return region;
@@ -56,7 +56,7 @@ final class Skins {
      *
      * @return in the control's own coordinates
      */
-    static Bounds drawn(Region control) {
+    static Bounds getDrawnBounds(Region control) {
         var bounds = control.getLayoutBounds();
         var background = control.getBackground();
         if (background != null && !background.getFills().isEmpty()) {
@@ -71,12 +71,12 @@ final class Skins {
      * For the CSS metadata of a skin's property once the control has another skin. A stylesheet change still resets
      * through it what the old skin had from CSS. Without a style origin it resets nothing.
      */
-    static <T> StyleableProperty<T> detached(CssMetaData<? extends Styleable, T> metaData) {
+    static <T> StyleableProperty<T> createDetachedProperty(CssMetaData<? extends Styleable, T> metaData) {
         return new SimpleStyleableObjectProperty<>(metaData);
     }
 
     // at the width of its viewport, scrolling only up and down
-    static void verticalOnly(ScrollPane scroll) {
+    static void setVerticalOnly(ScrollPane scroll) {
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
     }

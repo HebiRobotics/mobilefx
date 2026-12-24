@@ -32,18 +32,18 @@ static jclass dalvikBluetoothClass; // a global ref in Dalvik
 static jclass dalvikConnectionClass; // a global ref in Dalvik
 
 int mobile_bluetooth_is_available(void) {
-    return mobile_platform_call_dalvik_boolean(BLUETOOTH_CLASS, &dalvikBluetoothClass, "available",
+    return mobile_platform_call_dalvik_boolean(BLUETOOTH_CLASS, &dalvikBluetoothClass, "isAvailable",
             "(Landroid/content/Context;)Z", mobile_platform_context());
 }
 
 // The ordinal of MobileBluetooth.AdapterState, UNSUPPORTED without Dalvik
 int mobile_bluetooth_state(void) {
-    return mobile_platform_call_dalvik_int(BLUETOOTH_CLASS, &dalvikBluetoothClass, "state",
+    return mobile_platform_call_dalvik_int(BLUETOOTH_CLASS, &dalvikBluetoothClass, "getAdapterState",
             "(Landroid/content/Context;)I", mobile_platform_context());
 }
 
 int mobile_bluetooth_sdk(void) {
-    return mobile_platform_call_dalvik_int(BLUETOOTH_CLASS, &dalvikBluetoothClass, "sdk", "()I");
+    return mobile_platform_call_dalvik_int(BLUETOOTH_CLASS, &dalvikBluetoothClass, "getSdkVersion", "()I");
 }
 
 void mobile_bluetooth_watch(OnAdapterState stateUpcall) {
@@ -129,7 +129,7 @@ void mobile_bluetooth_subscribe(int connection, long long request, const char *s
 
 // From any thread, 0 for a connection Dalvik does not have
 int mobile_bluetooth_max_write_length(int connection, int withResponse) {
-    return mobile_platform_call_dalvik_int(CONNECTION_CLASS, &dalvikConnectionClass, "maxWriteLength", "(IZ)I",
+    return mobile_platform_call_dalvik_int(CONNECTION_CLASS, &dalvikConnectionClass, "getMaxWriteLength", "(IZ)I",
             (jint) connection, (jboolean) (withResponse != 0));
 }
 

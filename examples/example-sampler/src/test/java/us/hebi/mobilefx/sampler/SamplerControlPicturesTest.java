@@ -22,7 +22,7 @@ import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -61,9 +61,9 @@ public class SamplerControlPicturesTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
-        frozen = FxTester.freezeMotion();
-        host = FxTester.runAndWait(FakeHost::install);
+        FxTestToolkit.ensureStarted();
+        frozen = FxTestToolkit.freezeMotion();
+        host = FxTestToolkit.runAndWait(FakeHost::install);
         snapshots = SnapshotWriter.toDirectory(DIRECTORY);
         snapshots.setScale(1);
     }
@@ -72,13 +72,13 @@ public class SamplerControlPicturesTest {
     public static void reset() throws Exception {
         snapshots.close();
         frozen.close();
-        FxTester.runAndWait(() -> host.close());
-        FxTester.resetTheme();
+        FxTestToolkit.runAndWait(() -> host.close());
+        FxTestToolkit.resetTheme();
         System.out.println("Control pictures: " + DIRECTORY.toAbsolutePath());
     }
 
     @TestFactory
-    @ExtendWith(FxTest.OnFxThread.class)
+    @ExtendWith(FxTest.FxThreadExtension.class)
     public List<DynamicTest> pictureEveryControl() {
         var tests = new ArrayList<DynamicTest>();
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -91,14 +91,14 @@ public class SamplerControlPicturesTest {
     }
 
     private static void write(MobileOs platform, String os, Picture picture) throws Exception {
-        FxTester.useTheme(platform, ColorScheme.LIGHT);
-        var page = SamplerPages.all().stream().filter(candidate -> candidate.getName().equals(picture.page())).findFirst()
+        FxTestToolkit.useTheme(platform, ColorScheme.LIGHT);
+        var page = Samples.getAll().stream().filter(candidate -> candidate.getName().equals(picture.page())).findFirst()
                 .orElseThrow(() -> new AssertionError(picture.control() + ": no page \"" + picture.page() + "\""));
-        var content = FxTester.runAndWait(page::create);
+        var content = FxTestToolkit.runAndWait(page::createContent);
         var root = SamplerFontScaleTest.show(page, content);
-        var caption = FxTester.runAndWait(() -> find(content, picture.caption()));
+        var caption = FxTestToolkit.runAndWait(() -> find(content, picture.caption()));
         assertNotNull(caption, picture.control() + ": no section \"" + picture.caption() + "\" on " + picture.page());
-        var image = FxTester.runAndWait(() -> crop(root, caption));
+        var image = FxTestToolkit.runAndWait(() -> crop(root, caption));
         snapshots.setDirectory(os);
         snapshots.write(picture.control(), image);
     }
@@ -143,8 +143,8 @@ public class SamplerControlPicturesTest {
     private static Image crop(Region root, Node caption) {
         var column = (Parent) caption.getParent();
         var children = column.getChildrenUnmodifiable();
-        Bounds columnBounds = root.sceneToLocal(Nodes.sceneBounds(column));
-        double top = root.sceneToLocal(Nodes.sceneBounds(caption)).getMinY();
+        Bounds columnBounds = root.sceneToLocal(Nodes.getSceneBounds(column));
+        double top = root.sceneToLocal(Nodes.getSceneBounds(caption)).getMinY();
         double bottom = columnBounds.getMaxY();
         for (int i = children.indexOf(caption) + 1; i < children.size(); i++) {
             if (isSection(children.get(i))) {
@@ -176,7 +176,7 @@ public class SamplerControlPicturesTest {
 
     }
 
-    private static FxTester.FrozenMotion frozen;
+    private static FxTestToolkit.FrozenMotion frozen;
     private static FakeHost host;
     private static SnapshotWriter snapshots;
     private static final Path DIRECTORY = Path.of("target", "control-pictures");

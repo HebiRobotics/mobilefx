@@ -80,15 +80,21 @@ import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 /**
- * Shell as UITabBarController with a navigation stack per tab and Compose's NavigationBar over a NavHost. It holds the
- * app's pages, with bottom tabs for destinations and a page stack per tab, as the content of a {@link MobileRoot}. Its
- * sheets show on the root's layers. A pushed page slides in from the right and back reverses it. A tab fades in.
- * Sheets slide up over a fading scrim and can be dragged down. Each moves as the platform moves its own (see
- * {@link Motion}). The new page is current and takes input from the first pulse. The slide only moves it into place,
- * and the next navigation finishes a running slide first. So there is no view lifecycle for a fast switch to
- * interrupt (the Glisten NPE in View.onHidden on a detached scene). From the medium width on, Android shows the tabs
- * on Material's navigation rail at the left instead. An optional {@link NavigationDrawer} holds more destinations.
- * On a wide screen it sits beside the pages, and on Android its items take the rail in place of the tabs.
+ * The main container of an app, which is typically the content of a {@link MobileRoot}. It holds the pages, with a tab
+ * bar for the main destinations and a separate stack of pages for each tab. {@link #push} opens a page on top of the
+ * current one, and {@link #back} returns to the previous one. The sheets of the shell show on the layers of the root.
+ * <p>
+ * The transitions follow the platform, see {@link Motion}. For example, a pushed page on iOS slides in from the right,
+ * and going back reverses the motion. The new page is the current page and gets input as soon as the transition starts.
+ * Another navigation first finishes a transition that is still running, so switching quickly can't interrupt the
+ * callbacks of a page.
+ * <p>
+ * On Android the tabs are on a navigation rail at the left from the medium width on, if the height is at least 480 dp.
+ * A phone in landscape therefore keeps them in the navigation bar. An optional {@link NavigationDrawer} holds more
+ * destinations. On a wide screen the drawer shows next to the pages, see {@link #drawerTileableProperty()}.
+ * <p>
+ * Similar to UITabBarController with a navigation stack for each tab in UIKit, and to a NavigationBar with a NavHost in
+ * Compose.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -101,6 +107,11 @@ public class Shell extends StackPane {
      */
     public enum WidthClass {COMPACT, MEDIUM, EXPANDED}
 
+    /**
+     * The side a sibling slides in from: NEXT from the right, PREVIOUS from the left
+     */
+    public enum SlideDirection {NEXT, PREVIOUS}
+
     // NEXT and PREVIOUS replace a page by a sibling from the right or the left
     private enum Move {NONE, FADE, FORWARD, BACK, NEXT, PREVIOUS}
 
@@ -108,8 +119,8 @@ public class Shell extends StackPane {
         getStyleClass().add("shell");
         pages.getStyleClass().add("pages");
         chrome = new Chrome(this, pages);
-        tabBarMinimize = new TabBarMinimize(this, chrome);
-        LargeContentPress.follow(chrome.getTabBar(), tabs);
+        tabBarScrollBehavior = new TabBarScrollBehavior(this, chrome);
+        LargeContentPress.install(chrome.getTabBar(), tabs);
         getChildren().add(chrome.getFrame());
         // a page that cannot shrink above the keyboard keeps its top bar in place, the keyboard covers its end
         setAlignment(chrome.getFrame(), Pos.TOP_CENTER);
@@ -122,56 +133,56 @@ public class Shell extends StackPane {
         pageDim.setMouseTransparent(true);
         // Android has its own back gesture
         if (!Motion.ANDROID) {
-            pages.addEventFilter(MouseEvent.MOUSE_PRESSED, this::edgePressed);
-            pages.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::edgeDragged);
-            pages.addEventFilter(MouseEvent.MOUSE_RELEASED, this::edgeReleased);
+            pages.addEventFilter(MouseEvent.MOUSE_PRESSED, this::onEdgePressed);
+            pages.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::onEdgeDragged);
+            pages.addEventFilter(MouseEvent.MOUSE_RELEASED, this::onEdgeReleased);
         }
-        pages.addEventFilter(MouseEvent.MOUSE_PRESSED, this::drawerEdgePressed);
-        pages.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::drawerEdgeDragged);
-        pages.addEventFilter(MouseEvent.MOUSE_RELEASED, this::drawerEdgeReleased);
-        pages.addEventFilter(Gestures.CANCELED, this::drawerEdgeCanceled);
-        pages.addEventFilter(MouseEvent.MOUSE_PRESSED, this::fieldPressed);
-        pages.addEventHandler(MouseEvent.MOUSE_RELEASED, this::besideTapped);
-        // A shell that fills its scene sets these from the scene's size, before the pulse. A shell inside a smaller
-        // frame, such as a sampler page, sets them in the layout pass, after the frame's CSS pass. It is styled at
-        // once, so the bars are not drawn in the old state's styles for a frame (the tabs moved from the rail to the
-        // tab bar of a page shown narrow).
-        compact.addListener((obs, old, value) -> {
+        pages.addEventFilter(MouseEvent.MOUSE_PRESSED, this::onDrawerEdgePressed);
+        pages.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::onDrawerEdgeDragged);
+        pages.addEventFilter(MouseEvent.MOUSE_RELEASED, this::onDrawerEdgeReleased);
+        pages.addEventFilter(Gestures.CANCELED, this::onDrawerEdgeCanceled);
+        pages.addEventFilter(MouseEvent.MOUSE_PRESSED, this::onPagePressed);
+        pages.addEventHandler(MouseEvent.MOUSE_RELEASED, this::onPageReleased);
+        // If the shell fills the scene, the size classes are set from the scene size before the pulse. If it is inside
+        // a smaller frame, such as a sampler page, they are set in the layout pass, after the CSS pass of the pulse.
+        // The shell is then styled at once. Otherwise the bars would be drawn with the styles of the old state for one
+        // frame, e.g., when the tabs move from the rail to the tab bar.
+        compactHeight.addListener((obs, old, value) -> {
             pseudoClassStateChanged(COMPACT, value);
-            setSidebarButtons();
+            updateSidebarButtons();
             retile();
             applyChrome();
             styleInLayout();
         });
-        heightProperty().addListener(obs -> followHeight(getHeight()));
+        heightProperty().addListener(obs -> updateHeightClass(getHeight()));
         appliedSafeArea.addListener((obs, old, insets) -> applyChrome());
         // the FAB or its action in a bar, as the stylesheet's platform
         motion.addListener(obs -> {
-            followDrawer();
-            setSidebarButtons();
+            syncDrawerTiling();
+            updateSidebarButtons();
             retile();
             applyChrome();
             showTabLabels(false);
         });
         alwaysShowTabLabels.addListener(obs -> showTabLabels(false));
-        sidebarExpanded.addListener(obs -> followSidebar());
+        sidebarExpanded.addListener(obs -> updateSidebar());
         sidebarExpandable.addListener(obs -> {
-            chrome.expandRail();
-            setSidebarButtons();
+            chrome.animateRail();
+            updateSidebarButtons();
             applyChrome();
         });
         tabBarMinimizesOnScroll.addListener(obs -> applyChrome());
-        tileDrawer.addListener(obs -> {
-            if (followDrawer()) {
+        drawerTileable.addListener(obs -> {
+            if (syncDrawerTiling()) {
                 applyChrome();
             }
         });
         orientationLock.addListener(systemChanged);
         keepScreenOn.addListener(systemChanged);
         heightProperty().addListener(obs -> applyKeyboard());
-        parentProperty().addListener(obs -> findRoot());
+        parentProperty().addListener(obs -> updateKeyboardRoot());
         widthProperty().addListener(obs -> {
-            followWidth(getWidth());
+            updateWidthClass(getWidth());
             if (padOnResize) {
                 applyKeyboard();
             }
@@ -179,7 +190,7 @@ public class Shell extends StackPane {
         widthClass.addListener((obs, old, value) -> {
             pseudoClassStateChanged(MEDIUM, value == WidthClass.MEDIUM);
             pseudoClassStateChanged(EXPANDED, value == WidthClass.EXPANDED);
-            followDrawer();
+            syncDrawerTiling();
             retile();
             applyChrome();
             styleInLayout();
@@ -189,31 +200,31 @@ public class Shell extends StackPane {
         // scene because without a focus owner the key event targets the scene and never reaches the shell.
         // A popup gets Escape before the scene, so a filter on each popup turns it into one back.
         sceneProperty().addListener((obs, previous, scene) -> {
-            findRoot();
+            updateKeyboardRoot();
             if (previous != null) {
                 previous.widthProperty().removeListener(sceneResized);
                 previous.heightProperty().removeListener(sceneResized);
                 previous.removeEventFilter(KeyEvent.KEY_RELEASED, backKey);
                 previous.focusOwnerProperty().removeListener(focus);
                 previous.windowProperty().removeListener(windowChanged);
-                watchPopups(false);
+                removePopupFilter();
             }
             if (scene != null) {
                 scene.addEventFilter(KeyEvent.KEY_RELEASED, backKey);
                 scene.focusOwnerProperty().addListener(focus);
                 scene.windowProperty().addListener(windowChanged);
-                followWindow();
+                updateShowingPage();
                 // the theme's paddings read once the bars have the scene, which they get after the shell
                 Platform.runLater(this::applyChrome);
                 scene.widthProperty().addListener(sceneResized);
                 scene.heightProperty().addListener(sceneResized);
-                followScene();
-                followPage(getCurrentPage());
+                updateSizeClasses();
+                setShownPage(getCurrentPage());
             } else {
                 // thrown away with its pages still on the stack, such as in a full screen cover: onHide first, as on
                 // back
-                followWindow();
-                List.copyOf(arrived).forEach(this::removed);
+                updateShowingPage();
+                List.copyOf(arrived).forEach(this::callRemovedOnce);
             }
         });
     }
@@ -228,12 +239,12 @@ public class Shell extends StackPane {
     }
 
     // Not before the first layout, whose height of 0 is no screen
-    private void followHeight(double height) {
-        compact.set(height > 0 && height < COMPACT_HEIGHT);
+    private void updateHeightClass(double height) {
+        compactHeight.set(height > 0 && height < COMPACT_HEIGHT);
         boolean low = height > 0 && height < RAIL_HEIGHT;
         if (low != railHeightCompact) {
             railHeightCompact = low;
-            followDrawer();
+            syncDrawerTiling();
             applyChrome();
             styleInLayout();
         }
@@ -244,12 +255,12 @@ public class Shell extends StackPane {
         return railHeightCompact;
     }
 
-    private void followWidth(double width) {
+    private void updateWidthClass(double width) {
         var next = width >= EXPANDED_WIDTH ? WidthClass.EXPANDED : width >= MEDIUM_WIDTH ? WidthClass.MEDIUM : WidthClass.COMPACT;
         // the user's choice stays when the width grows across it, as UIKit keeps it through a rotation
         boolean crossed = (width >= SIDEBAR_WIDTH) != (classWidth >= SIDEBAR_WIDTH);
         boolean topCrossed = (width >= TOP_TAB_BAR_WIDTH) != (classWidth >= TOP_TAB_BAR_WIDTH);
-        double splitWidth = splitWidth();
+        double splitWidth = getSplitWidth();
         boolean splitCrossed = (width >= splitWidth) != (classWidth >= splitWidth);
         // When the width shrinks across it, a shown sidebar hides to the tab bar at the top, as iPadOS does in
         // portrait. The same holds for the first styled width at which the sidebar can show, so an app's open sidebar
@@ -268,10 +279,10 @@ public class Shell extends StackPane {
             setSidebarExpanded(false);
         }
         if (crossed) {
-            setSidebarButtons();
+            updateSidebarButtons();
         }
         // the iPad's sidebar and its tab bar at the top within a width class
-        if (followDrawer() || crossed || topCrossed) {
+        if (syncDrawerTiling() || crossed || topCrossed) {
             applyChrome();
             styleInLayout();
         }
@@ -280,7 +291,7 @@ public class Shell extends StackPane {
     // The size classes from the size the shell gets in the next layout, while the scene's root and each parent down to
     // the shell fill their insides with it. A rotation sets the scene's width and height one after the other, and each
     // class follows its own.
-    private void followScene() {
+    private void updateSizeClasses() {
         var scene = getScene();
         if (scene == null || scene.getWidth() <= 0 || scene.getHeight() <= 0) {
             return;
@@ -296,8 +307,8 @@ public class Shell extends StackPane {
         }
         beforePulse = true;
         try {
-            followWidth(width);
-            followHeight(height);
+            updateWidthClass(width);
+            updateHeightClass(height);
         } finally {
             beforePulse = false;
         }
@@ -311,17 +322,21 @@ public class Shell extends StackPane {
     }
 
     // the app's windows only while the scene is in one, as the static list would keep a scene the stage released
-    private void watchPopups(boolean watch) {
-        if (watch == watchingPopups) {
+    private void addPopupFilter() {
+        if (watchingPopups) {
             return;
         }
-        watchingPopups = watch;
-        if (watch) {
-            Window.getWindows().addListener(popups);
-        } else {
-            Window.getWindows().removeListener(popups);
-            Window.getWindows().forEach(window -> window.removeEventFilter(KeyEvent.ANY, popupKey));
+        watchingPopups = true;
+        Window.getWindows().addListener(popups);
+    }
+
+    private void removePopupFilter() {
+        if (!watchingPopups) {
+            return;
         }
+        watchingPopups = false;
+        Window.getWindows().removeListener(popups);
+        Window.getWindows().forEach(window -> window.removeEventFilter(KeyEvent.ANY, popupKey));
     }
 
     private void onWindowsChanged(ListChangeListener.Change<? extends Window> change) {
@@ -349,8 +364,8 @@ public class Shell extends StackPane {
         event.consume();
     }
 
-    // the root above the shell, whose keyboard pads the pages
-    private void findRoot() {
+    // updates the MobileRoot above the shell, which reports how far the keyboard covers the pages
+    private void updateKeyboardRoot() {
         var found = MobileRoot.of(this);
         if (found == keyboardRoot) {
             return;
@@ -368,7 +383,7 @@ public class Shell extends StackPane {
     // the next field under the keyboard while it is up
     private void onFocusOwner() {
         if (getKeyboardOverlap() > 0) {
-            pan(KeyboardLift.revealFocusOwner(this), true);
+            pan(KeyboardPadding.revealFocusOwner(this), true);
         }
     }
 
@@ -383,9 +398,9 @@ public class Shell extends StackPane {
         }
     }
 
-    // The press decides, as a control's tap can change the release's target before the release gets here, such as a
-    // chat's send that swaps its icon
-    private void fieldPressed(MouseEvent event) {
+    // The press decides, because a tap on a control can change the target of the release before the release gets here.
+    // One example is the send button of a chat that swaps the icon.
+    private void onPagePressed(MouseEvent event) {
         var focused = getScene() == null ? null : getScene().getFocusOwner();
         fieldPress = isPageField(focused) && !isOnControl(event.getTarget()) ? new Point2D(event.getSceneX(), event.getSceneY()) : null;
     }
@@ -400,10 +415,10 @@ public class Shell extends StackPane {
         return false;
     }
 
-    // A tap beside the controls takes the focus from the field, which hides the keyboard. The page's scroller does the
-    // same where there is one (Scrolling.keepTextFocus). This is the library's choice, UIKit and Compose leave it to
-    // the app.
-    private void besideTapped(MouseEvent event) {
+    // A tap beside the controls takes the focus from the field, which hides the keyboard. If the page has a scroller,
+    // the scroller does the same (FingerScroller.keepTextFocus). This was decided for this library, UIKit and Compose
+    // leave it to the app.
+    private void onPageReleased(MouseEvent event) {
         var press = fieldPress;
         fieldPress = null;
         var focused = getScene() == null ? null : getScene().getFocusOwner();
@@ -435,8 +450,8 @@ public class Shell extends StackPane {
         }
         var tab = new Tab(text, icon, root);
         // tapping the tab that is already showing goes back to its root, as on both platforms
-        Gestures.target(tab.button).onTap(() -> {
-            if (tabBarMinimize.expand()) {
+        Gestures.install(tab.button).onTap(() -> {
+            if (tabBarScrollBehavior.expand()) {
                 return;
             }
             if (tab == current) {
@@ -454,7 +469,7 @@ public class Shell extends StackPane {
         if (current == null) {
             select(tab);
         } else {
-            setSidebarButtons();
+            updateSidebarButtons();
             applyChrome();
         }
         return tab;
@@ -465,9 +480,9 @@ public class Shell extends StackPane {
      * a detail tiles on top
      */
     public void push(Page page) {
-        var tiled = tiledDetailOnTop();
+        var tiled = findTiledDetailOnTop();
         // on the stack once, e.g. a deep link to the page that shows
-        if (current.stack.peek() == page || tiled != null && tiled.paneTop() == page) {
+        if (current.stack.peek() == page || tiled != null && tiled.getTopPanePage() == page) {
             return;
         }
         if (tiled != null) {
@@ -488,15 +503,16 @@ public class Shell extends StackPane {
      * side. The pushed detail of a {@link ListDetailPage} swaps for its sibling as the page's detail. While the
      * list-detail page tiles on top, the top page of its detail stack swaps in its pane, without motion.
      *
-     * @param next true when it comes from the right
+     * @param direction NEXT when it comes from the right
      */
-    public void replace(Page page, boolean next) {
-        var tiled = tiledDetailOnTop();
-        if (tiled != null && tiled.paneTop() == page) {
+    public void replace(Page page, SlideDirection direction) {
+        Objects.requireNonNull(direction, "direction");
+        var tiled = findTiledDetailOnTop();
+        if (tiled != null && tiled.getTopPanePage() == page) {
             return;
         }
-        if (tiled != null && tiled.paneStack().isEmpty()) {
-            showDetail(tiled, page, next);
+        if (tiled != null && tiled.getPaneStack().isEmpty()) {
+            showDetail(tiled, page, direction);
             return;
         }
         if (tiled != null) {
@@ -516,7 +532,7 @@ public class Shell extends StackPane {
         }
         page.setShell(this);
         current.stack.push(page);
-        show(page, next ? Move.NEXT : Move.PREVIOUS);
+        show(page, direction == SlideDirection.NEXT ? Move.NEXT : Move.PREVIOUS);
     }
 
     /**
@@ -581,7 +597,7 @@ public class Shell extends StackPane {
         while (current.stack.size() > 1) {
             removeTop();
         }
-        if (current.stack.peek() instanceof ListDetailPage split && !split.paneStack().isEmpty()) {
+        if (current.stack.peek() instanceof ListDetailPage split && !split.getPaneStack().isEmpty()) {
             changePane(split, split::popPaneToDetail);
         }
         show(current.stack.peek(), move);
@@ -600,9 +616,9 @@ public class Shell extends StackPane {
         if (current == null) {
             return false;
         }
-        var tiled = tiledDetailOnTop();
+        var tiled = findTiledDetailOnTop();
         if (tiled != null) {
-            if (tiled.paneStack().isEmpty()) {
+            if (tiled.getPaneStack().isEmpty()) {
                 tiled.clearDetail();
             } else {
                 popInPane(tiled);
@@ -623,12 +639,12 @@ public class Shell extends StackPane {
      */
     public void scrollToTop() {
         var page = getCurrentPage();
-        if (page == null || isSheetShowing() || panes(page).size() > 1) {
+        if (page == null || isSheetShowing() || getPanes(page).size() > 1) {
             return;
         }
-        var scroller = scroller(panes(page).getFirst().getScroller());
+        var scroller = findScroller(getPanes(page).getFirst().getScroller());
         var scrolls = scroller instanceof ListView<?> ? scroller.lookup(".virtual-flow") : scroller;
-        if (scrolls != null && scrolls.getProperties().get(Scrolling.class) instanceof Scrolling scrolling) {
+        if (scrolls != null && scrolls.getProperties().get(Scrolling.class) instanceof FingerScroller scrolling) {
             scrolling.scrollToTop();
         }
     }
@@ -639,7 +655,7 @@ public class Shell extends StackPane {
         page.setShell(null);
         if (page instanceof ListDetailPage split && split.getDetail() != null) {
             split.getDetail().setShell(null);
-            split.paneStack().forEach(pane -> pane.setShell(null));
+            split.getPaneStack().forEach(pane -> pane.setShell(null));
         }
         if (current.stack.peek() instanceof ListDetailPage split && split.getDetail() == page) {
             split.setDetail(null);
@@ -682,7 +698,7 @@ public class Shell extends StackPane {
     /**
      * Hides its sheets, all of them when several stack, as UIKit's dismiss of the one they were presented from does
      */
-    public void hideSheet() {
+    public void hideSheets() {
         for (var sheet : List.copyOf(sheets).reversed()) {
             sheet.hide();
         }
@@ -700,10 +716,12 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Destinations beyond the tabs in a modal drawer. It opens by a menu button on the top bar of each tab's first
-     * page. On iOS and with Android's Views motion, a swipe from the start edge there opens it too. On a wide screen it
-     * sits beside the pages, see {@link #tileDrawerProperty()}. On Android the drawer's items take the rail and the tab
-     * bar from the medium width on, so they should include the tabs' destinations. Null for none.
+     * Sets a modal drawer for destinations beyond the tabs. It opens with a menu button in the top bar of the first
+     * page of each tab. On iOS, and on Android with {@link MobileTheme.AndroidMotion#VIEWS}, a swipe from the start
+     * edge of such a page opens the drawer as well.
+     * <p>
+     * On a wide screen the items of the drawer show next to the pages and replace the tabs, so they should include the
+     * destinations of the tabs. See {@link #drawerTileableProperty()} for the widths. Null removes the drawer.
      */
     public void setDrawer(NavigationDrawer drawer) {
         boolean wasTiled = isDrawerTiled();
@@ -712,7 +730,7 @@ public class Shell extends StackPane {
             this.drawer.selectedItemProperty().removeListener(drawerSelected);
             this.drawer.getItems().removeListener(drawerItemsChanged);
             if (wasTiled) {
-                tile(false);
+                untileDrawer();
             }
             if (this.drawer != drawer) {
                 if (drawerSwiping) {
@@ -729,8 +747,8 @@ public class Shell extends StackPane {
             drawer.getItems().addListener(drawerItemsChanged);
         }
         drawerShowing.set(drawer != null && drawer.isShowing());
-        followDrawer();
-        setMenuButtons();
+        syncDrawerTiling();
+        updateMenuButtons();
         if (wasTiled || isDrawerTiled()) {
             applyChrome();
         }
@@ -745,7 +763,7 @@ public class Shell extends StackPane {
      */
     public void showDrawer() {
         if (drawer != null && !isDrawerTiled()) {
-            hideSheet();
+            hideSheets();
             drawer.show(this);
         }
     }
@@ -765,16 +783,16 @@ public class Shell extends StackPane {
      * tab sidebar from 1061 pt. On the rail the drawer's content shows above the items as the rail's header while the
      * rail is expanded, and not while it is collapsed. True by default, false keeps the drawer modal.
      */
-    public final BooleanProperty tileDrawerProperty() {
-        return tileDrawer;
+    public final BooleanProperty drawerTileableProperty() {
+        return drawerTileable;
     }
 
-    public final boolean isTileDrawer() {
-        return tileDrawer.get();
+    public final boolean isDrawerTileable() {
+        return drawerTileable.get();
     }
 
-    public final void setTileDrawer(boolean value) {
-        tileDrawer.set(value);
+    public final void setDrawerTileable(boolean value) {
+        drawerTileable.set(value);
     }
 
     /**
@@ -791,61 +809,62 @@ public class Shell extends StackPane {
 
     // On Material's rail wherever the rail shows, beside the pages where the iPad shows its sidebar, otherwise modal.
     // True when that changed.
-    private boolean followDrawer() {
+    private boolean syncDrawerTiling() {
         boolean material = isMaterial();
-        boolean tiled = drawer != null && tileDrawer.get()
+        boolean tiled = drawer != null && drawerTileable.get()
                 && (material ? widthClass.get() != WidthClass.COMPACT && !railHeightCompact : classWidth >= SIDEBAR_WIDTH);
         if (tiled == isDrawerTiled() && (!tiled || material == drawerOnRail)) {
             return false;
         }
         if (isDrawerTiled()) {
-            tile(false);
+            untileDrawer();
         }
         if (tiled) {
-            tile(true);
+            tileDrawer();
         }
-        setMenuButtons();
+        updateMenuButtons();
         return true;
     }
 
     // a modal drawer that shows or is being swiped open leaves at once, without motion
-    private void tile(boolean tiled) {
-        if (tiled) {
-            drawerStart = null;
-            drawerSwiping = false;
-            drawer.setTiled(true);
-            drawerOnRail = isMaterial();
-            if (drawerOnRail) {
-                railDrawer();
-                drawer.moveContent(chrome.getRailContent());
-            } else {
-                chrome.tileDrawer(drawer);
-            }
+    private void tileDrawer() {
+        drawerStart = null;
+        drawerSwiping = false;
+        drawer.setTiled(true);
+        drawerOnRail = isMaterial();
+        if (drawerOnRail) {
+            updateRailItems();
+            drawer.setContentHost(chrome.getRailContent());
         } else {
-            chrome.tileDrawer(null);
-            if (drawerOnRail) {
-                drawerOnRail = false;
-                drawer.moveContent(null);
-                clearDrawerTabs();
-                chrome.railDrawer(null);
-            }
-            drawer.setTiled(false);
+            chrome.setTiledDrawer(drawer);
         }
-        drawerTiled.set(tiled);
+        drawerTiled.set(true);
+    }
+
+    private void untileDrawer() {
+        chrome.setTiledDrawer(null);
+        if (drawerOnRail) {
+            drawerOnRail = false;
+            drawer.setContentHost(null);
+            clearDrawerTabs();
+            chrome.setRailItems(null);
+        }
+        drawer.setTiled(false);
+        drawerTiled.set(false);
     }
 
     // the drawer's items as the rail's, whose taps are the items'
-    private void railDrawer() {
+    private void updateRailItems() {
         clearDrawerTabs();
         for (var item : drawer.getItems()) {
             var tab = new Tab(item.getText(), item.getIcon(), null);
             tab.button.setId("drawer-" + item.getText().toLowerCase());
             tab.badgeProperty().bind(item.badgeProperty());
-            Gestures.target(tab.button).onTap(() -> drawer.activate(item));
+            Gestures.install(tab.button).onTap(() -> drawer.activate(item));
             drawerTabs.put(item, tab);
         }
-        selectDrawerTab();
-        chrome.railDrawer(List.copyOf(drawerTabs.values()));
+        updateDrawerTabSelection();
+        chrome.setRailItems(List.copyOf(drawerTabs.values()));
     }
 
     private void clearDrawerTabs() {
@@ -855,7 +874,7 @@ public class Shell extends StackPane {
         drawerTabs.clear();
     }
 
-    private void selectDrawerTab() {
+    private void updateDrawerTabSelection() {
         var selected = drawer.getSelectedItem();
         drawerTabs.forEach((item, tab) -> {
             tab.button.pseudoClassStateChanged(SELECTED, item == selected);
@@ -863,62 +882,62 @@ public class Shell extends StackPane {
         });
     }
 
-    // on the top bar of each tab's first page while the drawer is modal
-    private void setMenuButtons() {
+    // sets the menu button in the top bar of the first page of each tab while the drawer is modal
+    private void updateMenuButtons() {
         for (Tab tab : tabs) {
             if (!tab.stack.isEmpty()) {
-                tab.stack.getLast().getTopAppBar().setNavigation(drawer == null || isDrawerTiled() ? null : menuButton());
+                tab.stack.getLast().getTopAppBar().setNavigationIcon(drawer == null || isDrawerTiled() ? null : createMenuButton());
             }
         }
-        setSidebarButtons();
+        updateSidebarButtons();
     }
 
-    // UISplitViewController's show button on the top bar of each tab's first page while the iPad's tab sidebar is
-    // hidden, in place of the drawer's menu button. Not at a compact height. The tab bar at the top has its own
-    // (Chrome).
-    private void setSidebarButtons() {
-        boolean shown = isSidebarWide() && !isSidebarExpanded() && !isDrawerTiled() && !isTabBarOnTop();
+    // Adds the show button of UISplitViewController to the top bar of the first page of each tab while the tab sidebar
+    // of the iPad is hidden. This is only needed at a compact height, since otherwise the tab bar at the top has a
+    // button (Chrome). A top bar with other navigation, such as the menu button of the drawer, does not get one.
+    private void updateSidebarButtons() {
+        boolean shown = canShowSidebarBeside() && !isSidebarExpanded() && !isDrawerTiled() && !isTabBarOnTop();
         for (Tab tab : tabs) {
             if (tab.stack.isEmpty()) {
                 continue;
             }
             var bar = tab.stack.getLast().getTopAppBar();
-            var navigation = bar.getNavigation();
+            var navigation = bar.getNavigationIcon();
             if (shown && navigation == null) {
                 var button = new IconButton(Icons.SHOW_SIDEBAR, () -> setSidebarExpanded(true));
                 button.getStyleClass().add(SIDEBAR_BUTTON);
-                bar.setNavigation(button);
+                bar.setNavigationIcon(button);
             } else if (!shown && navigation != null && navigation.getStyleClass().contains(SIDEBAR_BUTTON)) {
-                bar.setNavigation(null);
+                bar.setNavigationIcon(null);
             }
         }
     }
 
     // the tabs as the iPad's tab sidebar, or the tab bar while it is hidden
-    boolean isSidebarWide() {
+    boolean canShowSidebarBeside() {
         return !isMaterial() && isSidebarExpandable() && tabs.size() > 1 && classWidth >= SIDEBAR_WIDTH;
     }
 
     // the iPad's tab sidebar in place of the tab bar, where no drawer is beside the pages (Chrome.apply)
     boolean isSidebarShown() {
-        return isSidebarWide() && isSidebarExpanded();
+        return canShowSidebarBeside() && isSidebarExpanded();
     }
 
     // below the sidebar's width the tab bar at the top has the show button and the sidebar shows over the pages, as
     // iPadOS does in portrait
-    boolean isSidebarNarrow() {
+    boolean canShowSidebarAbove() {
         return !isMaterial() && isSidebarExpandable() && classWidth < SIDEBAR_WIDTH && isTabBarOnTop();
     }
 
     // the iPad's tab sidebar over the pages with a scrim, the tab bar hidden (Chrome.apply)
     boolean isSidebarOverlay() {
-        return isSidebarNarrow() && isSidebarExpanded();
+        return canShowSidebarAbove() && isSidebarExpanded();
     }
 
     // UITabBarController's floating tab bar of iPadOS 18 at the top at a regular width while the tab sidebar is hidden,
     // not at a compact height, where a phone in landscape keeps the bar at the bottom
     boolean isTabBarOnTop() {
-        return !isMaterial() && tabs.size() > 1 && !isDrawerTiled() && !isSidebarShown() && !compact.get()
+        return !isMaterial() && tabs.size() > 1 && !isDrawerTiled() && !isSidebarShown() && !compactHeight.get()
                 && classWidth >= TOP_TAB_BAR_WIDTH;
     }
 
@@ -930,21 +949,21 @@ public class Shell extends StackPane {
     // The tab bar at the top, used while the sidebar is hidden, has the show button. Otherwise the current tab's first
     // page has it, in a free place, not over a modal drawer's menu button or the app's own node.
     boolean hasSidebarButtonPlace() {
-        if (!compact.get()) {
+        if (!compactHeight.get()) {
             return true;
         }
         if (current == null || current.stack.isEmpty()) {
             return false;
         }
-        var navigation = current.stack.getLast().getTopAppBar().getNavigation();
+        var navigation = current.stack.getLast().getTopAppBar().getNavigationIcon();
         return navigation == null || navigation.getStyleClass().contains(SIDEBAR_BUTTON);
     }
 
-    // the rail's expansion on Material, the iPad's tab sidebar and its show buttons on iOS
-    private void followSidebar() {
-        chrome.expandRail();
+    // updates the expansion of the rail on Material, and the tab sidebar of the iPad and the show buttons on iOS
+    private void updateSidebar() {
+        chrome.animateRail();
         if (!isMaterial()) {
-            setSidebarButtons();
+            updateSidebarButtons();
             applyChrome();
         }
     }
@@ -974,7 +993,7 @@ public class Shell extends StackPane {
     /**
      * The edges covered by the status bar or notch and the home indicator in scene px, from the platform. Empty leaves
      * the paddings to _controls.scss, whose :ios rules hold the iPhone 14 Pro values.
-     * Null, the default, takes the system's ({@link MobileTheme.Host#setSystemSafeArea}).
+     * Null, the default, takes the system's ({@link SystemServices#setSystemSafeArea}).
      */
     public final ObjectProperty<Insets> safeAreaProperty() {
         return safeArea;
@@ -1065,15 +1084,15 @@ public class Shell extends StackPane {
      * The orientations of pages that set none of their own, as an app's supported orientations in Info.plist or the
      * manifest. ANY by default. A full screen cover is a shell of its own with its own lock.
      */
-    public final ObjectProperty<ScreenOrientation> orientationLockProperty() {
+    public final ObjectProperty<OrientationLock> orientationLockProperty() {
         return orientationLock;
     }
 
-    public final ScreenOrientation getOrientationLock() {
+    public final OrientationLock getOrientationLock() {
         return orientationLock.get();
     }
 
-    public final void setOrientationLock(ScreenOrientation value) {
+    public final void setOrientationLock(OrientationLock value) {
         orientationLock.set(value);
     }
 
@@ -1118,10 +1137,10 @@ public class Shell extends StackPane {
      * The safe area of the shell above the node. For an empty one it is the system's, unless its root sits in a frame,
      * and in a page's sheet too. Null for none.
      */
-    public static Insets safeArea(Node node) {
+    public static Insets findSafeArea(Node node) {
         var shell = of(node);
         // a page sheet's shell has only what the sheet leaves of the window's, which its overlays cover
-        var own = shell != null && !PageSheet.holds(shell) ? shell.safeAreaProperty().get() : null;
+        var own = shell != null && !PageSheet.isInSheet(shell) ? shell.safeAreaProperty().get() : null;
         var root = MobileRoot.of(node);
         boolean window = root == null || root.getParent() == null;
         return own == null || own.equals(Insets.EMPTY) && window ? MobileTheme.getSystemSafeArea() : own;
@@ -1151,21 +1170,21 @@ public class Shell extends StackPane {
         if (overlap <= 0 || scene == null) {
             return overlap;
         }
-        // The keyboard covers the scene below the shell first, such as the safe area the app pads its root by. This
-        // uses where the shell rests, not where a full-screen cover on its way up has it.
-        double below = scene.getHeight() - Nodes.sceneBounds(this).getMaxY() + FullScreenCover.offset(this);
+        // The keyboard covers the scene below the shell first, such as the safe area the app pads its root by. A
+        // full-screen cover that is still moving up does not count, so this uses the final position of the shell.
+        double below = scene.getHeight() - Nodes.getSceneBounds(this).getMaxY() + FullScreenCover.getOffset(this);
         return Math.max(0, overlap - below);
     }
 
     /**
      * True for a phone in landscape, where the bars get slimmer
      */
-    public final ReadOnlyBooleanProperty compactProperty() {
-        return compact.getReadOnlyProperty();
+    public final ReadOnlyBooleanProperty compactHeightProperty() {
+        return compactHeight.getReadOnlyProperty();
     }
 
-    public final boolean isCompact() {
-        return compact.get();
+    public final boolean isCompactHeight() {
+        return compactHeight.get();
     }
 
     /**
@@ -1191,7 +1210,7 @@ public class Shell extends StackPane {
 
     // pages and sheets move by -mobile-motion, the edge swipe and the back key stay with the system
     boolean isMaterial() {
-        return motion.get() == Motion.Scheme.ANDROID;
+        return motion.get().isAndroid();
     }
 
     MobileTheme.AndroidMotion getScheme() {
@@ -1201,7 +1220,7 @@ public class Shell extends StackPane {
     /**
      * The back button of a top bar, a chevron in the iOS theme and Material's arrow in the Android one
      */
-    public IconButton backButton() {
+    public IconButton createBackButton() {
         var button = new IconButton(Icons.BACK, this::back);
         // the theme hides the one of the other platform
         button.getChildren().add(Icons.ARROW_BACK.create());
@@ -1211,21 +1230,21 @@ public class Shell extends StackPane {
 
     // a page that was pushed before keeps its button
     private void setBackButton(Page page) {
-        var navigation = page.getTopAppBar().getNavigation();
+        var navigation = page.getTopAppBar().getNavigationIcon();
         if (navigation == null || !navigation.getStyleClass().contains("back-button")) {
-            page.getTopAppBar().setNavigation(backButton());
+            page.getTopAppBar().setNavigationIcon(createBackButton());
         }
     }
 
     // a detail beside its list goes back through the list's page
     static void clearBackButton(Page page) {
-        var navigation = page.getTopAppBar().getNavigation();
+        var navigation = page.getTopAppBar().getNavigationIcon();
         if (navigation != null && navigation.getStyleClass().contains("back-button")) {
-            page.getTopAppBar().setNavigation(null);
+            page.getTopAppBar().setNavigationIcon(null);
         }
     }
 
-    private IconButton menuButton() {
+    private IconButton createMenuButton() {
         return new IconButton(Icons.MENU, this::showDrawer);
     }
 
@@ -1260,15 +1279,15 @@ public class Shell extends StackPane {
             throw new IllegalArgumentException("not a tab of this shell: " + (tab == null ? null : tab.text));
         }
         closeOverlays();
-        tabBarMinimize.expand();
+        tabBarScrollBehavior.expand();
         if (tab.stack.isEmpty()) {
             var root = Objects.requireNonNull(tab.root.apply(tab), () -> "no root page for tab " + tab.text);
             if (drawer != null && !isDrawerTiled()) {
-                root.getTopAppBar().setNavigation(menuButton());
+                root.getTopAppBar().setNavigationIcon(createMenuButton());
             }
             root.setShell(this);
             tab.stack.push(root);
-            setSidebarButtons();
+            updateSidebarButtons();
         }
         if (current != null) {
             current.button.pseudoClassStateChanged(SELECTED, false);
@@ -1283,13 +1302,13 @@ public class Shell extends StackPane {
     }
 
     // the phone's orientation lock and screen-on come from the shell that shows, not one built ahead or covered
-    private void followPage(Page page) {
+    private void setShownPage(Page page) {
         if (page == null || getScene() == null) {
             return;
         }
         var root = MobileRoot.of(this);
         if (root == null || !FullScreenCover.isCovered(root, this)) {
-            MobileTheme.followPage(page);
+            MobileTheme.setShownPage(page);
         }
     }
 
@@ -1298,30 +1317,30 @@ public class Shell extends StackPane {
         if (previous == page) {
             return;
         }
-        followPage(page);
+        setShownPage(page);
         cancelEdgeSwipe();
         finishPageMotion();
         leave(previous);
         if (page instanceof ListDetailPage split) {
-            split.setTiled(tiles(split));
+            split.setTiled(shouldTile(split));
             // on top of the stack it shows no pushed detail
             if (!split.isTiled()) {
                 split.setDetail(null);
             }
         }
 
-        var view = view(page);
+        var view = getOrCreateView(page);
         var outgoing = shownView;
         shownView = view;
         double width = pages.getWidth();
-        // UITabBarController swaps a tab's content at once, at every motion level
-        boolean atOnce = move == Move.NONE || move == Move.FADE && !isMaterial() || !Motion.isOn(this) || outgoing == null || width <= 0;
+        // UITabBarController swaps the content of a tab at once, at every motion level
+        boolean atOnce = move == Move.NONE || move == Move.FADE && !isMaterial() || !Motion.isAnimated(this) || outgoing == null || width <= 0;
         if (move == Move.FORWARD && !atOnce && !isMaterial()) {
-            chrome.fadeOutTabBar();
+            chrome.requestTabBarFadeOut();
         }
         if (atOnce) {
             putOnTop(view);
-            keepOnly(view);
+            hideOtherPages(view);
         } else if (Motion.isCrossFade(this)) {
             // UIKit's cross-fade in place of a push or pop, also for Material's moves
             outgoing.setMouseTransparent(true);
@@ -1396,13 +1415,13 @@ public class Shell extends StackPane {
             requestFocus();
         }
         if (previous != null) {
-            listen(previous, false);
+            removePageListeners(previous);
             // once, a page the window took got its onHide then
             if (previous == showingPage) {
                 showingPage = null;
                 callHide(previous);
             }
-            for (Page pane : panes(previous)) {
+            for (Page pane : getPanes(previous)) {
                 Nodes.setShown(pane.getTopAppBar(), true);
             }
         }
@@ -1412,9 +1431,9 @@ public class Shell extends StackPane {
         arrived.add(page);
         currentPage.set(page);
         applyChrome();
-        listen(page, true);
-        // off the window that took the page, the window's return shows the page that is current then
-        if (!windowTookPage) {
+        addPageListeners(page);
+        // without a window, onShow has to wait until a window takes the scene back
+        if (!hiddenWithoutWindow) {
             showingPage = page;
             callShow(page);
         }
@@ -1423,23 +1442,37 @@ public class Shell extends StackPane {
     // A page hides when its scene leaves the window and shows again when a window takes the scene back, as UIKit's
     // viewDidDisappear does when the window's root view controller is replaced. Nothing happens for a hidden or
     // minimized window.
-    private void followWindow() {
+    private void updateShowingPage() {
         boolean now = getScene() != null && getScene().getWindow() != null;
-        watchPopups(now);
+        if (now) {
+            addPopupFilter();
+        } else {
+            removePopupFilter();
+        }
         if (now == onWindow) {
             return;
         }
         onWindow = now;
-        if (!now) {
-            windowTookPage = true;
-            windowlessScene = getScene();
-            var page = showingPage;
-            showingPage = null;
-            if (page != null) {
-                callHide(page);
-            }
-        } else if (windowTookPage) {
-            windowTookPage = false;
+        if (now) {
+            showPageInWindow();
+        } else {
+            hidePageWithoutWindow();
+        }
+    }
+
+    private void hidePageWithoutWindow() {
+        hiddenWithoutWindow = true;
+        windowlessScene = getScene();
+        var page = showingPage;
+        showingPage = null;
+        if (page != null) {
+            callHide(page);
+        }
+    }
+
+    private void showPageInWindow() {
+        if (hiddenWithoutWindow) {
+            hiddenWithoutWindow = false;
             windowlessScene = null;
             var page = getCurrentPage();
             if (page != null) {
@@ -1470,21 +1503,21 @@ public class Shell extends StackPane {
     /**
      * While iOS's pages slide over each other, also under a finger from the edge
      */
-    BooleanBinding sliding() {
+    BooleanBinding createSlidingBinding() {
         return pageDim.parentProperty().isNotNull();
     }
 
     // after it left with its sheet, so that its pages can show in another shell
-    void release() {
-        listen(getCurrentPage(), false);
+    void releasePages() {
+        removePageListeners(getCurrentPage());
         while (!current.stack.isEmpty()) {
             removeTop();
         }
         currentPage.set(null);
-        chrome.release();
+        chrome.releaseScrollers();
     }
 
-    private void removed(Page page) {
+    private void callRemovedOnce(Page page) {
         if (arrived.remove(page)) {
             callRemoved(page);
         }
@@ -1504,86 +1537,87 @@ public class Shell extends StackPane {
                 "the " + callback + " of page \"" + page.getTopAppBar().titleProperty().get() + "\" threw", e);
     }
 
-    private void listen(Page page, boolean on) {
-        for (Page pane : panes(page)) {
-            if (on) {
-                pane.contentProperty().addListener(barsChanged);
-                pane.scrollerProperty().addListener(barsChanged);
-                pane.fabProperty().addListener(barsChanged);
-                pane.bottomBarProperty().addListener(barsChanged);
-                pane.floatingToolbarProperty().addListener(barsChanged);
-                pane.bottomSheetProperty().addListener(barsChanged);
-                pane.topAppBarVisibleProperty().addListener(behaviorChanged);
-                pane.topAppBarTransparentProperty().addListener(behaviorChanged);
-                pane.tabBarVisibleProperty().addListener(behaviorChanged);
-                pane.fabVisibleWithoutChromeProperty().addListener(behaviorChanged);
-            } else {
-                pane.contentProperty().removeListener(barsChanged);
-                pane.scrollerProperty().removeListener(barsChanged);
-                pane.fabProperty().removeListener(barsChanged);
-                pane.bottomBarProperty().removeListener(barsChanged);
-                pane.floatingToolbarProperty().removeListener(barsChanged);
-                pane.bottomSheetProperty().removeListener(barsChanged);
-                pane.topAppBarVisibleProperty().removeListener(behaviorChanged);
-                pane.topAppBarTransparentProperty().removeListener(behaviorChanged);
-                pane.tabBarVisibleProperty().removeListener(behaviorChanged);
-                pane.fabVisibleWithoutChromeProperty().removeListener(behaviorChanged);
-            }
-            listenToBehavior(pane.getBottomBar(), on);
+    private void addPageListeners(Page page) {
+        for (Page pane : getPanes(page)) {
+            pane.contentProperty().addListener(barsChanged);
+            pane.scrollerProperty().addListener(barsChanged);
+            pane.fabProperty().addListener(barsChanged);
+            pane.bottomAppBarProperty().addListener(barsChanged);
+            pane.floatingToolbarProperty().addListener(barsChanged);
+            pane.bottomSheetProperty().addListener(barsChanged);
+            pane.topAppBarVisibleProperty().addListener(behaviorChanged);
+            pane.topAppBarTransparentProperty().addListener(behaviorChanged);
+            pane.tabBarVisibleProperty().addListener(behaviorChanged);
+            pane.fabVisibleWithoutChromeProperty().addListener(behaviorChanged);
+            addBarListener(pane.getBottomAppBar());
         }
-        if (on) {
-            page.chromeVisibleProperty().addListener(behaviorChanged);
-            page.extendsUnderSystemBarsProperty().addListener(behaviorChanged);
-            page.orientationLockProperty().addListener(systemChanged);
-            page.keepScreenOnProperty().addListener(systemChanged);
-            page.systemBarsAppearanceProperty().addListener(systemChanged);
-        } else {
-            page.chromeVisibleProperty().removeListener(behaviorChanged);
-            page.extendsUnderSystemBarsProperty().removeListener(behaviorChanged);
-            page.orientationLockProperty().removeListener(systemChanged);
-            page.keepScreenOnProperty().removeListener(systemChanged);
-            page.systemBarsAppearanceProperty().removeListener(systemChanged);
+        page.chromeVisibleProperty().addListener(behaviorChanged);
+        page.extendsUnderSystemBarsProperty().addListener(behaviorChanged);
+        page.orientationLockProperty().addListener(systemChanged);
+        page.keepScreenOnProperty().addListener(systemChanged);
+        page.systemBarsAppearanceProperty().addListener(systemChanged);
+    }
+
+    private void removePageListeners(Page page) {
+        for (Page pane : getPanes(page)) {
+            pane.contentProperty().removeListener(barsChanged);
+            pane.scrollerProperty().removeListener(barsChanged);
+            pane.fabProperty().removeListener(barsChanged);
+            pane.bottomAppBarProperty().removeListener(barsChanged);
+            pane.floatingToolbarProperty().removeListener(barsChanged);
+            pane.bottomSheetProperty().removeListener(barsChanged);
+            pane.topAppBarVisibleProperty().removeListener(behaviorChanged);
+            pane.topAppBarTransparentProperty().removeListener(behaviorChanged);
+            pane.tabBarVisibleProperty().removeListener(behaviorChanged);
+            pane.fabVisibleWithoutChromeProperty().removeListener(behaviorChanged);
+            removeBarListener(pane.getBottomAppBar());
         }
+        page.chromeVisibleProperty().removeListener(behaviorChanged);
+        page.extendsUnderSystemBarsProperty().removeListener(behaviorChanged);
+        page.orientationLockProperty().removeListener(systemChanged);
+        page.keepScreenOnProperty().removeListener(systemChanged);
+        page.systemBarsAppearanceProperty().removeListener(systemChanged);
     }
 
     // a bottom bar that turns EXIT_ALWAYS floats over the page, see Chrome.apply
-    private void listenToBehavior(BottomAppBar bar, boolean on) {
-        if (bar == null) {
-            return;
-        }
-        if (on) {
+    private void addBarListener(BottomAppBar bar) {
+        if (bar != null) {
             bar.scrollBehaviorProperty().addListener(behaviorChanged);
-        } else {
+        }
+    }
+
+    private void removeBarListener(BottomAppBar bar) {
+        if (bar != null) {
             bar.scrollBehaviorProperty().removeListener(behaviorChanged);
         }
     }
 
     // the pages that show for the page, each with its own bars
-    static List<Page> panes(Page page) {
-        return page instanceof ListDetailPage split ? split.panes() : List.of(page);
+    static List<Page> getPanes(Page page) {
+        return page instanceof ListDetailPage split ? split.getPanes() : List.of(page);
     }
 
-    // the page whose bottom bar takes the shell's slot
-    static Page bottomPane(Page page) {
-        return page instanceof ListDetailPage split ? split.bottomPane() : page;
+    // the page whose bottom bar takes the slot of the shell
+    static Page getBottomBarPage(Page page) {
+        return page instanceof ListDetailPage split ? split.getBottomBarPage() : page;
     }
 
-    private boolean tiles(ListDetailPage page) {
+    private boolean shouldTile(ListDetailPage page) {
         if (page.getTiledFrom() == WidthClass.EXPANDED && !isMaterial()) {
-            return classWidth >= splitWidth();
+            return classWidth >= getSplitWidth();
         }
         return page.getTiledFrom() != null && widthClass.get().compareTo(page.getTiledFrom()) >= 0;
     }
 
     // a phone in landscape, which has UIKit's compact height
-    private double splitWidth() {
-        return compact.get() ? PHONE_SPLIT_WIDTH : SPLIT_WIDTH;
+    private double getSplitWidth() {
+        return compactHeight.get() ? PHONE_SPLIT_WIDTH : SPLIT_WIDTH;
     }
 
     // From ListDetailPage.showDetail: into the pane beside the list, otherwise pushed above the page, popped, or
-    // swapped as replace does. Without motion for a null next.
-    void showDetail(ListDetailPage page, Page detail, Boolean next) {
-        var swap = next == null ? Move.NONE : next ? Move.NEXT : Move.PREVIOUS;
+    // swapped as replace does. Without motion for a null direction.
+    void showDetail(ListDetailPage page, Page detail, SlideDirection direction) {
+        var swap = direction == null ? Move.NONE : direction == SlideDirection.NEXT ? Move.NEXT : Move.PREVIOUS;
         var old = page.getDetail();
         if (old != null) {
             old.setShell(null);
@@ -1628,9 +1662,9 @@ public class Shell extends StackPane {
         changePane(page, page::popPaneToDetail);
     }
 
-    // the list-detail page on top whose detail's pane takes pushes and swaps, as UISplitViewController's secondary
-    // navigation controller
-    private ListDetailPage tiledDetailOnTop() {
+    // The list-detail page on top of the stack if the detail pane takes pushes and swaps, otherwise null. Similar to
+    // the secondary navigation controller of UISplitViewController.
+    private ListDetailPage findTiledDetailOnTop() {
         return current.stack.peek() instanceof ListDetailPage split && split.isTiled() && split.getDetail() != null ? split : null;
     }
 
@@ -1640,16 +1674,16 @@ public class Shell extends StackPane {
         if (shows) {
             closeOverlays();
             var focused = getScene() == null ? null : getScene().getFocusOwner();
-            if (isIn(focused, page.panes().getLast().getTopAppBar().getParent())) {
+            if (isInside(focused, page.getPanes().getLast().getTopAppBar().getParent())) {
                 requestFocus();
             }
-            listen(page, false);
+            removePageListeners(page);
         }
         page.swapPane(change, () -> {
             if (shows) {
                 fill(shownView, page);
                 shownView.applyCss();
-                listen(page, true);
+                addPageListeners(page);
                 applyChrome();
             }
         });
@@ -1661,7 +1695,7 @@ public class Shell extends StackPane {
     void retile() {
         var shown = getCurrentPage();
         boolean reshow = shown != null && current.stack.stream().anyMatch(page -> page instanceof ListDetailPage split
-                && tiles(split) != split.isTiled() && (split == shown || !split.isTiled() && split.getDetail() != null));
+                && shouldTile(split) != split.isTiled() && (split == shown || !split.isTiled() && split.getDetail() != null));
         if (reshow) {
             cancelEdgeSwipe();
             finishPageMotion();
@@ -1669,13 +1703,13 @@ public class Shell extends StackPane {
         }
         for (Tab tab : tabs) {
             for (Page page : List.copyOf(tab.stack)) {
-                if (page instanceof ListDetailPage split && tiles(split) != split.isTiled()) {
-                    boolean tiled = tiles(split);
+                if (page instanceof ListDetailPage split && shouldTile(split) != split.isTiled()) {
+                    boolean tiled = shouldTile(split);
                     var detail = split.getDetail();
                     if (detail != null && tiled) {
                         var pages = new ArrayList<>(tab.stack);
                         int at = pages.indexOf(detail);
-                        split.paneStack().addAll(pages.subList(0, at));
+                        split.getPaneStack().addAll(pages.subList(0, at));
                         pages.subList(0, at + 1).forEach(arrived::remove);
                         pages.subList(0, at + 1).clear();
                         tab.stack.clear();
@@ -1683,9 +1717,9 @@ public class Shell extends StackPane {
                         clearBackButton(detail);
                     } else if (detail != null) {
                         setBackButton(detail);
-                        var moved = new ArrayList<>(split.paneStack());
+                        var moved = new ArrayList<>(split.getPaneStack());
                         moved.add(detail);
-                        split.paneStack().clear();
+                        split.getPaneStack().clear();
                         insertAbove(tab.stack, split, moved);
                         arrived.addAll(moved);
                     }
@@ -1697,9 +1731,9 @@ public class Shell extends StackPane {
             var page = current.stack.peek();
             // the panes moved between the views, each built anew
             views.clear();
-            shownView = view(page);
+            shownView = getOrCreateView(page);
             putOnTop(shownView);
-            keepOnly(shownView);
+            hideOtherPages(shownView);
             shownView.applyCss();
             arrive(page);
         }
@@ -1713,7 +1747,7 @@ public class Shell extends StackPane {
         stack.addAll(pages);
     }
 
-    private static boolean isIn(Node node, Node parent) {
+    private static boolean isInside(Node node, Node parent) {
         for (Node at = node; at != null; at = at.getParent()) {
             if (at == parent) {
                 return true;
@@ -1728,17 +1762,17 @@ public class Shell extends StackPane {
         var page = getCurrentPage();
         if (old instanceof BottomAppBar bar) {
             bar.setFab(null);
-            bar.exitWith(null);
-            listenToBehavior(bar, false);
+            bar.setExitScroll(null);
+            removeBarListener(bar);
         }
         if (value instanceof BottomAppBar bar) {
-            listenToBehavior(bar, true);
+            addBarListener(bar);
         }
         if (old instanceof FloatingToolbar toolbar) {
-            toolbar.exitWith(null);
+            toolbar.setExitScroll(null);
         }
-        // a FAB or floating toolbar swaps in place, a docked sheet stays and the pulse styles the new one
-        var swapped = panes(page).stream().filter(pane -> pane.fabProperty() == obs || pane.floatingToolbarProperty() == obs).findFirst();
+        // A FAB or floating toolbar is swapped in place, so a docked sheet stays. The pulse styles the new node.
+        var swapped = getPanes(page).stream().filter(pane -> pane.fabProperty() == obs || pane.floatingToolbarProperty() == obs).findFirst();
         if (swapped.isPresent() && swapped.get().getContent() != null) {
             var area = (StackPane) swapped.get().getContent().getParent();
             if (obs == swapped.get().fabProperty()) {
@@ -1753,9 +1787,9 @@ public class Shell extends StackPane {
         applyChrome();
     }
 
-    // The view of a page on a stack stays among the pages while others show over it. Coming back to it then matches no
-    // styles, which a view that left the scene and came back would match anew.
-    private VBox view(Page page) {
+    // The view of a page on a stack stays among the pages while others show over it. Going back to the page is then
+    // cheap, because JavaFX only matches the styles again for a view that has left the scene.
+    private VBox getOrCreateView(Page page) {
         var view = views.get(page);
         if (view == null) {
             view = createView(page);
@@ -1795,7 +1829,7 @@ public class Shell extends StackPane {
             // a screen reader's pane, labeled by the page's title
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-                Object pane = MobileRoot.pane(attribute, page.getTopAppBar().getTitle());
+                Object pane = MobileRoot.queryPaneAttribute(attribute, page.getTopAppBar().getTitle());
                 return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
             }
 
@@ -1825,21 +1859,22 @@ public class Shell extends StackPane {
         var content = page.getContent();
         // before the large title goes on top of the content, also for a view that shows without the chrome's pass
         page.getTopAppBar().setTransparent(page.isTopAppBarTransparent());
-        if (scroller(page.getScroller()) instanceof ScrollPane scroll) {
-            page.getTopAppBar().collapseWith(scroll);
-            page.getTopAppBar().enterWith(scroll);
+        if (findScroller(page.getScroller()) instanceof ScrollPane scroll) {
+            page.getTopAppBar().installLargeTitle(scroll);
+            page.getTopAppBar().setEnterScroll(scroll);
         } else if (page.getScroller() instanceof ListView<?> list) {
             // not yet in a PullToRefresh. A list in one keeps the title in the bar.
-            page.getTopAppBar().collapseWith(list);
+            page.getTopAppBar().installLargeTitle(list);
         } else {
-            page.getTopAppBar().release();
+            page.getTopAppBar().uninstallLargeTitle();
         }
-        var bottomBar = page.getBottomBar();
-        if (bottomBar != null && scroller(page.getScroller()) instanceof ScrollPane scroll) {
-            bottomBar.exitWith(scroll);
+        var bottomBar = page.getBottomAppBar();
+        if (bottomBar != null && findScroller(page.getScroller()) instanceof ScrollPane scroll) {
+            bottomBar.setExitScroll(scroll);
         }
-        // the content stays in the view's area as a FAB or a sheet comes and goes, so a finger on it keeps its gesture
-        var area = content != null && content.getParent() instanceof StackPane parent && parent.getParent() == view ? parent : area(page, content);
+        // the content stays in the area of the view as a FAB or a sheet comes and goes, so a finger on it keeps its
+        // gesture
+        var area = content != null && content.getParent() instanceof StackPane parent && parent.getParent() == view ? parent : createArea(page, content);
         area.setAlignment(Pos.TOP_LEFT);
         area.getChildren().removeIf(child -> child != content);
         placeFab(area, page);
@@ -1860,25 +1895,25 @@ public class Shell extends StackPane {
             view.getChildren().add(dock);
         }
         VBox.setVgrow(area, Priority.ALWAYS);
-        inset(view, page);
+        applyBottomContentInset(view, page);
     }
 
     // the page's FAB over the content and under a docked sheet. On iOS it becomes a button in the bottom bar, or else
     // in the top bar.
     private static void placeFab(StackPane area, Page page) {
         var fab = page.getFab();
-        if (fab != null && scroller(page.getScroller()) instanceof ScrollPane scroll) {
-            fab.collapseWith(scroll);
+        if (fab != null && findScroller(page.getScroller()) instanceof ScrollPane scroll) {
+            fab.setCollapseScroll(scroll);
         }
-        var bottomBar = page.getBottomBar();
+        var bottomBar = page.getBottomAppBar();
         if (bottomBar != null) {
             bottomBar.setFab(fab);
         }
-        page.getTopAppBar().setFabAction(fab != null && bottomBar == null ? fab.toolbarButton() : null);
+        page.getTopAppBar().setFabAction(fab != null && bottomBar == null ? fab.getToolbarButton() : null);
         area.getChildren().removeIf(child -> child instanceof FloatingActionButton);
         if (fab != null) {
             StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
-            StackPane.setMargin(fab, Chrome.fabMargin(page));
+            StackPane.setMargin(fab, Chrome.computeFabMargin(page));
             area.getChildren().add(Math.min(1, area.getChildren().size()), fab);
         }
     }
@@ -1889,17 +1924,17 @@ public class Shell extends StackPane {
         var children = area.getChildren();
         children.removeIf(child -> child instanceof FloatingToolbar);
         if (toolbar != null) {
-            toolbar.exitWith(scroller(page.getScroller()) instanceof ScrollPane scroll ? scroll : null);
+            toolbar.setExitScroll(findScroller(page.getScroller()) instanceof ScrollPane scroll ? scroll : null);
             StackPane.setAlignment(toolbar, Pos.BOTTOM_CENTER);
-            StackPane.setMargin(toolbar, Chrome.floatingToolbarMargin(page));
+            StackPane.setMargin(toolbar, Chrome.computeFloatingToolbarMargin(page));
             children.add(toolbar);
         }
     }
 
-    // The view's place below the bar. Under a transparent bar the content runs up to the view's top, while the FAB and
-    // a docked sheet keep to the area. Each child is placed once, as a StackPane would. Moving the content a second
-    // time in the same pass asked for another layout in every pulse (Node.layoutY).
-    private static StackPane area(Page page, Node content) {
+    // The area of the content below the bar. Under a transparent bar the content extends to the top of the view, while
+    // the FAB and a docked sheet stay in the area. Each child is placed only once, as a StackPane would. Moving the
+    // content a second time in the same pass would request another layout in every pulse (Node.layoutY).
+    private static StackPane createArea(Page page, Node content) {
         var area = new StackPane() {
             @Override
             protected void layoutChildren() {
@@ -1932,9 +1967,9 @@ public class Shell extends StackPane {
 
     // The list alone, or beside the detail or the placeholder, each pane a page's view of its own
     private static void fillPanes(VBox view, ListDetailPage page) {
-        var panes = page.panes();
+        var panes = page.getPanes();
         for (Page pane : panes) {
-            pane.setContentInset(page.getContentInset());
+            pane.setBottomContentInset(page.getBottomContentInset());
         }
         if (panes.size() == 1) {
             fill(view, panes.getFirst());
@@ -1948,7 +1983,7 @@ public class Shell extends StackPane {
         divider.getStyleClass().add("list-detail-divider");
         var detail = createView(panes.getLast());
         // The row's rest, not its pref plus the rest. HBox grows a child in whole device pixels at a fractional scale.
-        // So a pref width that follows the pane (a ColorGrid's) is off by a pixel on each pass, and the page lays out
+        // So a pref width that follows the pane (a ColorGridPicker's) is off by a pixel on each pass, and the page lays out
         // on every pulse (HBox.growOrShrinkAreaWidths).
         detail.setMinWidth(0);
         detail.setPrefWidth(0);
@@ -1962,30 +1997,30 @@ public class Shell extends StackPane {
         view.getChildren().setAll(row);
     }
 
-    // A scroller as the content takes the page's inset in its skin, other content ends above the floating bar
-    private static void inset(VBox view, Page page) {
-        var scroller = scroller(page.getScroller());
+    // A scroller as the content applies the inset of the page in the skin. Other content ends above the floating bar.
+    private static void applyBottomContentInset(VBox view, Page page) {
+        var scroller = findScroller(page.getScroller());
         if (scroller != null) {
             scroller.getProperties().put(Page.class, page);
             scroller.requestLayout();
         } else {
-            view.setPadding(new Insets(0, 0, page.getContentInset(), 0));
+            view.setPadding(new Insets(0, 0, page.getBottomContentInset(), 0));
         }
         // a docked sheet rests above the floating bar, as content that does not scroll ends there
         var dock = page.getBottomSheet() != null ? ModalSheet.of(page.getBottomSheet()) : null;
         if (dock != null) {
-            dock.setPadding(new Insets(0, 0, scroller != null ? page.getContentInset() : 0, 0));
+            dock.setPadding(new Insets(0, 0, scroller != null ? page.getBottomContentInset() : 0, 0));
         }
     }
 
-    // [px] of a page's safe area at the bottom, the home indicator that a page scrolls or extends under. Less the
-    // keyboard's lift of the pages over it.
-    double safeBottom(Page page) {
+    // [px] the bottom safe area of a page that scrolls or extends under the home indicator, less the distance that the
+    // keyboard already lifts the pages
+    double computeSafeBottom(Page page) {
         return Math.max(0, page.getSafeArea().getBottom() - pages.getPadding().getBottom());
     }
 
-    // a page's ScrollPane or ListView, or the ScrollPane of its PullToRefresh
-    static Parent scroller(Node node) {
+    // the ScrollPane or ListView of a page, or the ScrollPane of a PullToRefresh
+    static Parent findScroller(Node node) {
         if (node instanceof ScrollPane || node instanceof ListView<?>) {
             return (Parent) node;
         }
@@ -2002,32 +2037,32 @@ public class Shell extends StackPane {
         double inset = Math.max(0, chrome.getFloatingHeight() - pages.getPadding().getBottom());
         chrome.sizeEdgeFade(inset);
         if (page != null) {
-            chrome.spanTabs(page);
-            boolean changed = page.getContentInset() != inset;
-            page.setContentInset(inset);
-            for (Page pane : panes(page)) {
-                // The end of a scroller also clears the FAB over it, with the FAB's margin above it as well. Under a
-                // page that extends under the system's bottom edge, it clears that edge too.
+            chrome.updateTabSpans(page);
+            boolean changed = page.getBottomContentInset() != inset;
+            page.setBottomContentInset(inset);
+            for (Page pane : getPanes(page)) {
+                // The end of a scroller also clears the FAB over it, with the FAB margin below and above. If the page
+                // extends under the system bar at the bottom, the scroller clears that bar too.
                 var fab = pane.getFab();
-                double scrollerInset = inset + safeBottom(pane) + (fab != null && fab.isVisible()
+                double scrollerInset = inset + computeSafeBottom(pane) + (fab != null && fab.isVisible()
                         ? snapSizeY(fab.prefHeight(-1)) + 2 * Chrome.FAB_MARGIN : 0);
                 if (changed || pane.getScrollerInset() != scrollerInset) {
-                    pane.setContentInset(inset);
+                    pane.setBottomContentInset(inset);
                     pane.setScrollerInset(scrollerInset);
-                    inset(pane == page ? shownView : (VBox) pane.getTopAppBar().getParent(), pane);
+                    applyBottomContentInset(pane == page ? shownView : (VBox) pane.getTopAppBar().getParent(), pane);
                 }
-                if (fab != null && !Chrome.fabMargin(pane).equals(StackPane.getMargin(fab))) {
-                    StackPane.setMargin(fab, Chrome.fabMargin(pane));
+                if (fab != null && !Chrome.computeFabMargin(pane).equals(StackPane.getMargin(fab))) {
+                    StackPane.setMargin(fab, Chrome.computeFabMargin(pane));
                 }
                 var toolbar = pane.getFloatingToolbar();
-                if (toolbar != null && !Chrome.floatingToolbarMargin(pane).equals(StackPane.getMargin(toolbar))) {
-                    StackPane.setMargin(toolbar, Chrome.floatingToolbarMargin(pane));
+                if (toolbar != null && !Chrome.computeFloatingToolbarMargin(pane).equals(StackPane.getMargin(toolbar))) {
+                    StackPane.setMargin(toolbar, Chrome.computeFloatingToolbarMargin(pane));
                 }
             }
         }
         var root = MobileRoot.of(this);
         if (root != null && !root.isCovered(this)) {
-            for (Node overlay : root.overlays()) {
+            for (Node overlay : root.getOverlays()) {
                 if (overlay instanceof Snackbar snackbar) {
                     chrome.padSnackbar(snackbar);
                 }
@@ -2045,7 +2080,7 @@ public class Shell extends StackPane {
 
     /* iOS edge swipe back, from the left edge and never over a control that follows the finger itself */
 
-    private void edgePressed(MouseEvent event) {
+    private void onEdgePressed(MouseEvent event) {
         if (edgeUnder != null) {
             // a swipe whose release never came, such as when the app went to the background under the finger
             settleEdgeSwipe();
@@ -2063,10 +2098,10 @@ public class Shell extends StackPane {
 
     private boolean startsEdgeSwipe(Node picked, double sceneX, double sceneY) {
         return current != null && current.stack.size() >= 2 && !isSheetShowing()
-                && pages.sceneToLocal(sceneX, sceneY).getX() <= EDGE_WIDTH && !Drag.isWithin(picked);
+                && pages.sceneToLocal(sceneX, sceneY).getX() <= EDGE_WIDTH && !Drag.isInDraggable(picked);
     }
 
-    private void edgeDragged(MouseEvent event) {
+    private void onEdgeDragged(MouseEvent event) {
         if (edgeStart == null) {
             return;
         }
@@ -2088,7 +2123,7 @@ public class Shell extends StackPane {
             return;
         }
         event.consume();
-        edgeFinger.add(nanoTime.getAsLong(), x);
+        edgeFinger.addSample(nanoTime.getAsLong(), x);
         // the page follows the finger from where the swipe started
         slide(Move.BACK, edgeUnder, shownView, (x - edgeOrigin) / pages.getWidth());
     }
@@ -2096,21 +2131,21 @@ public class Shell extends StackPane {
     private void startEdgeSwipe(double x) {
         finishPageMotion();
         var under = current.stack.stream().skip(1).findFirst().orElseThrow();
-        edgeUnder = view(under);
+        edgeUnder = getOrCreateView(under);
         edgeOrigin = x;
-        edgeFinger.add(nanoTime.getAsLong(), x);
+        edgeFinger.addSample(nanoTime.getAsLong(), x);
         putUnder(edgeUnder);
         pages.getChildren().add(1, pageDim);
         slide(Move.BACK, edgeUnder, shownView, 0);
         // UIKit shows the tab bar of the page under at once, whatever the finger's progress
         if (!isMaterial() && !getCurrentPage().isTabBarVisible() && under.isTabBarVisible()
-                && bottomPane(under).getBottomBar() == null) {
-            chrome.holdTabBar(true);
+                && getBottomBarPage(under).getBottomAppBar() == null) {
+            chrome.holdTabBar();
             applyChrome();
         }
     }
 
-    private void edgeReleased(MouseEvent event) {
+    private void onEdgeReleased(MouseEvent event) {
         if (edgeStart == null || event.getButton() != MouseButton.PRIMARY) {
             return;
         }
@@ -2128,24 +2163,24 @@ public class Shell extends StackPane {
         double width = pages.getWidth();
         double progress = shownView.getTranslateX() / width;
         // a finger that stopped before it lifted has no speed left
-        double fingerPixelsPerSecond = edgeFinger.lift(nanoTime.getAsLong(), Motion.Scheme.IOS);
+        double fingerPixelsPerSecond = edgeFinger.getReleaseVelocity(nanoTime.getAsLong(), Motion.Style.IOS);
         double velocity = Math.max(-MAX_EDGE_VELOCITY, Math.min(MAX_EDGE_VELOCITY, fingerPixelsPerSecond)) / width;
         var outgoing = shownView;
-        chrome.holdTabBar(false);
+        chrome.releaseTabBar();
         // where the page would coast to decides, as in UIKit. A page that handles back itself stays.
         if (progress + velocity * EDGE_PROJECTION_SECONDS <= 0.5 || getCurrentPage().onBack()) {
             springPages(Move.BACK, under, outgoing, Motion.EDGE_SWIPE, progress, velocity, false);
             // a tab bar that showed for the page under fades out again
             if (!getCurrentPage().isTabBarVisible() && chrome.getTabBar().isVisible()) {
-                if (Motion.isOn(this)) {
-                    chrome.fadeOutTabBar();
+                if (Motion.isAnimated(this)) {
+                    chrome.requestTabBarFadeOut();
                 }
                 applyChrome();
             }
             return;
         }
         removeTop();
-        followPage(current.stack.peek());
+        setShownPage(current.stack.peek());
         leave(getCurrentPage());
         shownView = under;
         outgoing.setMouseTransparent(true);
@@ -2158,8 +2193,8 @@ public class Shell extends StackPane {
         edgeStart = null;
         if (edgeUnder != null) {
             edgeUnder = null;
-            chrome.holdTabBar(false);
-            keepOnly(shownView);
+            chrome.releaseTabBar();
+            hideOtherPages(shownView);
         }
     }
 
@@ -2182,10 +2217,10 @@ public class Shell extends StackPane {
        Compose's ModalWideNavigationRail of the standard and expressive schemes only opens by its button
        (WideNavigationRail.kt:662, :725). */
 
-    private void drawerEdgePressed(MouseEvent event) {
+    private void onDrawerEdgePressed(MouseEvent event) {
         if (drawerSwiping && drawer.isShownDragged()) {
             // a swipe whose release never came, as for the swipe back
-            drawer.dragReleased();
+            drawer.endDrag();
         }
         drawerStart = null;
         drawerSwiping = false;
@@ -2199,17 +2234,17 @@ public class Shell extends StackPane {
     private boolean startsDrawerSwipe(Node picked, double sceneX, double sceneY) {
         boolean modalRail = isMaterial() && scheme.get() != MobileTheme.AndroidMotion.VIEWS;
         return drawer != null && !modalRail && !isDrawerTiled() && (current == null || current.stack.size() <= 1) && !isSheetShowing()
-                && pages.sceneToLocal(sceneX, sceneY).getX() <= EDGE_WIDTH && !Drag.isWithin(picked);
+                && pages.sceneToLocal(sceneX, sceneY).getX() <= EDGE_WIDTH && !Drag.isInDraggable(picked);
     }
 
-    // a control under the finger that took the drag, such as a swipe row or the tabs' pages
-    private void drawerEdgeCanceled(Event event) {
+    // a control under the finger that took the drag, such as a swipe row or the pages of the tabs
+    private void onDrawerEdgeCanceled(Event event) {
         if (!drawerSwiping) {
             drawerStart = null;
         }
     }
 
-    private void drawerEdgeDragged(MouseEvent event) {
+    private void onDrawerEdgeDragged(MouseEvent event) {
         if (drawerStart == null) {
             return;
         }
@@ -2234,14 +2269,14 @@ public class Shell extends StackPane {
         drawer.showDragged(this, event.getSceneX(), event.isSynthesized());
     }
 
-    private void drawerEdgeReleased(MouseEvent event) {
+    private void onDrawerEdgeReleased(MouseEvent event) {
         if (drawerStart == null || event.getButton() != MouseButton.PRIMARY) {
             return;
         }
         drawerStart = null;
         if (drawerSwiping && drawer.isShownDragged()) {
             event.consume();
-            drawer.dragReleased();
+            drawer.endDrag();
         }
         drawerSwiping = false;
     }
@@ -2249,9 +2284,9 @@ public class Shell extends StackPane {
     // NavigationBarItem's: the label fades on DefaultEffects, icon and indicator move on FastSpatial
     private void showTabLabels(boolean animate) {
         boolean all = alwaysShowTabLabels.get() || !isMaterial();
-        boolean moves = animate && Motion.isOn(this);
-        var alpha = moves ? Motion.Token.DEFAULT_EFFECTS.spring(scheme.get(), this) : null;
-        var size = moves ? Motion.Token.FAST_SPATIAL.spring(scheme.get(), this) : null;
+        boolean moves = animate && Motion.isAnimated(this);
+        var alpha = moves ? Motion.Token.DEFAULT_EFFECTS.getSpring(scheme.get(), this) : null;
+        var size = moves ? Motion.Token.FAST_SPATIAL.getSpring(scheme.get(), this) : null;
         for (Tab tab : tabs) {
             tab.showLabel(all || tab == current, moves, alpha, size);
         }
@@ -2266,20 +2301,20 @@ public class Shell extends StackPane {
         chromeVisible.set(page.isChromeVisible());
         pseudoClassStateChanged(TOP_TABS, isTabBarOnTop());
         chrome.apply(page);
-        var pane = bottomPane(page);
+        var pane = getBottomBarPage(page);
         boolean bar = tabs.size() > 1 && !isDrawerTiled() && !isSidebarShown() && !isTabBarOnTop()
-                && (isMaterial() ? widthClass.get() == WidthClass.COMPACT || railHeightCompact : !compact.get());
+                && (isMaterial() ? widthClass.get() == WidthClass.COMPACT || railHeightCompact : !compactHeight.get());
         if (!bar) {
-            tabBarMinimize.snapWhole();
+            tabBarScrollBehavior.snapWhole();
         }
-        tabBarMinimize.follow(isTabBarMinimizesOnScroll() && bar && pane.getBottomBar() == null
-                && scroller(pane.getScroller()) instanceof ScrollPane scroll ? scroll : null);
+        tabBarScrollBehavior.setScroll(isTabBarMinimizesOnScroll() && bar && pane.getBottomAppBar() == null
+                && findScroller(pane.getScroller()) instanceof ScrollPane scroll ? scroll : null);
         for (var sheet : sheets) {
             sheet.pad();
         }
         var root = MobileRoot.of(this);
         if (root != null && !root.isCovered(this)) {
-            for (Node overlay : root.overlays()) {
+            for (Node overlay : root.getOverlays()) {
                 if (overlay instanceof Snackbar snackbar) {
                     chrome.padSnackbar(snackbar);
                 } else if (overlay instanceof SideSheet side) {
@@ -2303,9 +2338,9 @@ public class Shell extends StackPane {
         chrome.padSnackbar(snackbar);
     }
 
-    // see TabBarMinimize
+    // see TabBarScrollBehavior
     double getTabBarOffset() {
-        return tabBarMinimize.getHeightOffset();
+        return tabBarScrollBehavior.getHeightOffset();
     }
 
     // Pads the pages from the bottom up to the keyboard, which covers the tab bar. The root moves the overlays. A page
@@ -2335,11 +2370,11 @@ public class Shell extends StackPane {
         if (height <= 0) {
             keyboardCovers = false;
         } else if (isPageField(focused)) {
-            keyboardCovers = !hasScroller(pageOf(focused));
+            keyboardCovers = !hasScroller(findPageView(focused));
         }
         if (keyboardCovers) {
             pages.setPadding(Insets.EMPTY);
-            chrome.liftAreas(getCurrentPage());
+            chrome.padPageAreas(getCurrentPage());
             return true;
         }
         if (!laidOut) {
@@ -2353,7 +2388,7 @@ public class Shell extends StackPane {
         }
         double belowPages = getHeight() - frame.getLayoutY() - body.getBoundsInParent().getMaxY();
         pages.setPadding(new Insets(0, 0, Math.max(0, height - belowPages), 0));
-        chrome.liftAreas(getCurrentPage());
+        chrome.padPageAreas(getCurrentPage());
         return true;
     }
 
@@ -2363,12 +2398,12 @@ public class Shell extends StackPane {
     private void holdScrolls() {
         heldScrolls.clear();
         var page = getCurrentPage();
-        if (page == null || panes(page).size() < 2) {
+        if (page == null || getPanes(page).size() < 2) {
             return;
         }
-        for (Page pane : panes(page)) {
-            if (scroller(pane.getScroller()) instanceof ScrollPane scroll) {
-                heldScrolls.put(scroll, scroll.getVvalue() * KeyboardLift.range(scroll));
+        for (Page pane : getPanes(page)) {
+            if (findScroller(pane.getScroller()) instanceof ScrollPane scroll) {
+                heldScrolls.put(scroll, scroll.getVvalue() * KeyboardPadding.getScrollRange(scroll));
             }
         }
     }
@@ -2376,7 +2411,7 @@ public class Shell extends StackPane {
     // after the layout of padPages: the held panes back where they were, then the field above the keyboard
     void revealPageField() {
         heldScrolls.forEach((scroll, offset) -> {
-            double range = KeyboardLift.range(scroll);
+            double range = KeyboardPadding.getScrollRange(scroll);
             scroll.setVvalue(range <= 0 ? 0 : Math.min(1, offset / range));
         });
         heldScrolls.clear();
@@ -2384,12 +2419,12 @@ public class Shell extends StackPane {
             var focused = getScene() == null ? null : getScene().getFocusOwner();
             pan(isPageField(focused) ? focused : null, false);
         } else {
-            pan(KeyboardLift.revealFocusOwner(this), false);
+            pan(KeyboardPadding.revealFocusOwner(this), false);
         }
     }
 
     private boolean isPageField(Node focused) {
-        return KeyboardLift.takesText(focused) && isInPages(focused);
+        return KeyboardPadding.takesText(focused) && isInPages(focused);
     }
 
     // Android's adjustPan. The frame goes up with its bars until the bottom of a field that nothing scrolls sits on
@@ -2398,7 +2433,7 @@ public class Shell extends StackPane {
         var frame = chrome.getFrame();
         double to = 0;
         if (field != null && isMaterial() && isInPages(field)) {
-            double bottom = sceneToLocal(Nodes.sceneBounds(field)).getMaxY() - frame.getTranslateY();
+            double bottom = sceneToLocal(Nodes.getSceneBounds(field)).getMaxY() - frame.getTranslateY();
             to = Math.min(0, getHeight() - getKeyboardOverlap() - bottom);
         }
         if (panMotion.getStatus() == Animation.Status.RUNNING && to == panTo) {
@@ -2406,7 +2441,7 @@ public class Shell extends StackPane {
         }
         panMotion.stop();
         panTo = to;
-        if (animated && Motion.isOn(this) && frame.getTranslateY() != to) {
+        if (animated && Motion.isAnimated(this) && frame.getTranslateY() != to) {
             // the keyboard stays where it is, such as for the next field
             panMotion.getKeyFrames().setAll(new KeyFrame(PAN, new KeyValue(frame.translateYProperty(), to, Motion.STANDARD)));
             panMotion.play();
@@ -2424,9 +2459,9 @@ public class Shell extends StackPane {
         return false;
     }
 
-    // Moves the page's view up with iOS's search field on its way up (SearchView). Its bottom stays where it was, on
-    // the keyboard or under the tab bar, as UIKit's table view does.
-    void lift(Node view, double by) {
+    // Moves the view of the page up while the search field moves up on iOS (SearchView). The bottom of the view stays
+    // where it was, on the keyboard or under the tab bar, like a table view in UIKit.
+    void setLift(Node view, double by) {
         view.setTranslateY(by);
         lifted = by != 0 ? view : null;
         if (view.getParent() == pages) {
@@ -2435,8 +2470,8 @@ public class Shell extends StackPane {
         }
     }
 
-    // the page's view around the node, null outside the pages
-    Node pageOf(Node node) {
+    // the view of the page around the node, null outside the pages
+    Node findPageView(Node node) {
         for (Node parent = node; parent != null; parent = parent.getParent()) {
             if (parent.getParent() == pages) {
                 return parent;
@@ -2461,7 +2496,7 @@ public class Shell extends StackPane {
     }
 
     private void playPageMotion(Node view, Animation motion) {
-        pageMotionEnd = () -> keepOnly(view);
+        pageMotionEnd = () -> hideOtherPages(view);
         pageMotion = motion;
         pageMotion.setOnFinished(e -> finishPageMotion());
         pageMotion.play();
@@ -2474,16 +2509,16 @@ public class Shell extends StackPane {
      */
     private void springPages(Move move, Node incoming, Node outgoing, Spring spring, double progress, double velocity, boolean complete) {
         var kept = complete ? incoming : outgoing;
-        if (!Motion.isOn(this)) {
-            keepOnly(kept);
+        if (!Motion.isAnimated(this)) {
+            hideOtherPages(kept);
             return;
         }
         var motion = new SpringTransition(PAGE_PRECISION, value -> slide(move, incoming, outgoing, value));
-        motion.set(progress);
-        pageMotionEnd = () -> keepOnly(kept);
+        motion.setValue(progress);
+        pageMotionEnd = () -> hideOtherPages(kept);
         pageMotion = motion;
         motion.setOnFinished(e -> finishPageMotion());
-        motion.animateTo(spring, complete ? 1 : 0, velocity);
+        motion.animateTo(complete ? 1 : 0, spring, velocity);
         if (motion.getStatus() == Animation.Status.STOPPED) {
             finishPageMotion();
         }
@@ -2517,12 +2552,12 @@ public class Shell extends StackPane {
     }
 
     // hides the views of the pages under it without taking them out, which would end a press on them
-    private void keepOnly(Node view) {
+    private void hideOtherPages(Node view) {
         views.keySet().removeIf(page -> tabs.stream().noneMatch(tab -> tab.stack.contains(page)));
         pages.getChildren().removeIf(child -> child != view && !views.containsValue(child));
         // also the pages a width change moved onto the stack, which never got a view there
         List.copyOf(arrived).stream().filter(page -> tabs.stream().noneMatch(tab -> tab.stack.contains(page)))
-                .forEach(this::removed);
+                .forEach(this::callRemovedOnce);
         for (Node child : pages.getChildren()) {
             child.setVisible(child == view);
             child.setManaged(child == view);
@@ -2561,12 +2596,12 @@ public class Shell extends StackPane {
     //   between (NavigationBarHorizontalItemTokens, ShortNavigationBar.kt StartIconToLabelPadding).
     // - The iPad's tab sidebar: a row of 44 pt selected as a whole, with the tiled drawer's 12 pt between icon and
     //   label.
-    enum Row {
+    enum TabRowStyle {
         RAIL(false, false, 20, 56, 8),
         BAR(true, false, 0, 40, 4),
         SIDEBAR(false, true, 0, 44, 12);
 
-        Row(boolean centered, boolean fills, double start, double height, double gap) {
+        TabRowStyle(boolean centered, boolean fills, double start, double height, double gap) {
             this.centered = centered;
             this.fills = fills;
             this.start = start;
@@ -2663,15 +2698,15 @@ public class Shell extends StackPane {
             badgeText.addListener((obs, old, value) -> {
                 pill.getChildren().remove(badge);
                 button.getChildren().remove(badge);
-                badge = value == null ? null : IconButton.badge(value);
+                badge = value == null ? null : IconButton.createBadge(value);
                 placeBadge();
-                button.setAccessibleText(IconButton.withBadge(text, value));
+                button.setAccessibleText(IconButton.getTextWithBadge(text, value));
             });
         }
 
         // The iPad's tab bar at the top hides the icon and its pill. There the badge sits beside the label at its top
         // trailing corner, set by the chrome.
-        void badgeAtLabel(boolean value) {
+        void setBadgeAtLabel(boolean value) {
             if (value != badgeAtLabel) {
                 badgeAtLabel = value;
                 placeBadge();
@@ -2745,8 +2780,8 @@ public class Shell extends StackPane {
             return button.isDisabled();
         }
 
-        // see TabBarMinimize. The other tabs are out of reach while the bar minimizes and gone once it has.
-        void minimize(double progress, boolean selected) {
+        // see TabBarScrollBehavior. The other tabs are out of reach while the bar minimizes and gone once it has.
+        void setMinimizeProgress(double progress, boolean selected) {
             minimized = progress;
             minimizedSelected = selected;
             button.setMouseTransparent(!selected && progress > 0);
@@ -2754,8 +2789,8 @@ public class Shell extends StackPane {
             button.requestLayout();
         }
 
-        // From 0, the icon over the label, to 1, the icon then the label in the row's form
-        void arrange(double progress, Row form) {
+        // From 0, the icon above the label, to 1, the icon and then the label in the form of the row
+        void setRowProgress(double progress, TabRowStyle form) {
             if (progress != row || form != rowForm) {
                 row = progress;
                 rowForm = form;
@@ -2764,12 +2799,12 @@ public class Shell extends StackPane {
             }
         }
 
-        // [px] from the item's start to the end of the indicator of a rail row
-        double rowWidth() {
-            return Row.RAIL.start + rowIndicatorWidth(Row.RAIL);
+        // [px] from the start of the item to the end of the indicator of a rail row
+        double computeRowWidth() {
+            return TabRowStyle.RAIL.start + computeRowIndicatorWidth(TabRowStyle.RAIL);
         }
 
-        private double rowIndicatorWidth(Row form) {
+        private double computeRowIndicatorWidth(TabRowStyle form) {
             return button.snapSizeX(ROW_PADDING + iconNode.prefWidth(-1) + form.gap + rowLabel.prefWidth(-1) + ROW_PADDING);
         }
 
@@ -2780,7 +2815,7 @@ public class Shell extends StackPane {
             double p = row;
             var form = rowForm;
             double dx = (Math.max(button.minWidth(-1), button.prefWidth(-1)) - button.getWidth()) / 2;
-            double indicator = form.fills ? button.getWidth() : rowIndicatorWidth(form);
+            double indicator = form.fills ? button.getWidth() : computeRowIndicatorWidth(form);
             double start = form.centered ? (button.getWidth() - indicator) / 2 : form.start;
             double top = form.centered ? (button.getHeight() - form.height) / 2 : 0;
             pill.resizeRelocate(MathUtils.lerp(pill.getLayoutX() + dx, start, p),
@@ -2820,10 +2855,10 @@ public class Shell extends StackPane {
                 return;
             }
             labelMotion.getKeyFrames().setAll(
-                    new KeyFrame(alpha != null ? Motion.duration(alpha) : Motion.SHORT,
-                            new KeyValue(labelAlpha, target, Motion.curve(alpha, Motion.STANDARD))),
-                    new KeyFrame(size != null ? Motion.duration(size) : Motion.SHORT,
-                            new KeyValue(labelSize, target, Motion.curve(size, Motion.STANDARD))));
+                    new KeyFrame(alpha != null ? Motion.computeDuration(alpha) : Motion.SHORT,
+                            new KeyValue(labelAlpha, target, Motion.createCurve(alpha, Motion.STANDARD))),
+                    new KeyFrame(size != null ? Motion.computeDuration(size) : Motion.SHORT,
+                            new KeyValue(labelSize, target, Motion.createCurve(size, Motion.STANDARD))));
             labelMotion.playFromStart();
         }
 
@@ -2846,10 +2881,10 @@ public class Shell extends StackPane {
         private boolean minimizedSelected;
         // see arrange
         private double row;
-        private Row rowForm = Row.RAIL;
+        private TabRowStyle rowForm = TabRowStyle.RAIL;
         private final StringProperty badgeText = new SimpleStringProperty(this, "badge");
         private Label badge;
-        // see badgeAtLabel
+        // see setBadgeAtLabel
         private boolean badgeAtLabel;
 
     }
@@ -2859,7 +2894,7 @@ public class Shell extends StackPane {
         protected void layoutChildren() {
             super.layoutChildren();
             if (lifted != null) {
-                lift(lifted, lifted.getTranslateY());
+                setLift(lifted, lifted.getTranslateY());
             }
         }
     };
@@ -2873,22 +2908,22 @@ public class Shell extends StackPane {
     private boolean stackOnly;
     private final ReadOnlyObjectWrapper<Page> currentPage = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyObjectWrapper<Tab> selectedTab = new ReadOnlyObjectWrapper<>();
-    private final ReadOnlyBooleanWrapper compact = new ReadOnlyBooleanWrapper();
+    private final ReadOnlyBooleanWrapper compactHeight = new ReadOnlyBooleanWrapper();
     private boolean railHeightCompact;
     private final ReadOnlyObjectWrapper<WidthClass> widthClass = new ReadOnlyObjectWrapper<>(WidthClass.COMPACT);
-    private final InvalidationListener sceneResized = obs -> followScene();
-    // while followScene sets the size classes, see styleInLayout
+    private final InvalidationListener sceneResized = obs -> updateSizeClasses();
+    // while updateSizeClasses sets the size classes, see styleInLayout
     private boolean beforePulse;
     // the chrome changed before the pulse, see applyChrome
     private boolean padOnResize;
     private final EventHandler<KeyEvent> backKey = this::onKeyReleased;
     private final EventHandler<KeyEvent> popupKey = this::onPopupKey;
     private final ListChangeListener<Window> popups = this::onWindowsChanged;
-    private final InvalidationListener windowChanged = obs -> followWindow();
+    private final InvalidationListener windowChanged = obs -> updateShowingPage();
     private boolean watchingPopups;
     private boolean onWindow;
-    // the scene left its window, see followWindow
-    private boolean windowTookPage;
+    // the scene left its window, see hidePageWithoutWindow
+    private boolean hiddenWithoutWindow;
     // the scene whose window left, which dropped its styles
     private Scene windowlessScene;
     // the page that got onShow without onHide
@@ -2896,24 +2931,24 @@ public class Shell extends StackPane {
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
     private final ChangeListener<Object> barsChanged = this::onBarsChanged;
     private final InvalidationListener behaviorChanged = obs -> applyChrome();
-    private final InvalidationListener systemChanged = obs -> followPage(getCurrentPage());
+    private final InvalidationListener systemChanged = obs -> setShownPage(getCurrentPage());
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>();
     private final BooleanProperty alwaysShowTabLabels = new SimpleBooleanProperty(this, "alwaysShowTabLabels", true);
     private final BooleanProperty tabBarMinimizesOnScroll = new SimpleBooleanProperty(this, "tabBarMinimizesOnScroll");
     private final BooleanProperty sidebarExpanded = new SimpleBooleanProperty(this, "sidebarExpanded");
     private final BooleanProperty sidebarExpandable = new SimpleBooleanProperty(this, "sidebarExpandable", true);
-    private final ObjectProperty<ScreenOrientation> orientationLock = new SimpleObjectProperty<>(this, "orientationLock", ScreenOrientation.ANY) {
+    private final ObjectProperty<OrientationLock> orientationLock = new SimpleObjectProperty<>(this, "orientationLock", OrientationLock.ANY) {
         @Override
-        public void set(ScreenOrientation value) {
+        public void set(OrientationLock value) {
             super.set(Objects.requireNonNull(value));
         }
     };
     private final BooleanProperty keepScreenOn = new SimpleBooleanProperty(this, "keepScreenOn");
-    private final TabBarMinimize tabBarMinimize;
+    private final TabBarScrollBehavior tabBarScrollBehavior;
     private final ObjectBinding<Insets> appliedSafeArea = Bindings.createObjectBinding(
             () -> safeArea.get() != null ? safeArea.get() : MobileTheme.getSystemSafeArea(), safeArea, MobileTheme.systemSafeAreaProperty());
     // The root's own listener asks for the pulse. A change listener, as nothing else may read the root's overlap.
-    private final ChangeListener<Number> keyboardChanged = (obs, old, overlap) -> this.keyboardRoot.keyboardChanged(this);
+    private final ChangeListener<Number> keyboardChanged = (obs, old, overlap) -> this.keyboardRoot.addKeyboardShell(this);
     // of the frame while the keyboard stays, see pan
     private final Timeline panMotion = new Timeline();
     // [px] the frame's translateY, where it is or is on its way to
@@ -2923,7 +2958,7 @@ public class Shell extends StackPane {
     private boolean keyboardCovers;
     // [px] how far each tiled pane scrolled before the pages padded, see holdScrolls
     private final Map<ScrollPane, Double> heldScrolls = new IdentityHashMap<>();
-    // [px] where a press in the pages went down while a field of theirs had the focus, see besideTapped
+    // [px] position of a press beside the controls while a text field of the page has the focus, see onPageReleased
     private Point2D fieldPress;
     // null without one, the shell then has no keyboard
     private MobileRoot keyboardRoot;
@@ -2935,24 +2970,24 @@ public class Shell extends StackPane {
     // the sheets of showSheet until they close, from the lowest
     private final List<ModalSheet> sheets = new ArrayList<>();
     private final ReadOnlyBooleanWrapper sheetShowing = new ReadOnlyBooleanWrapper();
-    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
-    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.createStyleProperty(this, MOTION);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.createSchemeProperty(this, SCHEME);
     private NavigationDrawer drawer;
     private final ReadOnlyBooleanWrapper drawerShowing = new ReadOnlyBooleanWrapper();
-    private final BooleanProperty tileDrawer = new SimpleBooleanProperty(this, "tileDrawer", true);
+    private final BooleanProperty drawerTileable = new SimpleBooleanProperty(this, "drawerTileable", true);
     private final ReadOnlyBooleanWrapper drawerTiled = new ReadOnlyBooleanWrapper(this, "drawerTiled");
     // [px] the width that the size classes follow
     private double classWidth;
-    // a width with the stylesheet's platform has been followed, see followWidth
+    // a width with the stylesheet's platform has been followed, see updateWidthClass
     private boolean widthFollowed;
     private final ChangeListener<Boolean> drawerChanged = (obs, old, showing) -> drawerShowing.set(showing);
-    // the drawer's items on the rail, see railDrawer
+    // the drawer's items on the rail, see updateRailItems
     private boolean drawerOnRail;
     private final Map<NavigationDrawer.Item, Tab> drawerTabs = new LinkedHashMap<>();
-    private final InvalidationListener drawerSelected = obs -> selectDrawerTab();
+    private final InvalidationListener drawerSelected = obs -> updateDrawerTabSelection();
     private final InvalidationListener drawerItemsChanged = obs -> {
         if (drawerOnRail) {
-            railDrawer();
+            updateRailItems();
             applyChrome();
         }
     };
@@ -2972,12 +3007,12 @@ public class Shell extends StackPane {
     LongSupplier nanoTime = ControlClock::nanos;
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
-    // a rail item's label in the expanded rail's style, see Tab.arrange
+    // the label of a tab beside the icon, in the style of the expanded rail, see Tab.setRowProgress
     private static final PseudoClass ICON_START = PseudoClass.getPseudoClass("icon-start");
     // [px] 16 dp beside icon and label in the indicator of a row, as the scss's $sidebar-pill-padding in the iPad's
     // sidebar
     private static final double ROW_PADDING = 16;
-    private static final PseudoClass COMPACT = PseudoClass.getPseudoClass("compact");
+    private static final PseudoClass COMPACT = PseudoClass.getPseudoClass("compact-height");
     private static final PseudoClass MEDIUM = PseudoClass.getPseudoClass("medium");
     private static final PseudoClass EXPANDED = PseudoClass.getPseudoClass("expanded");
     static final PseudoClass GROUPED = PseudoClass.getPseudoClass("grouped");
@@ -3020,8 +3055,8 @@ public class Shell extends StackPane {
     // the S20's window was up within 250 ms
     private static final Duration PAN = Duration.millis(250);
 
-    private static final CssMetaData<Shell, Motion.Scheme> MOTION = Motion.styleMetaData(shell -> shell.motion);
-    private static final CssMetaData<Shell, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(shell -> shell.scheme);
+    private static final CssMetaData<Shell, Motion.Style> MOTION = Motion.createStyleMetaData(shell -> shell.motion);
+    private static final CssMetaData<Shell, MobileTheme.AndroidMotion> SCHEME = Motion.createSchemeMetaData(shell -> shell.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(StackPane.getClassCssMetaData(),
             MOTION, SCHEME);
 

@@ -34,26 +34,26 @@ public final class SensorSamples {
         return size;
     }
 
-    public Sensor sensor(int i) {
-        return SENSORS[buffer.getInt(offset(i) + SensorRecords.KIND)];
+    public Sensor getSensor(int i) {
+        return SENSORS[buffer.getInt(getByteOffset(i) + SensorRecords.KIND)];
     }
 
     /**
      * @return [ns] the OS's time of the sample on MobilePlatform.clockNanos()
      */
-    public long nanos(int i) {
-        return buffer.getLong(offset(i));
+    public long getTimestampNanos(int i) {
+        return buffer.getLong(getByteOffset(i));
     }
 
     /**
      * @param index 0 to 3 of the values listed by the Sensor: x, y, z of a vector, w, x, y, z of the
      *              orientation, or the pressure in the first
      */
-    public double value(int i, int index) {
-        return buffer.getDouble(offset(i) + SensorRecords.VALUES + Objects.checkIndex(index, 4) * Double.BYTES);
+    public double getValue(int i, int index) {
+        return buffer.getDouble(getByteOffset(i) + SensorRecords.VALUES + Objects.checkIndex(index, 4) * Double.BYTES);
     }
 
-    private int offset(int i) {
+    private int getByteOffset(int i) {
         return Objects.checkIndex(i, size) * SensorRecords.BYTES;
     }
 

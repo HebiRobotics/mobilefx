@@ -39,7 +39,7 @@ public class SearchBar extends Control {
         // Focus only on a tap. Otherwise a field that gets disabled would hand its focus and the keyboard to it.
         editor.setFocusTraversable(false);
         editor.getStyleClass().add(TextRole.BODY.getStyleClass());
-        editor.setPromptText(Strings.get("search.prompt"));
+        editor.setPromptText(Messages.get("search.prompt"));
         InputTraits.setReturnKey(editor, InputTraits.ReturnKey.SEARCH);
     }
 

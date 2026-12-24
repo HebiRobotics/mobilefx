@@ -46,8 +46,8 @@ public class MaterialSliderSkin extends SliderSkin {
             part.setManaged(false);
             part.setMouseTransparent(true);
         }
-        track = Skins.part(this, "track");
-        thumb = Skins.part(this, "thumb");
+        track = Skins.findPart(this, "track");
+        thumb = Skins.findPart(this, "thumb");
         Skins.snapDragsToTicks(control, thumb);
         addParts();
         Skins.cacheTickAxis(getChildren());
@@ -85,9 +85,9 @@ public class MaterialSliderSkin extends SliderSkin {
 
     private void placeParts() {
         boolean horizontal = getSkinnable().getOrientation() == Orientation.HORIZONTAL;
-        double size = horizontal ? Skins.height(active) : Skins.width(active);
-        double dot = Skins.width(stop);
-        // along the slider from its minimum, the left or the bottom end of the track
+        double size = horizontal ? Skins.computeHeight(active) : Skins.computeWidth(active);
+        double dot = Skins.computeWidth(stop);
+        // positions along the slider start at the minimum, which is the left or the bottom end of the track
         double trackStart = horizontal ? track.getLayoutX() : track.getLayoutY() + track.getHeight();
         double trackLength = horizontal ? track.getWidth() : track.getHeight();
         double handle = horizontal
@@ -124,15 +124,15 @@ public class MaterialSliderSkin extends SliderSkin {
         boolean showing = slider.isSnapToTicks() && slider.isPressed();
         bubble.pseudoClassStateChanged(SHOWING, showing);
         if (showing) {
-            double value = snappedValue(slider);
+            double value = computeSnappedValue(slider);
             var formatter = slider.getLabelFormatter();
             bubbleLabel.setText(formatter != null ? formatter.toString(value) : NumberFormat.getNumberInstance().format(value));
             placeBubble(slider.getOrientation() == Orientation.HORIZONTAL);
         }
     }
 
-    // Slider's snapValueToTicks, which a value set by code skips
-    private static double snappedValue(Slider slider) {
+    // same as snapValueToTicks in Slider, which does not run for a value set by code
+    private static double computeSnappedValue(Slider slider) {
         double spacing = slider.getMajorTickUnit() / (Math.max(slider.getMinorTickCount(), 0) + 1);
         double ticks = Math.round((slider.getValue() - slider.getMin()) / spacing);
         return Math.clamp(slider.getMin() + ticks * spacing, slider.getMin(), slider.getMax());
@@ -158,12 +158,12 @@ public class MaterialSliderSkin extends SliderSkin {
             // the page would take a drag along a vertical one at the slop. Compose's VerticalSlider gets the touch
             // first
             if (!horizontal) {
-                Scrolling.ownsDrags(getSkinnable(), Orientation.VERTICAL);
+                Scrolling.claimDrags(getSkinnable(), Orientation.VERTICAL);
             }
         } else if (type == MouseEvent.MOUSE_DRAGGED) {
             // past the slop along the track the finger belongs to the handle until the lift, wherever it strays
             if (Math.abs(along - pressAlong) > Gestures.TOUCH_SLOP) {
-                Scrolling.ownsDrags(getSkinnable(), Orientation.VERTICAL);
+                Scrolling.claimDrags(getSkinnable(), Orientation.VERTICAL);
             }
         } else if (type == MouseEvent.MOUSE_RELEASED) {
             getSkinnable().getProperties().remove(Scrolling.class);
@@ -201,8 +201,8 @@ public class MaterialSliderSkin extends SliderSkin {
         }
     }
 
-    // the clear leaves no track to go above, so the parts come back with the track and the tick marks
-    private void childrenChanged() {
+    // SliderSkin first clears the children, so there is no track yet. The parts are added once the track is back.
+    private void onChildrenChanged() {
         if (getChildren().contains(track)) {
             addParts();
             Skins.cacheTickAxis(getChildren());
@@ -219,7 +219,7 @@ public class MaterialSliderSkin extends SliderSkin {
     private final EventHandler<MouseEvent> onTrackPress = this::pressTrack;
     private final EventHandler<MouseEvent> onMouse = this::handleMouse;
     private final InvalidationListener onThumbMoved = obs -> placeParts();
-    private final ListChangeListener<Node> onChildren = change -> childrenChanged();
+    private final ListChangeListener<Node> onChildren = change -> onChildrenChanged();
     private double pressAlong;
 
     // 6 dp between the handle and either track, Compose's ThumbTrackGapSize (SliderTokens.ActiveHandleLeadingSpace)

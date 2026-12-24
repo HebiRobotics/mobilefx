@@ -31,7 +31,7 @@ void mobile_platform_display(void *thread, int widthPixels, int heightPixels, do
 static JavaVM *dalvikVM;
 static jobject context;
 static jclass hostClass; // MobileHost
-static jobject activity; // MobileHost.current
+static jobject activity; // MobileHost.currentActivity
 
 // The image writes System.out/err to fds 1 and 2, which Android discards unless the host asks for them in logcat.
 // They show under the tags stdout and stderr, like Android's own log.redirect-stdio
@@ -204,8 +204,8 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativePow
     mobile_platform_power(mobile_platform_thread(), batteryPercent, batteryCelsius, batteryState, thermalState);
 }
 
-// Called by MobilePermission.android. Returns the value of
-// MobileHost.requestPermissions, -1 also when Dalvik could not be reached
+// Called by MobilePermission.ofAndroid. Returns the value of MobileHost.requestPermissions, or -1 if Dalvik is not
+// available
 int mobile_platform_request_permissions(char **names, int count, long long request) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
@@ -227,8 +227,8 @@ int mobile_platform_request_permissions(char **names, int count, long long reque
     return state;
 }
 
-// Called by MobilePermission.android. Returns the value of
-// MobileHost.checkPermission, 1 (denied) also when Dalvik could not be reached
+// Called by MobilePermission.ofAndroid. Returns the value of MobileHost.checkPermission, or 1 (denied) if Dalvik is not
+// available
 int mobile_platform_check_permission(char *name) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
@@ -249,14 +249,14 @@ int mobile_platform_check_permission(char *name) {
     return status;
 }
 
-// Called by MobilePlatform.haptic
-void mobile_platform_haptic(int kind) {
+// Called by MobilePlatform.playHaptic
+void mobile_platform_play_haptic(int kind) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
     if (env == NULL) {
         return;
     }
-    jmethodID method = (*env)->GetStaticMethodID(env, hostClass, "haptic", "(I)V");
+    jmethodID method = (*env)->GetStaticMethodID(env, hostClass, "playHaptic", "(I)V");
     if (method != NULL) {
         (*env)->CallStaticVoidMethod(env, hostClass, method, (jint) kind);
     }
@@ -325,16 +325,16 @@ void mobile_platform_set_orientation_lock(int lock) {
     callHost("setOrientationLock", "(I)V", lock);
 }
 
-void mobile_platform_keep_screen_on(int on) {
-    callHost("keepScreenOn", "(Z)V", on != 0);
+void mobile_platform_set_keep_screen_on(int on) {
+    callHost("setKeepScreenOn", "(Z)V", on != 0);
 }
 
-void mobile_platform_app_dark(int dark) {
-    callHost("appDark", "(I)V", dark);
+void mobile_platform_set_appearance(int dark) {
+    callHost("setAppearance", "(I)V", dark);
 }
 
-void mobile_platform_move_to_back(void) {
-    callHost("moveToBack", "()V", JNI_FALSE);
+void mobile_platform_move_to_background(void) {
+    callHost("moveToBackground", "()V", JNI_FALSE);
 }
 
 /* For the other archives in the image */

@@ -10,7 +10,7 @@ import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -25,17 +25,17 @@ public class EmptyStateTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void loadingShowsASpinnerOverItsWords() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var state = EmptyState.loading();
             var spinner = assertInstanceOf(ProgressIndicator.class, state.getChildren().getFirst());
             assertTrue(spinner.isIndeterminate());
             assertNull(state.getIcon());
-            assertEquals(Strings.get("empty-state.loading"), state.getTitle());
+            assertEquals(Messages.get("empty-state.loading"), state.getTitle());
 
             // an app that edits it puts an icon in the spinner's place
             state.setIcon(Icons.REFRESH);
@@ -46,15 +46,15 @@ public class EmptyStateTest {
 
     @FxTest
     public void searchNamesTheQuery() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var state = EmptyState.search("Gripper");
             assertEquals(Icons.SEARCH, state.getIcon());
             assertEquals(3, state.getChildren().size());
             assertTrue(state.getTitle().contains("Gripper"), state.getTitle());
-            assertEquals(Strings.get("empty-state.search.text"), state.getText());
+            assertEquals(Messages.get("empty-state.search.text"), state.getText());
 
             for (String none : new String[]{null, ""}) {
-                assertEquals(Strings.get("empty-state.search.title"), EmptyState.search(none).getTitle());
+                assertEquals(Messages.get("empty-state.search.title"), EmptyState.search(none).getTitle());
             }
         });
     }
@@ -62,7 +62,7 @@ public class EmptyStateTest {
     // in a short column the title and the text were cut to a line each with an ellipsis
     @FxTest
     public void aShortParentKeepsTheWrappedText() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var state = new EmptyState(Icons.REFRESH, "No connection to the robot on the network",
                     "The robot did not answer, check that it is on and in the same network as the phone.");
             var filler = new Region();
@@ -79,7 +79,7 @@ public class EmptyStateTest {
     // ContentUnavailableView's actions under the description
     @FxTest
     public void actionUnderTheText() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var state = new EmptyState(Icons.REFRESH, "No connection", "The robot did not answer.");
             var retry = new Button("Try again");
             state.setAction(retry);
@@ -113,11 +113,11 @@ public class EmptyStateTest {
     @FxTest
     public void titleWrapsAtALargerTextSize() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var state = new EmptyState(Icons.REFRESH, "Nothing to show yet in this list of saved places", "Nothing to show yet.");
                 // as wide as the iPhone's and the S20's screens
-                var scene = new Scene(state, platform == MobileOs.IOS ? 393 : 360, 600);
-                scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 1.3));
+                var scene = new Scene(state, platform.isIos() ? 393 : 360, 600);
+                scene.setUserAgentStylesheet(FontScaleStylesheet.of(platform, 1.3));
                 state.applyCss();
                 state.layout();
                 var title = (Label) state.lookup(".title");

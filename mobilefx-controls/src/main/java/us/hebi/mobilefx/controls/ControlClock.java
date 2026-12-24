@@ -20,6 +20,20 @@ import java.util.concurrent.TimeUnit;
 public final class ControlClock {
 
     /**
+     * Whether the time of the controls runs by itself
+     */
+    public enum Mode {
+        /**
+         * The time of System.nanoTime
+         */
+        SYSTEM,
+        /**
+         * A test's time, which stands still until {@link #advance}
+         */
+        MANUAL
+    }
+
+    /**
      * The controls' time now, System.nanoTime's or the stepped one
      */
     public static long nanos() {
@@ -40,11 +54,11 @@ public final class ControlClock {
     }
 
     /**
-     * Switches to a test's time from now on, which stands still until {@link #advance}, or back to the system's. The
-     * timers of the other time are dropped.
+     * Switches to a test's time from now on, which stands still until {@link #advance}, or back to the system's. Each
+     * call drops the waiting timers, also one with the same mode.
      */
-    public static void step(boolean on) {
-        stepped = on;
+    public static void setMode(Mode mode) {
+        stepped = mode == Mode.MANUAL;
         steppedNanos = System.nanoTime();
         timers.clear();
     }

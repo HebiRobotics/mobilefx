@@ -123,15 +123,22 @@ public abstract class MapShape implements Styleable {
         return List.of(STROKE, STROKE_WIDTH);
     }
 
-    // the map's change of the points or the style while the shape is on it
-    void changed(boolean geometry) {
+    // the map's change of the points while the shape is on it
+    void notifyGeometryChanged() {
         if (map != null) {
-            map.shapeChanged(this, geometry);
+            map.handleShapeChanged(this, true);
         }
     }
 
-    // the CSS property of the shape's styleable property, for the shape and its style node
-    static <V> CssMetaData<Styleable, V> cssMetaData(String property, StyleConverter<?, V> converter, V initialValue,
+    // the map's change of the style while the shape is on it
+    void notifyStyleChanged() {
+        if (map != null) {
+            map.handleShapeChanged(this, false);
+        }
+    }
+
+    // the CSS metadata of a styleable property, which works for the shape and for its style node
+    static <V> CssMetaData<Styleable, V> createCssMetaData(String property, StyleConverter<?, V> converter, V initialValue,
                                                       Function<MapShape, StyleableProperty<V>> styleableProperty) {
         return new CssMetaData<>(property, converter, initialValue) {
             @Override
@@ -146,12 +153,12 @@ public abstract class MapShape implements Styleable {
         };
     }
 
-    // a color that CSS sets unless the app did, sent to the platform's shape when it changes
-    final StyleableObjectProperty<Color> colorProperty(String name, CssMetaData<Styleable, Color> cssMetaData) {
+    // A color that CSS can set unless the app did. Changes are sent to the native shape.
+    final StyleableObjectProperty<Color> createColorProperty(String name, CssMetaData<Styleable, Color> cssMetaData) {
         return new StyleableObjectProperty<>(cssMetaData.getInitialValue(this)) {
             @Override
             protected void invalidated() {
-                changed(false);
+                notifyStyleChanged();
             }
 
             @Override
@@ -195,16 +202,16 @@ public abstract class MapShape implements Styleable {
 
     }
 
-    static final CssMetaData<Styleable, Color> STROKE = cssMetaData("-map-stroke",
+    static final CssMetaData<Styleable, Color> STROKE = createCssMetaData("-map-stroke",
             StyleConverter.getColorConverter(), Color.BLACK, shape -> shape.stroke);
-    static final CssMetaData<Styleable, Number> STROKE_WIDTH = cssMetaData("-map-stroke-width",
+    static final CssMetaData<Styleable, Number> STROKE_WIDTH = createCssMetaData("-map-stroke-width",
             StyleConverter.getSizeConverter(), 4, shape -> shape.strokeWidth);
 
-    private final StyleableObjectProperty<Color> stroke = colorProperty("stroke", STROKE);
+    private final StyleableObjectProperty<Color> stroke = createColorProperty("stroke", STROKE);
     private final StyleableDoubleProperty strokeWidth = new StyleableDoubleProperty(4) {
         @Override
         protected void invalidated() {
-            changed(false);
+            notifyStyleChanged();
         }
 
         @Override

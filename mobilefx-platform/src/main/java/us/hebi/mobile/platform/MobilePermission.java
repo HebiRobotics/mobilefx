@@ -21,15 +21,15 @@ public final class MobilePermission {
      * module's META-INF/mobile/android/manifest.xml does that). GRANTED when all are granted, otherwise BLOCKED if
      * any is blocked, else DENIED. GRANTED on iOS and the desktop, which have no runtime permissions
      */
-    public static MobilePermission android(String... names) {
+    public static MobilePermission ofAndroid(String... names) {
         String[] permissions = names.clone();
         return of(() -> {
             if (!MobilePlatform.isAndroid()) {
                 return PermissionStatus.GRANTED.ordinal();
             }
             for (String permission : permissions) {
-                if (MobilePlatform.checkPermission(permission) != PermissionStatus.GRANTED) {
-                    return blockedOrDenied(permissions).ordinal();
+                if (!MobilePlatform.checkPermission(permission).isGranted()) {
+                    return getBlockedOrDenied(permissions).ordinal();
                 }
             }
             return PermissionStatus.GRANTED.ordinal();
@@ -81,7 +81,7 @@ public final class MobilePermission {
     }
 
     // BLOCKED if any is blocked, DENIED otherwise, for Android names that are not all granted
-    private static PermissionStatus blockedOrDenied(String[] permissions) {
+    private static PermissionStatus getBlockedOrDenied(String[] permissions) {
         for (String permission : permissions) {
             if (MobilePlatform.checkPermission(permission) == PermissionStatus.BLOCKED) {
                 return PermissionStatus.BLOCKED;

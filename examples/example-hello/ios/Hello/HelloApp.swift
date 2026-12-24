@@ -40,19 +40,19 @@ private func hello() -> String {
         return "hello_string returned nothing"
     }
     defer { hello_free(thread, string) }
-    return String(cString: string) + "\nhost threads \(callers())"
+    return String(cString: string) + "\nhost threads \(countCallers())"
 }
 
-// Four more threads call into the library, the count includes this one
-private func callers() -> Int32 {
+// Calls the library from four more threads. The count includes the calling thread.
+private func countCallers() -> Int32 {
     let done = DispatchGroup()
     for _ in 1...4 {
         done.enter()
         Thread.detachNewThread {
-            hello_callers(mobile_platform_thread())
+            hello_count_callers(mobile_platform_thread())
             done.leave()
         }
     }
     done.wait()
-    return hello_callers(mobile_platform_thread())
+    return hello_count_callers(mobile_platform_thread())
 }

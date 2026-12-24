@@ -4,7 +4,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import us.hebi.mobilefx.host.internal.FxThread;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,14 +21,14 @@ public class WebDownloadTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @BeforeEach
     public void createEngine() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             view = new WebView(1000);
-            engine = view.engine();
+            engine = view.getEngine();
             view.setOnDownload(events::add);
         });
     }
@@ -77,7 +77,7 @@ public class WebDownloadTest {
             view.setOnDownload(event -> {
                 throw failure;
             });
-            FxThread.onFx(() -> engine.downloadStarted("https://example.com/a.zip", "application/zip", "a.zip", 10));
+            FxThread.runOnFx(() -> engine.downloadStarted("https://example.com/a.zip", "application/zip", "a.zip", 10));
             assertEquals(List.of(failure), reported);
         } finally {
             thread.setUncaughtExceptionHandler(previous);

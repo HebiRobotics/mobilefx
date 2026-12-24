@@ -32,7 +32,7 @@ import java.util.List;
  * It shows its title, text, and action in a card with a caret ("caret"). The caret points down at the node and is
  * turned over below it. On Android it is Compose's, centered above the node, otherwise below, inside the root. On iOS
  * it is TipKit's popover, as wide as the root less its margins, with its arrow at the node. It is not a
- * {@link LayerEntry}, so back skips it. {@link TooltipPress} hides it.
+ * {@link BackClosable}, so back skips it. {@link TooltipPress} hides it.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -96,18 +96,19 @@ final class SceneRichTooltip extends Region {
         owner.localToSceneTransformProperty().addListener(ownerMoved);
         owner.layoutBoundsProperty().addListener(ownerMoved);
         tooltip.inScene = this;
-        // fades and scales together. Compose's grows from 0.8. TipKit's grows out of the arrow's tip.
-        boolean moves = Motion.isOn(this);
-        size.set(moves && !Motion.isReduced(this) ? (ios ? 0 : COMPOSE_FROM) : 1);
-        alpha.set(moves ? 0 : 1);
+        // The card fades and scales at the same time. In Compose it grows from 0.8, and in TipKit it grows out of the
+        // tip of the arrow.
+        boolean moves = Motion.isAnimated(this);
+        size.setValue(moves && !Motion.isReduced(this) ? (ios ? 0 : COMPOSE_FROM) : 1);
+        alpha.setValue(moves ? 0 : 1);
         if (moves) {
-            size.animateTo(ios ? Motion.RICH_TOOLTIP_GROW : spring(Motion.Token.FAST_SPATIAL), 1);
-            alpha.animateTo(ios ? Motion.RICH_TOOLTIP_GROW : spring(Motion.Token.FAST_EFFECTS), 1);
+            size.animateTo(1, ios ? Motion.RICH_TOOLTIP_GROW : getSpring(Motion.Token.FAST_SPATIAL));
+            alpha.animateTo(1, ios ? Motion.RICH_TOOLTIP_GROW : getSpring(Motion.Token.FAST_EFFECTS));
         }
         Event.fireEvent(tooltip, new WindowEvent(tooltip, WindowEvent.WINDOW_SHOWN));
     }
 
-    void dismiss() {
+    void close() {
         if (getParent() == null || hiding) {
             return;
         }
@@ -125,7 +126,7 @@ final class SceneRichTooltip extends Region {
         action.visibleProperty().unbind();
         action.managedProperty().unbind();
         caret.visibleProperty().unbind();
-        if (!Motion.isOn(this)) {
+        if (!Motion.isAnimated(this)) {
             remove();
             return;
         }
@@ -134,9 +135,9 @@ final class SceneRichTooltip extends Region {
         tooltip.leaving = this;
         size.setOnFinished(event -> removeWhenStill());
         alpha.setOnFinished(event -> removeWhenStill());
-        size.animateTo(ios ? Motion.RICH_TOOLTIP_SHRINK : spring(Motion.Token.FAST_SPATIAL),
-                Motion.isReduced(this) ? size.getValue() : ios ? 0 : COMPOSE_FROM);
-        alpha.animateTo(ios ? Motion.RICH_TOOLTIP_SHRINK : spring(Motion.Token.FAST_EFFECTS), 0);
+        size.animateTo(Motion.isReduced(this) ? size.getValue() : ios ? 0 : COMPOSE_FROM,
+                ios ? Motion.RICH_TOOLTIP_SHRINK : getSpring(Motion.Token.FAST_SPATIAL));
+        alpha.animateTo(0, ios ? Motion.RICH_TOOLTIP_SHRINK : getSpring(Motion.Token.FAST_EFFECTS));
         removeWhenStill();
     }
 
@@ -158,10 +159,11 @@ final class SceneRichTooltip extends Region {
         Event.fireEvent(tooltip, new WindowEvent(tooltip, WindowEvent.WINDOW_HIDDEN));
     }
 
-    // Compose's TooltipBox: the scale on FastSpatial, the alpha on FastEffects, also under the Views scheme
-    private Spring spring(Motion.Token token) {
+    // FastSpatial for the scale and FastEffects for the opacity, like TooltipBox in Compose. The Views scheme uses the
+    // springs of the standard scheme.
+    private Spring getSpring(Motion.Token token) {
         var scheme = this.scheme.get();
-        return token.spring(scheme == MobileTheme.AndroidMotion.VIEWS ? MobileTheme.AndroidMotion.STANDARD : scheme, this);
+        return token.getSpring(scheme == MobileTheme.AndroidMotion.VIEWS ? MobileTheme.AndroidMotion.STANDARD : scheme, this);
     }
 
     void hide() {
@@ -197,10 +199,10 @@ final class SceneRichTooltip extends Region {
                 : Math.min(Math.min(card.prefWidth(-1), card.maxWidth(-1)), getWidth());
         width = snapSizeX(width);
         double height = Math.min(snapSizeY(card.prefHeight(width)), getHeight());
-        Bounds bounds = sceneToLocal(Nodes.sceneBounds(owner));
+        Bounds bounds = sceneToLocal(Nodes.getSceneBounds(owner));
         double gap = ios ? IOS_EDGE : GAP;
-        // above only where it stays out of the status bar, otherwise below (the sampler's tips, on the S20)
-        var safe = Shell.safeArea(owner);
+        // above only if the card stays out of the status bar, otherwise below
+        var safe = Shell.findSafeArea(owner);
         double above = bounds.getMinY() - gap - height;
         boolean below = above < (safe == null ? 0 : safe.getTop());
         double x = ios ? IOS_MARGIN : Math.max(0, Math.min(bounds.getCenterX() - width / 2, getWidth() - width));
@@ -229,7 +231,7 @@ final class SceneRichTooltip extends Region {
     private final InvalidationListener ownerLeft = obs -> hide();
     // and it follows the node, as Compose's popup and TipKit's popover do
     private final ChangeListener<Object> ownerMoved = (obs, old, now) -> requestLayout();
-    private final boolean ios = MobileTheme.getPlatform() == MobileOs.IOS;
+    private final boolean ios = MobileTheme.getPlatform().isIos();
     private final Button action = new Button();
     private final Card card = new Card(action);
     private final Label title = new Label();
@@ -241,7 +243,7 @@ final class SceneRichTooltip extends Region {
         grown.setY(Math.max(0, value));
     });
     private final SpringTransition alpha = new SpringTransition(PRECISION, value -> card.setOpacity(Math.max(0, Math.min(1, value))));
-    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.createSchemeProperty(this, SCHEME);
     private MobileRoot root;
     private boolean hiding;
 
@@ -272,7 +274,7 @@ final class SceneRichTooltip extends Region {
     };
     private static final List<CssMetaData<? extends Styleable, ?>> CARD_CSS_META_DATA = Css.merge(VBox.getClassCssMetaData(),
             ACTION_GAP);
-    private static final CssMetaData<SceneRichTooltip, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(tooltip -> tooltip.scheme);
+    private static final CssMetaData<SceneRichTooltip, MobileTheme.AndroidMotion> SCHEME = Motion.createSchemeMetaData(tooltip -> tooltip.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
             SCHEME);
 

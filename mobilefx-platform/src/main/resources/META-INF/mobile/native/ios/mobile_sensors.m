@@ -34,7 +34,7 @@ static void setUp(void) {
 }
 
 // CMLogItem timestamps are seconds of uptime on the mach_absolute_time clock
-static void push(int kind, NSTimeInterval timestamp, double a, double b, double c, double d) {
+static void pushRecord(int kind, NSTimeInterval timestamp, double a, double b, double c, double d) {
     if (wantedMicros[kind] == 0) {
         return;
     }
@@ -83,13 +83,13 @@ static void applyDeviceMotion(void) {
         // g with the opposite sign of Android, flipped to Android's
         CMAcceleration user = data.userAcceleration;
         CMAcceleration gravity = data.gravity;
-        push(MOBILE_SENSORS_ACCELEROMETER, data.timestamp, (user.x + gravity.x) * -STANDARD_GRAVITY,
+        pushRecord(MOBILE_SENSORS_ACCELEROMETER, data.timestamp, (user.x + gravity.x) * -STANDARD_GRAVITY,
              (user.y + gravity.y) * -STANDARD_GRAVITY, (user.z + gravity.z) * -STANDARD_GRAVITY, 0);
-        push(MOBILE_SENSORS_LINEAR_ACCELERATION, data.timestamp, user.x * -STANDARD_GRAVITY, user.y * -STANDARD_GRAVITY,
+        pushRecord(MOBILE_SENSORS_LINEAR_ACCELERATION, data.timestamp, user.x * -STANDARD_GRAVITY, user.y * -STANDARD_GRAVITY,
              user.z * -STANDARD_GRAVITY, 0);
-        push(MOBILE_SENSORS_GYROSCOPE, data.timestamp, data.rotationRate.x, data.rotationRate.y, data.rotationRate.z, 0);
+        pushRecord(MOBILE_SENSORS_GYROSCOPE, data.timestamp, data.rotationRate.x, data.rotationRate.y, data.rotationRate.z, 0);
         CMQuaternion q = data.attitude.quaternion;
-        push(MOBILE_SENSORS_ORIENTATION, data.timestamp, q.w, q.x, q.y, q.z);
+        pushRecord(MOBILE_SENSORS_ORIENTATION, data.timestamp, q.w, q.x, q.y, q.z);
     }];
 }
 
@@ -105,7 +105,7 @@ static void applyMagnetometer(int periodMicros) {
     }
     [motion startMagnetometerUpdatesToQueue:sensorQueue withHandler:^(CMMagnetometerData *data, NSError *error) {
         if (data != nil) {
-            push(MOBILE_SENSORS_MAGNETOMETER, data.timestamp, data.magneticField.x, data.magneticField.y, data.magneticField.z, 0);
+            pushRecord(MOBILE_SENSORS_MAGNETOMETER, data.timestamp, data.magneticField.x, data.magneticField.y, data.magneticField.z, 0);
         }
     }];
 }
@@ -123,7 +123,7 @@ static void applyPressure(int periodMicros) {
     altimeter = [[CMAltimeter alloc] init];
     [altimeter startRelativeAltitudeUpdatesToQueue:sensorQueue withHandler:^(CMAltitudeData *data, NSError *error) {
         if (data != nil) {
-            push(MOBILE_SENSORS_PRESSURE, data.timestamp, data.pressure.doubleValue, 0, 0, 0); // kPa
+            pushRecord(MOBILE_SENSORS_PRESSURE, data.timestamp, data.pressure.doubleValue, 0, 0, 0); // kPa
         }
     }];
 }

@@ -56,7 +56,7 @@ import java.util.List;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-final class SceneMenu extends Region implements LayerEntry {
+final class SceneMenu extends Region implements BackClosable {
 
     // Menus.show's, also the root's for the ContextMenu of a control
     static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY) {
@@ -72,7 +72,7 @@ final class SceneMenu extends Region implements LayerEntry {
      * As show, for a long press on the control. On iOS the control is lifted out of the page with the menu at its
      * preview.
      */
-    static void lift(ContextMenu menu, Control control, double sceneX, double sceneY) {
+    static void showLifted(ContextMenu menu, Control control, double sceneX, double sceneY) {
         show(menu, control, new Point2D(sceneX, sceneY), true);
     }
 
@@ -96,10 +96,10 @@ final class SceneMenu extends Region implements LayerEntry {
         }
         // its last one fires onHidden before the next onShowing, also on its way out
         if (menu.getProperties().get(SceneMenu.class) instanceof SceneMenu last && last.root != null) {
-            last.dismiss();
-            last.closed();
+            last.close();
+            last.removeFromLayer();
         }
-        boolean ios = MobileTheme.getPlatform() == MobileOs.IOS;
+        boolean ios = MobileTheme.getPlatform().isIos();
         var lift = lifts && ios && anchor instanceof Control control ? new ContextMenuLift(control) : null;
         var shown = new SceneMenu(anchor, false, () -> {
         }, menu, lift == null && scene != null ? anchor.sceneToLocal(scene) : null, lift);
@@ -112,7 +112,7 @@ final class SceneMenu extends Region implements LayerEntry {
     /**
      * @param opener   the control the menu belongs to and is placed at
      * @param dropDown a box's list of values, at least as wide as the box, instead of a menu of actions
-     * @param onClose  when the menu closes other than through {@link #dismiss}, for the control to follow
+     * @param onClose  when the menu closes other than through {@link #close}, for the control to follow
      */
     SceneMenu(Region opener, boolean dropDown, Runnable onClose) {
         this(opener, dropDown, onClose, null, null, null);
@@ -131,7 +131,7 @@ final class SceneMenu extends Region implements LayerEntry {
         scrim.getStyleClass().add("scrim");
         // UIKit's "Dismiss popup" over the dimming view, as a screen reader cannot tap outside
         scrim.setAccessibleRole(AccessibleRole.BUTTON);
-        scrim.setAccessibleText(Strings.get("popup.dismiss"));
+        scrim.setAccessibleText(Messages.get("popup.dismiss"));
         scrim.addEventHandler(MouseEvent.MOUSE_PRESSED, event -> {
             event.consume();
             hide();
@@ -169,7 +169,7 @@ final class SceneMenu extends Region implements LayerEntry {
      *                 below or above it
      */
     void show(MobileRoot root, List<? extends MenuItem> items, int selected, boolean over) {
-        replace(root);
+        hideOtherMenus(root);
         rows.setItems(items);
         rows.reveal(selected);
         showOn(root, over);
@@ -180,7 +180,7 @@ final class SceneMenu extends Region implements LayerEntry {
      * node stays in the menu after the hide until something else takes it, such as the stock popup.
      */
     void show(MobileRoot root, Region content, boolean over) {
-        replace(root);
+        hideOtherMenus(root);
         this.content = content;
         if (content.getParent() != card) {
             // the themes' rules for a list and a calendar hang on the stock popup's style class
@@ -193,19 +193,19 @@ final class SceneMenu extends Region implements LayerEntry {
         showOn(root, over);
     }
 
-    // one menu per root, and this one again while it is still on its way out
-    private void replace(MobileRoot root) {
-        for (Node overlay : root.getLayer(MobileRoot.Layer.MENU).snapshot()) {
+    // There is one menu per root. This menu is replaced as well if it is still closing.
+    private void hideOtherMenus(MobileRoot root) {
+        for (Node overlay : root.getLayer(MobileRoot.Layer.MENU).copyChildren()) {
             if (overlay instanceof SceneMenu menu && menu != this) {
                 menu.hide();
                 // the page's blur belongs to one lift at a time, also while one goes back
                 if (menu.lift != null) {
-                    menu.closed();
+                    menu.removeFromLayer();
                 }
             }
         }
         if (this.root != null) {
-            closed();
+            removeFromLayer();
         }
     }
 
@@ -213,7 +213,7 @@ final class SceneMenu extends Region implements LayerEntry {
         this.root = root;
         this.over = over;
         showing = true;
-        android = MobileTheme.getPlatform() == MobileOs.ANDROID;
+        android = MobileTheme.getPlatform().isAndroid();
         // Android's exposed dropdown menu passes a tap beside it on, and a scrim would take it
         scrim.setVisible(!(android && dropDown));
         // placed in the next layout pass, after the opener, well before a finger moves past the slop onto a row
@@ -231,7 +231,7 @@ final class SceneMenu extends Region implements LayerEntry {
         if (filtered != null) {
             filtered.addEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);
         }
-        open();
+        appear();
     }
 
     @Override
@@ -246,7 +246,7 @@ final class SceneMenu extends Region implements LayerEntry {
             return FXCollections.observableArrayList(frame, scrim);
         }
         // the title of Compose's popup window, as a DropdownMenu is one
-        Object pane = MobileRoot.pane(attribute, Strings.get("pane.popup"));
+        Object pane = MobileRoot.queryPaneAttribute(attribute, Messages.get("pane.popup"));
         return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
     }
 
@@ -265,7 +265,7 @@ final class SceneMenu extends Region implements LayerEntry {
     @Override
     public void hide() {
         if (showing) {
-            dismiss();
+            close();
             onClose.run();
         }
     }
@@ -273,7 +273,7 @@ final class SceneMenu extends Region implements LayerEntry {
     /**
      * Fades out on Android, shrinks back toward its control on iOS, and leaves the layer
      */
-    void dismiss() {
+    void close() {
         if (!showing) {
             return;
         }
@@ -291,28 +291,28 @@ final class SceneMenu extends Region implements LayerEntry {
             filtered = null;
         }
         stopMotion();
-        if (!Motion.isOn(this)) {
-            closed();
+        if (!Motion.isAnimated(this)) {
+            removeFromLayer();
             return;
         }
         // with cross-fade it only fades
         boolean shrinks = !android && !Motion.isCrossFade(this);
         if (lift != null && shrinks) {
             // the preview springs back into the control's place while the menu shrinks into it
-            lift.returning();
+            lift.startReturn();
             var spring = new SpringTransition(PRECISION, value -> apply(value, value));
-            spring.set(frame.getOpacity());
-            spring.animateTo(Motion.MENU, 0);
-            play(spring, this::closed);
+            spring.setValue(frame.getOpacity());
+            spring.animateTo(0, Motion.MENU);
+            play(spring, this::removeFromLayer);
             return;
         }
         double from = frame.getOpacity();
-        Spring effects = android ? Motion.Token.FAST_EFFECTS.spring(scheme.get(), this) : null;
-        var fade = Motion.transition(
-                Motion.duration(effects, android ? dropDown ? Motion.DROPDOWN_CLOSE : Motion.MENU_CLOSE : Motion.IOS_MENU_CLOSE),
-                Motion.curve(effects, android ? Interpolator.LINEAR : Motion.IOS_MENU_CLOSING),
+        Spring effects = android ? Motion.Token.FAST_EFFECTS.getSpring(scheme.get(), this) : null;
+        var fade = Motion.createTransition(
+                Motion.computeDuration(effects, android ? dropDown ? Motion.DROPDOWN_CLOSE : Motion.MENU_CLOSE : Motion.IOS_MENU_CLOSE),
+                Motion.createCurve(effects, android ? Interpolator.LINEAR : Motion.IOS_MENU_CLOSING),
                 fraction -> apply(shrinks ? 1 - fraction : 1, from * (1 - fraction)));
-        play(fade, this::closed);
+        play(fade, this::removeFromLayer);
     }
 
     /**
@@ -320,15 +320,15 @@ final class SceneMenu extends Region implements LayerEntry {
      *
      * @param sceneX of the finger, as sceneY
      */
-    void slideOver(double sceneX, double sceneY) {
-        rows.slideOver(sceneX, sceneY);
+    void highlightRowAt(double sceneX, double sceneY) {
+        rows.highlightRowAt(sceneX, sceneY);
     }
 
     /**
      * Chooses the row that such a finger lifts on, like a tap on it
      */
-    void liftOver(double sceneX, double sceneY) {
-        rows.liftOver(sceneX, sceneY);
+    void chooseRowAt(double sceneX, double sceneY) {
+        rows.chooseRowAt(sceneX, sceneY);
     }
 
     // the container with its padding, as large as the stock menu
@@ -336,7 +336,7 @@ final class SceneMenu extends Region implements LayerEntry {
         return card;
     }
 
-    private void closed() {
+    private void removeFromLayer() {
         stopMotion();
         stopResize();
         rows.dispose();
@@ -349,14 +349,15 @@ final class SceneMenu extends Region implements LayerEntry {
             }
         }
         if (lift != null) {
-            lift.drop();
+            lift.restore();
         }
         setMouseTransparent(false);
         apply(1, 1);
     }
 
-    // The tap beside a menu without a scrim. Not one on the opener, whose own press and lift close the menu.
-    private void pressedInScene(MouseEvent event) {
+    // Closes a menu without a scrim after a press outside. A press on the opener does not count, because the opener
+    // closes the menu itself.
+    private void onScenePressed(MouseEvent event) {
         for (Node node = event.getTarget() instanceof Node target ? target : null; node != null; node = node.getParent()) {
             if (node == this || node == opener) {
                 return;
@@ -365,8 +366,8 @@ final class SceneMenu extends Region implements LayerEntry {
         hide();
     }
 
-    // an opener that left the scene takes its menu along, such as a row the app recreated
-    private void openerMoved() {
+    // an opener that left the scene closes the menu, such as a row that the app recreated
+    private void onOpenerMoved() {
         if (opener.getScene() != getScene()) {
             hide();
         } else {
@@ -374,26 +375,26 @@ final class SceneMenu extends Region implements LayerEntry {
         }
     }
 
-    // UIMenu's spring from its control, Material 3's expansion from the edge at the control
-    private void open() {
+    // UIMenu springs out of the control, and the menu of Material 3 expands from the edge at the control
+    private void appear() {
         stopMotion();
-        if (!Motion.isOn(this)) {
+        if (!Motion.isAnimated(this)) {
             apply(1, 1);
             return;
         }
         if (Motion.isCrossFade(this)) {
-            // A fade in place of the growth with cross-fade. UIMenu was measured under neither setting.
-            var fade = Motion.transition(Motion.CROSS_FADE, Interpolator.LINEAR, fraction -> apply(1, fraction));
+            // With cross-fade the menu fades in instead of growing. UIMenu was not measured with this setting.
+            var fade = Motion.createTransition(Motion.CROSS_FADE, Interpolator.LINEAR, fraction -> apply(1, fraction));
             apply(1, 0);
             play(fade, this::stopMotion);
-        } else if (android && Motion.Token.FAST_SPATIAL.spring(scheme.get(), this) != null) {
-            // Compose's DropdownMenu: the size on FastSpatial, the opacity on FastEffects
-            var size = Motion.Token.FAST_SPATIAL.spring(scheme.get(), this);
-            var opacity = Motion.Token.FAST_EFFECTS.spring(scheme.get(), this);
-            double sizeSeconds = Motion.duration(size).toSeconds();
-            double opacitySeconds = Motion.duration(opacity).toSeconds();
-            var sizeCurve = Motion.curve(size);
-            var opacityCurve = Motion.curve(opacity);
+        } else if (android && Motion.Token.FAST_SPATIAL.getSpring(scheme.get(), this) != null) {
+            // DropdownMenu in Compose uses FastSpatial for the size and FastEffects for the opacity
+            var size = Motion.Token.FAST_SPATIAL.getSpring(scheme.get(), this);
+            var opacity = Motion.Token.FAST_EFFECTS.getSpring(scheme.get(), this);
+            double sizeSeconds = Motion.computeDuration(size).toSeconds();
+            double opacitySeconds = Motion.computeDuration(opacity).toSeconds();
+            var sizeCurve = Motion.createCurve(size);
+            var opacityCurve = Motion.createCurve(opacity);
             var expand = new Transition() {
                 {
                     setCycleDuration(Duration.seconds(Math.max(sizeSeconds, opacitySeconds)));
@@ -410,43 +411,44 @@ final class SceneMenu extends Region implements LayerEntry {
             apply(0, 0);
             play(expand, this::stopMotion);
         } else if (android) {
-            var expand = Motion.transition(Motion.MENU_EXPAND, Motion.ENTER, fraction -> apply(fraction, fraction));
+            var expand = Motion.createTransition(Motion.MENU_EXPAND, Motion.ENTER, fraction -> apply(fraction, fraction));
             apply(0, 0);
             play(expand, this::stopMotion);
         } else {
             var spring = new SpringTransition(PRECISION, value -> apply(value, value));
-            spring.set(0);
-            spring.animateTo(Motion.MENU, 1);
+            spring.setValue(0);
+            spring.animateTo(1, Motion.MENU);
             apply(0, 0);
             play(spring, this::stopMotion);
         }
     }
 
-    // A submenu's rows in place of the last ones. The card goes from its height to theirs on UIMenu's spring,
-    // Compose's FastSpatial, or Views' expansion. With cross-fade at once, as the rows fade anyway.
-    private void rowsReplaced() {
+    // Other rows replaced the current ones, e.g., for a submenu. The height of the card changes with the spring of
+    // UIMenu, FastSpatial in Compose, or the expansion of Views. With cross-fade it changes immediately, because the
+    // rows fade anyway.
+    private void animateHeight() {
         stopResize();
         resizeFrom = card.getHeight();
-        if (!Motion.isOn(this) || Motion.isCrossFade(this) || resizeFrom <= 0) {
+        if (!Motion.isAnimated(this) || Motion.isCrossFade(this) || resizeFrom <= 0) {
             return;
         }
         if (android) {
-            var size = Motion.Token.FAST_SPATIAL.spring(scheme.get(), this);
-            var curve = size == null ? Motion.ENTER : Motion.curve(size);
-            var duration = size == null ? Motion.MENU_EXPAND : Motion.duration(size);
-            resize = Motion.transition(duration, Interpolator.LINEAR, fraction -> resizing(curve.interpolate(0.0, 1.0, fraction)));
+            var size = Motion.Token.FAST_SPATIAL.getSpring(scheme.get(), this);
+            var curve = size == null ? Motion.ENTER : Motion.createCurve(size);
+            var duration = size == null ? Motion.MENU_EXPAND : Motion.computeDuration(size);
+            resize = Motion.createTransition(duration, Interpolator.LINEAR, fraction -> setResizeProgress(curve.interpolate(0.0, 1.0, fraction)));
         } else {
-            var spring = new SpringTransition(PRECISION, this::resizing);
-            spring.set(0);
-            spring.animateTo(Motion.MENU, 1);
+            var spring = new SpringTransition(PRECISION, this::setResizeProgress);
+            spring.setValue(0);
+            spring.animateTo(1, Motion.MENU);
             resize = spring;
         }
-        resizing(0);
+        setResizeProgress(0);
         resize.setOnFinished(event -> stopResize());
         resize.play();
     }
 
-    private void resizing(double progress) {
+    private void setResizeProgress(double progress) {
         resizeProgress = progress;
         requestLayout();
     }
@@ -498,13 +500,13 @@ final class SceneMenu extends Region implements LayerEntry {
         frame.setOpacity(Math.min(1, Math.max(0, opacity)));
         if (lift != null) {
             double dim = Math.min(1, Math.max(0, opacity));
-            lift.apply(size, dim);
+            lift.setProgress(size, dim);
             scrim.setOpacity(dim);
         }
     }
 
-    // The root without what the system bars and the keyboard cover
-    private Bounds area() {
+    // the part of the root that the system bars and the keyboard do not cover
+    private Bounds computeArea() {
         double minX = 0;
         double minY = 0;
         double maxX = getWidth();
@@ -512,7 +514,7 @@ final class SceneMenu extends Region implements LayerEntry {
         var scene = getScene();
         var safe = MobileTheme.getSafeArea(opener);
         if (scene != null) {
-            var inScene = Nodes.sceneBounds(this);
+            var inScene = Nodes.getSceneBounds(this);
             minX += Math.max(0, safe.getLeft() - inScene.getMinX());
             minY += Math.max(0, safe.getTop() - inScene.getMinY());
             maxX -= Math.max(0, inScene.getMaxX() - (scene.getWidth() - safe.getRight()));
@@ -539,10 +541,10 @@ final class SceneMenu extends Region implements LayerEntry {
         }
         // a ContextMenu starts at its point, which moves with its node
         var box = sceneToLocal(opener.localToScene(at != null ? new BoundingBox(at.getX(), at.getY(), 0, 0) : opener.getLayoutBounds()));
-        var drawn = at == null && opener instanceof Region control ? sceneToLocal(opener.localToScene(Skins.drawn(control))) : box;
-        var area = area();
-        // A list at least as wide as its box, as a ComboBox's, up to the theme's max width. A list or a calendar has
-        // its own.
+        var drawn = at == null && opener instanceof Region control ? sceneToLocal(opener.localToScene(Skins.getDrawnBounds(control))) : box;
+        var area = computeArea();
+        // A list is at least as wide as the box, like for a ComboBox, up to the max width of the theme. The list of a
+        // ComboBox and the calendar have a separate max width.
         double maxWidth = content == null ? card.maxWidth(-1) : card.snappedLeftInset() + content.maxWidth(-1) + card.snappedRightInset();
         double width = Math.max(card.minWidth(-1), Math.min(Math.max(card.prefWidth(-1), dropDown ? box.getWidth() : 0), maxWidth));
         // inside the area's margins, where a calendar's days shrink
@@ -563,8 +565,9 @@ final class SceneMenu extends Region implements LayerEntry {
         boolean down = over ? box.getCenterY() < area.getMinY() + area.getHeight() / 2
                 : fitsBelow || !fitsAbove && below >= above;
         boolean edge = margin > 0 && !fitsBelow && !fitsAbove;
-        height = resized(height);
-        // Rows and a list scroll in their room. A calendar cannot shrink and lies over its field rather than the bars.
+        height = computeAnimatedHeight(height);
+        // Rows and lists scroll if there is not enough room. A calendar can't shrink, so it covers the field rather
+        // than the bars.
         double room = over || edge ? area.getHeight() : Math.max(0, down ? below : above);
         height = Math.max(Math.min(height, room), card.minHeight(given));
         // UIMenu over a control in the trailing half ends at its trailing edge
@@ -589,7 +592,7 @@ final class SceneMenu extends Region implements LayerEntry {
     // preview moved away from it as far as the area allows, at the preview's edge on its side of the area. The app's
     // preview moves sideways into the area too, while a picture stays over its control.
     private void placeLifted(Bounds source, Bounds area, double width, double height) {
-        var preview = lift.layout(source, area.getWidth());
+        var preview = lift.placePreview(source, area.getWidth());
         double shiftX = !lift.isCustom() ? 0
                 : Math.max(area.getMinX() - preview.getMinX(), Math.min(0, area.getMaxX() - preview.getMaxX()));
         double shift = Math.max(area.getMinY() - preview.getMinY(), Math.min(0, area.getMaxY() - preview.getMaxY()));
@@ -604,15 +607,15 @@ final class SceneMenu extends Region implements LayerEntry {
         }
         lift.setShift(shiftX, shift);
         var box = new BoundingBox(preview.getMinX() + shiftX, preview.getMinY() + shift, preview.getWidth(), preview.getHeight());
-        height = Math.max(Math.min(resized(height), Math.max(0, room)), card.minHeight(-1));
+        height = Math.max(Math.min(computeAnimatedHeight(height), Math.max(0, room)), card.minHeight(-1));
         boolean leading = box.getCenterX() < area.getMinX() + area.getWidth() / 2;
         double x = Math.max(area.getMinX() + TextMenu.MARGIN,
                 Math.min(leading ? box.getMinX() : box.getMaxX() - width, area.getMaxX() - TextMenu.MARGIN - width));
         place(x, down ? box.getMaxY() + LIFT_GAP : box.getMinY() - LIFT_GAP - height, width, height, box);
     }
 
-    // the card's height on its way to a submenu's rows
-    private double resized(double height) {
+    // the height of the card while it changes to the height of the new rows
+    private double computeAnimatedHeight(double height) {
         return resize == null ? height : resizeFrom + (height - resizeFrom) * resizeProgress;
     }
 
@@ -625,13 +628,14 @@ final class SceneMenu extends Region implements LayerEntry {
         card.resizeRelocate(0, 0, width, height);
         frame.setLayoutX(x);
         frame.setLayoutY(y);
-        rows.setCornerRadius(Math.max(0, cornerRadius() - card.snappedBottomInset()));
-        // grows from the control: from its middle along the menu, and from the menu's edge at the control
+        rows.setCornerRadius(Math.max(0, getCornerRadius() - card.snappedBottomInset()));
+        // grows from the middle of the control along the menu, and from the edge of the menu that is next to the
+        // control
         scale.setPivotX(Math.min(width, Math.max(0, box.getCenterX() - x)));
         scale.setPivotY(box.getCenterY() - y > height / 2 ? height : 0);
     }
 
-    private double cornerRadius() {
+    private double getCornerRadius() {
         var background = surface.getBackground();
         return background == null || background.getFills().isEmpty() ? 0
                 : background.getFills().get(0).getRadii().getBottomLeftHorizontalRadius();
@@ -657,13 +661,13 @@ final class SceneMenu extends Region implements LayerEntry {
         }
     };
     private final Region surface = new Region();
-    private final MenuRows rows = new MenuRows(item -> hide(), this::rowsReplaced);
+    private final MenuRows rows = new MenuRows(item -> hide(), this::animateHeight);
     private final StackPane card = new StackPane(rows);
     // what the open and close motion moves
     private final Group frame = new Group(surface, card);
     private final Scale scale = new Scale();
-    private final InvalidationListener openerMoved = observable -> openerMoved();
-    private final EventHandler<MouseEvent> pressedInScene = this::pressedInScene;
+    private final InvalidationListener openerMoved = observable -> onOpenerMoved();
+    private final EventHandler<MouseEvent> pressedInScene = this::onScenePressed;
     private MobileRoot root;
     // the list or calendar in place of the rows, null for a menu of items
     private Region content;
@@ -678,7 +682,7 @@ final class SceneMenu extends Region implements LayerEntry {
     // [px] the card's height before, and how far it went toward the rows' own
     private double resizeFrom;
     private double resizeProgress;
-    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.createSchemeProperty(this, SCHEME);
 
     // the style class of a section's caption
     static final String TITLE = "title";
@@ -693,7 +697,7 @@ final class SceneMenu extends Region implements LayerEntry {
     private static final double COMPOSE_FROM = 0.8;
     private static final double MATERIAL_FROM = 0.5;
     private static final double PRECISION = 0.002;
-    private static final CssMetaData<SceneMenu, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(menu -> menu.scheme);
+    private static final CssMetaData<SceneMenu, MobileTheme.AndroidMotion> SCHEME = Motion.createSchemeMetaData(menu -> menu.scheme);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
             SCHEME);
 

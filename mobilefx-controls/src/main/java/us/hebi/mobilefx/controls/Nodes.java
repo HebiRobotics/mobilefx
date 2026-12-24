@@ -32,8 +32,8 @@ public final class Nodes {
         node.managedProperty().bind(shown);
     }
 
-    /** The node's layout bounds in its scene's coordinates */
-    public static Bounds sceneBounds(Node node) {
+    /** The layout bounds of the node in scene coordinates */
+    public static Bounds getSceneBounds(Node node) {
         return node.localToScene(node.getLayoutBounds());
     }
 

@@ -4,7 +4,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,20 +22,20 @@ public class WebNavigationTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @BeforeEach
     public void createEngine() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             view = new WebView(1000);
-            engine = view.engine();
+            engine = view.getEngine();
         });
     }
 
     @Test
     public void handlerDecides() {
-        var request = new NavigationRequest("https://example.com/", true);
+        var request = new WebNavigationRequest("https://example.com/", true);
         assertTrue(WebEngine.allows(null, request));
         assertTrue(WebEngine.allows(r -> true, request));
         assertTrue(WebEngine.allows(r -> null, request));
@@ -44,15 +44,15 @@ public class WebNavigationTest {
 
     @FxTest
     public void handlerSeesTheRequest() {
-        var requests = new ArrayList<NavigationRequest>();
+        var requests = new ArrayList<WebNavigationRequest>();
         view.setNavigationHandler(request -> requests.add(request));
         assertNotNull(view.getNavigationHandler());
-        engine.navigationRequested(1, "mailto:someone@example.com", true);
-        engine.navigationRequested(2, "https://example.com/", false);
+        engine.handleNavigationRequested(1, "mailto:someone@example.com", true);
+        engine.handleNavigationRequested(2, "https://example.com/", false);
         assertEquals("mailto:someone@example.com", requests.get(0).getUrl());
         assertTrue(requests.get(0).isUserGesture());
         assertFalse(requests.get(1).isUserGesture());
-        assertEquals("NavigationRequest [url = https://example.com/, userGesture = false]", requests.get(1).toString());
+        assertEquals("WebNavigationRequest [url = https://example.com/, userGesture = false]", requests.get(1).toString());
     }
 
     @FxTest
@@ -66,8 +66,8 @@ public class WebNavigationTest {
             view.setNavigationHandler(request -> {
                 throw failure;
             });
-            assertFalse(WebEngine.allows(view.getNavigationHandler(), new NavigationRequest("https://example.com/", false)));
-            engine.navigationRequested(1, "https://example.com/", false);
+            assertFalse(WebEngine.allows(view.getNavigationHandler(), new WebNavigationRequest("https://example.com/", false)));
+            engine.handleNavigationRequested(1, "https://example.com/", false);
             assertEquals(List.of(failure, failure), reported);
         } finally {
             thread.setUncaughtExceptionHandler(previous);
@@ -79,14 +79,14 @@ public class WebNavigationTest {
         view.setNavigationHandler(request -> !request.getUrl().contains("foreign"));
         view.load("https://example.com");
         engine.loadStarted("https://example.com/");
-        engine.navigationRequested(1, "https://foreign.example/", true);
+        engine.handleNavigationRequested(1, "https://foreign.example/", true);
         assertTrue(view.isLoading(), "a denied tap leaves the page loading");
     }
 
     @FxTest
     public void denialWithoutLoadStartsNone() {
         view.setNavigationHandler(request -> false);
-        engine.navigationRequested(1, "tel:123", true);
+        engine.handleNavigationRequested(1, "tel:123", true);
         assertFalse(view.isLoading());
     }
 
@@ -95,13 +95,13 @@ public class WebNavigationTest {
         var changes = new ArrayList<String>();
         view.canGoBackProperty().addListener((obs, old, value) -> changes.add("back " + value));
         view.canGoForwardProperty().addListener((obs, old, value) -> changes.add("forward " + value));
-        engine.backForwardChanged(true, false);
-        engine.backForwardChanged(true, false);
+        engine.handleBackForwardChanged(true, false);
+        engine.handleBackForwardChanged(true, false);
         assertTrue(view.canGoBack());
         assertFalse(view.canGoForward());
-        engine.backForwardChanged(false, true);
+        engine.handleBackForwardChanged(false, true);
         view.close();
-        engine.backForwardChanged(true, true);
+        engine.handleBackForwardChanged(true, true);
         assertEquals(List.of("back true", "back false", "forward true", "forward false"), changes);
     }
 

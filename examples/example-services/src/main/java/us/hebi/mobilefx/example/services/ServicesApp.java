@@ -64,9 +64,9 @@ public class ServicesApp implements MobileApplication {
         back.setOnAction(event -> show(list));
         // hebiservices: URLs, the scheme of the Android manifest and the Partial-Info.plist, also the one of a start
         MobilePlatform.addUrlOpenListener(url -> System.out.println("services: url " + url), Runnable::run);
-        HostPage.listen();
-        NotificationsPage.listen();
-        PushPage.listen();
+        HostPage.addListeners();
+        NotificationsPage.addListeners();
+        PushPage.addListeners();
         show(list);
 
         page.paddingProperty().bind(Bindings.createObjectBinding(() -> {

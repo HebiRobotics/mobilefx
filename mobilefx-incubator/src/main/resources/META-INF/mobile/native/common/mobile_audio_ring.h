@@ -29,7 +29,7 @@ long long mobile_audio_read_nanos(void);
 long long mobile_audio_dropped_frames(void);
 
 // Whether mobile_audio_ring_interrupt was called since the last reset
-int mobile_audio_interrupted(void);
+int mobile_audio_is_interrupted(void);
 
 // The recording's reader, with MobileAudio's lock: empties the file ring and lets the writer fill it
 void mobile_audio_record_begin(void);
@@ -40,8 +40,8 @@ void mobile_audio_record_end(void);
 // Copies up to max_frames out of the file ring and returns their number
 int mobile_audio_record_read(int16_t *dst, int max_frames);
 
-// Empties the file ring from the reader's side and returns the frames it held
-long long mobile_audio_record_skip(void);
+// Called by the reader. Discards the frames in the file ring and returns how many there were
+long long mobile_audio_record_discard(void);
 
 // The frames the file ring had no room for since mobile_audio_record_begin, across resets
 long long mobile_audio_record_dropped(void);

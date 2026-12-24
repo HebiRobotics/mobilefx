@@ -313,7 +313,7 @@
     </build>
 
     <profiles>
-        <!-- Metal, macOS's default renderer, has no surface in a headless window and keeps a scene pulsing. FxTester
+        <!-- Metal, macOS's default renderer, has no surface in a headless window and keeps a scene pulsing. FxTestToolkit
              picks the software one itself, this covers the tests that start JavaFX on their own -->
         <profile>
             <id>macos-tests</id>

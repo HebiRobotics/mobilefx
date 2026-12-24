@@ -37,21 +37,21 @@ import us.hebi.mobilefx.controls.SideSheet;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.Tip;
-import us.hebi.mobilefx.sampler.SamplerPages.SamplePage;
+import us.hebi.mobilefx.sampler.SampleLayouts.RowsPage;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.LOGS;
-import static us.hebi.mobilefx.sampler.SamplerPages.MODULE;
-import static us.hebi.mobilefx.sampler.SamplerPages.chip;
-import static us.hebi.mobilefx.sampler.SamplerPages.closeWithPage;
-import static us.hebi.mobilefx.sampler.SamplerPages.column;
-import static us.hebi.mobilefx.sampler.SamplerPages.flow;
-import static us.hebi.mobilefx.sampler.SamplerPages.group;
-import static us.hebi.mobilefx.sampler.SamplerPages.joined;
-import static us.hebi.mobilefx.sampler.SamplerPages.logsPage;
-import static us.hebi.mobilefx.sampler.SamplerPages.nameField;
-import static us.hebi.mobilefx.sampler.SamplerPages.opening;
-import static us.hebi.mobilefx.sampler.SamplerPages.section;
-import static us.hebi.mobilefx.sampler.SamplerPages.undoSnackbar;
+import static us.hebi.mobilefx.sampler.SampleLayouts.LOGS;
+import static us.hebi.mobilefx.sampler.SampleLayouts.MODULE;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createFilterChip;
+import static us.hebi.mobilefx.sampler.SampleLayouts.closeWithPage;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createColumn;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createFlow;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createGroupHeader;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createPage;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createLogsPage;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createNameField;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createUndoSnackbar;
+import static us.hebi.mobilefx.sampler.Samples.runOnceOpened;
 
 /**
  * Dialogs, sheets, a popover, menus, snackbars, tooltips and tips, and the checks of dialog layouts, stacked
@@ -63,27 +63,28 @@ import static us.hebi.mobilefx.sampler.SamplerPages.undoSnackbar;
 final class DialogsPage {
 
     static Region create() {
-        return joined(group("Dialogs", "SceneDialog"), overlays(),
-                group("Sheets", "BottomSheet · ActionSheet"), sheets(),
-                group("Detents and popover", "BottomSheet · Popover"), detents(),
-                group("Menus", "MenuButton"), MenusPage.menus(),
-                group("Context menu", "ContextMenu · Menus"), MenusPage.contextMenu(),
-                group("Snackbars", "Snackbar"), snackbars(),
-                group("Tooltips and tips", "Tooltip · Tip"), tooltips(),
-                group("Custom content in a sheet", "BottomSheet"), sheetContent());
+        return createPage(createGroupHeader("Dialogs", "SceneDialog"), createDialogs(),
+                createGroupHeader("Sheets", "BottomSheet · ActionSheet"), createSheets(),
+                createGroupHeader("Detents and popover", "BottomSheet · Popover"), createSheetButtons(),
+                createGroupHeader("Menus", "MenuButton"), MenusPage.createMenus(),
+                createGroupHeader("Context menu", "ContextMenu · Menus"), MenusPage.createContextMenu(),
+                createGroupHeader("Snackbars", "Snackbar"), createSnackbars(),
+                createGroupHeader("Tooltips and tips", "Tooltip · Tip"), createTooltips(),
+                createGroupHeader("Custom content in a sheet", "BottomSheet"), createSheetContent());
     }
 
-    // A tooltip and rich tooltips, each shown by a long press on its button. A rich tooltip's action puts the tooltip's
-    // title into the Last action row. One rich tooltip goes below its button where it has no room above, one is plain,
-    // and one has a caret. The snapshots show the one with the caret open over the rows above it. Between them is a
-    // Tip, shown by its button three times at most, or until its action.
-    private static Region tooltips() {
+    // A tooltip, three rich tooltips, and a tip. A long press on a button shows the tooltip, and the action of a rich
+    // tooltip puts its title into the "Last action" row. The first rich tooltip has the default look. The second one is
+    // shown below the button if there is no room above, and the third one has a caret. The snapshots show the one with
+    // the caret, which covers the rows above the button. The tip is shown by a button, up to three times or until the
+    // user taps the action.
+    private static Region createTooltips() {
         var last = new ListItem();
         last.setTitle("Last action");
         last.setValue("None");
 
         var below = new Button("Hold at the top edge");
-        below.setTooltip(richTooltip("Below its button", "A card that does not fit above its button shows below it.", last));
+        below.setTooltip(createRichTooltip("Below its button", "A card that does not fit above its button shows below it.", last));
         var withTooltip = new Button("Hold for a tooltip");
         withTooltip.setTooltip(new Tooltip("A tooltip"));
         // the look of a tooltip without its window, so the snapshots show it
@@ -91,13 +92,13 @@ final class DialogsPage {
         tooltip.getStyleClass().add("tooltip");
 
         var withAction = new Button("Hold for a rich tooltip");
-        withAction.setTooltip(richTooltip("Save for later", PIN_ACTIONS, last));
+        withAction.setTooltip(createRichTooltip("Save for later", PIN_ACTIONS, last));
 
         var withCaret = new Button("Hold for one with a caret");
-        var caret = richTooltip("Points at its button", PIN_ACTIONS, last);
+        var caret = createRichTooltip("Points at its button", PIN_ACTIONS, last);
         caret.setCaretVisible(true);
         withCaret.setTooltip(caret);
-        withCaret.setId(SamplerPages.OPEN);
+        withCaret.setId(Samples.OPEN);
 
         var tip = new Tip("sampler.tips.pin");
         tip.setTitle("Pin actions");
@@ -110,21 +111,21 @@ final class DialogsPage {
         shown.setTitle("Tip");
         shown.valueProperty().bind(Bindings.createStringBinding(() -> tip.isInvalidated()
                 ? "invalidated" : "shown " + tip.getDisplayCount() + " of 3", tip.displayCountProperty(), tip.invalidatedProperty()));
-        return column(withTooltip, flow(tooltip), withAction, below, showTip, shown, last, withCaret);
+        return createColumn(withTooltip, createFlow(tooltip), withAction, below, showTip, shown, last, withCaret);
     }
 
-    private static RichTooltip richTooltip(String title, String text, ListItem last) {
+    private static RichTooltip createRichTooltip(String title, String text, ListItem last) {
         var tip = new RichTooltip(title, text);
         tip.setActionText("Learn more");
         tip.setOnAction(event -> last.setValue(title));
         return tip;
     }
 
-    private static Region overlays() {
-        // The look of a dialog without its window, so the snapshots show it. It is a destructive alert without a
-        // preferred action.
-        // JavaFX's DialogPane has no content bias, so a parent sizes it at prefHeight(-1), and outside a Dialog its
-        // layoutChildren then grows it past its slot
+    private static Region createDialogs() {
+        // The look of a dialog without the window, so it is visible in the snapshots. It is a destructive alert without
+        // a preferred action.
+        // The DialogPane of JavaFX has no content bias, so a parent sizes it with prefHeight(-1). Outside of a Dialog,
+        // layoutChildren then makes it taller than the space that it got.
         var pane = new DialogPane() {
             @Override
             public Orientation getContentBias() {
@@ -164,18 +165,17 @@ final class DialogsPage {
         rename.setOnAction(event -> closeWithPage(rename, SceneDialog.prompt(rename, "Prompt", "Name", "Text",
                 text -> Sampler.log("sampler: renamed to " + text))));
         var secure = new Button("Password");
-        secure.setOnAction(event -> closeWithPage(secure, SceneDialog.securePrompt(secure, "Secure prompt", "Password",
+        secure.setOnAction(event -> closeWithPage(secure, SceneDialog.promptPassword(secure, "Secure prompt", "Password",
                 text -> Sampler.log("sampler: signed in"))));
         var message = new Button("Message");
         message.setOnAction(event -> closeWithPage(message, SceneDialog.alert(message, "Message", "Saved",
                 result -> Sampler.log("sampler: dismissed with " + result))));
-        return column(pane, flow(update, alert, delete, rename, secure, message));
+        return createColumn(pane, createFlow(update, alert, delete, rename, secure, message));
     }
 
-    // Dialogs in roots of their own, so each shows in the place of the sample over its scrim: plain, with two actions
-    // that do not fit side by side, and with fields
-    static Region dialogLayouts() {
-        // a root of its own, so the dialog shows in the place of the sample
+    // Dialogs in separate roots, so each one shows in place of the sample with a scrim. One is plain, one has two
+    // actions that do not fit side by side, and one has text fields.
+    static Region createDialogLayouts() {
         var host = new MobileRoot();
         host.setPrefHeight(300);
         SceneDialog.alert(host, "SceneDialog", "In the scene over a scrim, instead of a window.", ButtonType.OK, ButtonType.CANCEL);
@@ -201,172 +201,174 @@ final class DialogsPage {
         withFields.setPrefHeight(300);
         new SceneDialog(signIn).show(withFields, result -> {
         });
-        return column(section("Scene dialogs", "SceneDialog"), host, longActions, withFields);
+        return createColumn(createSectionTitle("Scene dialogs", "SceneDialog"), host, longActions, withFields);
     }
 
-    // Overlays over one another and with a text field for the keyboard. Each opens from a row of a shell's page, so
-    // back and the keyboard go through the root. They are a snackbar at the theme's edge or the one picked with
-    // -mobile-side, a sheet that opens a dialog and a snackbar over itself, a dialog, a popover (a sheet on a phone), and
-    // a side sheet. The rows fit both phones without scrolling.
-    static Shell stackedOverlays() {
+    // Overlays above each other, and with a text field for the keyboard. Each one opens from a row on a page of the
+    // shell, so the back action and the keyboard go through the root. The rows fit on both phones without scrolling:
+    // - a snackbar at the default edge of the theme, or at the edge picked with -mobile-snackbar-side
+    // - a sheet that opens a dialog and a snackbar above itself
+    // - a dialog, a popover (a sheet on a phone), and a side sheet
+    static Shell createStackedOverlays() {
         var shell = new Shell();
         var snackbar = new ListItem("Snackbar");
         var side = new SegmentedControl("Top", "Bottom");
         snackbar.setTrailing(side);
         snackbar.setOnAction(event -> {
-            var shown = undoSnackbar("Item deleted");
+            var shown = createUndoSnackbar("Item deleted");
             if (side.getSelectedIndex() >= 0) {
-                shown.setStyle("-mobile-side: " + (side.getSelectedIndex() == 0 ? "top" : "bottom"));
+                shown.setStyle("-mobile-snackbar-side: " + (side.getSelectedIndex() == 0 ? "top" : "bottom"));
             }
             shown.show(shell);
         });
         var sheet = new ListItem("Sheet with field");
         sheet.setOnAction(e -> {
-            var name = nameField();
+            var name = createNameField();
             VBox.setMargin(name, new Insets(0, 20, 12, 20));
             var over = new Button("Snackbar");
-            over.setOnAction(event -> undoSnackbar("Over the sheet").show(shell));
-            var content = new BottomSheet("Sheet with field").message("The keyboard lifts the sheet.");
+            over.setOnAction(event -> createUndoSnackbar("Over the sheet").show(shell));
+            var content = new BottomSheet("Sheet with field").addMessage("The keyboard lifts the sheet.");
             content.getChildren().add(name);
-            content.buttons(alertButton(shell), over).show(shell);
+            content.addButtons(createAlertButton(shell), over).show(shell);
         });
         var dialog = new ListItem("Dialog with field");
         dialog.setOnAction(event -> {
             var pane = new DialogPane();
             pane.setHeaderText("Dialog with field");
-            // in a pane, which takes the dialog's content padding around the field
-            pane.setContent(new VBox(nameField()));
+            // in a pane, which gets the content padding of the dialog around the field
+            pane.setContent(new VBox(createNameField()));
             pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
             new SceneDialog(pane).show(shell, result -> {
             });
         });
-        var bubble = new VBox(8, new Label("A popover"), alertButton(shell));
+        var bubble = new VBox(8, new Label("A popover"), createAlertButton(shell));
         bubble.setPadding(new Insets(16));
         var popover = new Popover(bubble);
         var pointed = new ListItem("Popover");
         pointed.setOnAction(event -> popover.show(pointed));
         var sideSheet = new ListItem("Side sheet");
-        sideSheet.setOnAction(event -> new SideSheet("Side sheet", new VBox(nameField())).show(shell));
+        sideSheet.setOnAction(event -> new SideSheet("Side sheet", new VBox(createNameField())).show(shell));
         var rows = new VBox(snackbar, sheet, dialog, pointed, sideSheet);
         shell.addTab("First", Icons.CHECK, new Page("Stacked overlays", rows));
-        shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        shell.addTab("Second", Icons.REFRESH, new RowsPage("Second"));
         return shell;
     }
 
-    // opens a dialog over whatever shows the button
-    private static Button alertButton(Shell shell) {
+    // opens a dialog above the overlay that contains the button
+    private static Button createAlertButton(Shell shell) {
         var alert = new Button("Alert");
         alert.setOnAction(event -> SceneDialog.alert(shell, "Alert", "Over what opened it.", ButtonType.OK, ButtonType.CANCEL));
         return alert;
     }
 
-    // the look of the sheets without their overlays, so the snapshots show them
-    private static Region sheets() {
+    // the look of the sheets without the overlays, so they are visible in the snapshots
+    private static Region createSheets() {
         var sheet = new BottomSheet("Bottom sheet")
-                .section("Section header")
-                .action(Icons.REFRESH, "Action with detail", "Detail", () -> {
+                .addSection("Section header")
+                .addAction(Icons.REFRESH, "Action with detail", "Detail", () -> {
                 })
-                .action(Icons.EDIT, "Action", () -> {
+                .addAction(Icons.EDIT, "Action", () -> {
                 })
-                .action(Icons.CLOSE, "Destructive action", () -> {
+                .addAction(Icons.CLOSE, "Destructive action", () -> {
                 }, ActionStyle.DESTRUCTIVE);
         var actions = new ActionSheet("Action sheet", "Message")
-                .action("Action", () -> {
+                .addAction("Action", () -> {
                 })
-                .action("Destructive action", () -> {
+                .addAction("Destructive action", () -> {
                 }, ActionStyle.DESTRUCTIVE);
         var done = new Button("Done");
         var save = new Button("Save");
         save.getStyleClass().add(Styles.ACCENT);
         var edit = new BottomSheet("Edit item")
-                .closeAction(() -> {
+                .setCloseAction(() -> {
                 })
-                .headerAction(done)
-                .message("The header holds an action beside the title, the footer the main button.")
-                .footer(save);
-        return new VBox(16, onGray(sheet), actions, onGray(edit));
+                .setHeaderAction(done)
+                .addMessage("The header has an action beside the title, and the footer has the main button.")
+                .setFooter(save);
+        return new VBox(16, placeOnGray(sheet), actions, placeOnGray(edit));
     }
 
-    // A white iOS sheet has no visible edges on the white page. A real sheet opens over a dimmed page
-    private static Region onGray(BottomSheet sheet) {
+    // A white iOS sheet has no visible edges on the white page. A real sheet opens above a dimmed page.
+    private static Region placeOnGray(BottomSheet sheet) {
         var surface = new StackPane(sheet);
         surface.getStyleClass().addAll(Styles.GROUPED, "sheet-sample");
-        surface.getStylesheets().add(SamplerPages.STYLESHEET);
+        surface.getStylesheets().add(SampleLayouts.STYLESHEET);
         return surface;
     }
 
-    // a sheet with two detents, a pushed page's standard sheet, a page in a sheet, and a popover, which is a bubble on a
-    // tablet and a sheet on a phone
-    private static Region detents() {
+    // buttons for a sheet with two detents, a page with a standard sheet, a page in a sheet, and a popover, which is a
+    // bubble on a tablet and a sheet on a phone
+    private static Region createSheetButtons() {
         var detents = new Button("Sheet with detents");
-        detents.setOnAction(event -> detentSheet().show(detents));
+        detents.setOnAction(event -> createDetentSheet().show(detents));
         var standard = new Button("Standard sheet");
         standard.setOnAction(event -> {
-            var page = new SamplePage("Standard sheet");
-            page.setBottomSheet(standardSheet());
+            var page = new RowsPage("Standard sheet");
+            page.setBottomSheet(createStandardSheet());
             Shell.of(standard).push(page);
         });
-        var popover = filtersPopover();
+        var popover = createFiltersPopover();
         var pointed = new Button("Popover");
         pointed.setOnAction(event -> popover.show(pointed));
         var paged = new Button("Page in a sheet");
-        paged.setOnAction(event -> MobileRoot.of(paged).showSheet(settingsPage()));
-        return column(flow(detents, standard, paged, pointed));
+        paged.setOnAction(event -> MobileRoot.of(paged).showSheet(createSettingsPage()));
+        return createColumn(createFlow(detents, standard, paged, pointed));
     }
 
-    // a page with a page behind a row, which opens in the same sheet
-    private static Page settingsPage() {
+    // a page with a row that opens another page in the same sheet
+    private static Page createSettingsPage() {
         var sounds = new ListGroup("Sounds", ListItem.toggle("Vibrate", new SimpleBooleanProperty(true)),
                 ListItem.toggle("Mute", new SimpleBooleanProperty()));
         var page = new Page("Settings");
-        page.setContent(Page.groupedScrollPane(new VBox(sounds, new ListGroup("Account",
-                ListItem.disclosure("Profile", () -> page.getShell().push(new SamplePage("Profile")))))));
+        page.setContent(Page.createGroupedScrollPane(new VBox(sounds, new ListGroup("Account",
+                ListItem.disclosure("Profile", () -> page.getShell().push(new RowsPage("Profile")))))));
         return page;
     }
 
-    // a sheet with a medium and a large detent, which opens at the medium one
-    private static BottomSheet detentSheet() {
-        var sheet = new BottomSheet("Sheet with detents").detents(BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
-                .message("Drag up for the whole list, which scrolls from there.");
+    // a sheet with a medium and a large detent that opens at the medium one
+    private static BottomSheet createDetentSheet() {
+        var sheet = new BottomSheet("Sheet with detents").setDetents(BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
+                .addMessage("Drag up for the whole list, which scrolls from there.");
         for (int i = 1; i <= 16; i++) {
-            sheet.choice("Item " + i, i == 1, () -> {
+            sheet.addChoice("Item " + i, i == 1, () -> {
             });
         }
         // stays at the bottom of the screen at either detent and while the list scrolls
         var done = new Button("Done");
         done.getStyleClass().add(Styles.ACCENT);
         done.setOnAction(event -> sheet.hide());
-        return sheet.footer(done);
+        return sheet.setFooter(done);
     }
 
-    // a page's standard sheet, which peeks at the bottom of the page and drags up to a medium and a large detent
-    private static BottomSheet standardSheet() {
-        var sheet = new BottomSheet("Nearby devices").detents(BottomSheet.Detent.height(STANDARD_SHEET_PEEK),
+    // The standard sheet of a page. It peeks out at the bottom of the page and can be dragged up to a medium and a
+    // large detent.
+    private static BottomSheet createStandardSheet() {
+        var sheet = new BottomSheet("Nearby devices").setDetents(BottomSheet.Detent.height(STANDARD_SHEET_PEEK),
                         BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
-                .message("12 devices in reach");
-        // docked, so a tapped choice moves the check and the sheet stays
+                .addMessage("12 devices in reach");
+        // a docked sheet stays open, so a tap only moves the check mark
         for (int i = 1; i <= 12; i++) {
-            sheet.choice("Device " + i, i == 1, () -> {
+            sheet.addChoice("Device " + i, i == 1, () -> {
             });
         }
         return sheet;
     }
 
-    // in a bottom sheet on a phone, as it opens from the bar's button
-    static Shell popoverCompact() {
+    // a popover that opens from a button in the top bar. On a phone it is shown as a bottom sheet.
+    static Shell createCompactPopover() {
         var shell = new Shell();
-        var popover = filtersPopover();
+        var popover = createFiltersPopover();
         var filters = new Button("Filters");
         filters.getStyleClass().add(Styles.FLAT);
         filters.setOnAction(event -> popover.show(filters));
-        var page = new SamplePage("Modules");
+        var page = new RowsPage("Modules");
         page.getTopAppBar().getActions().setAll(filters);
         shell.addTab("Modules", MODULE, page);
-        shell.addTab("Logs", LOGS, logsPage());
-        return opening(shell, () -> popover.show(filters));
+        shell.addTab("Logs", LOGS, createLogsPage());
+        return runOnceOpened(shell, () -> popover.show(filters));
     }
 
-    private static Popover filtersPopover() {
+    private static Popover createFiltersPopover() {
         var apply = new Button("Apply");
         var content = new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), apply);
         content.setPadding(new Insets(16));
@@ -375,12 +377,12 @@ final class DialogsPage {
         return popover;
     }
 
-    // The look of the snackbar, also with its dismiss action, without its overlay. Within the page's margins, the bar
-    // keeps 8 px of its own to the screen's sides on iOS and 16 on Android.
-    private static Region snackbars() {
-        var snackbar = new Snackbar("Snackbar with action").action("Undo", () -> {
+    // The look of the snackbar without the overlay, once with a dismiss action. The bar already keeps a distance to the
+    // sides of the screen, 8 px on iOS and 16 px on Android, in addition to the padding of the page.
+    private static Region createSnackbars() {
+        var snackbar = new Snackbar("Snackbar with action").setAction("Undo", () -> {
         });
-        var dismissible = new Snackbar("Snackbar with dismiss").action("View", () -> {
+        var dismissible = new Snackbar("Snackbar with dismiss").setAction("View", () -> {
         });
         dismissible.setDismissActionVisible(true);
         var content = new VBox(snackbar, dismissible);
@@ -388,16 +390,16 @@ final class DialogsPage {
         return content;
     }
 
-    // a sheet whose content is the app's own, chips to filter by
-    private static Region sheetContent() {
+    // a sheet with custom content, here chips for a filter
+    private static Region createSheetContent() {
         var open = new Button("Chips in a sheet");
         open.setOnAction(event -> {
-            var chips = new FlowPane(8, 8, chip("Unread", true), chip("Starred", false), chip("Shared", true),
-                    chip("Archived", false), chip("Drafts", false), chip("Flagged", false));
+            var chips = new FlowPane(8, 8, createFilterChip("Unread", true), createFilterChip("Starred", false), createFilterChip("Shared", true),
+                    createFilterChip("Archived", false), createFilterChip("Drafts", false), createFilterChip("Flagged", false));
             chips.setPadding(new Insets(8, 16, 8, 16));
-            new BottomSheet("Chips").content(chips).show(open);
+            new BottomSheet("Chips").add(chips).show(open);
         });
-        return column(open);
+        return createColumn(open);
     }
 
     private static final String PIN_ACTIONS = "Pin frequently used actions so they stay one tap away.";

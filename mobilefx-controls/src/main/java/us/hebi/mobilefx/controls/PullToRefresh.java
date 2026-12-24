@@ -33,7 +33,7 @@ import java.util.function.BooleanSupplier;
  * @author Florian Enner
  * @since 09 Oct 2026
  */
-public class PullToRefresh extends StackPane implements Scrolling.Pull {
+public class PullToRefresh extends StackPane implements FingerScroller.PullHandler {
 
     /**
      * @param scroll  the scroll pane with its content already, the list that follows the finger. On iOS with a large
@@ -49,7 +49,7 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
      */
     public PullToRefresh(ScrollPane scroll, BooleanSupplier refresh, BooleanSupplier busy) {
         this(scroll, scroll, scroll.getContent(), refresh, busy);
-        Scrolling.install(scroll).onPullDown(this);
+        FingerScroller.install(scroll).setPullHandler(this);
     }
 
     /**
@@ -150,74 +150,74 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
     }
 
     @Override
-    public void pulled(double pixels) {
+    public void onPulled(double pixels) {
         motion.stop();
         double offset = Math.min(MAX_PULL, pixels * PULL_RESISTANCE);
-        follower().setTranslateY(listShift(offset));
+        getPulledNode().setTranslateY(getListShift(offset));
         placeLayer();
         indicator.setTranslateY(offset - INDICATOR_SIZE);
         indicator.setRotate(offset * DEGREES_PER_PIXEL);
         boolean armed = offset >= REFRESH_PULL;
         // UIRefreshControl marks the pull that refreshes with a haptic thud, SwipeRefreshLayout does not
-        if (armed && !indicator.getPseudoClassStates().contains(ARMED) && listShift(1) != 0) {
-            MobileTheme.haptic(MobileTheme.Haptic.THRESHOLD);
+        if (armed && !indicator.getPseudoClassStates().contains(ARMED) && getListShift(1) != 0) {
+            MobileTheme.playHaptic(MobileTheme.Haptic.THRESHOLD);
         }
         indicator.pseudoClassStateChanged(ARMED, armed);
         showSpokes(offset / REFRESH_PULL);
     }
 
     @Override
-    public void released(double pixels, double pixelsPerSecond) {
-        letGo(Math.min(MAX_PULL, pixels * PULL_RESISTANCE) >= REFRESH_PULL);
+    public void onReleased(double pixels, double pixelsPerSecond) {
+        releasePull(Math.min(MAX_PULL, pixels * PULL_RESISTANCE) >= REFRESH_PULL);
     }
 
     @Override
-    public void canceled(double pixels) {
-        letGo(false);
+    public void onCanceled(double pixels) {
+        releasePull(false);
     }
 
     // back, or to the threshold while a refresh runs
-    private void letGo(boolean armed) {
+    private void releasePull(boolean armed) {
         indicator.pseudoClassStateChanged(ARMED, false);
-        if (busy()) {
-            spin();
+        if (isBusy()) {
+            showTurning();
         } else if (armed && untilEnded) {
             // refreshing is set before the refresh runs, as in the native controls, so the refresh can end it at once
             begun = true;
-            spin();
+            showTurning();
             refresh.getAsBoolean();
         } else if (armed && refresh.getAsBoolean()) {
-            spin();
-        } else if (!Motion.isOn(this)) {
+            showTurning();
+        } else if (!Motion.isAnimated(this)) {
             motion.stop();
-            stopTurning();
-            showRest();
+            endRefreshing();
+            resetPositions();
         } else {
-            stopTurning();
+            endRefreshing();
             motion = new Timeline(new KeyFrame(SETTLE,
-                    new KeyValue(follower().translateYProperty(), 0, Motion.ENTER),
+                    new KeyValue(getPulledNode().translateYProperty(), 0, Motion.ENTER),
                     new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.ENTER)));
             motion.play();
         }
     }
 
-    // the indicator turning as after a pull, also for a refresh started by the page itself
-    void spin() {
+    // turns the indicator as after a pull, also for a refresh started by the page
+    void showTurning() {
         // holds at the threshold while the indicator turns at least once, then everything slides back
-        showRefreshing(true);
+        setRefreshingQuietly(true);
         motion.stop();
         showSpokes(1);
         placeLayer();
-        var follower = follower();
-        if (!Motion.isOn(this)) {
-            // at the threshold at once, and the turn still shows the refresh as a progress indicator does
-            follower.setTranslateY(listShift(REFRESH_PULL));
+        var follower = getPulledNode();
+        if (!Motion.isAnimated(this)) {
+            // at the threshold at once. The indicator still turns to show the refresh, like a progress indicator.
+            follower.setTranslateY(getListShift(REFRESH_PULL));
             indicator.setTranslateY(REFRESH_PULL - INDICATOR_SIZE);
         }
         motion = new Timeline(
-                new KeyFrame(SETTLE, new KeyValue(follower.translateYProperty(), listShift(REFRESH_PULL), Motion.ENTER),
+                new KeyFrame(SETTLE, new KeyValue(follower.translateYProperty(), getListShift(REFRESH_PULL), Motion.ENTER),
                         new KeyValue(indicator.translateYProperty(), REFRESH_PULL - INDICATOR_SIZE, Motion.ENTER)),
-                new KeyFrame(SETTLE.add(SPIN), new KeyValue(follower.translateYProperty(), listShift(REFRESH_PULL)),
+                new KeyFrame(SETTLE.add(SPIN), new KeyValue(follower.translateYProperty(), getListShift(REFRESH_PULL)),
                         new KeyValue(indicator.translateYProperty(), REFRESH_PULL - INDICATOR_SIZE),
                         new KeyValue(indicator.rotateProperty(), indicator.getRotate() + 360, Motion.ENTER)));
         motion.setOnFinished(event -> turnOrReturn());
@@ -225,13 +225,13 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
     }
 
     private void turnOrReturn() {
-        if (busy() && getScene() == null) {
-            // A page that went away keeps no pulses running. The indicator turns on once it is back.
+        if (isBusy() && getScene() == null) {
+            // A page that is not in a scene keeps no pulses running. The indicator turns again once the page is back.
             sceneProperty().removeListener(turnWhenBack);
             sceneProperty().addListener(turnWhenBack);
             return;
         }
-        if (!busy()) {
+        if (!isBusy()) {
             slideBack();
             return;
         }
@@ -245,41 +245,41 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
     private void slideBack() {
         motion.stop();
         sceneProperty().removeListener(turnWhenBack);
-        stopTurning();
-        if (!Motion.isOn(this)) {
-            showRest();
+        endRefreshing();
+        if (!Motion.isAnimated(this)) {
+            resetPositions();
             return;
         }
         motion = new Timeline(new KeyFrame(SETTLE,
-                new KeyValue(follower().translateYProperty(), 0, Motion.EXIT),
+                new KeyValue(getPulledNode().translateYProperty(), 0, Motion.EXIT),
                 new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.EXIT)));
         motion.play();
     }
 
-    // a pull's refresh that is still busy, or a refresh held until the page sets refreshing to false
-    private boolean busy() {
+    // whether the refresh of a pull is still busy, or a refresh is held until the page sets refreshing to false
+    private boolean isBusy() {
         return busy.getAsBoolean() || begun;
     }
 
-    private void stopTurning() {
+    private void endRefreshing() {
         begun = false;
-        showRefreshing(false);
+        setRefreshingQuietly(false);
     }
 
-    private void showRefreshing(boolean value) {
+    private void setRefreshingQuietly(boolean value) {
         quiet = true;
         refreshing.set(value);
         quiet = false;
     }
 
-    private void showRest() {
-        follower().setTranslateY(0);
+    private void resetPositions() {
+        getPulledNode().setTranslateY(0);
         indicator.setTranslateY(-INDICATOR_SIZE);
     }
 
-    // The scroll pane's whole content, with the large title and search bar put above the list by the app bar on iOS,
-    // as they go down with a UIRefreshControl's list. Or the ListView itself.
-    private Node follower() {
+    // The whole content of the scroll pane, or the ListView. On iOS the app bar puts the large title and the search bar
+    // above the list in the same content, so they move down as well, like for the list of a UIRefreshControl.
+    private Node getPulledNode() {
         return scroll != null && scroll.getContent() != null ? scroll.getContent() : list;
     }
 
@@ -295,7 +295,7 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
             top += node.getLayoutY();
             node = node.getParent();
         }
-        layer.setTranslateY(node != null && listShift(1) == 0 ? top : 0);
+        layer.setTranslateY(node != null && getListShift(1) == 0 ? top : 0);
     }
 
     // UIRefreshControl's spokes come one by one with the pull. Here the last one comes at the pull that refreshes. How
@@ -306,12 +306,13 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
         }
     }
 
-    // How far the list moves for an indicator this far down: with it under a UIRefreshControl, not at all in a
-    // SwipeRefreshLayout. Decided by the theme's skin of the scroll pane or list, without one by the platform.
-    private double listShift(double offset) {
-        Motion.Scheme style = scroller.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion()
+    // How far the list moves when the indicator is this far down. It moves with a UIRefreshControl, but not at all with
+    // a SwipeRefreshLayout. The theme skin of the scroll pane or list decides, or the platform if there is no such
+    // skin.
+    private double getListShift(double offset) {
+        Motion.Style style = scroller.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion()
                 : scroller.getSkin() instanceof ScrollingListViewSkin<?> skin ? skin.getMotion() : null;
-        boolean overlay = style != null ? style == Motion.Scheme.ANDROID : MobileTheme.getPlatform() == MobileOs.ANDROID;
+        boolean overlay = style != null ? style.isAndroid() : MobileTheme.getPlatform().isAndroid();
         return overlay ? 0 : offset;
     }
 
@@ -335,7 +336,7 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
             if (!quiet) {
                 begun = value;
                 if (begun) {
-                    spin();
+                    showTurning();
                 } else {
                     slideBack();
                 }

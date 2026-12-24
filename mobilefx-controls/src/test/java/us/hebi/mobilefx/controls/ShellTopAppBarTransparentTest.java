@@ -12,8 +12,8 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -28,37 +28,37 @@ public class ShellTopAppBarTransparentTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void contentRunsUpUnderTheBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var map = new StackPane();
                 var page = page(map);
                 var shell = phone(platform, page);
                 var bar = page.getTopAppBar();
-                var opaque = Nodes.sceneBounds(bar);
-                assertEquals(opaque.getMaxY(), Nodes.sceneBounds(map).getMinY(), platform + " below the bar");
+                var opaque = Nodes.getSceneBounds(bar);
+                assertEquals(opaque.getMaxY(), Nodes.getSceneBounds(map).getMinY(), platform + " below the bar");
                 assertEquals(0, page.getTopContentInset(), platform.toString());
 
                 page.setTopAppBarTransparent(true);
                 layOut(shell);
                 assertTrue(bar.isVisible(), platform.toString());
-                assertEquals(opaque, Nodes.sceneBounds(bar), platform + " the bar keeps its place");
-                assertEquals(0, Nodes.sceneBounds(map).getMinY(), platform + " up to the top edge");
-                assertEquals(HEIGHT - 34, Nodes.sceneBounds(map).getMaxY(), 1, platform + " down to where it ended");
+                assertEquals(opaque, Nodes.getSceneBounds(bar), platform + " the bar keeps its place");
+                assertEquals(0, Nodes.getSceneBounds(map).getMinY(), platform + " up to the top edge");
+                assertEquals(HEIGHT - 34, Nodes.getSceneBounds(map).getMaxY(), 1, platform + " down to where it ended");
                 assertEquals(opaque.getMaxY(), page.getTopContentInset(), platform + " what the bar covers");
                 assertTrue(bar.getBackground() == null || bar.getBackground().getFills().isEmpty(), platform + " no fill");
                 double middle = (TOP + opaque.getMaxY()) / 2;
-                assertTrue(isIn(Touch.tap(shell.getScene(), WIDTH / 2, middle), bar), platform + " the bar over the content takes taps");
-                assertSame(map, Touch.tap(shell.getScene(), WIDTH / 2, opaque.getMaxY() + 40), platform + " the content below it");
+                assertTrue(isIn(FakeTouch.tap(shell.getScene(), WIDTH / 2, middle), bar), platform + " the bar over the content takes taps");
+                assertSame(map, FakeTouch.tap(shell.getScene(), WIDTH / 2, opaque.getMaxY() + 40), platform + " the content below it");
                 assertEquals(0, bar.getEdgeFade().getHeight(), platform + " no edge fade");
 
                 page.setTopAppBarTransparent(false);
                 layOut(shell);
-                assertEquals(opaque.getMaxY(), Nodes.sceneBounds(map).getMinY(), platform + " back below the bar");
+                assertEquals(opaque.getMaxY(), Nodes.getSceneBounds(map).getMinY(), platform + " back below the bar");
                 assertEquals(0, page.getTopContentInset(), platform.toString());
                 assertNotNull(bar.getBackground(), platform.toString());
             }
@@ -67,42 +67,42 @@ public class ShellTopAppBarTransparentTest {
 
     @FxTest
     public void hiddenBarWins() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var map = new StackPane();
             var page = page(map);
             page.setTopAppBarTransparent(true);
             page.setTopAppBarVisible(false);
             phone(MobileOs.IOS, page);
             assertFalse(page.getTopAppBar().isVisible());
-            assertEquals(TOP, Nodes.sceneBounds(map).getMinY(), "below the status bar");
+            assertEquals(TOP, Nodes.getSceneBounds(map).getMinY(), "below the status bar");
             assertEquals(0, page.getTopContentInset());
         });
     }
 
     @FxTest
     public void fabAndSheetKeepTheirPlaces() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var page = page(new StackPane());
                 page.setFab(new FloatingActionButton(Icons.ADD, () -> {
                 }));
-                var sheet = tallSheet().detents(BottomSheet.Detent.height(120), BottomSheet.Detent.LARGE);
+                var sheet = tallSheet().setDetents(BottomSheet.Detent.height(120), BottomSheet.Detent.LARGE);
                 page.setBottomSheet(sheet);
                 var shell = phone(platform, page);
-                var fab = Nodes.sceneBounds(page.getFab());
-                var docked = Nodes.sceneBounds(sheet);
+                var fab = Nodes.getSceneBounds(page.getFab());
+                var docked = Nodes.getSceneBounds(sheet);
 
                 page.setTopAppBarTransparent(true);
                 layOut(shell);
-                assertEquals(fab, Nodes.sceneBounds(page.getFab()), platform + " the FAB");
-                assertEquals(docked, Nodes.sceneBounds(sheet), platform + " the sheet");
+                assertEquals(fab, Nodes.getSceneBounds(page.getFab()), platform + " the FAB");
+                assertEquals(docked, Nodes.getSceneBounds(sheet), platform + " the sheet");
             }
         });
     }
 
     @FxTest
     public void largeTitleShowsSmallWhileTransparent() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var scroll = new ScrollPane(rows(40));
             var page = page(scroll);
             page.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
@@ -111,18 +111,18 @@ public class ShellTopAppBarTransparentTest {
             var bar = page.getTopAppBar();
             assertFalse(bar.getLargeTitle().isVisible());
             assertFalse(bar.getLargeTitle().isManaged());
-            assertEquals(0, Nodes.sceneBounds(scroll).getMinY());
+            assertEquals(0, Nodes.getSceneBounds(scroll).getMinY());
 
             page.setTopAppBarTransparent(false);
             layOut(shell);
             assertTrue(bar.getLargeTitle().isVisible(), "the large title once the bar has its background");
-            assertEquals(Nodes.sceneBounds(bar).getMaxY(), Nodes.sceneBounds(scroll).getMinY());
+            assertEquals(Nodes.getSceneBounds(bar).getMaxY(), Nodes.getSceneBounds(scroll).getMinY());
         });
     }
 
     @FxTest
     public void pushedPageIsTransparentUntilPopped() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var rootContent = new StackPane();
             var root = page(rootContent);
             var shell = phone(MobileOs.IOS, root);
@@ -131,13 +131,13 @@ public class ShellTopAppBarTransparentTest {
             pushed.setTopAppBarTransparent(true);
             shell.push(pushed);
             layOut(shell);
-            assertEquals(0, Nodes.sceneBounds(map).getMinY());
+            assertEquals(0, Nodes.getSceneBounds(map).getMinY());
             assertTrue(pushed.getTopAppBar().isVisible());
 
             assertTrue(shell.back());
             layOut(shell);
             assertSame(root, shell.getCurrentPage());
-            assertEquals(Nodes.sceneBounds(root.getTopAppBar()).getMaxY(), Nodes.sceneBounds(rootContent).getMinY());
+            assertEquals(Nodes.getSceneBounds(root.getTopAppBar()).getMaxY(), Nodes.getSceneBounds(rootContent).getMinY());
             assertEquals(0, root.getTopContentInset());
         });
     }
@@ -145,20 +145,20 @@ public class ShellTopAppBarTransparentTest {
     // The area placed the content twice in each pass, below the bar and then up under it, which asked for the next
     // layout, so the page pulsed at the display's rate with nothing changing
     @FxTest
-    public void pushedPageRests() throws Exception {
+    public void pushedPageRequestsNoPulses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var shell = FxTester.runAndWait(() -> {
+            var shell = FxTestToolkit.runAndWait(() -> {
                 var created = new Shell();
                 created.addTab("One", Icons.CHECK, page(new StackPane()));
                 return created;
             });
-            var scene = FxTester.showScene(() -> {
+            var scene = FxTestToolkit.showScene(() -> {
                 var created = new Scene(new MobileRoot(shell));
                 created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 created.getPreferences().setReducedMotion(true);
                 return created;
             }, WIDTH, HEIGHT);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 shell.safeAreaProperty().set(new Insets(TOP, 0, 34, 0));
                 var rows = new VBox(12, new Label("Transparent bar"), new Label("Its rows start below the bar"));
                 rows.setMaxHeight(Double.MAX_VALUE);
@@ -168,7 +168,7 @@ public class ShellTopAppBarTransparentTest {
                         () -> new Insets(page.getTopContentInset() + 16, 16, 16, 16), page.topContentInsetProperty()));
                 shell.push(page);
             });
-            FxTester.waitOut(Duration.seconds(1));
+            FxTestToolkit.waitFor(Duration.seconds(1));
             int pulses = Pulses.countPulses(scene, Duration.millis(300));
             assertTrue(pulses <= 1, platform + " " + pulses + " pulses at rest");
         }
@@ -192,7 +192,7 @@ public class ShellTopAppBarTransparentTest {
     }
 
     private static void layOut(Shell shell) {
-        FxTester.layoutPulse(shell.getScene());
+        FxTestToolkit.runLayoutPulse(shell.getScene());
     }
 
     private static Page page(Node content) {

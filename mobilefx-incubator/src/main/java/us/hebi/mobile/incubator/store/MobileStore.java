@@ -58,7 +58,7 @@ public final class MobileStore {
             throw t;
         }
         if (asked == 0) {
-            reviewDone(request, new MobileServiceException(MobileServiceException.Reason.UNAVAILABLE, UNAVAILABLE));
+            completeReview(request, new MobileServiceException(MobileServiceException.Reason.UNAVAILABLE, UNAVAILABLE));
         }
         return result;
     }
@@ -76,7 +76,7 @@ public final class MobileStore {
             openStoreListing0();
             return;
         }
-        String id = appStoreId();
+        String id = getAppStoreId();
         if (MobilePlatform.isIos()) {
             if (id == null) {
                 throw new IllegalStateException(NO_APP_STORE_ID);
@@ -87,13 +87,13 @@ public final class MobileStore {
         }
     }
 
-    // null without a numeric id
-    static String appStoreId() {
+    // null if the id is missing or not a number
+    static String getAppStoreId() {
         String id = System.getProperty(APP_STORE_ID, "");
         return DIGITS.matcher(id).matches() ? id : null;
     }
 
-    private static void reviewDone(long request, MobileServiceException error) {
+    private static void completeReview(long request, MobileServiceException error) {
         CompletableFuture<Void> result = requests.remove(request);
         if (result == null) {
             return;
@@ -109,8 +109,8 @@ public final class MobileStore {
     // handled
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
-    static void reviewed(IsolateThread thread, long request, CCharPointer error) {
-        reviewDone(request, error.isNull() ? null : new MobileServiceException(MobileServiceException.Reason.FAILED, CTypeConversion.toJavaString(error)));
+    static void onReviewed(IsolateThread thread, long request, CCharPointer error) {
+        completeReview(request, error.isNull() ? null : new MobileServiceException(MobileServiceException.Reason.FAILED, CTypeConversion.toJavaString(error)));
     }
 
     private MobileStore() {
@@ -125,19 +125,19 @@ public final class MobileStore {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // 0 when the system is not asked. In that case reviewed is not called
     private static int requestReview0(long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // Android only
     private static void openStoreListing0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }

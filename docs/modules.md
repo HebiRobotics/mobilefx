@@ -34,7 +34,7 @@ On Android the native code reads the NDK's sensor queue. On iOS, CoreMotion's ha
 
 `mobilefx-controls` is a JavaFX library with the look and motion of both platforms, and it also runs on the desktop JVM. `MobileTheme.install()` makes the iOS or Android stylesheet the user-agent stylesheet of the whole application, so plain JavaFX controls follow it without any app code. The theme's appearance (system, light, or dark) becomes each scene's color scheme, and its animation level (system, full, reduced, cross-fade, or off) becomes each scene's reduced motion setting.
 
-On the phones, glass reports no preferences, so `MobileFxLauncher` in `mobilefx-host` passes them on. It passes `MobileFx.systemDarkProperty()` to `MobileTheme.Host.setSystemDark` and `MobileFx.reducedMotionProperty()` to `MobileTheme.Host.setSystemReducedMotion`.
+On the phones, glass reports no preferences, so `MobileFxLauncher` in `mobilefx-host` passes them on. It passes `MobileFx.systemDarkProperty()` to `SystemServices.setSystemDark` and `MobileFx.reducedMotionProperty()` to `SystemServices.setSystemReducedMotion`.
 
 `mobilefx-controls` has its own controls (a shell with tabs, pages and sheets, a top bar, rows, a switch, pull to refresh, and more) and a motion engine. Classes whose names end in `Skin` are public only because the stylesheets name them in `-fx-skin`. They are not API and may change in any release, and the same goes for the `internal` packages. The [README](../mobilefx-controls/README.md) of `mobilefx-controls` lists every control, with what differs between the two platforms and a few lines showing its use.
 
@@ -75,13 +75,13 @@ A page closes the map in `onRemoved`.
 
 The API an app builds on consists of the public classes of these packages:
 
-- `us.hebi.mobilefx.controls`: the controls, `MobileRoot`, `Shell`, `MobileTheme`, `MobileOs`, the overlays, and building blocks such as `Gestures`, `Drag`, `Scrolling`, `Motion`, `Icons`, `Styles`, `TextRole`, and `InputTraits`. The classes whose names end in `Skin` are not included.
+- `us.hebi.mobilefx.controls`: the controls, `MobileRoot`, `Shell`, `MobileTheme`, `MobileOs`, the overlays, and building blocks such as `Gestures`, `Drag`, `FingerScroller`, `Scrolling`, `Motion`, `Icons`, `Styles`, `TextRole`, and `InputTraits`. The classes whose names end in `Skin` are not included.
 - `us.hebi.mobilefx.controls.motion`: `Spring`, `SpringTransition`, and `Fling`.
 - `us.hebi.mobilefx.host`: `MobileApplication`, `MobileFxLauncher`, `MobileFx`, and `EditableText`, plus `RenderCounters` in `us.hebi.mobilefx.host.diagnostics` for measurements.
 - `us.hebi.mobile.platform`: `MobilePlatform`, `MobilePermission`, `PermissionStatus`, and `MobileServiceException`, plus `MobileNatives` for a module with native code of its own.
 - `us.hebi.mobile.settings` and `us.hebi.mobile.securestorage` in `mobilefx-platform`, and the entry classes of each service package: `MobileBrowser`, `MobileCamera`, `MobileFiles`, `MobileLocation`, `MobileNetwork`, `MobileConnectivity`, `MobilePictures`, and `MobileSensors` with `SensorSamples`.
 - `us.hebi.mobilefx.camera`: `CameraView`.
 
-The following are experimental and may change in any release: `us.hebi.mobilefx.web`, `us.hebi.mobilefx.media`, and `us.hebi.mobilefx.maps`, the services of `mobilefx-incubator` in `us.hebi.mobile.incubator.store`, `us.hebi.mobile.incubator.bluetooth`, `us.hebi.mobile.incubator.notifications`, and `us.hebi.mobile.incubator.audio`, the test support in `us.hebi.mobilefx.testing` (`FxTester`, `FxTest`, `Touch`, `Find`, `FakeHost`, `SlowPaths`), and `SnapshotWriter`.
+The following are experimental and may change in any release: `us.hebi.mobilefx.web`, `us.hebi.mobilefx.media`, and `us.hebi.mobilefx.maps`, the services of `mobilefx-incubator` in `us.hebi.mobile.incubator.store`, `us.hebi.mobile.incubator.bluetooth`, `us.hebi.mobile.incubator.notifications`, and `us.hebi.mobile.incubator.audio`, the test support in `us.hebi.mobilefx.testing` (`FxTestToolkit`, `FxTest`, `FakeTouch`, `Find`, `FakeHost`, `SlowPaths`), and `SnapshotWriter`.
 
 The `Skin` classes are not API. They are public only because the stylesheets refer to them in `-fx-skin`. Neither are the `internal` packages, `us.hebi.mobile.platform.internal` and `us.hebi.mobilefx.host.internal` with the fixes of JavaFX, used by the build and the hosts.

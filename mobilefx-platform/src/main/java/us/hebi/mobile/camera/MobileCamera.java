@@ -199,7 +199,7 @@ public final class MobileCamera {
      * in front. In that case nothing starts
      */
     public static boolean startPreview() {
-        return isAvailable() && checkPermission() == PermissionStatus.GRANTED && start0() != 0;
+        return isAvailable() && checkPermission().isGranted() && start0() != 0;
     }
 
     /**
@@ -265,7 +265,7 @@ public final class MobileCamera {
             }
         }
         if (running == 0) {
-            failed(Failure.INTERNAL);
+            notifyFailureListeners(Failure.INTERNAL);
         }
     }
 
@@ -287,7 +287,7 @@ public final class MobileCamera {
      * IllegalStateException while the preview is not running and on the desktop, where
      * isAvailable() is false, and with a MobileServiceException of reason FAILED when the capture failed
      */
-    public static CompletableFuture<Path> takeStill(Path file) {
+    public static CompletableFuture<Path> takePicture(Path file) {
         if (!isAvailable()) {
             return CompletableFuture.failedFuture(new IllegalStateException(NOT_RUNNING));
         }
@@ -342,7 +342,7 @@ public final class MobileCamera {
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onFailed(IsolateThread thread, CCharPointer reason) {
-        failed(toFailure(CTypeConversion.toJavaString(reason)));
+        notifyFailureListeners(toFailure(CTypeConversion.toJavaString(reason)));
     }
 
     // Upcall on the OS's thread that wrote the file, errorOrNull "not running" when the camera stopped first
@@ -401,7 +401,7 @@ public final class MobileCamera {
         }
     }
 
-    private static void failed(Failure failure) {
+    private static void notifyFailureListeners(Failure failure) {
         failureListeners.deliver(listener -> listener.accept(failure));
     }
 
@@ -421,8 +421,8 @@ public final class MobileCamera {
 
     private static final String CAMERA = "android.permission.CAMERA";
     private static final String RECORD_AUDIO = "android.permission.RECORD_AUDIO";
-    private static final MobilePermission ANDROID_CAMERA = MobilePermission.android(CAMERA);
-    private static final MobilePermission ANDROID_MICROPHONE = MobilePermission.android(RECORD_AUDIO);
+    private static final MobilePermission ANDROID_CAMERA = MobilePermission.ofAndroid(CAMERA);
+    private static final MobilePermission ANDROID_MICROPHONE = MobilePermission.ofAndroid(RECORD_AUDIO);
     private static final MobilePermission IOS_CAMERA = MobilePermission.of(() -> permission0(0), request -> request0(0, request));
     private static final MobilePermission IOS_MICROPHONE = MobilePermission.of(() -> permission0(1), request -> request0(1, request));
     private static volatile RecordingListener recordingListener;
@@ -437,58 +437,58 @@ public final class MobileCamera {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // 0 without an activity to show the preview in
     private static int start0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // Answers with onStarted once the first frame is written, then onFrame per frame. Returns 0 without
     // a running camera, which the caller reports
     private static int startRecording0(CCharPointer path, int fps, int audio) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // iOS only: the ordinal of PermissionStatus
     private static int permission0(int microphone) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return PermissionStatus.DENIED.ordinal();
     }
 
     // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows later
     private static int request0(int microphone, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // Answers with onStill. Returns 0 without a running camera, which the caller reports
     private static int takeStill0(CCharPointer path, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static void stop0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // The id of a new view for NativeViewHandle
     private static int preview0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // Blocks until the file is complete
     private static void stopRecording0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setPreviewFill0(int fill) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }
@@ -512,7 +512,7 @@ final class MobileCameraSubstitutions {
     private static native void stop0();
 
     @Substitute
-    @CFunction("mobile_camera_preview")
+    @CFunction("mobile_camera_create_preview")
     private static native int preview0();
 
     @Substitute
@@ -543,7 +543,7 @@ final class MobileCameraIos {
     private static native int permission0(int microphone);
 
     @Substitute
-    @CFunction("mobile_camera_request")
+    @CFunction("mobile_camera_request_permission")
     private static native int request0(int microphone, long request);
 
 }

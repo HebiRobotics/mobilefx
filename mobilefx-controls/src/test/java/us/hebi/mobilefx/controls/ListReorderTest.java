@@ -15,8 +15,8 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,13 +37,13 @@ public class ListReorderTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void dropMovesTheItem() throws Exception {
         var haptics = new ArrayList<MobileTheme.Haptic>();
-        MobileTheme.Host.setSystemHaptics(haptics::add);
+        SystemServices.setOnPlayHaptic(haptics::add);
         try {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 haptics.clear();
@@ -52,31 +52,31 @@ public class ListReorderTest {
                 double height = cell(list, 1).getHeight();
                 var scene = list.getScene();
                 var start = center(grip(list, 1));
-                Touch.press(scene, start.getX(), start.getY());
+                FakeTouch.press(scene, start.getX(), start.getY());
                 assertNotNull(list.lookup(".list-cell.lifted"), platform + " lifted");
                 assertEquals(List.of(MobileTheme.Haptic.SELECTION), haptics, platform + " the lift");
                 assertEquals(0, cell(list, 1).getOpacity(), platform + " the source under the lifted row");
 
                 // past the middle of the next row only
-                Touch.drag(scene, start.getX(), start.getY() + 0.75 * height);
-                FxTester.finishTransitions();
+                FakeTouch.moveTo(scene, start.getX(), start.getY() + 0.75 * height);
+                FxTestToolkit.waitForIdle();
                 assertEquals(List.of(0.0, -height, 0.0), offsets(list, 0, 2, 3), platform + " the next row made way");
                 assertEquals(2, reorder(list).getTarget(), platform.name());
 
                 // and the one after
-                Touch.drag(scene, start.getX(), start.getY() + 1.75 * height);
-                FxTester.finishTransitions();
+                FakeTouch.moveTo(scene, start.getX(), start.getY() + 1.75 * height);
+                FxTestToolkit.waitForIdle();
                 assertEquals(List.of(0.0, -height, -height, 0.0), offsets(list, 0, 2, 3, 4), platform + " two rows made way");
 
-                Touch.release(scene, start.getX(), start.getY() + 1.75 * height);
-                FxTester.finishTransitions();
+                FakeTouch.release(scene, start.getX(), start.getY() + 1.75 * height);
+                FxTestToolkit.waitForIdle();
                 assertEquals(List.of("Row 0", "Row 2", "Row 3", "Row 1", "Row 4"), list.getItems().subList(0, 5), platform.name());
                 assertNull(list.lookup(".list-cell.lifted"), platform + " dropped");
                 assertEquals(List.of(0.0, 0.0, 0.0, 0.0), offsets(list, 0, 1, 2, 3), platform + " at rest");
                 assertEquals(1, cell(list, 3).getOpacity(), platform.name());
             }
         } finally {
-            MobileTheme.Host.setSystemHaptics(null);
+            SystemServices.setOnPlayHaptic(null);
         }
     }
 
@@ -84,18 +84,18 @@ public class ListReorderTest {
     @FxTest
     public void dropMovesTheItemOfAListWithoutSelection() throws Exception {
         var list = show(MobileOs.IOS, 30);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             list.setSelectionModel(null);
             list.setFocusModel(null);
         });
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         double height = cell(list, 1).getHeight();
         var scene = list.getScene();
         var start = center(grip(list, 1));
-        Touch.press(scene, start.getX(), start.getY());
-        Touch.drag(scene, start.getX(), start.getY() + 1.75 * height);
-        Touch.release(scene, start.getX(), start.getY() + 1.75 * height);
-        FxTester.finishTransitions();
+        FakeTouch.press(scene, start.getX(), start.getY());
+        FakeTouch.moveTo(scene, start.getX(), start.getY() + 1.75 * height);
+        FakeTouch.release(scene, start.getX(), start.getY() + 1.75 * height);
+        FxTestToolkit.waitForIdle();
         assertEquals(List.of("Row 0", "Row 2", "Row 3", "Row 1"), list.getItems().subList(0, 4));
     }
 
@@ -109,24 +109,24 @@ public class ListReorderTest {
 
             // a touch the system takes
             var start = center(grip(list, 2));
-            Touch.press(scene, start.getX(), start.getY());
-            Touch.drag(scene, start.getX(), start.getY() - 1.75 * height);
-            FxTester.finishTransitions();
+            FakeTouch.press(scene, start.getX(), start.getY());
+            FakeTouch.moveTo(scene, start.getX(), start.getY() - 1.75 * height);
+            FxTestToolkit.waitForIdle();
             assertEquals(List.of(height, height, 0.0), offsets(list, 1, 0, 3), platform + " the rows above made way");
             Event.fireEvent(grip(list, 2), new Event(Gestures.CANCELED));
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertNull(list.lookup(".list-cell.lifted"), platform + " put back");
             assertEquals(List.of(0.0, 0.0, 0.0), offsets(list, 1, 0, 3), platform.name());
-            Touch.release(scene, start.getX(), start.getY() - 1.75 * height);
+            FakeTouch.release(scene, start.getX(), start.getY() - 1.75 * height);
             assertEquals(items, list.getItems(), platform + " no move");
 
             // the editing state ends under the finger
-            Touch.press(scene, start.getX(), start.getY());
-            Touch.drag(scene, start.getX(), start.getY() + height);
+            FakeTouch.press(scene, start.getX(), start.getY());
+            FakeTouch.moveTo(scene, start.getX(), start.getY() + height);
             ListReorder.setReorderable(list, false);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertNull(list.lookup(".list-cell.lifted"), platform + " put back");
-            Touch.release(scene, start.getX(), start.getY() + height);
+            FakeTouch.release(scene, start.getX(), start.getY() + height);
             assertEquals(items, list.getItems(), platform + " no move");
         }
     }
@@ -137,14 +137,14 @@ public class ListReorderTest {
             var list = show(platform, 60);
             var scene = list.getScene();
             var start = center(grip(list, 0));
-            Touch.press(scene, start.getX(), start.getY());
+            FakeTouch.press(scene, start.getX(), start.getY());
             var bottom = list.localToScene(0, list.getHeight() - 2);
-            Touch.drag(scene, start.getX(), bottom.getY());
-            FxTester.advance(Duration.seconds(1));
+            FakeTouch.moveTo(scene, start.getX(), bottom.getY());
+            FxTestToolkit.advance(Duration.seconds(1));
             int target = reorder(list).getTarget();
             assertTrue(target > 15, platform + " scrolled on to row " + target);
-            Touch.release(scene, start.getX(), bottom.getY());
-            FxTester.finishTransitions();
+            FakeTouch.release(scene, start.getX(), bottom.getY());
+            FxTestToolkit.waitForIdle();
             assertEquals("Row 0", list.getItems().get(target), platform.name());
             assertEquals("Row 1", list.getItems().getFirst(), platform.name());
         }
@@ -156,32 +156,32 @@ public class ListReorderTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var list = show(platform, 60);
             var scene = list.getScene();
-            var scrolling = ((ScrollingListViewSkin<?>) list.getSkin()).scrolling();
+            var scrolling = ((ScrollingListViewSkin<?>) list.getSkin()).getScroller();
             long[] nanos = {0};
             scrolling.nanoTime = () -> nanos[0];
             // 1000 px/s up, a drag every 8 ms
             for (int i = 0; i <= 16; i++) {
                 nanos[0] = i * 8_000_000L;
                 if (i == 0) {
-                    Touch.press(scene, 40, 300);
+                    FakeTouch.press(scene, 40, 300);
                 } else {
-                    Touch.drag(scene, 40, 300 - 8 * i);
+                    FakeTouch.moveTo(scene, 40, 300 - 8 * i);
                 }
             }
-            Touch.release(scene, 40, 300 - 8 * 16);
+            FakeTouch.release(scene, 40, 300 - 8 * 16);
             assertEquals(Animation.Status.RUNNING, scrolling.fling.getStatus(), platform + " flung");
-            FxTester.advance(Duration.millis(50));
+            FxTestToolkit.advance(Duration.millis(50));
 
             var flow = (VirtualFlow<?>) list.lookup(".virtual-flow");
             int row = flow.getFirstVisibleCell().getIndex() + 3;
             var grip = center(grip(list, row));
-            Touch.press(scene, grip.getX(), grip.getY());
+            FakeTouch.press(scene, grip.getX(), grip.getY());
             double position = flow.getPosition();
-            FxTester.advance(Duration.millis(500));
+            FxTestToolkit.advance(Duration.millis(500));
             assertEquals(position, flow.getPosition(), platform + " held");
             assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
-            Touch.release(scene, grip.getX(), grip.getY());
-            FxTester.finishTransitions();
+            FakeTouch.release(scene, grip.getX(), grip.getY());
+            FxTestToolkit.waitForIdle();
         }
     }
 
@@ -192,38 +192,38 @@ public class ListReorderTest {
             double height = cell(list, 1).getHeight();
             var scene = list.getScene();
             var start = center(grip(list, 1));
-            Touch.press(scene, start.getX(), start.getY());
-            Touch.drag(scene, start.getX(), start.getY() + 3.75 * height);
-            FxTester.finishTransitions();
+            FakeTouch.press(scene, start.getX(), start.getY());
+            FakeTouch.moveTo(scene, start.getX(), start.getY() + 3.75 * height);
+            FxTestToolkit.waitForIdle();
             assertEquals(5, reorder(list).getTarget(), platform.name());
             // the app removes the rows past the third under the finger
             list.getItems().remove(3, 30);
-            Touch.release(scene, start.getX(), start.getY() + 3.75 * height);
-            FxTester.finishTransitions();
+            FakeTouch.release(scene, start.getX(), start.getY() + 3.75 * height);
+            FxTestToolkit.waitForIdle();
             assertEquals(List.of("Row 0", "Row 2", "Row 1"), list.getItems(), platform.name());
         }
     }
 
-    // the sampler's list on iOS, with a finger held past glass's long press, whose release TouchHold makes for the
+    // the sampler's list on iOS, with a finger held past glass's long press, whose release LongPressRepair makes for the
     // grip that scrolled out of the list on the way to its end
     @FxTest
     public void heldDropAfterTheSourceScrolledOut() throws Exception {
-        // with TouchHold on the window, as in an app
+        // with LongPressRepair on the window, as in an app
         MobileTheme.install();
         try {
             var list = show(MobileOs.IOS, 8);
             list.setMaxHeight(240);
-            FxTester.waitForEvents();
+            FxTestToolkit.waitForEvents();
             var scene = list.getScene();
-            var finger = new TouchHoldTest.Finger(scene);
+            var finger = new LongPressRepairTest.Finger(scene);
             var start = center(grip(list, 0));
             finger.down(start);
             finger.longPress();
             finger.move(new Point2D(start.getX(), list.localToScene(0, list.getHeight() + 40).getY()));
-            FxTester.advance(Duration.seconds(3));
+            FxTestToolkit.advance(Duration.seconds(3));
             assertEquals(7, reorder(list).getTarget(), "at the end");
             finger.lift();
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals("Row 0", list.getItems().getLast());
             assertNull(list.lookup(".list-cell.lifted"), "dropped");
             for (Node node : list.lookupAll(".list-cell")) {
@@ -238,19 +238,19 @@ public class ListReorderTest {
     private static ListView<String> show(MobileOs platform, int rows) throws Exception {
         var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, rows).mapToObj(i -> "Row " + i).toList()));
         ListReorder.setReorderable(list, true);
-        FxTester.showScene(() -> {
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(new StackPane(list), 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             scene.getPreferences().setReducedMotion(false);
             return scene;
         }, 300, 400);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         return list;
     }
 
     @SuppressWarnings("unchecked")
     private static ListReorder<String> reorder(ListView<String> list) {
-        return ((ScrollingListViewSkin<String>) list.getSkin()).reorder();
+        return ((ScrollingListViewSkin<String>) list.getSkin()).getReorder();
     }
 
     private static ListCell<?> cell(ListView<?> list, int index) {

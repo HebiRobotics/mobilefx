@@ -37,7 +37,6 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.location.MobileLocation;
 import us.hebi.mobile.location.MobileLocation.LocationListener;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.FloatingToolbar;
 import us.hebi.mobilefx.controls.Icon;
@@ -47,6 +46,7 @@ import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SearchBar;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.maps.LatLng;
@@ -57,9 +57,9 @@ import us.hebi.mobilefx.maps.MapMarkerEvent;
 import us.hebi.mobilefx.maps.MapView;
 import us.hebi.mobilefx.maps.MapView.MapType;
 import us.hebi.mobilefx.maps.VisibleRegion;
-import us.hebi.mobilefx.sampler.LookMenu;
+import us.hebi.mobilefx.sampler.AppearanceButton;
 import us.hebi.mobilefx.sampler.Sampler;
-import us.hebi.mobilefx.sampler.SamplerPages;
+import us.hebi.mobilefx.sampler.DemoButtons;
 
 import java.util.List;
 import java.util.Locale;
@@ -86,10 +86,16 @@ import java.util.stream.Stream;
 @Reachable(resources = "maps.css")
 public final class MapsPage extends Page {
 
+    public static Shell create() {
+        var shell = new Shell();
+        shell.addTab("Native Maps", PLACE, new MapsPage());
+        return shell;
+    }
+
     MapsPage() {
         super("Native Maps");
         map.setAccessibleText("Map of Pittsburgh");
-        map.moveCamera(camera(LATITUDE, LONGITUDE));
+        map.moveCamera(createCamera(LATITUDE, LONGITUDE));
         for (Place place : PLACES) {
             var marker = new MapMarker(new LatLng(place.latitude(), place.longitude()));
             marker.setTitle(place.name());
@@ -121,28 +127,28 @@ public final class MapsPage extends Page {
             Snackbar.show(map, event.getMarker().getTitle() + " at " + format(event.getMarker().getCoordinate()));
         });
         search.setPromptText("Search Maps");
-        search.setResults(Page.scrollPane(suggestions));
-        search.textProperty().addListener(obs -> match());
+        search.setResults(Page.createScrollPane(suggestions));
+        search.textProperty().addListener(obs -> showMatches());
         search.getEditor().setOnAction(event -> {
-            var matches = matches();
+            var matches = findMatches();
             if (matches.isEmpty()) {
                 Snackbar.show(search, "Search is not part of this demo");
             } else {
                 pick(matches.getFirst());
             }
         });
-        match();
+        showMatches();
         search.getStyleClass().add("floating");
-        back.getChildren().add(Icons.backArrow());
+        back.getChildren().add(Icons.createBackArrow());
         back.setAccessibleText(Icons.BACK.getText());
         back.setOnAction(event -> MobileRoot.of(back).back());
         search.setLeading(back);
         search.getActions().addAll(look, settings);
 
-        var standard = type("Standard", MapType.STANDARD);
-        var satellite = type("Satellite", MapType.SATELLITE);
-        var hybrid = type("Hybrid", MapType.HYBRID);
-        var terrain = type("Terrain", MapType.TERRAIN);
+        var standard = createTypeItem("Standard", MapType.STANDARD);
+        var satellite = createTypeItem("Satellite", MapType.SATELLITE);
+        var hybrid = createTypeItem("Hybrid", MapType.HYBRID);
+        var terrain = createTypeItem("Terrain", MapType.TERRAIN);
         new ToggleGroup().getToggles().addAll(standard, satellite, hybrid, terrain);
         standard.setSelected(true);
         types.getItems().addAll(standard, satellite, hybrid, terrain, new SeparatorMenuItem(), underBars, ownCompass,
@@ -178,7 +184,7 @@ public final class MapsPage extends Page {
         map.cameraProperty().addListener((obs, old, camera) -> {
             compass.setRotate(Math.IEEEremainder(-camera.getBearing(), 360));
             if (old == null || old.getBearing() != camera.getBearing()) {
-                label.setCoordinate(belowCircle(camera.getBearing()));
+                label.setCoordinate(computeLabelPosition(camera.getBearing()));
             }
         });
         ownCompass.selectedProperty().addListener((obs, old, own) -> map.setShowsCompass(!own));
@@ -205,7 +211,7 @@ public final class MapsPage extends Page {
             content.getChildren().setAll(map, overlay);
         }
         content.sceneProperty().addListener((obs, old, scene) -> {
-            if (scene != null && old == null && MobileLocation.checkPermission() == PermissionStatus.GRANTED) {
+            if (scene != null && old == null && MobileLocation.checkPermission().isGranted()) {
                 map.setShowsUserLocation(true);
             }
         });
@@ -248,7 +254,7 @@ public final class MapsPage extends Page {
         return suggestions;
     }
 
-    IconButton getLook() {
+    IconButton getAppearanceButton() {
         return look;
     }
 
@@ -303,13 +309,13 @@ public final class MapsPage extends Page {
         map.setMapPadding(new Insets(top, safe.getRight(), safe.getBottom(), safe.getLeft()));
     }
 
-    private List<Place> matches() {
+    private List<Place> findMatches() {
         String query = search.getText().strip().toLowerCase(Locale.ROOT);
         return PLACES.stream().filter(place -> place.name().toLowerCase(Locale.ROOT).contains(query)).toList();
     }
 
-    private void match() {
-        suggestions.getChildren().setAll(matches().stream().map(place -> {
+    private void showMatches() {
+        suggestions.getChildren().setAll(findMatches().stream().map(place -> {
             var row = new ListItem(place.name());
             row.setLeading(PLACE.create());
             row.setOnAction(event -> pick(place));
@@ -321,7 +327,7 @@ public final class MapsPage extends Page {
     private void pick(Place place) {
         search.setExpanded(false);
         search.setText("");
-        map.animateCamera(camera(place.latitude(), place.longitude()), MOVE);
+        map.animateCamera(createCamera(place.latitude(), place.longitude()), MOVE);
     }
 
     // Asks for the location the first time, then shows the user's dot and moves the map to the next fix. Without the
@@ -331,14 +337,14 @@ public final class MapsPage extends Page {
             if (content.getScene() == null || locating) {
                 return;
             }
-            MobileLocation.addListener(located, Platform::runLater);
-            if (status == PermissionStatus.GRANTED && MobileLocation.start()) {
+            MobileLocation.addLocationListener(located, Platform::runLater);
+            if (status.isGranted() && MobileLocation.start()) {
                 locating = true;
                 map.setShowsUserLocation(true);
             } else {
-                MobileLocation.removeListener(located);
+                MobileLocation.removeLocationListener(located);
                 if (MobileLocation.isEnabled()) {
-                    new Snackbar("Location is not allowed").action("Settings", MobilePlatform::openAppSettings).show(myLocation);
+                    new Snackbar("Location is not allowed").setAction("Settings", MobilePlatform::openAppSettings).show(myLocation);
                 } else {
                     Snackbar.show(myLocation, "Location is off");
                 }
@@ -350,7 +356,7 @@ public final class MapsPage extends Page {
     private void stopLocating() {
         if (locating) {
             locating = false;
-            MobileLocation.removeListener(located);
+            MobileLocation.removeLocationListener(located);
             MobileLocation.stop();
         }
     }
@@ -358,8 +364,8 @@ public final class MapsPage extends Page {
     private record Place(String name, double latitude, double longitude) {
     }
 
-    // a city block around the point [deg]
-    private static MapCamera camera(double latitudeDeg, double longitudeDeg) {
+    // a camera that shows about a city block around the point [deg]
+    private static MapCamera createCamera(double latitudeDeg, double longitudeDeg) {
         return new MapCamera(new LatLng(latitudeDeg, longitudeDeg), ZOOM, 0, 0);
     }
 
@@ -369,8 +375,8 @@ public final class MapsPage extends Page {
         map.animateCamera(camera.withZoom(camera.getZoom() + levels), MOVE);
     }
 
-    // back to north and flat
-    private void north() {
+    // points the map north again without a tilt
+    private void pointNorth() {
         var camera = map.getCamera();
         map.animateCamera(camera.withBearing(0).withTilt(0), MOVE);
     }
@@ -389,10 +395,10 @@ public final class MapsPage extends Page {
         });
         var office = new LatLng(LATITUDE, LONGITUDE);
         Point2D point = map.toLocal(office);
-        map.queryLocal(office).thenAccept(queried ->
+        map.queryPoint(office).thenAccept(queried ->
                 Sampler.log("maps office at " + format(point) + " queried " + format(queried)));
         var center = new Point2D(map.getWidth() / 2, map.getHeight() / 2);
-        LatLng coordinate = map.fromLocal(center);
+        LatLng coordinate = map.toCoordinate(center);
         map.queryCoordinate(center).thenAccept(queried -> Sampler.log("maps center " + format(center) + " at "
                 + format(coordinate) + " queried " + format(queried)));
     }
@@ -432,8 +438,9 @@ public final class MapsPage extends Page {
         return point == null ? "none" : String.format(Locale.ROOT, "%.1f,%.1f", point.getX(), point.getY());
     }
 
-    // the point of the office's circle at the bottom of a map turned to the bearing [deg], south when north is up
-    private static LatLng belowCircle(double bearing) {
+    // The lowest point of the office circle on the screen, for a map turned to the bearing [deg]. This is south when
+    // north is up.
+    private static LatLng computeLabelPosition(double bearing) {
         double angle = Math.toRadians(bearing + 180);
         return new LatLng(LATITUDE + RADIUS * Math.cos(angle) / METERS_PER_DEGREE,
                 LONGITUDE + RADIUS * Math.sin(angle) / (METERS_PER_DEGREE * Math.cos(Math.toRadians(LATITUDE))));
@@ -446,16 +453,16 @@ public final class MapsPage extends Page {
             // off the map while both change, which would send the old image at the new scale first
             boolean shown = map.getMarkers().remove(label);
             label.setIconScale(scale);
-            label.setIcon(labelImage(LABEL_GAP, scale));
+            label.setIcon(createLabelImage(LABEL_GAP, scale));
             if (shown) {
                 map.getMarkers().addFirst(label);
             }
         }
     }
 
-    // HEBI's mark of the brand guide and the name beside it, in white with a dark halo as the map's place labels. top
-    // is the empty space [pt] above them, at scale pixels per pt.
-    private static Image labelImage(double top, double scale) {
+    // HEBI's mark from the brand guide with the name beside it. The text is white with a dark halo, like the place
+    // labels of the map. top is the empty space [pt] above the label, and scale is in pixels per pt.
+    private static Image createLabelImage(double top, double scale) {
         var mark = new Group(new Rectangle(150, 150, FIELD_ORANGE));
         for (double[] letter : LETTERS) {
             var shape = new Polygon(letter);
@@ -485,13 +492,13 @@ public final class MapsPage extends Page {
         return group.snapshot(parameters, null);
     }
 
-    // x and y on an arc in 12 steps from one angle to the other [deg], turning clockwise as the angle rises
-    private static DoubleStream arc(double x, double y, double radius, double from, double to) {
+    // x and y of points on an arc, in 12 steps between two angles [deg]. Larger angles are further clockwise.
+    private static DoubleStream createArc(double x, double y, double radius, double from, double to) {
         return IntStream.rangeClosed(0, 12).mapToDouble(i -> Math.toRadians(from + (to - from) * i / 12))
                 .flatMap(angle -> DoubleStream.of(x + radius * Math.cos(angle), y + radius * Math.sin(angle)));
     }
 
-    private RadioMenuItem type(String name, MapType type) {
+    private RadioMenuItem createTypeItem(String name, MapType type) {
         var item = new RadioMenuItem(name);
         item.setOnAction(event -> {
             map.setMapType(type);
@@ -514,11 +521,12 @@ public final class MapsPage extends Page {
     private static final double LABEL_GAP = 4;
     // [m] per degree of latitude
     private static final double METERS_PER_DEGREE = 111_320;
-    // The mark's letters in its units: H and E in the top row, B and I below. Each has two pieces but the B, whose
-    // bowls and counters are half circles around two centers that meet at its waist.
-    private static final double[] B = Stream.of(DoubleStream.of(27, 81), arc(55, 94.5, 13.5, -90, 41.8),
-            arc(55, 112.5, 13.5, -41.8, 90), DoubleStream.of(27, 126, 27, 117), arc(55, 112.5, 4.5, 90, -90),
-            DoubleStream.of(43, 108, 43, 99), arc(55, 94.5, 4.5, 90, -90), DoubleStream.of(37, 90, 37, 108, 27, 108))
+    // The letters of the mark in units of the brand guide, with H and E in the top row, and B and I below. All letters
+    // have two pieces except for the B. Its bowls and holes are half circles around two centers, and the outer ones
+    // meet at the waist.
+    private static final double[] B = Stream.of(DoubleStream.of(27, 81), createArc(55, 94.5, 13.5, -90, 41.8),
+            createArc(55, 112.5, 13.5, -41.8, 90), DoubleStream.of(27, 126, 27, 117), createArc(55, 112.5, 4.5, 90, -90),
+            DoubleStream.of(43, 108, 43, 99), createArc(55, 94.5, 4.5, 90, -90), DoubleStream.of(37, 90, 37, 108, 27, 108))
             .flatMapToDouble(points -> points).toArray();
     private static final List<double[]> LETTERS = List.of(
             new double[]{27, 24, 37, 24, 37, 69, 27, 69},
@@ -557,19 +565,20 @@ public final class MapsPage extends Page {
     private final ObservableValue<Number> outputScale = content.sceneProperty().flatMap(Scene::windowProperty)
             .flatMap(Window::outputScaleXProperty).orElse(3);
     private final MapView map = new MapView();
-    // on the circle's bottom edge, so it follows the circle at every zoom, and no title, so no callout
-    private final MapMarker label = new MapMarker(belowCircle(0));
+    // At the bottom edge of the circle, so it follows the circle at every zoom. Without a title, a tap shows no
+    // callout.
+    private final MapMarker label = new MapMarker(computeLabelPosition(0));
     private final IconButton back = new IconButton();
     private final SearchBar search = new SearchBar();
-    private final IconButton look = LookMenu.create();
-    private final IconButton settings = new IconButton(Icons.SETTINGS, SamplerPages::showInfo);
+    private final IconButton look = AppearanceButton.create();
+    private final IconButton settings = new IconButton(Icons.SETTINGS, DemoButtons::showInfo);
     private final IconButton myLocation = new IconButton(MY_LOCATION, this::locate);
     private final MenuButton types = new MenuButton(null, LAYERS.create());
     private final CheckMenuItem underBars = new CheckMenuItem("Map under system bars");
     private final IconButton zoomIn = new IconButton(ZOOM_IN, () -> zoom(1));
     private final IconButton zoomOut = new IconButton(ZOOM_OUT, () -> zoom(-1));
     private final CheckMenuItem ownCompass = new CheckMenuItem("JavaFX compass");
-    private final IconButton compass = new IconButton(COMPASS, this::north);
+    private final IconButton compass = new IconButton(COMPASS, this::pointNorth);
     private final MenuItem visibleRegion = new MenuItem("Visible region");
     private final MenuItem snapshot = new MenuItem("Snapshot");
     private final ImageView preview = new ImageView();
@@ -577,7 +586,7 @@ public final class MapsPage extends Page {
     private final LocationListener located = fix -> {
         if (locating) {
             stopLocating();
-            map.animateCamera(camera(fix.getLatitude(), fix.getLongitude()), MOVE);
+            map.animateCamera(createCamera(fix.getLatitude(), fix.getLongitude()), MOVE);
         }
     };
 

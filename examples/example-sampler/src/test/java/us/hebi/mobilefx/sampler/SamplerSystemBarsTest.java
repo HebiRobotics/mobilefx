@@ -18,9 +18,10 @@ import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SystemBarsPreview;
 import us.hebi.mobilefx.controls.SystemBarsPreview.NavigationMode;
+import us.hebi.mobilefx.controls.SystemServices;
 import us.hebi.mobilefx.testing.FakeHost;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -38,35 +39,35 @@ public class SamplerSystemBarsTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.ANDROID, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> host = FakeHost.install());
+        FxTestToolkit.useTheme(MobileOs.ANDROID, ColorScheme.LIGHT);
+        FxTestToolkit.runAndWait(() -> host = FakeHost.install());
     }
 
     // the iPhone's, which an iPhone's sampler raises to 48 at the bottom under the Android theme
     @BeforeEach
     public void reportSafeArea() {
-        FxTester.runAndWait(() -> MobileTheme.Host.setSystemSafeArea(SAFE_AREA));
+        FxTestToolkit.runAndWait(() -> SystemServices.setSystemSafeArea(SAFE_AREA));
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.Host.setSystemSafeArea(null);
+        FxTestToolkit.runAndWait(() -> {
+            SystemServices.setSystemSafeArea(null);
             host.close();
         });
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @Test
     public void showsThreeButtonsOnAnIphoneUnderTheAndroidTheme() throws Exception {
-        var root = CatalogTest.startSampler(393, 852, MobileOs.IOS);
-        var bars = FxTester.runAndWait(() -> bars(root));
-        FxTester.runAndWait(() -> {
+        var root = CatalogPageTest.startSampler(393, 852, MobileOs.IOS);
+        var bars = FxTestToolkit.runAndWait(() -> bars(root));
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(bars.isNavigationBarVisible());
             assertEquals(NavigationMode.THREE_BUTTON, bars.getNavigationMode());
             assertFalse(bars.isStatusBarVisible(), "the iPhone's own");
             assertFalse(root.isOverlayShowing(), "drawn as the system's");
-            assertEquals(new Insets(59, 0, 48, 0), Shell.safeArea(root), "Android's bar height");
+            assertEquals(new Insets(59, 0, 48, 0), Shell.findSafeArea(root), "Android's bar height");
             assertFalse(bars.lookup(".handle").isVisible());
             var home = bars.lookup(".home");
             assertTrue(home.isVisible() && home.getParent().isVisible());
@@ -77,32 +78,32 @@ public class SamplerSystemBarsTest {
             assertEquals(0, ((Color) ((Shape) bars.lookup(".key-icon")).getFill()).getBrightness(), 0.01, "dark on light");
             MobileTheme.setAppearance(Appearance.DARK);
             // past the fade into the scheme
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(Color.WHITE, ((Shape) bars.lookup(".key-icon")).getFill(), "light on dark");
             MobileTheme.setAppearance(Appearance.LIGHT);
             MobileTheme.setPlatform(MobileOs.IOS);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertFalse(bars.isNavigationBarVisible(), "none under the iOS theme");
-            assertEquals(new Insets(59, 0, 34, 0), Shell.safeArea(root), "the iPhone's own");
+            assertEquals(new Insets(59, 0, 34, 0), Shell.findSafeArea(root), "the iPhone's own");
             MobileTheme.setPlatform(MobileOs.ANDROID);
             assertTrue(bars.isNavigationBarVisible(), "back with the Android theme");
             assertEquals(NavigationMode.THREE_BUTTON, bars.getNavigationMode());
-            assertEquals(new Insets(59, 0, 48, 0), Shell.safeArea(root));
+            assertEquals(new Insets(59, 0, 48, 0), Shell.findSafeArea(root));
         });
     }
 
     @Test
     public void showsThreeButtonsDownTheRightOfALandscapeIphone() throws Exception {
-        FxTester.runAndWait(() -> SAFE_AREA.set(new Insets(0, 59, 21, 59)));
+        FxTestToolkit.runAndWait(() -> SAFE_AREA.set(new Insets(0, 59, 21, 59)));
         try {
-            var root = CatalogTest.startSampler(852, 393, MobileOs.IOS);
-            FxTester.runAndWait(() -> {
-                assertEquals(new Insets(0, 59, 0, 59), Shell.safeArea(root), "the iPhone's side on the right");
+            var root = CatalogPageTest.startSampler(852, 393, MobileOs.IOS);
+            FxTestToolkit.runAndWait(() -> {
+                assertEquals(new Insets(0, 59, 0, 59), Shell.findSafeArea(root), "the iPhone's side on the right");
                 var home = bars(root).lookup(".home");
                 assertTrue(home.isVisible() && home.getParent().isVisible());
                 var bounds = home.localToScene(home.getBoundsInLocal());
@@ -110,38 +111,38 @@ public class SamplerSystemBarsTest {
                 assertEquals(393 / 2.0, bounds.getCenterY(), 0.01, "centered " + bounds);
             });
         } finally {
-            FxTester.runAndWait(() -> SAFE_AREA.set(new Insets(59, 0, 34, 0)));
+            FxTestToolkit.runAndWait(() -> SAFE_AREA.set(new Insets(59, 0, 34, 0)));
         }
     }
 
     @Test
     public void theBackKeyPopsThePage() throws Exception {
-        var root = CatalogTest.startSampler(393, 852, MobileOs.IOS);
-        var split = CatalogTest.split(root);
-        var shell = FxTester.runAndWait(() -> (Shell) root.getContent());
-        CatalogTest.open(split, "Buttons");
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        var root = CatalogPageTest.startSampler(393, 852, MobileOs.IOS);
+        var split = CatalogPageTest.components(root);
+        var shell = FxTestToolkit.runAndWait(() -> (Shell) root.getContent());
+        CatalogPageTest.open(split, "Buttons");
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertSame(split.getDetail(), shell.getCurrentPage(), "pushed");
             Node back = bars(root).lookup(".back");
             var bounds = back.localToScene(back.getBoundsInLocal());
-            assertSame(back, Touch.tap(root.getScene(), bounds.getCenterX(), bounds.getCenterY()));
+            assertSame(back, FakeTouch.tap(root.getScene(), bounds.getCenterX(), bounds.getCenterY()));
             assertSame(split, shell.getCurrentPage(), "back at the catalog");
         });
     }
 
     @Test
     public void showsNoHandleOnAnAndroidPhone() throws Exception {
-        var root = CatalogTest.startSampler(393, 852, MobileOs.ANDROID);
-        FxTester.runAndWait(() -> assertFalse(bars(root).isNavigationBarVisible()));
+        var root = CatalogPageTest.startSampler(393, 852, MobileOs.ANDROID);
+        FxTestToolkit.runAndWait(() -> assertFalse(bars(root).isNavigationBarVisible()));
     }
 
     @Test
     public void showsBothBarsOnTheDesktop() throws Exception {
-        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
-        var root = CatalogTest.startSampler(393, 852, MobileOs.DESKTOP);
-        var bars = FxTester.runAndWait(() -> bars(root));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        var root = CatalogPageTest.startSampler(393, 852, MobileOs.DESKTOP);
+        var bars = FxTestToolkit.runAndWait(() -> bars(root));
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(bars.isStatusBarVisible() && bars.isNavigationBarVisible());
             assertEquals(NavigationMode.GESTURE, bars.getNavigationMode());
             assertInTopBand(bars, "Android theme");
@@ -151,8 +152,8 @@ public class SamplerSystemBarsTest {
             assertTrue(bounds.getMinY() >= 852 - 34 && bounds.getMaxY() <= 852, "in the bottom inset " + bounds);
             MobileTheme.setPlatform(MobileOs.IOS);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(bars.isStatusBarVisible() && bars.isNavigationBarVisible(), "iOS theme");
             assertInTopBand(bars, "iOS theme");
             var indicator = bars.lookup(".home-indicator");
@@ -169,15 +170,15 @@ public class SamplerSystemBarsTest {
         Image iphone = null;
         for (var system : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             reportSafeArea();
-            var root = CatalogTest.startSampler(393, 852, system);
+            var root = CatalogPageTest.startSampler(393, 852, system);
             // as an export runs
-            FxTester.runAndWait(() -> bars(root).setNavigationMode(NavigationMode.GESTURE));
-            FxTester.waitForEvents();
-            var screen = FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> bars(root).setNavigationMode(NavigationMode.GESTURE));
+            FxTestToolkit.waitForEvents();
+            var screen = FxTestToolkit.runAndWait(() -> {
                 var bars = bars(root);
-                assertEquals(new Insets(59, 0, 34, 0), Shell.safeArea(root), system + " the phone's own");
+                assertEquals(new Insets(59, 0, 34, 0), Shell.findSafeArea(root), system + " the phone's own");
                 boolean handle = bars.isNavigationBarVisible();
-                SamplerExport.showBars(bars, true);
+                SamplerExport.setBarsVisible(bars, true);
                 var shot = root.snapshot(null, null);
                 bars.setStatusBarVisible(false);
                 bars.setNavigationBarVisible(handle);

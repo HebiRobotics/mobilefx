@@ -56,7 +56,7 @@ final class WebEngine {
         }
         reloadUrl = url;
         reloadHeaders = headers == null || headers.isEmpty() ? null : WebJson.write(headers);
-        loadAgain();
+        loadReloadUrl();
     }
 
     void post(String url, byte[] body) {
@@ -65,7 +65,7 @@ final class WebEngine {
         if (closed) {
             return;
         }
-        if (scheduleLoad(url)) {
+        if (beginLoad(url)) {
             // a pinned array of no elements has no address
             byte[] bytes = body == null || body.length == 0 ? new byte[1] : body;
             try (var url0 = MobileNatives.toCString(url);
@@ -80,7 +80,7 @@ final class WebEngine {
         if (closed) {
             return;
         }
-        if (scheduleLoad(baseUrl)) {
+        if (beginLoad(baseUrl)) {
             try (var content0 = MobileNatives.toCString(Objects.requireNonNullElse(content, ""));
                  var type0 = MobileNatives.toCString(Objects.requireNonNullElse(contentType, "text/html"));
                  var base0 = MobileNatives.toCString(baseUrl)) {
@@ -95,11 +95,11 @@ final class WebEngine {
             return;
         }
         if (view.getUrl() != null) {
-            if (scheduleLoad(view.getUrl())) {
+            if (beginLoad(view.getUrl())) {
                 reload0(id);
             }
         } else if (reloadUrl != null) {
-            loadAgain();
+            loadReloadUrl();
         }
     }
 
@@ -171,7 +171,7 @@ final class WebEngine {
         }
         handle = NativeViewHandle.of(id);
         if (MobilePlatform.isAndroid()) {
-            handle.setOnAppearance(appearance -> setAppearance0(id, switch (appearance) {
+            handle.setAppearanceHandler(appearance -> setAppearance0(id, switch (appearance) {
                 case SYSTEM -> -1;
                 case LIGHT -> 0;
                 case DARK -> 1;
@@ -217,7 +217,7 @@ final class WebEngine {
         }
         view.title.set(null);
         view.url.set(url);
-        reportedUrl(url);
+        setReloadUrl(url);
         view.progress.set(0);
         if (closed) {
             return;
@@ -231,7 +231,7 @@ final class WebEngine {
     }
 
     // the rest of a stopped load is ignored
-    void progressed(double progress) {
+    void handleProgressChanged(double progress) {
         if (view.isLoading()) {
             view.progress.set(Math.max(0, Math.min(1, progress)));
         }
@@ -251,25 +251,25 @@ final class WebEngine {
             view.loading.set(false);
             if (!cancelled) {
                 fireError(new WebErrorEvent(view, WebErrorEvent.LOAD_FAILED, message, url, 0,
-                        code, WebErrorEvent.reasonOf(domain, code)));
+                        code, WebErrorEvent.toReason(domain, code)));
             }
         }
     }
 
-    void titleChanged(String title) {
+    void handleTitleChanged(String title) {
         if (!closed) {
             view.title.set(title);
         }
     }
 
-    void urlChanged(String url) {
+    void handleUrlChanged(String url) {
         if (!closed) {
             view.url.set(url);
-            reportedUrl(url);
+            setReloadUrl(url);
         }
     }
 
-    void httpError(String url, int status) {
+    void handleHttpError(String url, int status) {
         if (!closed) {
             fireError(new WebErrorEvent(view, WebErrorEvent.HTTP_ERROR, "HTTP status " + status, url, status));
         }
@@ -296,8 +296,9 @@ final class WebEngine {
         handler.handle(new WebDownloadEvent(view, WebDownloadEvent.DOWNLOAD, url, mimeType, suggestedName, contentLength));
     }
 
-    // json is the JSON of the wrapper's string, error a native one, both null for no result
-    void scriptFinished(long call, String json, String error) {
+    // json is the string returned by wrapScript, again as JSON. error is an error of the platform. Both are null if
+    // there is no result
+    void handleScriptFinished(long call, String json, String error) {
         FxFuture<Object> result = scripts.remove(call);
         if (result == null) {
             return;
@@ -325,12 +326,12 @@ final class WebEngine {
         }
     }
 
-    // the page's request, answered with the reply on the FX thread unless the engine closed first
-    void functionCalled(long call, String message) {
+    // the page called a function. It gets the reply on the FX thread unless the engine was closed first
+    void handleFunctionCalled(long call, String message) {
         if (closed) {
             return;
         }
-        functions.call(message, reply -> FxThread.onFx(() -> {
+        functions.call(message, reply -> FxThread.runOnFx(() -> {
             if (!closed) {
                 try (var reply0 = MobileNatives.toCString(reply)) {
                     functionResult0(id, call, reply0.get());
@@ -339,15 +340,16 @@ final class WebEngine {
         }));
     }
 
-    void backForwardChanged(boolean back, boolean forward) {
+    void handleBackForwardChanged(boolean back, boolean forward) {
         if (!closed) {
             view.canGoBack.set(back);
             view.canGoForward.set(forward);
         }
     }
 
-    // the page's alert, confirm or prompt, kind 0, 1 or 2, answered once unless the engine closed first
-    void dialogRequested(long call, int kind, String message, String defaultValue) {
+    // the page opened an alert (kind 0), confirm (1), or prompt (2). It is answered once unless the engine was closed
+    // first
+    void handleDialogRequested(long call, int kind, String message, String defaultValue) {
         if (closed) {
             return;
         }
@@ -378,8 +380,9 @@ final class WebEngine {
         }
     }
 
-    // level 0 log, 1 debug, 2 info, 3 warning, 4 error, dropped without a handler, which was removed while it travelled
-    void consoleMessage(int level, String message) {
+    // level 0 log, 1 debug, 2 info, 3 warning, 4 error. Dropped if the handler was removed while the call was on the
+    // way
+    void handleConsoleMessage(int level, String message) {
         var handler = view.getOnConsoleMessage();
         if (closed || handler == null) {
             return;
@@ -405,10 +408,11 @@ final class WebEngine {
         handler.handle(new WebScrollEvent(view, WebScrollEvent.SCROLL_CHANGED, x, y));
     }
 
-    // Android scrolls on its own main thread once per frame, so a busy FX thread gets the latest offset in one runLater
-    void scrollPosted(double x, double y) {
+    // Android scrolls on a different thread once per frame. A busy FX thread only gets the latest offset in one
+    // runLater
+    void postScroll(double x, double y) {
         if (Platform.isFxApplicationThread()) {
-            FxThread.onFx(() -> scrollChanged(x, y));
+            FxThread.runOnFx(() -> scrollChanged(x, y));
             return;
         }
         synchronized (this) {
@@ -432,15 +436,15 @@ final class WebEngine {
         scrollChanged(x, y);
     }
 
-    // the page's navigation, answered exactly once unless closed, and the natives report what a denial does to a
-    // running load
-    void navigationRequested(long call, String url, boolean userGesture) {
+    // the page wants to navigate, which is answered exactly once unless the engine was closed. The native code reports
+    // what a denial does to a running load
+    void handleNavigationRequested(long call, String url, boolean userGesture) {
         if (closed) {
             return;
         }
         boolean allow = false;
         try {
-            allow = allows(view.getNavigationHandler(), new NavigationRequest(url, userGesture));
+            allow = allows(view.getNavigationHandler(), new WebNavigationRequest(url, userGesture));
         } finally {
             if (!closed && id != 0) {
                 navigationResult0(id, call, allow ? 1 : 0);
@@ -449,7 +453,7 @@ final class WebEngine {
     }
 
     // allowed for no handler, which was removed while the call travelled, denied for one that throws, which is reported
-    static boolean allows(Callback<NavigationRequest, Boolean> handler, NavigationRequest request) {
+    static boolean allows(Callback<WebNavigationRequest, Boolean> handler, WebNavigationRequest request) {
         try {
             return handler == null || !Boolean.FALSE.equals(handler.call(request));
         } catch (Throwable e) {
@@ -458,18 +462,18 @@ final class WebEngine {
         }
     }
 
-    // the page's permission request, denied at once without a handler, unless answered for one that throws, which is
-    // reported
-    void permissionRequested(long call, String origin, int kinds) {
+    // the page asks for permissions, which are denied right away without a handler. If the handler throws before it
+    // answers, the request is denied. The exception is reported
+    void handlePermissionRequested(long call, String origin, int kinds) {
         if (closed) {
             return;
         }
         var handler = view.getOnPermissionRequest();
         if (handler == null) {
-            permissionResult(call, false);
+            sendPermissionResult(call, false);
             return;
         }
-        var permissions = WebPermissions.kindsOf(kinds);
+        var permissions = WebPermissions.toPermissions(kinds);
         var event = new WebPermissionEvent(view, WebPermissionEvent.PERMISSION_REQUEST, origin, permissions,
                 grant -> answerPermission(call, permissions, grant));
         try {
@@ -480,8 +484,8 @@ final class WebEngine {
         }
     }
 
-    // the server's login request, answered once unless the engine closed first
-    void httpAuthRequested(long call, String host, String realm) {
+    // a server asks for a login, which is answered once unless the engine was closed first
+    void handleHttpAuthRequested(long call, String host, String realm) {
         if (closed) {
             return;
         }
@@ -515,24 +519,24 @@ final class WebEngine {
     // a grant asks the user for what the app does not hold yet and answers on the FX thread
     private void answerPermission(long call, Set<WebPermission> permissions, boolean grant) {
         if (!grant) {
-            permissionResult(call, false);
+            sendPermissionResult(call, false);
             return;
         }
         CompletableFuture<PermissionStatus> asked;
         try {
-            asked = MobilePermission.android(WebPermissions.androidNames(permissions)).request();
+            asked = MobilePermission.ofAndroid(WebPermissions.toAndroidNames(permissions)).request();
         } catch (Throwable e) {
-            permissionResult(call, false);
+            sendPermissionResult(call, false);
             throw e;
         }
         asked.whenComplete((all, error) -> {
-            PermissionStatus coarse = MobilePermission.android(WebPermissions.COARSE_LOCATION).check();
-            boolean granted = error == null && WebPermissions.granted(all, coarse, permissions);
-            FxThread.onFx(() -> permissionResult(call, granted));
+            PermissionStatus coarse = MobilePermission.ofAndroid(WebPermissions.COARSE_LOCATION).check();
+            boolean granted = error == null && WebPermissions.isGranted(all, coarse, permissions);
+            FxThread.runOnFx(() -> sendPermissionResult(call, granted));
         });
     }
 
-    private void permissionResult(long call, boolean granted) {
+    private void sendPermissionResult(long call, boolean granted) {
         if (!closed && id != 0) {
             permissionResult0(id, call, granted ? 1 : 0);
         }
@@ -541,7 +545,7 @@ final class WebEngine {
     // the view's properties, sent to the native unless closed
     void setFontScale(double scale) {
         checkThread();
-        if (!closed && id != 0 && sendsScale(scale)) {
+        if (!closed && id != 0 && isValidScale(scale)) {
             setFontScale0(id, scale);
         }
     }
@@ -549,7 +553,7 @@ final class WebEngine {
     void setPageFill(Color fill) {
         checkThread();
         if (!closed && id != 0) {
-            setBackground0(id, argb(fill));
+            setBackground0(id, toArgb(fill));
         }
     }
 
@@ -598,7 +602,7 @@ final class WebEngine {
     }
 
     // the MIME type of an asset by its extension
-    static String mimeType(String path) {
+    static String getMimeType(String path) {
         String name = path.substring(path.lastIndexOf('/') + 1);
         String extension = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
         return switch (extension) {
@@ -628,43 +632,43 @@ final class WebEngine {
         }
     }
 
-    // whether the view has the handler, which the natives ask instead of the platform's own
-    void setDialogHandler(boolean on) {
+    // whether the view has the handler. Without it the native code keeps the default behavior of the platform
+    void setDialogHandlerEnabled(boolean on) {
         checkThread();
         if (!closed && id != 0) {
             setDialogHandler0(id, on ? 1 : 0);
         }
     }
 
-    void setNavigationHandler(boolean on) {
+    void setNavigationHandlerEnabled(boolean on) {
         checkThread();
         if (!closed && id != 0) {
             setNavigationHandler0(id, on ? 1 : 0);
         }
     }
 
-    void setPermissionHandler(boolean on) {
+    void setPermissionHandlerEnabled(boolean on) {
         checkThread();
         if (!closed && id != 0) {
             setPermissionHandler0(id, on ? 1 : 0);
         }
     }
 
-    void setHttpAuthHandler(boolean on) {
+    void setHttpAuthHandlerEnabled(boolean on) {
         checkThread();
         if (!closed && id != 0) {
             setHttpAuthHandler0(id, on ? 1 : 0);
         }
     }
 
-    void setConsoleHandler(boolean on) {
+    void setConsoleHandlerEnabled(boolean on) {
         checkThread();
         if (!closed && id != 0) {
             setConsoleHandler0(id, on ? 1 : 0);
         }
     }
 
-    void setScrollHandler(boolean on) {
+    void setScrollHandlerEnabled(boolean on) {
         checkThread();
         lastScrollX = lastScrollY = Double.NaN;
         if (!closed && id != 0) {
@@ -673,20 +677,20 @@ final class WebEngine {
     }
 
     // NaN and values not above zero are ignored
-    static boolean sendsScale(double scale) {
+    static boolean isValidScale(double scale) {
         return scale > 0;
     }
 
     // null is the default, opaque white
-    static int argb(Color color) {
+    static int toArgb(Color color) {
         if (color == null) {
             return 0xFFFFFFFF;
         }
-        return channel(color.getOpacity()) << 24 | channel(color.getRed()) << 16
-                | channel(color.getGreen()) << 8 | channel(color.getBlue());
+        return toChannel(color.getOpacity()) << 24 | toChannel(color.getRed()) << 16
+                | toChannel(color.getGreen()) << 8 | toChannel(color.getBlue());
     }
 
-    private static int channel(double value) {
+    private static int toChannel(double value) {
         return (int) Math.round(value * 255);
     }
 
@@ -698,7 +702,7 @@ final class WebEngine {
     }
 
     // true where the natives load it and the load counts from here, on the desktop the load fails at once
-    private boolean scheduleLoad(String url) {
+    private boolean beginLoad(String url) {
         if (id == 0) {
             fireError(new WebErrorEvent(view, WebErrorEvent.LOAD_FAILED, "no web view on the desktop", url, 0));
             return false;
@@ -708,8 +712,8 @@ final class WebEngine {
         return true;
     }
 
-    private void loadAgain() {
-        if (scheduleLoad(reloadUrl)) {
+    private void loadReloadUrl() {
+        if (beginLoad(reloadUrl)) {
             try (var url0 = MobileNatives.toCString(reloadUrl == null || reloadUrl.isEmpty() ? "about:blank" : reloadUrl);
                  var headers0 = MobileNatives.toCString(reloadHeaders)) {
                 load0(id, url0.get(), headers0.get());
@@ -718,7 +722,7 @@ final class WebEngine {
     }
 
     // a url the natives report replaces the last load's, without its headers
-    private void reportedUrl(String url) {
+    private void setReloadUrl(String url) {
         if (url != null) {
             reloadUrl = url;
             reloadHeaders = null;
@@ -727,7 +731,7 @@ final class WebEngine {
 
     private void updateFunctions() {
         if (!closed && id != 0) {
-            try (var script0 = MobileNatives.toCString(functions.script())) {
+            try (var script0 = MobileNatives.toCString(functions.createScript())) {
                 setFunctions0(id, script0.get());
             }
         }
@@ -777,18 +781,18 @@ final class WebEngine {
 
     // ================== UPCALLS ==================
 
-    // On the OS's main thread, which is the FX thread on iOS
-    private static void onFx(ObjectHandle handle, Consumer<WebEngine> event) {
+    // Called on the main thread of the OS, which is the FX thread on iOS
+    private static void runOnFx(ObjectHandle handle, Consumer<WebEngine> event) {
         WebEngine engine = ENGINES.get(handle);
-        FxThread.onFx(() -> {
+        FxThread.runOnFx(() -> {
             if (!engine.isClosed()) {
                 event.accept(engine);
             }
         });
     }
 
-    // The string of an upcall, null for NULL and empty, which iOS sends for none
-    private static String nonEmpty(CCharPointer string) {
+    // The string of an upcall, null if it is NULL or empty, because iOS sends an empty string for a missing value
+    private static String toNonEmpty(CCharPointer string) {
         String value = CTypeConversion.toJavaString(string);
         return value == null || value.isEmpty() ? null : value;
     }
@@ -796,44 +800,44 @@ final class WebEngine {
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onLoadStarted(IsolateThread thread, ObjectHandle handle, CCharPointer url) {
-        String url0 = nonEmpty(url);
-        onFx(handle, engine -> engine.loadStarted(url0));
+        String url0 = toNonEmpty(url);
+        runOnFx(handle, engine -> engine.loadStarted(url0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onProgress(IsolateThread thread, ObjectHandle handle, double progress) {
-        onFx(handle, engine -> engine.progressed(progress));
+        runOnFx(handle, engine -> engine.handleProgressChanged(progress));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onLoadFinished(IsolateThread thread, ObjectHandle handle, CCharPointer url) {
-        String url0 = nonEmpty(url);
-        onFx(handle, engine -> engine.loadFinished(url0));
+        String url0 = toNonEmpty(url);
+        runOnFx(handle, engine -> engine.loadFinished(url0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onLoadFailed(IsolateThread thread, ObjectHandle handle, int cancelled, CCharPointer url, CCharPointer message,
             int domain, int code) {
-        String url0 = nonEmpty(url);
+        String url0 = toNonEmpty(url);
         String message0 = CTypeConversion.toJavaString(message);
-        onFx(handle, engine -> engine.loadFailed(cancelled != 0, url0, message0, domain, code));
+        runOnFx(handle, engine -> engine.loadFailed(cancelled != 0, url0, message0, domain, code));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onTitle(IsolateThread thread, ObjectHandle handle, CCharPointer title) {
-        String title0 = nonEmpty(title);
-        onFx(handle, engine -> engine.titleChanged(title0));
+        String title0 = toNonEmpty(title);
+        runOnFx(handle, engine -> engine.handleTitleChanged(title0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onLocation(IsolateThread thread, ObjectHandle handle, CCharPointer url) {
-        String url0 = nonEmpty(url);
-        onFx(handle, engine -> engine.urlChanged(url0));
+        String url0 = toNonEmpty(url);
+        runOnFx(handle, engine -> engine.handleUrlChanged(url0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
@@ -841,20 +845,20 @@ final class WebEngine {
     static void onScriptResult(IsolateThread thread, ObjectHandle handle, long call, CCharPointer json, CCharPointer error) {
         String json0 = CTypeConversion.toJavaString(json);
         String error0 = CTypeConversion.toJavaString(error);
-        onFx(handle, engine -> engine.scriptFinished(call, json0, error0));
+        runOnFx(handle, engine -> engine.handleScriptFinished(call, json0, error0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onFunctionCall(IsolateThread thread, ObjectHandle handle, long call, CCharPointer message) {
         String message0 = CTypeConversion.toJavaString(message);
-        onFx(handle, engine -> engine.functionCalled(call, message0));
+        runOnFx(handle, engine -> engine.handleFunctionCalled(call, message0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onBackForward(IsolateThread thread, ObjectHandle handle, int canGoBack, int canGoForward) {
-        onFx(handle, engine -> engine.backForwardChanged(canGoBack != 0, canGoForward != 0));
+        runOnFx(handle, engine -> engine.handleBackForwardChanged(canGoBack != 0, canGoForward != 0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
@@ -862,64 +866,64 @@ final class WebEngine {
     static void onDialog(IsolateThread thread, ObjectHandle handle, long call, int kind, CCharPointer message, CCharPointer defaultValue) {
         String message0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(message), "");
         String defaultValue0 = CTypeConversion.toJavaString(defaultValue);
-        onFx(handle, engine -> engine.dialogRequested(call, kind, message0, defaultValue0));
+        runOnFx(handle, engine -> engine.handleDialogRequested(call, kind, message0, defaultValue0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onNavigation(IsolateThread thread, ObjectHandle handle, long call, CCharPointer url, int userGesture) {
         String url0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(url), "");
-        onFx(handle, engine -> engine.navigationRequested(call, url0, userGesture != 0));
+        runOnFx(handle, engine -> engine.handleNavigationRequested(call, url0, userGesture != 0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPermission(IsolateThread thread, ObjectHandle handle, long call, CCharPointer origin, int kinds) {
         String origin0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(origin), "");
-        onFx(handle, engine -> engine.permissionRequested(call, origin0, kinds));
+        runOnFx(handle, engine -> engine.handlePermissionRequested(call, origin0, kinds));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onHttpAuth(IsolateThread thread, ObjectHandle handle, long call, CCharPointer host, CCharPointer realm) {
         String host0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(host), "");
-        String realm0 = nonEmpty(realm);
-        onFx(handle, engine -> engine.httpAuthRequested(call, host0, realm0));
+        String realm0 = toNonEmpty(realm);
+        runOnFx(handle, engine -> engine.handleHttpAuthRequested(call, host0, realm0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onHttpError(IsolateThread thread, ObjectHandle handle, CCharPointer url, int status) {
-        String url0 = nonEmpty(url);
-        onFx(handle, engine -> engine.httpError(url0, status));
+        String url0 = toNonEmpty(url);
+        runOnFx(handle, engine -> engine.handleHttpError(url0, status));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onProcessGone(IsolateThread thread, ObjectHandle handle) {
-        onFx(handle, WebEngine::processGone);
+        runOnFx(handle, WebEngine::processGone);
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onDownload(IsolateThread thread, ObjectHandle handle, CCharPointer url, CCharPointer mimeType, CCharPointer suggestedName, long contentLength) {
-        String url0 = nonEmpty(url);
-        String mimeType0 = nonEmpty(mimeType);
-        String suggestedName0 = nonEmpty(suggestedName);
-        onFx(handle, engine -> engine.downloadStarted(url0, mimeType0, suggestedName0, contentLength));
+        String url0 = toNonEmpty(url);
+        String mimeType0 = toNonEmpty(mimeType);
+        String suggestedName0 = toNonEmpty(suggestedName);
+        runOnFx(handle, engine -> engine.downloadStarted(url0, mimeType0, suggestedName0, contentLength));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onConsole(IsolateThread thread, ObjectHandle handle, int level, CCharPointer message) {
         String message0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(message), "");
-        onFx(handle, engine -> engine.consoleMessage(level, message0));
+        runOnFx(handle, engine -> engine.handleConsoleMessage(level, message0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onScroll(IsolateThread thread, ObjectHandle handle, double x, double y) {
-        ENGINES.get(handle).scrollPosted(x, y);
+        ENGINES.get(handle).postScroll(x, y);
     }
 
     // On the thread the native asks on: the reply, which the native copies before it returns, only for a file
@@ -931,7 +935,7 @@ final class WebEngine {
         if (bytes != null) {
             // a pinned array of no elements has no address
             byte[] pinnable = bytes.length == 0 ? new byte[1] : bytes;
-            try (var type0 = MobileNatives.toCString(mimeType(path0));
+            try (var type0 = MobileNatives.toCString(getMimeType(path0));
                  PinnedObject pinned = PinnedObject.create(pinnable)) {
                 assetReply0(request, type0.get(), pinned.addressOfArrayElement(0), bytes.length);
             }
@@ -949,138 +953,138 @@ final class WebEngine {
 
     // the id of a new web view that passes the handle to its upcalls, 0 on the desktop
     private static int create0(ObjectHandle handle) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // the headers as a JSON object, NULL for none
     private static void load0(int id, CCharPointer url, CCharPointer headers) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void post0(int id, CCharPointer url, CCharPointer body, int length) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void loadContent0(int id, CCharPointer content, CCharPointer mimeType, CCharPointer baseUrl) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void reload0(int id) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void stop0(int id) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setJavaScriptEnabled0(int id, int enabled) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setAutoplay0(int id, int on) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setAssets0(int id, int on) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // the request of the asset upcall (onAsset), whose file the native copies inside the call
     private static void assetReply0(VoidPointer request, CCharPointer mimeType, CCharPointer bytes, int length) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setUserAgent0(int id, CCharPointer userAgent) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setFontScale0(int id, double scale) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setBackground0(int id, int argb) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // answers with onScriptResult on the main thread
     private static void executeScript0(int id, long call, CCharPointer script) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // the shim pages loaded afterwards run at document start, NULL for none
     private static void setFunctions0(int id, CCharPointer script) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // answers the page's call of onFunctionCall
     private static void functionResult0(int id, long call, CCharPointer reply) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // goes back for -1 and forward for 1, nothing without a page in that direction
     private static void go0(int id, int direction) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // onDialog asks for the page's alerts, confirms and prompts while on = 1, else the platform's dialog shows
     private static void setDialogHandler0(int id, int on) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // answers the page's call of onDialog, the text only for a prompt with ok = 1
     private static void dialogResult0(int id, long call, int ok, CCharPointer text) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // onNavigation asks for the main frame's navigations while on = 1
     private static void setNavigationHandler0(int id, int on) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // answers the page's call of onNavigation
     private static void navigationResult0(int id, long call, int allow) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // onPermission asks for the page's camera, microphone and location requests while on = 1
     private static void setPermissionHandler0(int id, int on) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // answers the page's call of onPermission
     private static void permissionResult0(int id, long call, int granted) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // onHttpAuth asks for the servers' login requests while on = 1
     private static void setHttpAuthHandler0(int id, int on) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // answers the page's call of onHttpAuth, the user and password only with ok = 1
     private static void httpAuthResult0(int id, long call, int ok, CCharPointer user, CCharPointer password) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // the inspectors may attach to every view, the existing and the new ones, while on = 1
     private static void setInspectable0(int on) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // onConsole receives the page's console while on = 1
     private static void setConsoleHandler0(int id, int on) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // onScroll receives the page's scrolls while on = 1
     private static void setScrollHandler0(int id, int on) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // the page's prefers-color-scheme on Android: 1 dark, 0 light, -1 as the system
     private static void setAppearance0(int id, int appearance) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }
@@ -1160,7 +1164,7 @@ final class WebEngineSubstitutions {
     private static native void go0(int id, int direction);
 
     @Substitute
-    @CFunction("mobilefx_web_set_dialog_handlers")
+    @CFunction("mobilefx_web_set_dialog_handler")
     private static native void setDialogHandler0(int id, int on);
 
     @Substitute

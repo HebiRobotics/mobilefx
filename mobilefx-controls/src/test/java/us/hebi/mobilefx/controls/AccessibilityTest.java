@@ -22,7 +22,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -42,12 +42,12 @@ public class AccessibilityTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void iconButton() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var taps = new AtomicInteger();
             var icon = new IconButton(Icons.BACK, taps::incrementAndGet);
             layOut(new VBox(icon));
@@ -66,12 +66,12 @@ public class AccessibilityTest {
 
     @FxTest
     public void listItems() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var taps = new AtomicInteger();
             var row = new ListItem();
             row.setTitle("Arm");
             row.setSubtitle("3 modules");
-            row.gestures().onTap(taps::incrementAndGet);
+            row.useGestures().onTap(taps::incrementAndGet);
             var state = new ListItem();
             state.setTitle("Battery");
             layOut(new VBox(row, state));
@@ -86,7 +86,7 @@ public class AccessibilityTest {
 
     @FxTest
     public void settingRowsReadAsTheirSwitch() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var wifi = new ListItem();
             wifi.setTitle("Wi-Fi");
             wifi.setSubtitle("Home");
@@ -120,7 +120,7 @@ public class AccessibilityTest {
 
     @FxTest
     public void menuButtonText() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var menu = new MenuButton("_Menu");
             var settings = new MenuButton(null, Icons.SETTINGS.create());
             settings.setAccessibleText("Settings");
@@ -136,18 +136,18 @@ public class AccessibilityTest {
 
     @FxTest
     public void formFieldNamedByItsLabel() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var address = new FormField("Address", "10.0.0.");
             address.setProblem("Not an IP address");
             layOut(new VBox(address));
-            assertSame(address.lookup(".name"), address.getField().queryAccessibleAttribute(AccessibleAttribute.LABELED_BY));
+            assertSame(address.lookup(".name"), address.getEditor().queryAccessibleAttribute(AccessibleAttribute.LABELED_BY));
             assertEquals("Address", text(address.lookup(".name")));
         });
     }
 
     @FxTest
     public void tabsBeforeTheirContent() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var tabs = new TabPane(new Tab("First", new Label("The first tab")), new Tab("Second", new Label("The second")));
             layOut(new VBox(tabs));
             assertInstanceOf(IndicatorTabPaneSkin.class, tabs.getSkin());
@@ -161,7 +161,7 @@ public class AccessibilityTest {
 
     @FxTest
     public void barTitlesAreHeadings() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var bar = new TopAppBar();
             bar.setTitle("Modules");
             bar.setTitleSize(TopAppBar.TitleSize.LARGE);
@@ -177,11 +177,11 @@ public class AccessibilityTest {
 
     @FxTest
     public void actionSheet() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var runs = new AtomicInteger();
             var shell = shell();
             layOut(shell);
-            var sheet = new ActionSheet("Title", null).action("Share", runs::incrementAndGet);
+            var sheet = new ActionSheet("Title", null).addAction("Share", runs::incrementAndGet);
             sheet.setCentered(true);
             sheet.show(shell);
             layOut(shell);
@@ -206,11 +206,11 @@ public class AccessibilityTest {
 
     @FxTest
     public void snackbarAction() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var runs = new AtomicInteger();
             var host = new StackPane();
             layOut(host);
-            var snackbar = new Snackbar("Deleted").action("Undo", runs::incrementAndGet);
+            var snackbar = new Snackbar("Deleted").setAction("Undo", runs::incrementAndGet);
             snackbar.show(host);
             layOut(host);
             assertEquals("Deleted", text(snackbar.lookup(".message")));
@@ -226,7 +226,7 @@ public class AccessibilityTest {
 
     @FxTest
     public void searchBarClearAndCancel() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var search = new SearchBar();
             layOut(new StackPane(search));
             search.setText("arm");
@@ -246,9 +246,9 @@ public class AccessibilityTest {
 
     @FxTest
     public void swipeRowActions() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var runs = new AtomicInteger();
-            var swipe = new SwipeRow(new ListItem()).action(Icons.CLOSE, "Delete", runs::incrementAndGet, ActionStyle.DESTRUCTIVE);
+            var swipe = new SwipeRow(new ListItem()).addAction(Icons.CLOSE, "Delete", runs::incrementAndGet, ActionStyle.DESTRUCTIVE);
             layOut(new StackPane(swipe));
             var action = swipe.lookup(".swipe-action");
             assertButton(action, "Delete");
@@ -259,14 +259,14 @@ public class AccessibilityTest {
 
     @FxTest
     public void bottomSheet() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var runs = new AtomicInteger();
             var shell = shell();
             var sheet = new BottomSheet("Robot")
-                    .action(Icons.REFRESH, "Reboot", runs::incrementAndGet)
-                    .action(Icons.CLOSE, "Remove", "Not connected", runs::incrementAndGet, ActionStyle.DISABLED)
-                    .choice("Fast", true, runs::incrementAndGet)
-                    .choice("Slow", false, runs::incrementAndGet);
+                    .addAction(Icons.REFRESH, "Reboot", runs::incrementAndGet)
+                    .addAction(Icons.CLOSE, "Remove", "Not connected", runs::incrementAndGet, ActionStyle.DISABLED)
+                    .addChoice("Fast", true, runs::incrementAndGet)
+                    .addChoice("Slow", false, runs::incrementAndGet);
             layOut(shell);
             shell.showSheet(sheet);
             layOut(shell);
@@ -303,7 +303,7 @@ public class AccessibilityTest {
 
     @FxTest
     public void shellTabsAndBack() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = new Shell();
             shell.addTab("Devices", Icons.CHECK, page("Devices"));
             shell.addTab("Logs", Icons.REFRESH, page("Logs"));
@@ -320,7 +320,7 @@ public class AccessibilityTest {
 
             var pushed = page("Detail");
             shell.push(pushed);
-            var back = shell.backButton();
+            var back = shell.createBackButton();
             layOut(new StackPane(back));
             assertButton(back, "Back");
             fire(back);
@@ -330,7 +330,7 @@ public class AccessibilityTest {
 
     @FxTest
     public void segmentsChipAndSwitch() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var segments = new SegmentedControl("Day", "Week");
             segments.setSelectedIndex(0);
             var chip = new FilterChip("Arms");
@@ -364,7 +364,7 @@ public class AccessibilityTest {
 
     @FxTest
     public void wheelPicker() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var wheel = new WheelPicker<>(List.of("one", "two", "three"));
             wheel.setAccessibleText("Count");
             layOut(new StackPane(wheel));
@@ -384,7 +384,7 @@ public class AccessibilityTest {
 
     @FxTest
     public void carousel() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var cards = new ArrayList<Node>();
             for (int i = 1; i <= 6; i++) {
                 var card = new StackPane();
@@ -417,28 +417,28 @@ public class AccessibilityTest {
 
     @FxTest
     public void colorGridSwatches() {
-        FxTester.runAndWait(() -> {
-            var grid = new ColorGrid();
+        FxTestToolkit.runAndWait(() -> {
+            var grid = new ColorGridPicker();
             layOut(new StackPane(grid));
             var swatches = grid.lookupAll(".swatch").toArray(Node[]::new);
-            assertEquals(ColorGrid.SWATCHES.size(), swatches.length);
-            assertEquals(ColorGrid.SWATCHES.size(), new HashSet<>(ColorGrid.SWATCH_NAMES).size(), "unique names");
+            assertEquals(ColorGridPicker.SWATCHES.size(), swatches.length);
+            assertEquals(ColorGridPicker.SWATCHES.size(), new HashSet<>(ColorGridPicker.SWATCH_NAMES).size(), "unique names");
             assertEquals(AccessibleRole.RADIO_BUTTON, role(swatches[0]));
             assertEquals("white", text(swatches[0]));
-            assertEquals("black", text(swatches[ColorGrid.COLUMNS - 1]));
-            assertEquals("red 10 %", text(swatches[ColorGrid.COLUMNS]));
-            assertEquals(false, swatches[ColorGrid.COLUMNS].queryAccessibleAttribute(AccessibleAttribute.SELECTED));
-            fire(swatches[ColorGrid.COLUMNS]);
-            assertEquals(ColorGrid.SWATCHES.get(ColorGrid.COLUMNS), grid.getValue());
-            assertEquals(true, swatches[ColorGrid.COLUMNS].queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertEquals("black", text(swatches[ColorGridPicker.COLUMNS - 1]));
+            assertEquals("red 10 %", text(swatches[ColorGridPicker.COLUMNS]));
+            assertEquals(false, swatches[ColorGridPicker.COLUMNS].queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            fire(swatches[ColorGridPicker.COLUMNS]);
+            assertEquals(ColorGridPicker.SWATCHES.get(ColorGridPicker.COLUMNS), grid.getValue());
+            assertEquals(true, swatches[ColorGridPicker.COLUMNS].queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             grid.setValue(Color.WHITE);
-            assertEquals(false, swatches[ColorGrid.COLUMNS].queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertEquals(false, swatches[ColorGridPicker.COLUMNS].queryAccessibleAttribute(AccessibleAttribute.SELECTED));
         });
     }
 
     @FxTest
     public void textOnlyParts() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var tag = new Tag(Tag.Kind.WARNING, "Hot");
             var empty = new EmptyState(Icons.SEARCH, "No robots", "Connect one to see it here");
             layOut(new VBox(tag, empty));
@@ -456,7 +456,7 @@ public class AccessibilityTest {
 
     @FxTest
     public void sceneDialog() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var results = new ArrayList<ButtonType>();
             var shell = shell();
             layOut(shell);
@@ -473,7 +473,7 @@ public class AccessibilityTest {
 
     @FxTest
     public void modalOverlaysHideWhatIsBelow() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell();
             layOut(shell);
             var root = MobileRoot.of(shell);
@@ -483,7 +483,7 @@ public class AccessibilityTest {
             layOut(shell);
             assertTrue(children(root).contains(shell), "a snackbar is not modal");
 
-            var sheet = new BottomSheet("Robot").action(Icons.REFRESH, "Reboot", () -> {
+            var sheet = new BottomSheet("Robot").addAction(Icons.REFRESH, "Reboot", () -> {
             });
             shell.showSheet(sheet);
             layOut(shell);
@@ -499,7 +499,7 @@ public class AccessibilityTest {
             assertSame(dialog, children(root).getFirst(), "a dialog over the sheet");
 
             fire(dialog.getDialogPane().lookupButton(ButtonType.OK));
-            shell.hideSheet();
+            shell.hideSheets();
             layOut(shell);
             assertTrue(children(root).contains(shell), "the page again");
         });
@@ -508,7 +508,7 @@ public class AccessibilityTest {
     // what TalkBack says as a pane appears, its title else Compose's pane title
     @FxTest
     public void panesAndTheirTitles() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell();
             layOut(shell);
             assertPane(shell.lookup(".page"), "Page");
@@ -517,12 +517,12 @@ public class AccessibilityTest {
             shell.showSheet(sheet);
             layOut(shell);
             assertPane(ModalSheet.of(sheet), "Robot");
-            shell.hideSheet();
+            shell.hideSheets();
             var untitled = new VBox(new Label("Robot"));
             shell.showSheet(untitled);
             layOut(shell);
             assertPane(ModalSheet.of(untitled), "Bottom Sheet");
-            shell.hideSheet();
+            shell.hideSheets();
 
             assertPane(new SceneDialog("Delete?", "The arm", ButtonType.OK), "Delete?");
             assertPane(new SceneDialog(null, "The arm", ButtonType.OK), "Dialog");

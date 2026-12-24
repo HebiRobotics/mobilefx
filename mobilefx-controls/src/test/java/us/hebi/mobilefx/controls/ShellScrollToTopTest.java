@@ -12,7 +12,7 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.stream.IntStream;
 
@@ -29,7 +29,7 @@ public class ShellScrollToTopTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
@@ -41,12 +41,12 @@ public class ShellScrollToTopTest {
             shell.scrollToTop();
             // a frame at a time: the way left falls as exp(-t / 104 ms), from full speed and without an overshoot
             for (int frame = 1; frame <= 30; frame++) {
-                FxTester.advance(Duration.millis(16));
+                FxTestToolkit.advance(Duration.millis(16));
                 double ms = frame * 1000 / 60.0;
-                assertEquals(600 * Math.exp(-ms / 104.0), Scrolling.getOffset(scroll), 12, level + " at " + ms + " ms");
+                assertEquals(600 * Math.exp(-ms / 104.0), Scrolling.getVerticalOffset(scroll), 12, level + " at " + ms + " ms");
             }
-            FxTester.advance(Duration.millis(300));
-            assertEquals(0, Scrolling.getOffset(scroll), 0.5, level + " at rest");
+            FxTestToolkit.advance(Duration.millis(300));
+            assertEquals(0, Scrolling.getVerticalOffset(scroll), 0.5, level + " at rest");
         }
     }
 
@@ -60,10 +60,10 @@ public class ShellScrollToTopTest {
         double start = flow.getPosition();
         assertTrue(start > 0);
         shell.scrollToTop();
-        FxTester.advance(Duration.millis(100));
+        FxTestToolkit.advance(Duration.millis(100));
         double during = flow.getPosition();
         assertTrue(during > 0 && during < start, "on its way at " + during);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         assertEquals(0, flow.getPosition());
     }
 
@@ -73,7 +73,7 @@ public class ShellScrollToTopTest {
         var shell = shell(scroll, MobileTheme.Animations.OFF);
         scrollTo(shell, scroll, 600);
         shell.scrollToTop();
-        assertEquals(0, Scrolling.getOffset(scroll), 0.5);
+        assertEquals(0, Scrolling.getVerticalOffset(scroll), 0.5);
     }
 
     @FxTest
@@ -83,8 +83,8 @@ public class ShellScrollToTopTest {
         scrollTo(shell, scroll, 600);
         shell.showSheet(new StackPane());
         shell.scrollToTop();
-        FxTester.finishTransitions();
-        assertEquals(600, Scrolling.getOffset(scroll), 0.5);
+        FxTestToolkit.waitForIdle();
+        assertEquals(600, Scrolling.getVerticalOffset(scroll), 0.5);
     }
 
     private static ScrollPane scrollPane() {
@@ -118,7 +118,7 @@ public class ShellScrollToTopTest {
         double range = scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
         scroll.setVvalue(pixels / range);
         shell.layout();
-        assertEquals(pixels, Scrolling.getOffset(scroll), 0.5);
+        assertEquals(pixels, Scrolling.getVerticalOffset(scroll), 0.5);
     }
 
 }

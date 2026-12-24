@@ -104,14 +104,14 @@ public class PageIndicator extends Control {
     }
 
     // in place of the one followed before
-    private void follow(ReadOnlyIntegerProperty count, IntegerProperty current) {
-        unfollow(followed);
+    private void bindTo(ReadOnlyIntegerProperty count, IntegerProperty current) {
+        unbindFrom(followed);
         pageCount.bind(count);
         selectedIndex.bindBidirectional(current);
         followed = current;
     }
 
-    private void unfollow(IntegerProperty current) {
+    private void unbindFrom(IntegerProperty current) {
         if (current != null && current == followed) {
             pageCount.unbind();
             selectedIndex.unbindBidirectional(current);
@@ -122,7 +122,7 @@ public class PageIndicator extends Control {
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.VALUE_STRING) {
-            return getPageCount() == 0 ? "" : Strings.format("page.position", getSelectedIndex() + 1, getPageCount());
+            return getPageCount() == 0 ? "" : Messages.format("page.position", getSelectedIndex() + 1, getPageCount());
         }
         return super.queryAccessibleAttribute(attribute, parameters);
     }
@@ -154,11 +154,11 @@ public class PageIndicator extends Control {
         @Override
         protected void invalidated() {
             if (bound != null) {
-                unfollow(bound.selectedIndexProperty());
+                unbindFrom(bound.selectedIndexProperty());
             }
             bound = get();
             if (bound != null) {
-                follow(bound.pageCountProperty(), bound.selectedIndexProperty());
+                bindTo(bound.pageCountProperty(), bound.selectedIndexProperty());
             }
         }
 
@@ -178,11 +178,11 @@ public class PageIndicator extends Control {
         @Override
         protected void invalidated() {
             if (bound != null) {
-                unfollow(bound.selectedIndexProperty());
+                unbindFrom(bound.selectedIndexProperty());
             }
             bound = get();
             if (bound != null) {
-                follow(bound.pageCountProperty(), bound.selectedIndexProperty());
+                bindTo(bound.pageCountProperty(), bound.selectedIndexProperty());
             }
         }
 

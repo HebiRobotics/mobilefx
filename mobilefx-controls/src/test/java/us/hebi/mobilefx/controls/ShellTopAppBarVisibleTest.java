@@ -8,7 +8,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -23,12 +23,12 @@ public class ShellTopAppBarVisibleTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void contentStartsBelowTheStatusBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var scroll = new ScrollPane(rows(40));
                 var page = page(scroll);
@@ -36,30 +36,30 @@ public class ShellTopAppBarVisibleTest {
                 var shell = phone(platform, page);
                 var bar = page.getTopAppBar();
                 assertFalse(bar.isVisible(), platform.toString());
-                assertEquals(TOP, Nodes.sceneBounds(scroll).getMinY(), platform + " below the status bar");
+                assertEquals(TOP, Nodes.getSceneBounds(scroll).getMinY(), platform + " below the status bar");
 
                 page.setTopAppBarVisible(true);
                 layOut(shell);
                 assertTrue(bar.isVisible(), platform + " back as it says so");
-                assertEquals(Nodes.sceneBounds(bar).getMaxY(), Nodes.sceneBounds(scroll).getMinY(), platform + " below the bar");
-                assertTrue(Nodes.sceneBounds(bar).getMaxY() > TOP, platform.toString());
+                assertEquals(Nodes.getSceneBounds(bar).getMaxY(), Nodes.getSceneBounds(scroll).getMinY(), platform + " below the bar");
+                assertTrue(Nodes.getSceneBounds(bar).getMaxY() > TOP, platform.toString());
 
                 page.setTopAppBarVisible(false);
                 layOut(shell);
                 assertFalse(bar.isVisible(), platform.toString());
-                assertEquals(TOP, Nodes.sceneBounds(scroll).getMinY(), platform.toString());
+                assertEquals(TOP, Nodes.getSceneBounds(scroll).getMinY(), platform.toString());
 
                 // hidden chrome pads the frame instead
                 page.setChromeVisible(false);
                 layOut(shell);
-                assertEquals(TOP, Nodes.sceneBounds(scroll).getMinY(), platform + " once");
+                assertEquals(TOP, Nodes.getSceneBounds(scroll).getMinY(), platform + " once");
             }
         });
     }
 
     @FxTest
     public void pushedPageHidesItsBarUntilPopped() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var rootScroll = new ScrollPane(rows(40));
             var root = page(rootScroll);
             var shell = phone(MobileOs.IOS, root);
@@ -69,13 +69,13 @@ public class ShellTopAppBarVisibleTest {
             shell.push(pushed);
             layOut(shell);
             assertFalse(pushed.getTopAppBar().isVisible());
-            assertEquals(TOP, Nodes.sceneBounds(scroll).getMinY());
+            assertEquals(TOP, Nodes.getSceneBounds(scroll).getMinY());
 
             assertTrue(shell.back());
             layOut(shell);
             assertSame(root, shell.getCurrentPage());
             assertTrue(root.getTopAppBar().isVisible());
-            assertEquals(Nodes.sceneBounds(root.getTopAppBar()).getMaxY(), Nodes.sceneBounds(rootScroll).getMinY());
+            assertEquals(Nodes.getSceneBounds(root.getTopAppBar()).getMaxY(), Nodes.getSceneBounds(rootScroll).getMinY());
         });
     }
 
@@ -97,7 +97,7 @@ public class ShellTopAppBarVisibleTest {
     }
 
     private static void layOut(Shell shell) {
-        FxTester.layoutPulse(shell.getScene());
+        FxTestToolkit.runLayoutPulse(shell.getScene());
     }
 
     private static Page page(Node content) {

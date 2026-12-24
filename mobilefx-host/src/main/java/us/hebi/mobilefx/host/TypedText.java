@@ -46,7 +46,7 @@ final class TypedText implements EditableText {
     @Override
     public void replace(int start, int end, String committed, String composed) {
         String now = typed.substring(0, start) + committed + composed + typed.substring(end);
-        int same = TextInput.samePrefix(typed, now);
+        int same = TextInput.computeCommonPrefixLength(typed, now);
         for (int i = typed.codePointCount(same, typed.length()); i > 0; i--) {
             TextInput.press(node, KeyCode.BACK_SPACE);
         }

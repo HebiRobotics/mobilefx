@@ -70,36 +70,36 @@ public class MobileConnectivityTest {
         MobileConnectivity.addStateListener(listener, Runnable::run);
         try {
             assertEquals(List.of(), states);
-            MobileConnectivity.update(desktop);
+            MobileConnectivity.deliverState(desktop);
             assertEquals(List.of(desktop), states);
             assertEquals(desktop, MobileConnectivity.getState());
 
-            MobileConnectivity.update(desktop);
-            MobileConnectivity.update(cellular);
-            MobileConnectivity.update(NetworkState.of(1 | 1 << 1 | 1 << 5));
+            MobileConnectivity.deliverState(desktop);
+            MobileConnectivity.deliverState(cellular);
+            MobileConnectivity.deliverState(NetworkState.of(1 | 1 << 1 | 1 << 5));
             assertEquals(List.of(desktop, cellular), states);
             assertEquals(cellular, MobileConnectivity.getState());
         } finally {
             MobileConnectivity.removeStateListener(listener);
         }
 
-        MobileConnectivity.update(desktop);
+        MobileConnectivity.deliverState(desktop);
         assertEquals(List.of(desktop, cellular), states);
         assertEquals(desktop, MobileConnectivity.getState());
     }
 
     @Test
-    public void aNewWatchStartsWithTheFirstReport() {
+    public void aNewListenerStartsWithTheFirstReport() {
         NetworkState cellular = NetworkState.of(1 | 1 << 1 | 1 << 5);
         List<NetworkState> states = new ArrayList<>();
         Consumer<NetworkState> listener = states::add;
         MobileConnectivity.addStateListener(listener, Runnable::run);
-        MobileConnectivity.update(cellular);
+        MobileConnectivity.deliverState(cellular);
         MobileConnectivity.removeStateListener(listener);
 
         MobileConnectivity.addStateListener(listener, Runnable::run);
         try {
-            MobileConnectivity.update(cellular);
+            MobileConnectivity.deliverState(cellular);
             assertEquals(List.of(cellular, cellular), states);
         } finally {
             MobileConnectivity.removeStateListener(listener);
@@ -116,7 +116,7 @@ public class MobileConnectivityTest {
         Consumer<NetworkState> later = states::add;
         MobileConnectivity.addStateListener(first, Runnable::run);
         try {
-            MobileConnectivity.update(cellular);
+            MobileConnectivity.deliverState(cellular);
             MobileConnectivity.addStateListener(later, queued::add);
             assertEquals(List.of(), states);
             assertEquals(1, queued.size());

@@ -48,7 +48,7 @@ public class DialTimePickerSkin extends SkinBase<TimePicker> {
                 open();
             }
         });
-        Gestures.target(field).onTap(this::open);
+        Gestures.install(field).onTap(this::open);
         getChildren().setAll(field);
         updateText();
         registerChangeListener(control.valueProperty(), obs -> updateText());
@@ -72,8 +72,8 @@ public class DialTimePickerSkin extends SkinBase<TimePicker> {
     private void updateText() {
         var control = getSkinnable();
         var locale = Locale.getDefault(Locale.Category.FORMAT);
-        var format = control.isUse24Hour() == TimePicker.localeUses24Hour()
-                ? DateTimeFormatter.ofPattern(TimePicker.pattern(null, FormatStyle.SHORT), locale)
+        var format = control.isUse24Hour() == TimePicker.is24HourLocale()
+                ? DateTimeFormatter.ofPattern(TimePicker.getDateTimePattern(null, FormatStyle.SHORT), locale)
                 : DateTimeFormatter.ofLocalizedPattern(control.isUse24Hour() ? "Hm" : "hm").withLocale(locale);
         text.setText(format.format(control.getValue() == null ? LocalTime.MIDNIGHT : control.getValue()));
     }

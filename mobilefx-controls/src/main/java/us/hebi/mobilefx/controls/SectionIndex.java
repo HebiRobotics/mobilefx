@@ -46,21 +46,21 @@ public class SectionIndex extends VBox {
             return label;
         }).toList()));
         this.titles.setAll(titles);
-        Scrolling.ownsDrags(this);
-        Drag.install(this, new Drag.Listener() {
+        Scrolling.claimDrags(this);
+        Drag.install(this, new Drag.DragListener() {
             @Override
-            public void pressed(Point2D local) {
+            public void onPressed(Point2D local) {
                 picked = -1;
                 pick(local.getY());
             }
 
             @Override
-            public void dragged(Point2D local) {
+            public void onDragged(Point2D local) {
                 pick(local.getY());
             }
 
             @Override
-            public void released() {
+            public void onReleased() {
             }
         });
     }
@@ -125,7 +125,7 @@ public class SectionIndex extends VBox {
         }
         picked = index;
         selectedIndex.set(index);
-        MobileTheme.haptic(MobileTheme.Haptic.SELECTION);
+        MobileTheme.playHaptic(MobileTheme.Haptic.SELECTION);
         fireEvent(new ActionEvent());
     }
 

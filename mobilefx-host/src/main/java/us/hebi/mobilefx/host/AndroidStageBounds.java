@@ -20,17 +20,17 @@ import javafx.stage.Window;
  */
 final class AndroidStageBounds {
 
-    static void watch() {
+    static void install() {
         Window.getWindows().addListener((ListChangeListener<Window>) change -> {
             while (change.next()) {
-                change.getAddedSubList().forEach(AndroidStageBounds::watch);
+                change.getAddedSubList().forEach(AndroidStageBounds::addListeners);
             }
         });
     }
 
     // Window.getWindows() adds a window each time it shows. JavaFX does not tell which stage is the primary, so
     // the first one that shows is taken for it
-    private static void watch(Window window) {
+    private static void addListeners(Window window) {
         if (!(window instanceof Stage stage)) {
             return;
         }

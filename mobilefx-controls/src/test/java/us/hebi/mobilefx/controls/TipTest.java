@@ -13,8 +13,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -34,13 +34,13 @@ public class TipTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @AfterEach
@@ -59,7 +59,7 @@ public class TipTest {
         assertEquals(0, tip.getDisplayCount(), "a node in no scene shows nothing and counts nothing");
         for (int i = 1; i <= 3; i++) {
             tip.show(button);
-            FxTester.waitForEvents();
+            FxTestToolkit.waitForEvents();
             assertNotNull(inScene(root), "show " + i);
             assertTrue(tip.isShowing());
             tip.show(button);
@@ -70,7 +70,7 @@ public class TipTest {
         }
         assertFalse(tip.isEligible());
         tip.show(button);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         assertNull(inScene(root), "no card at the 4th show");
         assertEquals(3, tip.getDisplayCount());
     }
@@ -87,12 +87,12 @@ public class TipTest {
             actions.incrementAndGet();
         });
         tip.show(button);
-        FxTester.waitForEvents();
-        Touch.tap(inScene(root).getCard().getChildren().get(2));
+        FxTestToolkit.waitForEvents();
+        FakeTouch.tap(inScene(root).getCard().getChildren().get(2));
         assertEquals(1, actions.get());
         assertFalse(tip.isEligible());
         tip.show(button);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         assertNull(inScene(root), "never again");
         assertEquals(1, tip.getDisplayCount());
     }
@@ -110,14 +110,14 @@ public class TipTest {
         tip.show(button);
         assertTrue(tip.showingProperty().get());
         assertEquals(1, shown.get(), "before its entrance motion ends");
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         tip.show(button);
         assertEquals(1, shown.get(), "once");
         tip.hide();
         assertFalse(tip.showingProperty().get(), "false while it leaves");
         assertNotNull(inScene(root));
         assertEquals(0, hidden.get(), "not before its exit motion");
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         assertNull(inScene(root));
         assertEquals(1, hidden.get());
     }
@@ -129,12 +129,12 @@ public class TipTest {
         var tip = tip();
         tip.setDisplayEnabled(false);
         tip.show(button);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         assertNull(inScene(root));
         assertEquals(0, tip.getDisplayCount());
         tip.setDisplayEnabled(true);
         tip.show(button);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         assertNotNull(inScene(root));
         tip.hide();
     }
@@ -180,7 +180,7 @@ public class TipTest {
     }
 
     private static SceneRichTooltip inScene(MobileRoot root) {
-        var shown = root.getLayer(Layer.TOOLTIP).children();
+        var shown = root.getLayer(Layer.TOOLTIP).getNodes();
         assertTrue(shown.size() <= 1, "one at a time");
         return shown.isEmpty() ? null : (SceneRichTooltip) shown.get(0);
     }
@@ -192,12 +192,12 @@ public class TipTest {
         content.setAlignment(Pos.TOP_CENTER);
         content.setStyle("-fx-padding: 100 0 0 0;");
         var root = new MobileRoot(content);
-        FxTester.showScene(() -> {
+        FxTestToolkit.showScene(() -> {
             var frame = new StackPane(root);
             frame.setStyle("-fx-padding: 30 40 50 20;");
             return new Scene(frame);
         }, 393, 400);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         return root;
     }
 

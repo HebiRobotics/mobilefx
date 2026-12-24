@@ -24,7 +24,7 @@ final class MenuTouch {
     /**
      * @param opener what a press opens the menu on, the button itself or a SplitMenuButton's arrow
      */
-    MenuTouch(MenuButton button, Node opener, ObservableValue<Motion.Scheme> motion) {
+    MenuTouch(MenuButton button, Node opener, ObservableValue<Motion.Style> motion) {
         this.button = button;
         this.opener = opener;
         this.motion = motion;
@@ -35,14 +35,14 @@ final class MenuTouch {
     }
 
     void dispose() {
-        shown(null);
+        setSceneMenu(null);
         opener.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         opener.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         opener.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
         opener.removeEventHandler(Gestures.CANCELED, onCanceled);
     }
 
-    private void pressed(MouseEvent event) {
+    private void onMousePressed(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
@@ -55,7 +55,7 @@ final class MenuTouch {
             button.hide();
             return;
         }
-        if (motion.getValue() == Motion.Scheme.ANDROID) {
+        if (motion.getValue().isAndroid()) {
             button.arm();
             return;
         }
@@ -70,12 +70,12 @@ final class MenuTouch {
         button.arm();
     }
 
-    private void dragged(MouseEvent event) {
+    private void onMouseDragged(MouseEvent event) {
         if (opened) {
             // a finger resting on the button is not on a row of a menu opened over it
             sliding = sliding || start.distance(event.getScreenX(), event.getScreenY()) > Gestures.TOUCH_SLOP;
             if (sliding && sceneMenu != null) {
-                sceneMenu.slideOver(event.getSceneX(), event.getSceneY());
+                sceneMenu.highlightRowAt(event.getSceneX(), event.getSceneY());
             }
         } else if (!isOn(event)) {
             // a View's press is gone once the finger leaves it
@@ -83,7 +83,7 @@ final class MenuTouch {
         }
     }
 
-    private void released(MouseEvent event) {
+    private void onMouseReleased(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
@@ -93,9 +93,9 @@ final class MenuTouch {
         if (opened) {
             opened = false;
             if (sliding && sceneMenu != null) {
-                sceneMenu.liftOver(event.getSceneX(), event.getSceneY());
+                sceneMenu.chooseRowAt(event.getSceneX(), event.getSceneY());
             }
-        } else if (clicked && motion.getValue() == Motion.Scheme.ANDROID) {
+        } else if (clicked && motion.getValue().isAndroid()) {
             button.show();
         }
     }
@@ -103,12 +103,12 @@ final class MenuTouch {
     /**
      * The menu shown by the skin in the scene, null for the stock menu's window and after the menu closed
      */
-    void shown(SceneMenu inScene) {
+    void setSceneMenu(SceneMenu inScene) {
         sceneMenu = inScene;
     }
 
     // another gesture took over the touch, such as the edge swipe back
-    private void canceled(Event event) {
+    private void onCanceled(Event event) {
         button.disarm();
     }
 
@@ -118,11 +118,11 @@ final class MenuTouch {
 
     private final MenuButton button;
     private final Node opener;
-    private final ObservableValue<Motion.Scheme> motion;
-    private final EventHandler<MouseEvent> onPressed = this::pressed;
-    private final EventHandler<MouseEvent> onDragged = this::dragged;
-    private final EventHandler<MouseEvent> onReleased = this::released;
-    private final EventHandler<Event> onCanceled = this::canceled;
+    private final ObservableValue<Motion.Style> motion;
+    private final EventHandler<MouseEvent> onPressed = this::onMousePressed;
+    private final EventHandler<MouseEvent> onDragged = this::onMouseDragged;
+    private final EventHandler<MouseEvent> onReleased = this::onMouseReleased;
+    private final EventHandler<Event> onCanceled = this::onCanceled;
     // the menu in the scene while it shows
     private SceneMenu sceneMenu;
     // this touch opened the menu

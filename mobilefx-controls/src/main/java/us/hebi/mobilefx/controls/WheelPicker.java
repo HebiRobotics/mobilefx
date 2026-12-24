@@ -120,7 +120,7 @@ public class WheelPicker<T> extends Control {
                 if (!items.isEmpty()) {
                     int index = getSelectedIndex() + (action == AccessibleAction.INCREMENT ? 1 : -1);
                     if (isWrapAround()) {
-                        turns.set(turns.get() + Math.floorDiv(index, items.size()));
+                        turnCount.set(turnCount.get() + Math.floorDiv(index, items.size()));
                     }
                     setSelectedIndex(isWrapAround() ? Math.floorMod(index, items.size()) : Math.max(0, Math.min(items.size() - 1, index)));
                 }
@@ -137,11 +137,12 @@ public class WheelPicker<T> extends Control {
     private final ObservableList<T> items = FXCollections.observableArrayList();
     private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", -1);
     private final BooleanProperty wrapAround = new SimpleBooleanProperty(this, "wrapAround");
-    // How often a finger, a fling, or a step took an endless wheel from its last row to its first, less the times back.
-    // For a picker whose wheels carry over. A selection set from outside turns the wheel without counting.
-    final IntegerProperty turns = new SimpleIntegerProperty(this, "turns");
-    // How often the wheel came to rest on a row, also on the one it had selected. For a picker that waits for it.
-    final IntegerProperty rests = new SimpleIntegerProperty(this, "rests");
+    // How often a finger, a fling, or a step turned an endless wheel from the last row to the first one, minus the
+    // turns back. For pickers where one wheel changes another. A selection set from outside does not count.
+    final IntegerProperty turnCount = new SimpleIntegerProperty(this, "turnCount");
+    // How often the wheel came to rest on a row, even if that row was already selected. For pickers that wait for the
+    // wheel.
+    final IntegerProperty restCount = new SimpleIntegerProperty(this, "restCount");
     private final ObjectProperty<StringConverter<T>> converter = new SimpleObjectProperty<>(this, "converter", new StringConverter<>() {
         @Override
         public String toString(T item) {

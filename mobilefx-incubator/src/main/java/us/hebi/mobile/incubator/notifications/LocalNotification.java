@@ -18,18 +18,21 @@ public final class LocalNotification {
 
     public static final class Builder {
 
-        /** Identifies the notification for cancel and getPending. One with the same id replaces it. Required */
-        public Builder id(String id) {
+        /**
+         * Required. Identifies the notification for cancel and getPending. Scheduling another notification with the
+         * same id replaces this one.
+         */
+        public Builder setId(String id) {
             this.id = id;
             return this;
         }
 
-        public Builder title(String title) {
+        public Builder setTitle(String title) {
             this.title = title;
             return this;
         }
 
-        public Builder body(String body) {
+        public Builder setBody(String body) {
             this.body = body;
             return this;
         }
@@ -38,19 +41,22 @@ public final class LocalNotification {
          * When it shows, to the millisecond. A time in the past shows it at once. iOS shows it at the start of its
          * second, so up to a second early, and a notification less than a second ahead at once. Required
          */
-        public Builder time(Instant time) {
+        public Builder setTime(Instant time) {
             this.time = time;
             return this;
         }
 
-        /** What a tap passes to the app, null for nothing */
-        public Builder payload(String payload) {
+        /** Optional text that a tap passes to the app. The default is null. */
+        public Builder setPayload(String payload) {
             this.payload = payload;
             return this;
         }
 
-        /** The Android channel of MobileNotifications.createChannel, null for the default one. Ignored on iOS */
-        public Builder channel(String channel) {
+        /**
+         * The id of an Android channel from MobileNotifications.createChannel. Null uses the default channel. Ignored
+         * on iOS.
+         */
+        public Builder setChannel(String channel) {
             this.channel = channel;
             return this;
         }
@@ -59,7 +65,7 @@ public final class LocalNotification {
          * Shows it at its time also in Doze, if MobileNotifications.canScheduleExact() is true when it is scheduled.
          * Otherwise, and by default, Android may show it some minutes late. iOS always shows it on time
          */
-        public Builder exact(boolean exact) {
+        public Builder setExact(boolean exact) {
             this.exact = exact;
             return this;
         }
@@ -144,8 +150,8 @@ public final class LocalNotification {
                 + ", channel=" + channel + ", exact=" + exact + "}";
     }
 
-    // Also used by MobileNotifications.decode, which must not reach Builder.exact, the condition of
-    // SCHEDULE_EXACT_ALARM
+    // Also used by MobileNotifications.decode, which must not call Builder.setExact. The build adds the permission
+    // SCHEDULE_EXACT_ALARM to every app that reaches Builder.setExact
     LocalNotification(String id, String title, String body, Instant time, String payload, String channel, boolean exact) {
         this.id = id;
         this.title = title == null ? "" : title;

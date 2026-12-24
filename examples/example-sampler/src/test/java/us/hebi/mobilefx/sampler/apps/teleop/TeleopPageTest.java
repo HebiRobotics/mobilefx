@@ -17,14 +17,15 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
-import us.hebi.mobilefx.controls.ScreenOrientation;
+import us.hebi.mobilefx.controls.OrientationLock;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.sampler.apps.teleop.TeleopPage.SpeedMode;
 import us.hebi.mobilefx.sampler.apps.teleop.TeleopPage.ViewMode;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.controls.SystemServices;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -44,21 +45,21 @@ public class TeleopPageTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.DARK);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.DARK);
+        FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @Test
     public void opensInLandscapeSimModeAtRest() throws Exception {
         var shell = show();
         var page = page(shell);
-        FxTester.runAndWait(() -> {
-            assertEquals(ScreenOrientation.LANDSCAPE, page.getOrientationLock());
+        FxTestToolkit.runAndWait(() -> {
+            assertEquals(OrientationLock.LANDSCAPE, page.getOrientationLock());
             assertTrue(page.isKeepScreenOn());
             assertFalse(page.isTopAppBarVisible());
             assertFalse(page.isTabBarVisible());
@@ -78,7 +79,7 @@ public class TeleopPageTest {
     @Test
     public void speedModeScalesLinearAndAngularVelocity() throws Exception {
         var page = page(show());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             page.setCommand(0.5, 0.5);
             assertEquals(0.60, page.getLinearVelocity(), 1e-3);
             assertEquals(-0.75, page.getAngularVelocity(), 1e-3);
@@ -104,7 +105,7 @@ public class TeleopPageTest {
     @Test
     public void emergencyStopZeroesVelocityAndResetsCleanly() throws Exception {
         var page = page(show());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             page.setCommand(1.0, -0.5);
             assertTrue(page.getLinearVelocity() > 0.5);
 
@@ -129,7 +130,7 @@ public class TeleopPageTest {
     public void rightSteerCurvesRight() throws Exception {
         var page = page(show());
         page.setCommand(1.0, 0.5);
-        FxTester.advance(Duration.seconds(1));
+        FxTestToolkit.advance(Duration.seconds(1));
         assertTrue(page.getAngularVelocity() < 0, "a right turn is negative rad/s");
         assertTrue(page.getNorthMeters() > 0.5, "drives forward");
         assertTrue(page.getEastMeters() > 0.05, "to the right of its start heading");
@@ -137,7 +138,7 @@ public class TeleopPageTest {
 
         var xs = new double[31];
         var ys = new double[31];
-        page.tracePreview(xs, ys);
+        page.computePreviewPath(xs, ys);
         assertTrue(ys[30] < -20, "the preview leads up the screen");
         assertTrue(xs[30] > 20, "and bends right");
         page.setCommand(0, 0);
@@ -147,16 +148,16 @@ public class TeleopPageTest {
     public void trailAgesWithDrivingAndRestsWithTheRover() throws Exception {
         var page = page(show());
         page.setCommand(1.0, 0.5);
-        FxTester.advance(Duration.seconds(1));
-        int length = page.getTrailLength();
+        FxTestToolkit.advance(Duration.seconds(1));
+        int length = page.getTrailSampleCount();
         double driven = page.getDriveTime();
         assertTrue(length > 10, "samples the path while driving");
 
         page.setCommand(0, 0);
-        FxTester.advance(Duration.seconds(1));
-        assertEquals(length, page.getTrailLength());
+        FxTestToolkit.advance(Duration.seconds(1));
+        assertEquals(length, page.getTrailSampleCount());
         assertEquals(driven, page.getDriveTime(), 1e-9, "the trail does not age at rest");
-        assertTrue(FxTester.isAtRest(page.getContent().getScene()), "nothing redraws at rest");
+        assertTrue(FxTestToolkit.isIdle(page.getContent().getScene()), "nothing redraws at rest");
     }
 
     @FxTest
@@ -166,42 +167,42 @@ public class TeleopPageTest {
             snapshots.setDirectory("apps");
             for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (double scale : new double[]{1, 1.3}) {
-                    FxTester.useTheme(platform, ColorScheme.DARK);
-                    FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(new SimpleDoubleProperty(scale)));
+                    FxTestToolkit.useTheme(platform, ColorScheme.DARK);
+                    FxTestToolkit.runAndWait(() -> SystemServices.setSystemFontScale(new SimpleDoubleProperty(scale)));
                     var page = page(show());
                     page.setCommand(0.8, 0.6);
-                    FxTester.advance(Duration.seconds(3));
+                    FxTestToolkit.advance(Duration.seconds(3));
                     String name = "teleop-driving-" + MobileTheme.getName() + (scale == 1 ? "" : "-text-" + scale);
                     snapshots.write(name + ".png", page.getContent().getScene().getRoot());
                     page.setCommand(0, 0);
                 }
             }
         } finally {
-            FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(null));
-            FxTester.useTheme(MobileOs.IOS, ColorScheme.DARK);
+            FxTestToolkit.runAndWait(() -> SystemServices.setSystemFontScale(null));
+            FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.DARK);
         }
     }
 
     @Test
     public void worldZoomScalesWithViewportHeight() {
-        assertEquals(1.0, TeleopPage.worldZoom(852, 393), 1e-6, "phone baseline");
-        assertEquals(1.0, TeleopPage.worldZoom(720, 360), 1e-6, "never shrinks on smaller phones");
-        assertEquals(2.0, TeleopPage.worldZoom(1180, 820), 1e-6, "iPad landscape caps at 2x");
-        assertTrue(TeleopPage.worldZoom(1000, 600) > 1.4 && TeleopPage.worldZoom(1000, 600) < 1.6, "intermediate tablet scales smoothly");
+        assertEquals(1.0, TeleopPage.computeWorldZoom(852, 393), 1e-6, "phone baseline");
+        assertEquals(1.0, TeleopPage.computeWorldZoom(720, 360), 1e-6, "never shrinks on smaller phones");
+        assertEquals(2.0, TeleopPage.computeWorldZoom(1180, 820), 1e-6, "iPad landscape caps at 2x");
+        assertTrue(TeleopPage.computeWorldZoom(1000, 600) > 1.4 && TeleopPage.computeWorldZoom(1000, 600) < 1.6, "intermediate tablet scales smoothly");
     }
 
     @Test
     public void locksLandscapeExceptOnTablets() {
-        assertEquals(ScreenOrientation.LANDSCAPE, TeleopPage.orientationLock(Optional.empty()), "desktop");
-        assertEquals(ScreenOrientation.LANDSCAPE, TeleopPage.orientationLock(Optional.of(DeviceKind.PHONE)));
-        assertNull(TeleopPage.orientationLock(Optional.of(DeviceKind.TABLET)), "iPadOS refuses the lock");
+        assertEquals(OrientationLock.LANDSCAPE, TeleopPage.getOrientationLockFor(Optional.empty()), "desktop");
+        assertEquals(OrientationLock.LANDSCAPE, TeleopPage.getOrientationLockFor(Optional.of(DeviceKind.PHONE)));
+        assertNull(TeleopPage.getOrientationLockFor(Optional.of(DeviceKind.TABLET)), "iPadOS refuses the lock");
     }
 
     @Test
     public void controlsFitAPortraitTablet() throws Exception {
         var shell = SamplerTests.show(TeleopPage::create, 834, 1194, new Insets(24, 0, 20, 0));
         var page = page(shell);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var scene = page.getContent().getScene();
             var safeArea = new BoundingBox(0, 24, scene.getWidth(), scene.getHeight() - 24 - 20);
             var hudBar = (Parent) page.getContent().lookup(".teleop-hud-bar");
@@ -229,12 +230,12 @@ public class TeleopPageTest {
     public void sticksStayInPlaceWhenTheReadoutsTurnNegative() throws Exception {
         var shell = show();
         var page = page(shell);
-        var scene = FxTester.runAndWait(() -> page.getContent().getScene());
-        var before = FxTester.runAndWait(() -> stickBounds(page));
+        var scene = FxTestToolkit.runAndWait(() -> page.getContent().getScene());
+        var before = FxTestToolkit.runAndWait(() -> stickBounds(page));
         assertEquals(2, before.size(), "drive and steer");
-        FxTester.runAndWait(() -> page.setCommand(-1, 1));
-        FxTester.layoutPulse(scene);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> page.setCommand(-1, 1));
+        FxTestToolkit.runLayoutPulse(scene);
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(page.getDriveReadout().getText().startsWith("-"), page.getDriveReadout().getText());
             assertTrue(page.getSteerReadout().getText().startsWith("-"), page.getSteerReadout().getText());
             assertEquals(before, stickBounds(page));
@@ -252,7 +253,7 @@ public class TeleopPageTest {
     @Test
     public void cameraToggleFallsBackToSimOnDesktop() throws Exception {
         var page = page(show());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             page.getViewModeControl().setSelectedIndex(ViewMode.CAMERA.ordinal());
             assertEquals(ViewMode.SIM, page.getViewMode(), "falls back to Sim on desktop without MobileCamera");
         });
@@ -276,7 +277,7 @@ public class TeleopPageTest {
     }
 
     private static TeleopPage page(Shell shell) {
-        return FxTester.runAndWait(() -> (TeleopPage) shell.getCurrentPage());
+        return FxTestToolkit.runAndWait(() -> (TeleopPage) shell.getCurrentPage());
     }
 
 }

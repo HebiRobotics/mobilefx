@@ -54,7 +54,7 @@ public final class ListReorder<T> {
         return Boolean.TRUE.equals(list.getProperties().get(ListReorder.class));
     }
 
-    ListReorder(ListView<T> list, VirtualFlow<ListCell<T>> flow, ObservableList<Node> children, Supplier<Scrolling> scrolling) {
+    ListReorder(ListView<T> list, VirtualFlow<ListCell<T>> flow, ObservableList<Node> children, Supplier<FingerScroller> scrolling) {
         this.list = list;
         this.flow = flow;
         this.children = children;
@@ -77,11 +77,11 @@ public final class ListReorder<T> {
         }
     }
 
-    private void pressed(MouseEvent event) {
+    private void onMousePressed(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY || !isReorderable(list) || lifted != null) {
             return;
         }
-        var cell = gripCell(event.getTarget());
+        var cell = findGripCell(event.getTarget());
         if (cell == null) {
             return;
         }
@@ -93,7 +93,7 @@ public final class ListReorder<T> {
         source = cell.getIndex();
         target = source;
         height = cell.getHeight();
-        double top = restTop(cell);
+        double top = computeRestTop(cell);
         finger = list.sceneToLocal(event.getSceneX(), event.getSceneY()).getY();
         grab = finger - top;
         lifted = flow.getCellFactory().call(flow);
@@ -106,12 +106,12 @@ public final class ListReorder<T> {
         var left = list.sceneToLocal(cell.localToScene(0, 0)).getX();
         lifted.resizeRelocate(left, top, cell.getWidth(), height);
         children.add(lifted);
-        place(false);
-        MobileTheme.haptic(MobileTheme.Haptic.SELECTION);
+        openGap(false);
+        MobileTheme.playHaptic(MobileTheme.Haptic.SELECTION);
     }
 
-    // the filled cell of this list whose grip the press is on
-    private ListCell<?> gripCell(Object target) {
+    // the filled cell of this list if the press is on its grip
+    private ListCell<?> findGripCell(Object target) {
         boolean onGrip = false;
         for (var node = target instanceof Node hit ? hit : null; node != null && node != list; node = node.getParent()) {
             onGrip |= node.getStyleClass().contains(GRIP);
@@ -122,8 +122,8 @@ public final class ListReorder<T> {
         return null;
     }
 
-    // the touch that lifted a row belongs to the grip until its release, also once the row went back
-    private void dragged(MouseEvent event) {
+    // the touch belongs to the grip until the release, even if the row already went back
+    private void onMouseDragged(MouseEvent event) {
         if (!touching) {
             return;
         }
@@ -132,44 +132,44 @@ public final class ListReorder<T> {
             return;
         }
         finger = list.sceneToLocal(event.getSceneX(), event.getSceneY()).getY();
-        follow();
-        if (edgeSpeed() != 0 && !autoScrolling) {
+        placeLiftedRow();
+        if (computeEdgeSpeed() != 0 && !autoScrolling) {
             autoScrolling = true;
             frameNanos = nanoTime.getAsLong();
             autoScroll.start();
         }
     }
 
-    private void released(MouseEvent event) {
+    private void onMouseReleased(MouseEvent event) {
         if (!touching || event.getButton() != MouseButton.PRIMARY) {
             return;
         }
         event.consume();
         touching = false;
         if (lifted != null && dropping == null) {
-            drop(true);
+            dropIntoGap();
         }
     }
 
     // the lifted row under the finger within the flow, and the gap opened at its place
-    private void follow() {
-        double top = Math.max(flowTop(), Math.min(flowTop() + flow.getHeight() - height, finger - grab));
+    private void placeLiftedRow() {
+        double top = Math.max(getFlowTop(), Math.min(getFlowTop() + flow.getHeight() - height, finger - grab));
         lifted.setTranslateY(top - lifted.getLayoutY());
-        int at = targetAt(top);
+        int at = computeTarget(top);
         if (at != target) {
             target = at;
-            place(true);
+            openGap(true);
         }
     }
 
     /**
      * Scrolls the list while the lifted row is near an edge, by how far the finger is into the band there
      */
-    void frame() {
+    void scrollNearEdge() {
         long now = nanoTime.getAsLong();
         double seconds = (now - frameNanos) / 1e9;
         frameNanos = now;
-        double speed = lifted == null || dropping != null ? 0 : edgeSpeed();
+        double speed = lifted == null || dropping != null ? 0 : computeEdgeSpeed();
         if (speed == 0) {
             autoScrolling = false;
             autoScroll.stop();
@@ -184,14 +184,14 @@ public final class ListReorder<T> {
             autoScroll.stop();
             return;
         }
-        // the rows moved under the finger, also new or reused cells
-        place(false);
-        follow();
+        // the rows moved under the finger, and some cells may be new or reused
+        openGap(false);
+        placeLiftedRow();
     }
 
-    private double edgeSpeed() {
+    private double computeEdgeSpeed() {
         double band = Math.min(height, flow.getHeight() / 4);
-        double top = finger - grab - flowTop();
+        double top = finger - grab - getFlowTop();
         double bottom = flow.getHeight() - top - height;
         if (top < band) {
             return -AUTO_SCROLL_SPEED * Math.min(1, (band - top) / band);
@@ -202,9 +202,10 @@ public final class ListReorder<T> {
         return 0;
     }
 
-    // UITableView's swap: a row below the source makes way once the bottom of the lifted row passes the middle of that
-    // row, and a row above once the top of the lifted row does. Rows past the shown ones stay on their side of the gap.
-    private int targetAt(double top) {
+    // The swap of UITableView: a row below the source makes way once the bottom of the lifted row passes the middle of
+    // that row, and a row above once the top of the lifted row does. Rows that are not shown stay on their side of the
+    // gap.
+    private int computeTarget(double top) {
         var first = flow.getFirstVisibleCell();
         var last = flow.getLastVisibleCell();
         if (first == null || last == null) {
@@ -226,7 +227,7 @@ public final class ListReorder<T> {
                 if (cell == null) {
                     continue;
                 }
-                double middle = restTop(cell) + cell.getHeight() / 2;
+                double middle = computeRestTop(cell) + cell.getHeight() / 2;
                 passed = below ? top + height > middle : top < middle;
             }
             if (passed) {
@@ -236,8 +237,8 @@ public final class ListReorder<T> {
         return at;
     }
 
-    // the shown rows at their offsets for the gap at the target, with the source's own hidden under the lifted one
-    private void place(boolean animate) {
+    // moves the visible rows to open the gap at the target, and hides the source row while the lifted one is shown
+    private void openGap(boolean animate) {
         var first = flow.getFirstVisibleCell();
         var last = flow.getLastVisibleCell();
         if (first == null || last == null) {
@@ -249,21 +250,21 @@ public final class ListReorder<T> {
                 continue;
             }
             cell.setOpacity(index == source ? 0 : 1);
-            double offset = offset(index);
+            double offset = computeRowShift(index);
             var placed = this.placed.get(cell);
             boolean reused = placed == null || placed.index != index;
             if (reused) {
                 if (placed != null) {
                     placed.motion.stop();
                 }
-                this.placed.put(cell, placed = new Placed(index, cell.isCache()));
+                this.placed.put(cell, placed = new ShiftedCell(index, cell.isCache()));
             }
             if (placed.offset == offset && !reused) {
                 continue;
             }
             placed.offset = offset;
             placed.motion.stop();
-            if (!animate || reused || !Motion.isOn(list)) {
+            if (!animate || reused || !Motion.isAnimated(list)) {
                 cell.setCache(placed.wasCache);
                 cell.setTranslateY(offset);
             } else {
@@ -276,7 +277,7 @@ public final class ListReorder<T> {
         }
     }
 
-    private double offset(int index) {
+    private double computeRowShift(int index) {
         if (index > source && index <= target) {
             return -height;
         }
@@ -286,16 +287,30 @@ public final class ListReorder<T> {
         return 0;
     }
 
-    // the lifted row into the gap, or back to its place
-    private void drop(boolean move) {
+    private void dropIntoGap() {
+        stopAutoScroll();
+        slideLiftedRow(true);
+    }
+
+    // the lifted row back to its place
+    private void dropBack() {
+        stopAutoScroll();
+        if (target != source) {
+            target = source;
+            openGap(true);
+        }
+        slideLiftedRow(false);
+    }
+
+    private void stopAutoScroll() {
         autoScrolling = false;
         autoScroll.stop();
-        if (!move && target != source) {
-            target = source;
-            place(true);
-        }
-        double slot = slotTop();
-        if (!Motion.isOn(list) || Double.isNaN(slot)) {
+    }
+
+    // into the gap at the target
+    private void slideLiftedRow(boolean move) {
+        double slot = computeSlotTop();
+        if (!Motion.isAnimated(list) || Double.isNaN(slot)) {
             finish(move);
             return;
         }
@@ -305,13 +320,13 @@ public final class ListReorder<T> {
         dropping.play();
     }
 
-    // the top of the gap by the row at the target's resting place, NaN when it is not shown
-    private double slotTop() {
+    // the top of the gap, computed from the resting place of the row at the target, or NaN if that row is not shown
+    private double computeSlotTop() {
         var cell = flow.getVisibleCell(target);
         if (cell == null) {
             return Double.NaN;
         }
-        double top = restTop(cell);
+        double top = computeRestTop(cell);
         return target > source ? top + cell.getHeight() - height : top;
     }
 
@@ -345,25 +360,25 @@ public final class ListReorder<T> {
         }
     }
 
-    // the editing state ended under the finger
-    private void propertiesChanged(MapChangeListener.Change<?, ?> change) {
+    // the list stopped being reorderable during a drag
+    private void onPropertiesChanged(MapChangeListener.Change<?, ?> change) {
         if (change.getKey() == ListReorder.class && !isReorderable(list)) {
-            canceled();
+            onCanceled();
         }
     }
 
-    private void canceled() {
+    private void onCanceled() {
         if (lifted != null && dropping == null) {
-            drop(false);
+            dropBack();
         }
     }
 
-    // [px] in the list, the cell's place without the offset that makes way for the lifted row
-    private double restTop(ListCell<?> cell) {
+    // [px] in the list, the position of the cell without the offset that makes way for the lifted row
+    private double computeRestTop(ListCell<?> cell) {
         return list.sceneToLocal(cell.getParent().localToScene(0, cell.getLayoutY())).getY();
     }
 
-    private double flowTop() {
+    private double getFlowTop() {
         return flow.getLayoutY();
     }
 
@@ -371,9 +386,9 @@ public final class ListReorder<T> {
         return target;
     }
 
-    private static final class Placed {
+    private static final class ShiftedCell {
 
-        Placed(int index, boolean wasCache) {
+        ShiftedCell(int index, boolean wasCache) {
             this.index = index;
             this.wasCache = wasCache;
         }
@@ -389,17 +404,17 @@ public final class ListReorder<T> {
     private final VirtualFlow<ListCell<T>> flow;
     private final ObservableList<Node> children;
     // the skin's, which installs a new flow when the orientation changes
-    private final Supplier<Scrolling> scrolling;
-    private final Map<ListCell<?>, Placed> placed = new HashMap<>();
-    private final EventHandler<MouseEvent> onPress = this::pressed;
-    private final EventHandler<MouseEvent> onDrag = this::dragged;
-    private final EventHandler<MouseEvent> onRelease = this::released;
-    private final EventHandler<Event> onCancel = event -> canceled();
-    private final MapChangeListener<Object, Object> onProperties = this::propertiesChanged;
+    private final Supplier<FingerScroller> scrolling;
+    private final Map<ListCell<?>, ShiftedCell> placed = new HashMap<>();
+    private final EventHandler<MouseEvent> onPress = this::onMousePressed;
+    private final EventHandler<MouseEvent> onDrag = this::onMouseDragged;
+    private final EventHandler<MouseEvent> onRelease = this::onMouseReleased;
+    private final EventHandler<Event> onCancel = event -> onCanceled();
+    private final MapChangeListener<Object, Object> onProperties = this::onPropertiesChanged;
     private final AnimationTimer autoScroll = new AnimationTimer() {
         @Override
         public void handle(long now) {
-            frame();
+            scrollNearEdge();
         }
     };
     // the ControlClock's, a test's own clock in its place

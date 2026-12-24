@@ -37,7 +37,7 @@ public final class Spring {
      * @param seconds since the start
      * @return displacement from the target
      */
-    public double displacement(double x0, double v0, double seconds) {
+    public double computeDisplacement(double x0, double v0, double seconds) {
         if (shape == 0) {
             return Math.exp(-omega * seconds) * (x0 + (v0 + omega * x0) * seconds);
         } else if (damping < 1) {
@@ -51,9 +51,9 @@ public final class Spring {
     }
 
     /**
-     * @return velocity [units/s] at the time, same arguments as {@link #displacement}
+     * @return velocity [units/s] at the time, with the same arguments as {@link #computeDisplacement}
      */
-    public double velocity(double x0, double v0, double seconds) {
+    public double computeVelocity(double x0, double v0, double seconds) {
         if (shape == 0) {
             return Math.exp(-omega * seconds) * (v0 - omega * (v0 + omega * x0) * seconds);
         } else if (damping < 1) {
@@ -72,16 +72,16 @@ public final class Spring {
      *
      * @param precision in the units of the displacement, such as half a pixel
      */
-    public double settleTime(double x0, double v0, double precision) {
+    public double computeSettleTime(double x0, double v0, double precision) {
         double t = 0;
-        while (t < MAX_SETTLE_SECONDS && amplitude(displacement(x0, v0, t), velocity(x0, v0, t)) > precision) {
+        while (t < MAX_SETTLE_SECONDS && computeAmplitude(computeDisplacement(x0, v0, t), computeVelocity(x0, v0, t)) > precision) {
             t += SETTLE_STEP_SECONDS;
         }
         return t;
     }
 
-    // the displacement at which the spring would hold the same energy at rest
-    private double amplitude(double displacement, double velocity) {
+    // the displacement at which a spring at rest would hold the same energy
+    private double computeAmplitude(double displacement, double velocity) {
         return Math.hypot(displacement, velocity / omega);
     }
 

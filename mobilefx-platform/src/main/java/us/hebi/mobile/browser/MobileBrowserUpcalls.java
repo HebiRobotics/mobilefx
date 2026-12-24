@@ -42,8 +42,8 @@ final class MobileBrowserUpcalls {
     }
 
     private static final CEntryPointLiteral<CFunctionPointer> ON_CLOSED = CEntryPointLiteral.create(
-            MobileBrowser.class, "closed", IsolateThread.class);
+            MobileBrowser.class, "onClosed", IsolateThread.class);
     private static final CEntryPointLiteral<CFunctionPointer> ON_AUTHENTICATED = CEntryPointLiteral.create(
-            MobileBrowser.class, "authenticated", IsolateThread.class, long.class, CCharPointer.class, CCharPointer.class);
+            MobileBrowser.class, "onAuthenticated", IsolateThread.class, long.class, CCharPointer.class, CCharPointer.class);
 
 }

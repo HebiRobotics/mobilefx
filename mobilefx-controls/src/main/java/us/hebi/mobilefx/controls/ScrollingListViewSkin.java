@@ -27,9 +27,9 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * ListView's own skin, whose cells a finger scrolls like a Shell page ({@link Scrolling}). A tap selects its cell even
- * when the finger moved a little. As a {@link Page}'s content its rows show on under a bar that floats over its end,
- * and the last one scrolls clear of the bar. Its rows reorder by a grip once the list is reorderable
+ * ListView's own skin, whose cells a finger scrolls like a Shell page ({@link FingerScroller}). A tap selects its cell
+ * even when the finger moved a little. As a {@link Page}'s content its rows show on under a bar that floats over its
+ * end, and the last one scrolls clear of the bar. Its rows reorder by a grip once the list is reorderable
  * ({@link ListReorder}). An item that is a sticky {@link ListSection} pins at the list's top, as in a plain
  * UITableView. Compose has stickyHeader for it. A tap on a header or its pinned copy selects nothing. With
  * {@link Scrolling#setStackFromEnd stackFromEnd} its rows stack from the end like a chat's. A header above the rows,
@@ -49,25 +49,25 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         registerChangeListener(control.orientationProperty(), obs -> installScrolling());
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
         control.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDrag);
-        reorder = new ListReorder<>(control, getVirtualFlow(), getChildren(), this::scrolling);
-        // over the rows
+        reorder = new ListReorder<>(control, getVirtualFlow(), getChildren(), this::getScroller);
+        // above the rows
         getChildren().add(getChildren().indexOf(getVirtualFlow()) + 1, sticky.getNode());
-        flow().setOnCellsMoved(() -> {
-            sticky.update(getSkinnable().getItems(), flow(), getSkinnable().getStyleClass().contains(Styles.GROUPED));
-            Scrolling.rowsMoved(getSkinnable(), flow());
+        getFlow().setOnCellsMoved(() -> {
+            sticky.update(getSkinnable().getItems(), getFlow(), getSkinnable().getStyleClass().contains(Styles.GROUPED));
+            Scrolling.onRowsMoved(getSkinnable(), getFlow());
         });
-        // after Scrolling's, so a drag from a header still scrolls
-        flow().addEventFilter(MouseEvent.MOUSE_PRESSED, onHeader);
-        flow().addEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
-        flow().addEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
+        // after the filter of FingerScroller, so a drag from a header still scrolls
+        getFlow().addEventFilter(MouseEvent.MOUSE_PRESSED, onHeader);
+        getFlow().addEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
+        getFlow().addEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
         control.getProperties().addListener(onProperties);
         registerChangeListener(control.itemsProperty(), obs -> {
-            watchItems(control.getItems());
-            Scrolling.itemsReplaced(control);
+            listenToItems(control.getItems());
+            Scrolling.onItemsReplaced(control);
         });
-        watchItems(control.getItems());
-        flow().setOnUserScroll(this::userScrolled);
-        flow().setOnAtEnd(() -> Scrolling.atEnd(control).set(flow().isAtEnd()));
+        listenToItems(control.getItems());
+        getFlow().setOnUserScroll(this::onUserScrolled);
+        getFlow().setOnAtEndChanged(() -> Scrolling.getOrCreateAtEndProperty(control).set(getFlow().isAtEnd()));
     }
 
     /**
@@ -90,27 +90,27 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     @Override
     public void install() {
         super.install();
-        stackFromEndChanged();
-        Scrolling.atEnd(getSkinnable()).set(flow().isAtEnd());
+        onStackFromEndChanged();
+        Scrolling.getOrCreateAtEndProperty(getSkinnable()).set(getFlow().isAtEnd());
     }
 
     @Override
     public void dispose() {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDrag);
-        if (getSkinnable().getProperties().get(Scrolling.PULL_DOWN) instanceof Scrolling.Pull pull) {
-            scrolling.removePull(pull);
+        if (getSkinnable().getProperties().get(Scrolling.PULL_DOWN) instanceof FingerScroller.PullHandler pull) {
+            scrolling.removePullHandler(pull);
         }
         scrolling.uninstall();
         reorder.dispose();
-        flow().setOnCellsMoved(null);
-        flow().setOnUserScroll(null);
-        flow().setOnAtEnd(null);
-        flow().removeEventFilter(MouseEvent.MOUSE_PRESSED, onHeader);
-        flow().removeEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
-        flow().removeEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
+        getFlow().setOnCellsMoved(null);
+        getFlow().setOnUserScroll(null);
+        getFlow().setOnAtEndChanged(null);
+        getFlow().removeEventFilter(MouseEvent.MOUSE_PRESSED, onHeader);
+        getFlow().removeEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
+        getFlow().removeEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
         setHeader(null);
-        watchItems(null);
+        listenToItems(null);
         getSkinnable().getProperties().removeListener(onProperties);
         getSkinnable().pseudoClassStateChanged(STACK_FROM_END, false);
         super.dispose();
@@ -120,12 +120,12 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     // It starts below the header. The header moves up by its collapse.
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
-        double inset = Math.min(h, Page.contentInset(getSkinnable()));
-        flow().setEndInset(inset);
+        double inset = Math.min(h, Page.getScrollerInset(getSkinnable()));
+        getFlow().setEndInset(inset);
         double above = 0;
         if (header != null) {
             double height = header.prefHeight(w);
-            collapse = followRows(Math.min(collapse, height), height, w, h - inset);
+            collapse = computeCollapse(Math.min(collapse, height), height, w, h - inset);
             header.resizeRelocate(x, y - collapse, w, height);
             headerClip.setY(collapse);
             headerClip.setWidth(w);
@@ -133,24 +133,24 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
             above = Math.min(h - inset, height - collapse);
         }
         jumpedTo = -1;
-        laidOutRows = rowCount();
+        laidOutRows = getRowCount();
         super.layoutChildren(x, y + above, w, h - inset - above);
     }
 
     // [px] the header collapse after the app scrolled to a row or removed rows. UIKit's large title follows the content
     // offset the same way. A finger may leave the header collapsed over rows at their top or over a short list.
-    private double followRows(double collapse, double height, double width, double room) {
-        int rows = rowCount();
+    private double computeCollapse(double collapse, double height, double width, double room) {
+        int rows = getRowCount();
         if (jumpedTo == 0) {
             return 0;
         }
-        boolean scrolled = jumpedTo > 0 && flow().getPosition() > 0;
+        boolean scrolled = jumpedTo > 0 && getFlow().getPosition() > 0;
         if (!scrolled && rows >= laidOutRows) {
             return collapse;
         }
         // the rows are as high as they will be at the width they get
-        flow().resize(width, flow().getHeight());
-        double most = Math.max(0, height + flow().rowsLength(rows, room) - room);
+        getFlow().resize(width, getFlow().getHeight());
+        double most = Math.max(0, height + getFlow().computeRowsLength(rows, room) - room);
         return Math.min(scrolled ? height : collapse, most);
     }
 
@@ -159,7 +159,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         int rows = Scrolling.getVisibleRowCount(getSkinnable());
         if (rows > 0 && getSkinnable().getOrientation() == Orientation.VERTICAL) {
-            return topInset + flow().rowsLength(rows) + bottomInset;
+            return topInset + getFlow().computeRowsLength(rows) + bottomInset;
         }
         return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
@@ -182,16 +182,16 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
             @Override
             public void scrollTo(int index) {
                 super.scrollTo(index);
-                jumped(index);
+                onJumpTo(index);
             }
 
             @Override
             public void scrollToTop(int index) {
                 super.scrollToTop(index);
-                jumped(index);
+                onJumpTo(index);
                 // still at the top once the header's collapse made the viewport longer
                 if (header != null && index > 0 && !Scrolling.isStackFromEnd(getSkinnable())) {
-                    keep(index, 0);
+                    keepRow(index, 0);
                 }
             }
 
@@ -211,13 +211,13 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
 
             @Override
             protected void setCellIndex(ListCell<T> cell, int index) {
-                placeRow(cell, index);
+                updatePositionStates(cell, index);
                 super.setCellIndex(cell, index);
             }
         };
     }
 
-    Scrolling scrolling() {
+    FingerScroller getScroller() {
         return scrolling;
     }
 
@@ -242,8 +242,8 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         getSkinnable().requestLayout();
     }
 
-    private void jumped(int index) {
-        scrolling.stopSettling();
+    private void onJumpTo(int index) {
+        scrolling.stopSnap();
         jumpedTo = Math.max(0, index);
         getSkinnable().requestLayout();
     }
@@ -252,13 +252,13 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         return header;
     }
 
-    // [px] of the header scrolled away, see Scrolling's FlowTarget
+    // [px] of the header scrolled away, see FingerScroller's FlowTarget
     double getCollapse() {
         return collapse;
     }
 
     void setCollapse(double collapse) {
-        collapse = Math.max(0, Math.min(headerLength(), collapse));
+        collapse = Math.max(0, Math.min(getHeaderLength(), collapse));
         if (this.collapse != collapse) {
             this.collapse = collapse;
             getSkinnable().requestLayout();
@@ -266,28 +266,28 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     }
 
     // as laid out
-    double headerLength() {
+    double getHeaderLength() {
         return header == null ? 0 : header.getLayoutBounds().getHeight();
     }
 
-    ListReorder<T> reorder() {
+    ListReorder<T> getReorder() {
         return reorder;
     }
 
     // -mobile-motion, from the theme
-    Motion.Scheme getMotion() {
-        return flow().getMotion();
+    Motion.Style getMotion() {
+        return getFlow().getMotion();
     }
 
-    // the pseudo-classes first and last on the first and last row of a grouped list, as in a ListGroup. They are set
-    // before the flow styles a placed cell. The rows after a ListSection form a separate group. The cells of other
-    // lists are left alone.
-    private void placeRow(ListCell<T> cell, int index) {
+    // Sets the pseudo-classes first and last on the first and last row of a grouped list, as in a ListGroup. This has
+    // to happen before the flow styles a placed cell. The rows after a ListSection form a separate group. The cells of
+    // other lists do not change.
+    private void updatePositionStates(ListCell<T> cell, int index) {
         var list = getSkinnable();
         if (!list.getStyleClass().contains(Styles.GROUPED)) {
             return;
         }
-        int count = rowCount();
+        int count = getRowCount();
         boolean filled = index >= 0 && index < count;
         boolean row = filled && !isHeader(index);
         boolean following = row && index > 0 && isHeader(index - 1);
@@ -296,8 +296,8 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         cell.pseudoClassStateChanged(LAST, row && (index == count - 1 || isHeader(index + 1)));
     }
 
-    // the size of the items. The stock skin's getItemCount lags behind them until its layout.
-    private int rowCount() {
+    // the number of items. getItemCount of the stock skin is outdated until the layout of the skin.
+    private int getRowCount() {
         var items = getSkinnable().getItems();
         return items == null ? 0 : items.size();
     }
@@ -306,20 +306,20 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         return getSkinnable().getItems().get(index) instanceof ListSection;
     }
 
-    ScrollingVirtualFlow<?> flow() {
+    ScrollingVirtualFlow<?> getFlow() {
         return (ScrollingVirtualFlow<?>) getVirtualFlow();
     }
 
     // with the list's PullToRefresh, also after the orientation changed
     private void installScrolling() {
-        scrolling = Scrolling.install(this);
+        scrolling = FingerScroller.install(this);
         scrolling.setHeader(header);
-        if (getSkinnable().getProperties().get(Scrolling.PULL_DOWN) instanceof Scrolling.Pull pull) {
-            scrolling.onPullDown(pull);
+        if (getSkinnable().getProperties().get(Scrolling.PULL_DOWN) instanceof FingerScroller.PullHandler pull) {
+            scrolling.setPullHandler(pull);
         }
     }
 
-    private void watchItems(ObservableList<T> items) {
+    private void listenToItems(ObservableList<T> items) {
         if (watched != null) {
             watched.removeListener(onItems);
         }
@@ -329,64 +329,67 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         }
     }
 
-    // The row at the top, as the cells still show it, keeps its place and is followed through the change, as Compose
-    // follows it by its key (lazy/LazyListScrollPosition.kt:95 at androidx 0fdef378). The stock skin keeps the index at
-    // the top, so a row that comes in above would push the rows in view down. A list at its top shows the new row, as
-    // UITableView's does.
-    private void itemsChanged(ListChangeListener.Change<? extends T> change) {
-        boolean all = replacedAll(change);
-        int index = followTop(change);
-        // Not for older rows that came in above the top row, as in a chat, or a short batch would stop the paging.
+    // The row at the top keeps its place and is followed through the change. The cells still show the state before the
+    // change. Compose follows the row by its key in the same way (lazy/LazyListScrollPosition.kt:95 at androidx
+    // 0fdef378). The stock skin keeps the index at the top, so a row added above would push the visible rows down. A
+    // list that is scrolled to the top shows the new row, like UITableView.
+    private void onItemsChanged(ListChangeListener.Change<? extends T> change) {
+        boolean all = hasReplacedAllRows(change);
+        int index = keepTopRow(change);
+        // The check for the start of the list only starts over if the top row is gone. If a chat replaces all items to
+        // add older rows above it, the next batch has to load even if the last one was too short to scroll away from
+        // the start.
         if (all && index < 0) {
-            Scrolling.itemsReplaced(getSkinnable());
+            Scrolling.onItemsReplaced(getSkinnable());
         }
     }
 
-    // the top row's index after the change, once kept in its place, -1 without one to follow
-    private int followTop(ListChangeListener.Change<? extends T> change) {
+    // keeps the top row in place and returns the index after the change, or -1 if there is no row to follow
+    private int keepTopRow(ListChangeListener.Change<? extends T> change) {
         var flow = getVirtualFlow();
         boolean stackFromEnd = Scrolling.isStackFromEnd(getSkinnable());
-        if (stackFromEnd && flow().isAtEnd() || flow.getFirstVisibleCell() == null) {
+        if (stackFromEnd && getFlow().isAtEnd() || flow.getFirstVisibleCell() == null) {
             return -1;
         }
         ListCell<T> top = flow.getFirstVisibleCell();
-        // A list that loads older rows at its start keeps the rows in view, or it would reach the start again at once.
-        if (!stackFromEnd && top.getIndex() == 0 && start(top) >= 0
+        // A list that loads older rows at the start keeps the visible rows in place. Otherwise it would reach the start
+        // again at once.
+        if (!stackFromEnd && top.getIndex() == 0 && getStart(top) >= 0
                 && getSkinnable().getProperties().get(Scrolling.START_REACHED) == null) {
             return -1;
         }
-        while (top != null && start(top) + length(top) <= 0) {
+        while (top != null && getStart(top) + getLength(top) <= 0) {
             top = flow.getVisibleCell(top.getIndex() + 1);
         }
         if (top == null || top.isEmpty()) {
             return -1;
         }
-        int index = movedIndex(change, top.getIndex(), top.getItem());
+        int index = findNewIndex(change, top.getIndex(), top.getItem());
         if (index >= 0 && index != top.getIndex()) {
-            flow().keep(index, start(top));
+            getFlow().keepRow(index, getStart(top));
         }
         return index;
     }
 
-    // along the list's axis, as the flow's
-    private double start(ListCell<T> cell) {
+    // along the axis of the list, same as in the flow
+    private double getStart(ListCell<T> cell) {
         return getSkinnable().getOrientation() == Orientation.VERTICAL ? cell.getLayoutY() : cell.getLayoutX();
     }
 
-    private double length(ListCell<T> cell) {
+    private double getLength(ListCell<T> cell) {
         return getSkinnable().getOrientation() == Orientation.VERTICAL ? cell.getHeight() : cell.getWidth();
     }
 
-    // any change that replaced every row
-    private static boolean replacedAll(ListChangeListener.Change<?> change) {
+    // whether the change replaced every row
+    private static boolean hasReplacedAllRows(ListChangeListener.Change<?> change) {
         boolean all = change.next() && change.wasRemoved() && change.getAddedSize() == change.getList().size()
                 && !change.next();
         change.reset();
         return all;
     }
 
-    // the row at index after the change, found by identity in the rows that replaced it, -1 once removed
-    private static int movedIndex(ListChangeListener.Change<?> change, int index, Object item) {
+    // the index of the row after the change, found by identity in the rows that replaced it, -1 if it was removed
+    private static int findNewIndex(ListChangeListener.Change<?> change, int index, Object item) {
         while (change.next() && index >= 0) {
             if (change.getFrom() > index) {
                 break;
@@ -395,7 +398,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
             } else if (change.wasRemoved() && index < change.getFrom() + change.getRemovedSize()) {
                 var added = change.getAddedSubList();
                 int at = index - change.getFrom();
-                at = at < added.size() && added.get(at) == item ? at : sameIndex(added, item);
+                at = at < added.size() && added.get(at) == item ? at : findByIdentity(added, item);
                 index = at < 0 ? -1 : change.getFrom() + at;
             } else {
                 index += change.getAddedSize() - change.getRemovedSize();
@@ -404,8 +407,8 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         return index;
     }
 
-    // by identity, an equal item is another row
-    private static int sameIndex(List<?> rows, Object item) {
+    // by identity, because an equal item is a different row
+    private static int findByIdentity(List<?> rows, Object item) {
         for (int i = 0; i < rows.size(); i++) {
             if (rows.get(i) == item) {
                 return i;
@@ -414,42 +417,43 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         return -1;
     }
 
-    private void propertyChanged(MapChangeListener.Change<?, ?> change) {
+    private void onPropertyChanged(MapChangeListener.Change<?, ?> change) {
         if (change.getKey() == Scrolling.STACK_FROM_END) {
-            stackFromEndChanged();
+            onStackFromEndChanged();
         } else if (change.getKey() == Scrolling.END_REACHED || change.getKey() == Scrolling.START_REACHED) {
-            Scrolling.rowsMoved(getSkinnable(), flow());
+            Scrolling.onRowsMoved(getSkinnable(), getFlow());
         } else if (change.getKey() == Scrolling.PULL_DOWN) {
-            if (change.getValueRemoved() instanceof Scrolling.Pull old) {
-                scrolling.removePull(old);
+            if (change.getValueRemoved() instanceof FingerScroller.PullHandler old) {
+                scrolling.removePullHandler(old);
             }
-            if (change.getValueAdded() instanceof Scrolling.Pull pull) {
-                scrolling.onPullDown(pull);
+            if (change.getValueAdded() instanceof FingerScroller.PullHandler pull) {
+                scrolling.setPullHandler(pull);
             }
         }
     }
 
-    private void stackFromEndChanged() {
+    private void onStackFromEndChanged() {
         boolean on = Scrolling.isStackFromEnd(getSkinnable());
-        flow().setStackFromEnd(on);
+        getFlow().setStackFromEnd(on);
         getSkinnable().pseudoClassStateChanged(STACK_FROM_END, on);
     }
 
-    private void userScrolled() {
+    private void onUserScrolled() {
         var handler = getOnUserScroll();
         if (handler != null) {
             handler.handle(new ActionEvent(getSkinnable(), getSkinnable()));
         }
     }
 
-    private void pressed(MouseEvent event) {
+    private void onMousePressed(MouseEvent event) {
         pressX = event.getSceneX();
         pressY = event.getSceneY();
-        jitter = cellAt(event) != null;
+        jitter = findCellAt(event) != null;
     }
 
-    // the cell itself or its text, as a control in it may take its own drags, such as a slider
-    private ListCell<?> cellAt(MouseEvent event) {
+    // The cell under the event, but only for the cell or a text in it. A control in the cell may handle drags itself,
+    // such as a slider.
+    private ListCell<?> findCellAt(MouseEvent event) {
         for (var node = event.getTarget() instanceof Node target ? target : null; node != null && node != getSkinnable(); node = node.getParent()) {
             if (node instanceof ListCell<?> cell) {
                 return cell;
@@ -461,12 +465,12 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         return null;
     }
 
-    // UITableView's headers and Compose's stickyHeader take no selection. CellBehaviorBase selects at the press, or at
-    // a touch's release after the press it saw, and the release goes on to the page.
-    private void headerTapped(MouseEvent event) {
+    // A tap on a header does not select it, like in UITableView and for stickyHeader in Compose. CellBehaviorBase
+    // selects at the press, or for a touch at the release if it saw the press. The release still goes to the page.
+    private void onHeaderTapped(MouseEvent event) {
         var pinned = sticky.getNode();
         if (pinned.isVisible() && pinned.contains(pinned.sceneToLocal(event.getSceneX(), event.getSceneY()))
-                || cellAt(event) instanceof ListCell<?> cell && cell.getItem() instanceof ListSection) {
+                || findCellAt(event) instanceof ListCell<?> cell && cell.getItem() instanceof ListSection) {
             event.consume();
         }
     }
@@ -482,7 +486,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     }
 
     // CellBehaviorBase selects a touch on its release only when no drag came in between
-    private void dragged(MouseEvent event) {
+    private void onMouseDragged(MouseEvent event) {
         jitter &= event.isSynthesized()
                 && Math.abs(event.getSceneX() - pressX) <= Gestures.TOUCH_SLOP
                 && Math.abs(event.getSceneY() - pressY) <= Gestures.TOUCH_SLOP;
@@ -495,15 +499,15 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");
     private static final PseudoClass FOLLOWING = PseudoClass.getPseudoClass("following");
     private static final PseudoClass LAST = PseudoClass.getPseudoClass("last");
-    private final EventHandler<MouseEvent> onPress = this::pressed;
-    private final EventHandler<MouseEvent> onDrag = this::dragged;
-    private final EventHandler<MouseEvent> onHeader = this::headerTapped;
+    private final EventHandler<MouseEvent> onPress = this::onMousePressed;
+    private final EventHandler<MouseEvent> onDrag = this::onMouseDragged;
+    private final EventHandler<MouseEvent> onHeader = this::onHeaderTapped;
     private final EventHandler<MouseEvent> onTextPress = this::keepTextFocus;
-    private final ListChangeListener<T> onItems = this::itemsChanged;
-    private final MapChangeListener<Object, Object> onProperties = this::propertyChanged;
+    private final ListChangeListener<T> onItems = this::onItemsChanged;
+    private final MapChangeListener<Object, Object> onProperties = this::onPropertyChanged;
     private final ObjectProperty<EventHandler<ActionEvent>> onUserScroll = new SimpleObjectProperty<>(this, "onUserScroll");
     private ObservableList<T> watched;
-    private Scrolling scrolling;
+    private FingerScroller scrolling;
     private final ListReorder<T> reorder;
     private final StickyHeader sticky = new StickyHeader();
     private final Rectangle headerClip = new Rectangle();

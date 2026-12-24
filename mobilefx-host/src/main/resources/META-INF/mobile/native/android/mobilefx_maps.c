@@ -32,7 +32,7 @@ static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *
 
 // Called by MapView.available0: 1 with an API key and Play services, 0 without Dalvik
 int mobilefx_maps_available(void) {
-    return mobile_platform_call_dalvik_boolean(MAP_CLASS, &mapViewClass, "available", "(Landroid/content/Context;)Z",
+    return mobile_platform_call_dalvik_boolean(MAP_CLASS, &mapViewClass, "isAvailable", "(Landroid/content/Context;)Z",
             mobile_platform_context());
 }
 
@@ -75,7 +75,7 @@ void mobilefx_maps_set_padding(int viewId, double top, double right, double bott
 
 // Called by MapView.showUserLocation0
 void mobilefx_maps_show_user_location(int viewId, int shown) {
-    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "showUserLocation", "(IZ)V", (jint) viewId,
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setUserLocationShown", "(IZ)V", (jint) viewId,
             (jboolean) (shown != 0));
 }
 
@@ -121,7 +121,7 @@ void mobilefx_maps_select_marker(int viewId, int marker) {
 
 // Called by MapView.setMarker0
 void mobilefx_maps_set_marker(int viewId, int marker, int property, double a, double b) {
-    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setMarker", "(IIIDD)V", (jint) viewId, (jint) marker,
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setMarkerProperty", "(IIIDD)V", (jint) viewId, (jint) marker,
             (jint) property, (jdouble) a, (jdouble) b);
 }
 
@@ -255,24 +255,24 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeUn
 
 // Called by MapView.visibleRegion0, answered through nativeQuery
 void mobilefx_maps_visible_region(int viewId, int64_t request) {
-    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "visibleRegion", "(IJ)V", (jint) viewId, (jlong) request);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "requestVisibleRegion", "(IJ)V", (jint) viewId, (jlong) request);
 }
 
 // Called by MapView.toLocal0, answered through nativeQuery
 void mobilefx_maps_to_local(int viewId, int64_t request, double latitude, double longitude) {
-    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "toLocal", "(IJDD)V", (jint) viewId, (jlong) request,
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "requestPoint", "(IJDD)V", (jint) viewId, (jlong) request,
             (jdouble) latitude, (jdouble) longitude);
 }
 
 // Called by MapView.fromLocal0, answered through nativeQuery
 void mobilefx_maps_from_local(int viewId, int64_t request, double x, double y) {
-    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "fromLocal", "(IJDD)V", (jint) viewId, (jlong) request,
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "requestCoordinate", "(IJDD)V", (jint) viewId, (jlong) request,
             (jdouble) x, (jdouble) y);
 }
 
 // Called by MapView.snapshot0, answered through nativeSnapshot
 void mobilefx_maps_snapshot(int viewId, int64_t request) {
-    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "snapshot", "(IJ)V", (jint) viewId, (jlong) request);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "requestSnapshot", "(IJ)V", (jint) viewId, (jlong) request);
 }
 
 // The numbers that answer a query on the UI thread, none for null, released after the image copied them

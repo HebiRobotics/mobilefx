@@ -32,24 +32,24 @@ final class GestureChecksPage {
 
     static Shell create() {
         var shell = new Shell();
-        shell.addTab("Pan", Icons.CHECK, new Page("Pan", Page.scrollPane(panRows())));
-        shell.addTab("Pager", Icons.REFRESH, new Page("Pager", pagers()));
+        shell.addTab("Pan", Icons.CHECK, new Page("Pan", Page.createScrollPane(createPanRows())));
+        shell.addTab("Pager", Icons.REFRESH, new Page("Pager", createPagers()));
         return shell;
     }
 
     // a plot, a wheel, and a joystick between enough rows to fling
-    private static VBox panRows() {
+    private static VBox createPanRows() {
         var rows = new VBox();
-        rows.getChildren().addAll(listItems("Above", 15));
-        rows.getChildren().add(plot(200));
+        rows.getChildren().addAll(createListItems("Above", 15));
+        rows.getChildren().add(createPlot(200));
         var wheel = new WheelPicker<>(IntStream.range(0, 20).boxed().toList());
         wheel.selectedIndexProperty().addListener(obs -> Sampler.log("sampler: gesture wheel " + wheel.getSelectedItem()));
-        rows.getChildren().addAll(wheel, joystick());
-        rows.getChildren().addAll(listItems("Below", 15));
+        rows.getChildren().addAll(wheel, createJoystick());
+        rows.getChildren().addAll(createListItems("Below", 15));
         return rows;
     }
 
-    private static List<Node> listItems(String title, int count) {
+    private static List<Node> createListItems(String title, int count) {
         var items = new ArrayList<Node>();
         for (int i = 1; i <= count; i++) {
             items.add(new ListItem(title + " " + i));
@@ -57,8 +57,8 @@ final class GestureChecksPage {
         return items;
     }
 
-    // a bordered area with a dot that follows the pan, and its last event below
-    private static VBox plot(double height) {
+    // a bordered area with a dot that follows the pan, and a label below that shows the last event
+    private static VBox createPlot(double height) {
         var dot = new Circle(6);
         dot.setStyle("-fx-fill: #E96E38;");
         dot.setLayoutX(40);
@@ -68,7 +68,7 @@ final class GestureChecksPage {
         plot.setMinHeight(height);
         plot.setPrefHeight(height);
         var last = new Label("No gesture yet");
-        Gestures.area(plot)
+        Gestures.installUnstyled(plot)
                 .onTap(() -> show(last, "tap"))
                 .onDoubleTap(at -> show(last, "doubleTap x=" + round(at.getX()) + " y=" + round(at.getY())))
                 .onLongPress(at -> show(last, "longPress x=" + round(at.getX()) + " y=" + round(at.getY())))
@@ -94,8 +94,8 @@ final class GestureChecksPage {
         return String.format("%.1f", value);
     }
 
-    // a joystick that logs its value at most four times a second while held
-    private static StackPane joystick() {
+    // a joystick that logs the value at most four times a second while it is held
+    private static StackPane createJoystick() {
         var joystick = new Joystick();
         long[] logged = {0};
         InvalidationListener moved = obs -> {
@@ -111,11 +111,11 @@ final class GestureChecksPage {
     }
 
     // a plot, an inner pager of colored pages, and a carousel, with the index of both pagers on top
-    private static VBox pagers() {
-        var inner = new Pager(List.of(colored("Inner 1", "#E96E38"), colored("Inner 2", "#3878E9"), colored("Inner 3", "#38A85C")));
-        var carousel = new Carousel(List.of(colored("Item 1", "#E96E38"), colored("Item 2", "#3878E9"),
-                colored("Item 3", "#38A85C"), colored("Item 4", "#A838E9")));
-        var outer = new Pager(List.of(new VBox(4, new Label("Page 1: plot"), plot(120)),
+    private static VBox createPagers() {
+        var inner = new Pager(List.of(createColoredPage("Inner 1", "#E96E38"), createColoredPage("Inner 2", "#3878E9"), createColoredPage("Inner 3", "#38A85C")));
+        var carousel = new Carousel(List.of(createColoredPage("Item 1", "#E96E38"), createColoredPage("Item 2", "#3878E9"),
+                createColoredPage("Item 3", "#38A85C"), createColoredPage("Item 4", "#A838E9")));
+        var outer = new Pager(List.of(new VBox(4, new Label("Page 1: plot"), createPlot(120)),
                 new VBox(4, new Label("Page 2: inner pager"), inner, new StackPane(new PageIndicator(inner))),
                 new VBox(4, new Label("Page 3: carousel"), carousel)));
         var index = new Label();
@@ -129,7 +129,7 @@ final class GestureChecksPage {
         return new VBox(8, index, outer, new StackPane(new PageIndicator(outer)));
     }
 
-    private static StackPane colored(String text, String color) {
+    private static StackPane createColoredPage(String text, String color) {
         var page = new StackPane(new Label(text));
         page.setPrefHeight(160);
         page.setStyle("-fx-background-color: " + color + ";");

@@ -18,7 +18,7 @@ import us.hebi.mobilefx.host.MobileFx;
 public class CameraView extends NativeView {
 
     public CameraView() {
-        super(MobileFx.handleOf(MobileCamera.getPreview()));
+        super(MobileFx.createPeer(MobileCamera.getPreview()));
         getStyleClass().add("camera-view");
         setInteractive(false);
     }

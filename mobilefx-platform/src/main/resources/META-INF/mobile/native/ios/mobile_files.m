@@ -21,7 +21,7 @@ static char delegateKey; // its address is the key of the picker's delegate
 static __weak UIViewController *shownPicker; // main thread
 
 // Main thread
-static void pickDone(long long request) {
+static void reportPickDone(long long request) {
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
         onPickDone(thread, request);
@@ -56,7 +56,7 @@ static UIViewController *frontViewController(void) {
 }
 
 // Two documents with the same name in one pick are both kept, the second as name-1.txt
-static NSString *takeName(NSString *original, NSMutableSet<NSString *> *names) {
+static NSString *reserveName(NSString *original, NSMutableSet<NSString *> *names) {
     NSString *name = original;
     for (int n = 1; [names containsObject:name]; n++) {
         name = [NSString stringWithFormat:@"%@-%d", original.stringByDeletingPathExtension, n];
@@ -123,7 +123,7 @@ static NSString *photoName(NSString *suggested, NSURL *file) {
             [files removeItemAtURL:url error:nil];
             continue;
         }
-        NSString *name = takeName(url.lastPathComponent, names);
+        NSString *name = reserveName(url.lastPathComponent, names);
         NSURL *target = [NSURL fileURLWithPath:[self.directory stringByAppendingPathComponent:name]];
         NSError *error = nil;
         [files removeItemAtURL:target error:nil];
@@ -133,12 +133,12 @@ static NSString *photoName(NSString *suggested, NSURL *file) {
             onPicked(thread, self.request, (char *) target.path.UTF8String);
         }
     }
-    pickDone(self.request);
+    reportPickDone(self.request);
 }
 
 // Also a sheet that the user swiped away
 - (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker {
-    pickDone(self.request);
+    reportPickDone(self.request);
 }
 
 @end
@@ -210,7 +210,7 @@ static NSString *photoName(NSString *suggested, NSURL *file) {
                 continue;
             }
             NSURL *copy = entry[0];
-            NSURL *target = [NSURL fileURLWithPath:[directory stringByAppendingPathComponent:takeName(entry[1], names)]];
+            NSURL *target = [NSURL fileURLWithPath:[directory stringByAppendingPathComponent:reserveName(entry[1], names)]];
             NSError *error = nil;
             [files removeItemAtURL:target error:nil];
             if (![files moveItemAtURL:copy toURL:target error:&error]) {
@@ -220,7 +220,7 @@ static NSString *photoName(NSString *suggested, NSURL *file) {
                 onPicked(thread, request, (char *) target.path.UTF8String);
             }
         }
-        pickDone(request);
+        reportPickDone(request);
     });
 }
 
@@ -228,7 +228,7 @@ static NSString *photoName(NSString *suggested, NSURL *file) {
 - (void)presentationControllerDidDismiss:(UIPresentationController *)controller {
     if (!self.done) {
         self.done = YES;
-        pickDone(self.request);
+        reportPickDone(self.request);
     }
 }
 
@@ -297,7 +297,7 @@ int mobile_files_pick(char *directory, char **extensions, int count, long long r
             // UIKit drops a presentation over a picker or over a controller on its way out, and nobody would answer
             if (front == nil || shownPicker.presentingViewController != nil || front.isBeingDismissed || front.isBeingPresented) {
                 NSLog(@"mobile-files: no view controller to pick from");
-                pickDone(request);
+                reportPickDone(request);
                 return;
             }
             // An extension that no app declares, .hrdf for example, gets a type of its own here
@@ -337,7 +337,7 @@ int mobile_files_pick_photos(char *directory, int maxCount, long long request,
             // UIKit drops a presentation over a picker or over a controller on its way out, and nobody would answer
             if (front == nil || shownPicker.presentingViewController != nil || front.isBeingDismissed || front.isBeingPresented) {
                 NSLog(@"mobile-files: no view controller to pick from");
-                pickDone(request);
+                reportPickDone(request);
                 return;
             }
             PHPickerConfiguration *configuration = [[PHPickerConfiguration alloc] init];

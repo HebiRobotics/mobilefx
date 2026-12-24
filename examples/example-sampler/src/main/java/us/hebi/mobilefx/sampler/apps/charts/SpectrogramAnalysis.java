@@ -49,8 +49,8 @@ final class SpectrogramAnalysis {
         rowLastBin = new int[rows];
         rowFraction = new float[rows];
         for (int row = 0; row < rows; row++) {
-            double hiBin = frequencyAt(row / (double) rows) / binHz;
-            double loBin = frequencyAt((row + 1) / (double) rows) / binHz;
+            double hiBin = getFrequencyAt(row / (double) rows) / binHz;
+            double loBin = getFrequencyAt((row + 1) / (double) rows) / binHz;
             int first = (int) Math.ceil(loBin);
             int last = (int) Math.floor(hiBin);
             if (loBin > lastBin) {
@@ -93,19 +93,19 @@ final class SpectrogramAnalysis {
         }
     }
 
-    /** The color level of a raw power, the same as {@code 10 log10(power)} rounded down on the dB scale. */
-    int levelOf(float power) {
+    /** Returns the color level of a raw power, which is {@code 10 log10(power)} rounded down on the dB scale. */
+    int getLevel(float power) {
         int level = levelAtBits[Float.floatToRawIntBits(power) >>> 16 & 0x7FFF] & 0xFF;
         return power >= thresholds[level + 1] ? level + 1 : level;
     }
 
-    /** The frequency in Hz at a fraction of the height from the top. */
-    static double frequencyAt(double fromTop) {
+    /** Returns the frequency in Hz at a fraction of the height, measured from the top. */
+    static double getFrequencyAt(double fromTop) {
         return MAX_HZ * Math.pow(MIN_HZ / MAX_HZ, fromTop);
     }
 
     void start() {
-        var thread = new Thread(this::analysisLoop, "mobilefx-spectrogram");
+        var thread = new Thread(this::runAnalysis, "mobilefx-spectrogram");
         thread.setDaemon(true);
         worker = thread;
         thread.start();
@@ -170,7 +170,7 @@ final class SpectrogramAnalysis {
         return count;
     }
 
-    private void analysisLoop() {
+    private void runAnalysis() {
         while (running) {
             if (inputHead - inputTail >= hop && written - consumed < RING_COLUMNS) {
                 computeColumn();
@@ -199,7 +199,7 @@ final class SpectrogramAnalysis {
         for (int i = 0; i < FFT_SIZE; i++) {
             windowed[i] = frame[i] * window[i];
         }
-        fft.powerSpectrum(windowed, power);
+        fft.computePowerSpectrum(windowed, power);
 
         long column = written;
         int dst = (int) (column % RING_COLUMNS) * rows;
@@ -219,7 +219,7 @@ final class SpectrogramAnalysis {
                 float f = rowFraction[row];
                 p = power[first] + f * (power[first + 1] - power[first]);
             }
-            columns[dst + row] = colors[levelOf(p)];
+            columns[dst + row] = colors[getLevel(p)];
         }
         written = column + 1;
     }

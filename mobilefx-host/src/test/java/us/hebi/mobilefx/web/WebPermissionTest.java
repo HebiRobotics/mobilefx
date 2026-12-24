@@ -5,7 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -25,51 +25,51 @@ public class WebPermissionTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @BeforeEach
     public void createEngine() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             view = new WebView(1001);
-            engine = view.engine();
+            engine = view.getEngine();
         });
     }
 
     @Test
     public void kindsFollowTheMask() {
-        assertEquals(Set.of(), WebPermissions.kindsOf(0));
-        assertEquals(Set.of(CAMERA), WebPermissions.kindsOf(1));
-        assertEquals(Set.of(MICROPHONE), WebPermissions.kindsOf(2));
-        assertEquals(Set.of(CAMERA, MICROPHONE), WebPermissions.kindsOf(3));
-        assertEquals(Set.of(LOCATION), WebPermissions.kindsOf(4));
-        assertEquals(Set.of(CAMERA, MICROPHONE, LOCATION), WebPermissions.kindsOf(7 | 8));
+        assertEquals(Set.of(), WebPermissions.toPermissions(0));
+        assertEquals(Set.of(CAMERA), WebPermissions.toPermissions(1));
+        assertEquals(Set.of(MICROPHONE), WebPermissions.toPermissions(2));
+        assertEquals(Set.of(CAMERA, MICROPHONE), WebPermissions.toPermissions(3));
+        assertEquals(Set.of(LOCATION), WebPermissions.toPermissions(4));
+        assertEquals(Set.of(CAMERA, MICROPHONE, LOCATION), WebPermissions.toPermissions(7 | 8));
     }
 
     @Test
     public void androidNamesIncludeBothLocations() {
         assertArrayEquals(new String[]{"android.permission.CAMERA", "android.permission.RECORD_AUDIO"},
-                WebPermissions.androidNames(EnumSet.of(CAMERA, MICROPHONE)));
+                WebPermissions.toAndroidNames(EnumSet.of(CAMERA, MICROPHONE)));
         assertArrayEquals(new String[]{"android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"},
-                WebPermissions.androidNames(EnumSet.of(LOCATION)));
+                WebPermissions.toAndroidNames(EnumSet.of(LOCATION)));
     }
 
     @Test
     public void coarseCountsForLocationAlone() {
         var granted = PermissionStatus.GRANTED;
         var denied = PermissionStatus.DENIED;
-        assertTrue(WebPermissions.granted(granted, denied, Set.of(CAMERA, MICROPHONE)));
-        assertFalse(WebPermissions.granted(denied, granted, Set.of(CAMERA)));
-        assertTrue(WebPermissions.granted(denied, granted, Set.of(LOCATION)));
-        assertFalse(WebPermissions.granted(PermissionStatus.BLOCKED, denied, Set.of(LOCATION)));
-        assertFalse(WebPermissions.granted(denied, granted, Set.of(CAMERA, LOCATION)));
+        assertTrue(WebPermissions.isGranted(granted, denied, Set.of(CAMERA, MICROPHONE)));
+        assertFalse(WebPermissions.isGranted(denied, granted, Set.of(CAMERA)));
+        assertTrue(WebPermissions.isGranted(denied, granted, Set.of(LOCATION)));
+        assertFalse(WebPermissions.isGranted(PermissionStatus.BLOCKED, denied, Set.of(LOCATION)));
+        assertFalse(WebPermissions.isGranted(denied, granted, Set.of(CAMERA, LOCATION)));
     }
 
     @FxTest
     public void handlerSeesOriginAndKinds() {
         var events = new ArrayList<WebPermissionEvent>();
         view.setOnPermissionRequest(events::add);
-        engine.permissionRequested(1, "https://example.com", 3);
+        engine.handlePermissionRequested(1, "https://example.com", 3);
         assertEquals(1, events.size());
         assertSame(WebPermissionEvent.PERMISSION_REQUEST, events.get(0).getEventType());
         assertSame(view, events.get(0).getSource());
@@ -99,11 +99,11 @@ public class WebPermissionTest {
 
     @FxTest
     public void missingHandlerOrClosedEngineAnswersAtOnce() {
-        engine.permissionRequested(1, "https://example.com", 1);
+        engine.handlePermissionRequested(1, "https://example.com", 1);
         var events = new ArrayList<WebPermissionEvent>();
         view.setOnPermissionRequest(events::add);
         view.close();
-        engine.permissionRequested(2, "https://example.com", 1);
+        engine.handlePermissionRequested(2, "https://example.com", 1);
         assertEquals(List.of(), events);
     }
 
@@ -120,7 +120,7 @@ public class WebPermissionTest {
                 events.add(event);
                 throw failure;
             });
-            engine.permissionRequested(1, "https://example.com", 4);
+            engine.handlePermissionRequested(1, "https://example.com", 4);
             assertEquals(List.of(failure), reported);
             events.get(0).grant();
         } finally {

@@ -13,7 +13,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,12 +32,12 @@ public class CupertinoSliderSkinTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void tapOnTheTrackDoesNothing() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, true);
             assertInstanceOf(CupertinoSliderSkin.class, slider.getSkin());
@@ -51,7 +51,7 @@ public class CupertinoSliderSkinTest {
 
     @FxTest
     public void grabBesideTheThumbDragsFromThere() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, true);
             var track = part(slider, "track");
@@ -73,7 +73,7 @@ public class CupertinoSliderSkinTest {
 
     @FxTest
     public void sceneFiltersSeeAGrabOnce() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, true);
             var track = part(slider, "track");
@@ -90,24 +90,24 @@ public class CupertinoSliderSkinTest {
 
     @FxTest
     public void valueByCodeSprings() throws Exception {
-        var slider = FxTester.runAndWait(() -> {
+        var slider = FxTestToolkit.runAndWait(() -> {
             var created = new Slider(0, 100, 40);
             layOut(created, false);
             return created;
         });
-        var thumb = FxTester.runAndWait(() -> part(slider, "thumb"));
-        double start = FxTester.runAndWait(thumb::getLayoutX);
-        FxTester.runAndWait(() -> {
+        var thumb = FxTestToolkit.runAndWait(() -> part(slider, "thumb"));
+        double start = FxTestToolkit.runAndWait(thumb::getLayoutX);
+        FxTestToolkit.runAndWait(() -> {
             slider.setValue(80);
             assertTrue(thumb.getLayoutX() > start);
             assertEquals(start, thumb.getLayoutX() + thumb.getTranslateX(), 0.5, "still where it was");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> thumb.getTranslateX() == 0));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> thumb.getTranslateX() == 0));
     }
 
     @FxTest
     public void reducedMotionJumps() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, true);
             var thumb = part(slider, "thumb");
@@ -118,7 +118,7 @@ public class CupertinoSliderSkinTest {
 
     @FxTest
     public void trackIsTintedUpToTheThumb() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, true);
             var track = part(slider, "track");
@@ -141,7 +141,7 @@ public class CupertinoSliderSkinTest {
 
     @FxTest
     public void tintFollowsTheSpringingThumb() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, false);
             var thumb = part(slider, "thumb");
@@ -155,7 +155,7 @@ public class CupertinoSliderSkinTest {
 
     @FxTest
     public void draggedThumbKeepsThePageStill() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 20);
             var scroll = inAPage(slider, MobileOs.IOS);
             var thumb = part(slider, "thumb");
@@ -166,7 +166,7 @@ public class CupertinoSliderSkinTest {
             assertEquals(40, slider.getValue(), 1, "with the finger below");
             thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 25), -200));
             assertEquals(25, slider.getValue(), 1, "with the finger above");
-            assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
+            assertEquals(0, Scrolling.getVerticalOffset(scroll), "the page stays");
 
             thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 25), -200));
             assertEquals(25, slider.getValue(), 1, "stays at the release");
@@ -178,7 +178,7 @@ public class CupertinoSliderSkinTest {
                 thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 25), dy));
             }
             thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 25), -60));
-            assertTrue(Scrolling.getOffset(scroll) > 0, "the page scrolls");
+            assertTrue(Scrolling.getVerticalOffset(scroll) > 0, "the page scrolls");
             assertEquals(25, slider.getValue(), 1, "under a scroll");
         });
     }
@@ -186,7 +186,7 @@ public class CupertinoSliderSkinTest {
     // a UISlider keeps a touch that began on its thumb, one beside it is the page's
     @FxTest
     public void verticalDragKeepsThePageStill() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 50);
             slider.setOrientation(Orientation.VERTICAL);
             slider.setPrefHeight(200);
@@ -199,7 +199,7 @@ public class CupertinoSliderSkinTest {
                 thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, x, y + dy));
             }
             thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, x, y - 60));
-            assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
+            assertEquals(0, Scrolling.getVerticalOffset(scroll), "the page stays");
             double value = slider.getValue();
             assertTrue(value > 65, "the thumb went up");
 
@@ -211,14 +211,14 @@ public class CupertinoSliderSkinTest {
                 track.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, x, below + dy));
             }
             track.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, x, below - 60));
-            assertTrue(Scrolling.getOffset(scroll) > 0, "the page scrolls");
+            assertTrue(Scrolling.getVerticalOffset(scroll) > 0, "the page scrolls");
             assertEquals(value, slider.getValue(), "under a scroll");
         });
     }
 
     @FxTest
     public void snapsToTicksWhileDragged() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 0);
             slider.setMajorTickUnit(25);
             slider.setMinorTickCount(0);
@@ -241,7 +241,7 @@ public class CupertinoSliderSkinTest {
 
     @FxTest
     public void emptyRangeRestsAtTheStart() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 0, 0);
             layOut(slider, true);
             slider.getParent().layout();
@@ -272,7 +272,7 @@ public class CupertinoSliderSkinTest {
         var scene = new Scene(scroll, 300, 700);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
-        Scrolling.install(scroll);
+        FingerScroller.install(scroll);
         // the first pass creates the skins
         scroll.applyCss();
         scroll.applyCss();

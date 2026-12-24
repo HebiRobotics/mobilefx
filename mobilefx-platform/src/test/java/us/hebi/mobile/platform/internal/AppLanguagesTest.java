@@ -51,7 +51,7 @@ public class AppLanguagesTest {
     }
 
     private static void assertMatch(String expected, String user, String declared) {
-        assertEquals(Locale.forLanguageTag(expected), AppLanguages.match(AppLanguages.tags(user), AppLanguages.tags(declared)),
+        assertEquals(Locale.forLanguageTag(expected), AppLanguages.findLanguage(AppLanguages.parseTags(user), AppLanguages.parseTags(declared)),
                 user + " with " + declared);
     }
 

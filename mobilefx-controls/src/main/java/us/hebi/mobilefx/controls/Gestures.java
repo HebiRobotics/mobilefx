@@ -39,7 +39,7 @@ import java.util.function.Consumer;
  */
 public class Gestures {
 
-    public enum Swipe {LEFT, RIGHT, UP, DOWN}
+    public enum SwipeDirection {LEFT, RIGHT, UP, DOWN}
 
     /**
      * A step of a pinch: the fingers' middle in the node's coordinates, how far it moved, and how much they spread
@@ -201,7 +201,7 @@ public class Gestures {
      * Makes the node a touch target with the style class tappable, used by the theme for a card's pressed state.
      * On desktop targets, a tap keeps the software keyboard up like a button tap.
      */
-    public static Gestures target(Node node) {
+    public static Gestures install(Node node) {
         node.getStyleClass().add(TAPPABLE);
         return new Gestures(node);
     }
@@ -209,7 +209,7 @@ public class Gestures {
     /**
      * Leaves the node a plain area without the tappable class, such as the page between its buttons
      */
-    public static Gestures area(Node node) {
+    public static Gestures installUnstyled(Node node) {
         return new Gestures(node);
     }
 
@@ -221,8 +221,8 @@ public class Gestures {
         return this;
     }
 
-    // the node's own tap after the app's, such as a ListItem's ActionEvent
-    Gestures afterTap(Runnable action) {
+    // the tap of the control itself, which runs after the tap of the app, such as the ActionEvent of a ListItem
+    Gestures onAfterTap(Runnable action) {
         this.afterTap = action;
         return this;
     }
@@ -255,7 +255,7 @@ public class Gestures {
      * Runs the action for a swipe at the release, like UISwipeGestureRecognizer. Compose has no swipe detector, so
      * Android gets UIKit's swipe too
      */
-    public Gestures onSwipe(Consumer<Swipe> action) {
+    public Gestures onSwipe(Consumer<SwipeDirection> action) {
         this.onSwipe = action;
         return this;
     }
@@ -301,9 +301,9 @@ public class Gestures {
     }
 
     /**
-     * A Label that a screen reader sees as a button. Its FIRE runs the tap set by {@link #install}
+     * Creates a label that a screen reader sees as a button. The FIRE action runs the tap set by {@link #install}.
      */
-    static Label buttonLabel(String text) {
+    static Label createButtonLabel(String text) {
         var label = new Label(text) {
             @Override
             public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
@@ -326,7 +326,7 @@ public class Gestures {
      *                  passes the system's samples of a finger that is down, those are used instead
      */
     static boolean isKeptByControl(EventTarget pressed, Node below, long restNanos) {
-        if (systemRest(restNanos) < CONTROL_REST_NANOS) {
+        if (computeRestNanos(restNanos) < CONTROL_REST_NANOS) {
             return false;
         }
         for (var node = pressed instanceof Node hit ? hit : null; node != null && node != below; node = node.getParent()) {
@@ -347,8 +347,9 @@ public class Gestures {
         }
     }
 
-    // fires CANCELED at the pressed node. During the fire the canceler's own CANCELED handler can tell it apart
-    static void cancel(Object by, EventTarget target) {
+    // fires CANCELED at the pressed node. During the event, the canceler can use isCanceling in a CANCELED handler to
+    // recognize that the event came from itself.
+    static void fireCanceled(Object by, EventTarget target) {
         Object previous = canceler;
         canceler = by;
         try {
@@ -360,7 +361,7 @@ public class Gestures {
 
     static void cancelPress(Object by, EventTarget target, Node below) {
         disarm(target, below);
-        cancel(by, target);
+        fireCanceled(by, target);
     }
 
     /**
@@ -382,7 +383,7 @@ public class Gestures {
                 pressX - event.getSceneX())) {
             return Claim.YIELD;
         }
-        cancel(by, event.getTarget());
+        fireCanceled(by, event.getTarget());
         disarm(event.getTarget(), owner);
         return Claim.CLAIMED;
     }
@@ -391,10 +392,10 @@ public class Gestures {
         return canceler == by;
     }
 
-    // The handlers' times bunch while the FX thread is busy, such as with the press's restyle. The samples start at the
-    // press, or reach back at least a tenth of a second, which is longer than the rest.
-    private static long systemRest(long handlerNanos) {
-        TouchSamples touch = MobileTheme.getSystemTouch();
+    // The times of the handlers bunch up while the FX thread is busy, such as with the restyle after the press. The
+    // samples start at the press, or reach back at least a tenth of a second, which is enough for CONTROL_REST_NANOS.
+    private static long computeRestNanos(long handlerNanos) {
+        TouchSamples touch = MobileTheme.getSystemTouchSamples();
         if (touch == null || touch.liftNanos != 0 || touch.nanos.length == 0) {
             return handlerNanos;
         }
@@ -409,8 +410,8 @@ public class Gestures {
                 longPressed = true;
                 setPressed(false);
                 // a View's long click
-                if (MobileTheme.getPlatform() == MobileOs.ANDROID) {
-                    MobileTheme.haptic(MobileTheme.Haptic.LONG_PRESS);
+                if (MobileTheme.getPlatform().isAndroid()) {
+                    MobileTheme.playHaptic(MobileTheme.Haptic.LONG_PRESS);
                 }
                 onLongPress.accept(node.sceneToLocal(start));
             }
@@ -425,7 +426,7 @@ public class Gestures {
 
     // undoes install, for example for a ListItem that no longer has a handler
     void uninstall() {
-        canceled();
+        onCanceled();
         doubleTapWait.stop();
         node.getStyleClass().remove(TAPPABLE);
         node.getProperties().remove(Gestures.class);
@@ -437,7 +438,7 @@ public class Gestures {
         node.removeEventHandler(ZoomEvent.ANY, zoomHandler);
     }
 
-    private void pressed(MouseEvent event) {
+    private void onMousePressed(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY || event.getPickResult() == claimed || node.isDisabled() || !hasPress()) {
             return;
         }
@@ -453,8 +454,8 @@ public class Gestures {
         }
     }
 
-    private void dragged(MouseEvent event) {
-        // no press of its own, such as one consumed by an earlier handler
+    private void onMouseDragged(MouseEvent event) {
+        // without a press, such as one consumed by an earlier handler, or after a long press
         if (start == null || !pressed && !moved && !secondFinger) {
             return;
         }
@@ -462,19 +463,19 @@ public class Gestures {
             // a finger that moves is scrolling, swiping, or panning, not tapping
             moved = true;
             longPressTimer.stop();
-            cancelPressed();
+            releaseWithoutFade();
             if (onPan != null) {
                 panning = true;
                 panX = start.getX();
                 panY = start.getY();
-                panned(event.getSceneX(), event.getSceneY(), true, false);
+                sendPan(event.getSceneX(), event.getSceneY(), true, false);
             }
         } else if (panning) {
-            panned(event.getSceneX(), event.getSceneY(), false, false);
+            sendPan(event.getSceneX(), event.getSceneY(), false, false);
         }
     }
 
-    private void released(MouseEvent event) {
+    private void onMouseReleased(MouseEvent event) {
         if (start == null || event.getButton() != MouseButton.PRIMARY) {
             return;
         }
@@ -486,14 +487,15 @@ public class Gestures {
         start = null;
         claimed = null;
         if (tapped && (hasTap() || onDoubleTap != null) && node.contains(node.sceneToLocal(event.getSceneX(), event.getSceneY()))) {
-            tapped(event.getSceneX(), event.getSceneY());
+            onTapped(event.getSceneX(), event.getSceneY());
         } else if (moved && onSwipe != null) {
-            swipe(delta).ifPresent(onSwipe);
+            detectSwipe(delta).ifPresent(onSwipe);
         }
     }
 
-    // A second tap within the time and Android's double-tap slop is a double tap. A single tap waits that long for it
-    private void tapped(double sceneX, double sceneY) {
+    // A second tap within DOUBLE_TAP and the double-tap slop of Android is a double tap. A single tap has to wait for a
+    // possible second tap.
+    private void onTapped(double sceneX, double sceneY) {
         if (onDoubleTap == null) {
             tap();
             return;
@@ -508,10 +510,11 @@ public class Gestures {
     }
 
     // A second finger on the node rules out a tap, double tap, or long press. Without onPinch, the first finger keeps
-    // panning, as in Compose's detectDragGestures. A pinch follows the fingers' middle and their summed spread from it
-    // at once, as UIScrollView's does, while JavaFX zooms only while the spread changes. Adding or lifting a finger
-    // starts from where they are. A new first finger ends a pinch whose end never came.
-    private void touched(TouchEvent event) {
+    // panning, as in detectDragGestures in Compose. With onPinch, the pinch follows the center of the fingers and the
+    // sum of their distances from the center. It starts at once, like in UIScrollView, while JavaFX zooms only while
+    // the spread changes. After a finger is added or lifted, the pinch continues from the current positions. A new
+    // first finger ends a pinch that never got an end.
+    private void onTouch(TouchEvent event) {
         int own = 0;
         for (TouchPoint point : event.getTouchPoints()) {
             if (point.belongsTo(node)) {
@@ -520,7 +523,7 @@ public class Gestures {
         }
         if (own >= 2) {
             longPressTimer.stop();
-            cancelPressed();
+            releaseWithoutFade();
             doubleTapWait.stop();
             if (onPinch != null) {
                 endPan(panX, panY);
@@ -544,7 +547,7 @@ public class Gestures {
         if (count < 2) {
             if (pinching) {
                 pinching = false;
-                pinched(pinchX, pinchY, 1, false, true);
+                sendPinch(pinchX, pinchY, 1, false, true);
             }
             return;
         }
@@ -560,10 +563,10 @@ public class Gestures {
             pinching = true;
             pinchX = x;
             pinchY = y;
-            pinched(x, y, 1, true, false);
+            sendPinch(x, y, 1, true, false);
         } else if (count == fingers && pinchSpread > 0 && (x != pinchX || y != pinchY || spread != pinchSpread)) {
-            // each finger's target gets the whole set, so only a change counts as a step
-            pinched(x, y, spread / pinchSpread, false, false);
+            // the target of each finger gets the whole set, so only a change counts as a step
+            sendPinch(x, y, spread / pinchSpread, false, false);
         }
         fingers = count;
         pinchSpread = spread;
@@ -571,9 +574,9 @@ public class Gestures {
         pinchY = y;
     }
 
-    // A trackpad's pinch. A touch screen's comes from the touches. Neither its zoom nor the inertia goes on to
-    // the parents.
-    private void zoomed(ZoomEvent event) {
+    // Handles the pinch of a trackpad. The pinch of a touch screen comes from the touches. The parents don't get any of
+    // the zoom events, including the direct ones and the inertia.
+    private void onZoom(ZoomEvent event) {
         if (onPinch == null) {
             return;
         }
@@ -586,26 +589,26 @@ public class Gestures {
             zooming = true;
             pinchX = event.getSceneX();
             pinchY = event.getSceneY();
-            pinched(pinchX, pinchY, 1, true, false);
+            sendPinch(pinchX, pinchY, 1, true, false);
         } else if (type == ZoomEvent.ZOOM && zooming) {
-            pinched(event.getSceneX(), event.getSceneY(), event.getZoomFactor(), false, false);
+            sendPinch(event.getSceneX(), event.getSceneY(), event.getZoomFactor(), false, false);
             pinchX = event.getSceneX();
             pinchY = event.getSceneY();
         } else if (type == ZoomEvent.ZOOM_FINISHED && zooming) {
             zooming = false;
-            pinched(pinchX, pinchY, 1, false, true);
+            sendPinch(pinchX, pinchY, 1, false, true);
         }
     }
 
-    // the step from the last middle to this one in the scene, both in the node's coordinates now
-    private void pinched(double sceneX, double sceneY, double zoomFactor, boolean start, boolean end) {
+    // the step from the last center to this one in the scene, both converted to the current coordinates of the node
+    private void sendPinch(double sceneX, double sceneY, double zoomFactor, boolean start, boolean end) {
         var at = node.sceneToLocal(sceneX, sceneY);
         var last = node.sceneToLocal(pinchX, pinchY);
         onPinch.accept(new Pinch(at.getX(), at.getY(), at.getX() - last.getX(), at.getY() - last.getY(), zoomFactor, start, end));
     }
 
-    // the step from the last scene point to this one, both converted to the node's coordinates now
-    private void panned(double sceneX, double sceneY, boolean start, boolean end) {
+    // the step from the last scene point to this one, both converted to the current coordinates of the node
+    private void sendPan(double sceneX, double sceneY, boolean start, boolean end) {
         var at = node.sceneToLocal(sceneX, sceneY);
         var last = node.sceneToLocal(panX, panY);
         panX = sceneX;
@@ -616,7 +619,7 @@ public class Gestures {
     private void endPan(double sceneX, double sceneY) {
         if (panning) {
             panning = false;
-            panned(sceneX, sceneY, false, true);
+            sendPan(sceneX, sceneY, false, true);
         }
     }
 
@@ -639,21 +642,21 @@ public class Gestures {
     }
 
     // another gesture took over the touch, such as a scroll, so neither the drags nor the release act on it
-    private void canceled() {
+    private void onCanceled() {
         if (start == null) {
             return;
         }
         longPressTimer.stop();
-        cancelPressed();
+        releaseWithoutFade();
         endPan(panX, panY);
         start = null;
         claimed = null;
     }
 
-    // Releases the press without the fade of a release. :canceled is set for the next CSS pass, whose rules leave the
-    // fade out, as in _list-item.scss on iOS. A fade that has started runs on, so a finger that leaves the slop
-    // cancels it too.
-    private void cancelPressed() {
+    // Releases the press without the fade of a normal release. The rules of :canceled leave out the fade, such as in
+    // _list-item.scss on iOS, so :canceled is set for the next CSS pass. A fade that has already started continues, so
+    // this is also done for a finger that leaves the slop.
+    private void releaseWithoutFade() {
         if (!pressed) {
             return;
         }
@@ -663,26 +666,26 @@ public class Gestures {
         // next press
         var root = MobileRoot.of(node);
         if (root != null) {
-            root.afterNextLayout(() -> node.pseudoClassStateChanged(CANCELED_STATE, false));
+            root.runAfterNextLayout(() -> node.pseudoClassStateChanged(CANCELED_STATE, false));
         }
     }
 
     // the node's state in its next CSS pass without the theme's fades, as for a canceled press
-    static void endFades(Node node) {
+    static void skipNextFades(Node node) {
         node.pseudoClassStateChanged(CANCELED_STATE, true);
         var root = MobileRoot.of(node);
         if (root != null) {
-            root.afterNextLayout(() -> node.pseudoClassStateChanged(CANCELED_STATE, false));
+            root.runAfterNextLayout(() -> node.pseudoClassStateChanged(CANCELED_STATE, false));
         }
     }
 
-    private static Optional<Swipe> swipe(Point2D delta) {
+    private static Optional<SwipeDirection> detectSwipe(Point2D delta) {
         double dx = delta.getX(), dy = delta.getY();
         if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > 2 * Math.abs(dy)) {
-            return Optional.of(dx < 0 ? Swipe.LEFT : Swipe.RIGHT);
+            return Optional.of(dx < 0 ? SwipeDirection.LEFT : SwipeDirection.RIGHT);
         }
         if (Math.abs(dy) >= SWIPE_DISTANCE && Math.abs(dy) > 2 * Math.abs(dx)) {
-            return Optional.of(dy < 0 ? Swipe.UP : Swipe.DOWN);
+            return Optional.of(dy < 0 ? SwipeDirection.UP : SwipeDirection.DOWN);
         }
         return Optional.empty();
     }
@@ -694,13 +697,13 @@ public class Gestures {
 
     private final Node node;
     private final PauseTransition longPressTimer = new PauseTransition(LONG_PRESS);
-    private final EventHandler<MouseEvent> pressedHandler = this::pressed;
-    private final EventHandler<MouseEvent> draggedHandler = this::dragged;
-    private final EventHandler<MouseEvent> releasedHandler = this::released;
-    private final EventHandler<Event> canceledHandler = event -> canceled();
-    private final EventHandler<TouchEvent> touchHandler = this::touched;
-    private final EventHandler<ZoomEvent> zoomHandler = this::zoomed;
-    // a tap's wait for a second one, which then runs the node's tap if it has one
+    private final EventHandler<MouseEvent> pressedHandler = this::onMousePressed;
+    private final EventHandler<MouseEvent> draggedHandler = this::onMouseDragged;
+    private final EventHandler<MouseEvent> releasedHandler = this::onMouseReleased;
+    private final EventHandler<Event> canceledHandler = event -> onCanceled();
+    private final EventHandler<TouchEvent> touchHandler = this::onTouch;
+    private final EventHandler<ZoomEvent> zoomHandler = this::onZoom;
+    // waits for a second tap, and runs the tap of the node if none comes
     private final Delay doubleTapWait = new Delay(() -> {
         if (hasTap()) {
             tap();
@@ -711,7 +714,7 @@ public class Gestures {
     private Consumer<Point2D> onDoubleTap;
     private Point2D firstTap;
     private Consumer<Point2D> onLongPress;
-    private Consumer<Swipe> onSwipe;
+    private Consumer<SwipeDirection> onSwipe;
     private Consumer<Pinch> onPinch;
     private Consumer<Pan> onPan;
     private Point2D start;

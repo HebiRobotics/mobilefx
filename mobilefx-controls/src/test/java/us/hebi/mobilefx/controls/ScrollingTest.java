@@ -36,7 +36,7 @@ import javafx.util.Duration;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -64,42 +64,42 @@ public class ScrollingTest {
     @FxTest
     public void rubberBandLikeUIScrollView() {
         double height = 800;
-        assertEquals(0, Scrolling.rubberBand(0, height), 0);
+        assertEquals(0, Scrolling.computeRubberBand(0, height), 0);
         // (1 - 1 / (x * 0.55 / d + 1)) * d
-        assertEquals(51.46, Scrolling.rubberBand(100, height), 0.01);
-        assertEquals(-51.46, Scrolling.rubberBand(-100, height), 0.01, "the same past the top");
-        assertEquals(283.87, Scrolling.rubberBand(height, height), 0.01, "a whole screen of finger moves it a third");
-        assertTrue(Scrolling.rubberBand(1E6, height) < height, "never a whole viewport");
+        assertEquals(51.46, Scrolling.computeRubberBand(100, height), 0.01);
+        assertEquals(-51.46, Scrolling.computeRubberBand(-100, height), 0.01, "the same past the top");
+        assertEquals(283.87, Scrolling.computeRubberBand(height, height), 0.01, "a whole screen of finger moves it a third");
+        assertTrue(Scrolling.computeRubberBand(1E6, height) < height, "never a whole viewport");
 
         // slower than the finger from the first pixel on, and slower still the farther out
         double h = 1E-3;
-        assertEquals(0.55, Scrolling.rubberBand(h, height) / h, 1E-3);
+        assertEquals(0.55, Scrolling.computeRubberBand(h, height) / h, 1E-3);
         double previous = Double.MAX_VALUE;
         for (double x = 0; x < 2000; x += 50) {
-            double slope = (Scrolling.rubberBand(x + 1, height) - Scrolling.rubberBand(x, height));
+            double slope = (Scrolling.computeRubberBand(x + 1, height) - Scrolling.computeRubberBand(x, height));
             assertTrue(slope > 0 && slope < previous, "slope " + slope + " at " + x);
             previous = slope;
         }
 
         for (double x : new double[]{-1500, -300, -1, 0, 1, 42, 300, 1500}) {
-            assertEquals(x, Scrolling.rubberBandOvershoot(Scrolling.rubberBand(x, height), height), 1E-6, "inverse at " + x);
+            assertEquals(x, Scrolling.computeRubberBandOvershoot(Scrolling.computeRubberBand(x, height), height), 1E-6, "inverse at " + x);
         }
     }
 
     @FxTest
     public void stretchLikeEdgeEffect() {
         double height = 800;
-        assertEquals(0, Scrolling.stretch(0, height), 0);
+        assertEquals(0, Scrolling.computeStretch(0, height), 0);
         // dampStretchVector: 0.016 * d + 0.016 * (1 - exp(-d * e / 0.33)) for d pulled viewports
-        assertEquals(0.0123, Scrolling.stretch(100, height), 1E-4);
-        assertEquals(0.0320, Scrolling.stretch(height, height), 1E-4);
-        assertEquals(Scrolling.stretch(height, height), Scrolling.stretch(5 * height, height), 0, "stops at a pulled viewport");
-        assertEquals(Scrolling.stretch(200, height), Scrolling.stretch(-200, height), 0, "the same at either edge");
-        assertEquals(0, Scrolling.stretch(100, 0), 0, "before the first layout");
+        assertEquals(0.0123, Scrolling.computeStretch(100, height), 1E-4);
+        assertEquals(0.0320, Scrolling.computeStretch(height, height), 1E-4);
+        assertEquals(Scrolling.computeStretch(height, height), Scrolling.computeStretch(5 * height, height), 0, "stops at a pulled viewport");
+        assertEquals(Scrolling.computeStretch(200, height), Scrolling.computeStretch(-200, height), 0, "the same at either edge");
+        assertEquals(0, Scrolling.computeStretch(100, 0), 0, "before the first layout");
 
         double previous = -1;
         for (double pulled = 0; pulled <= height; pulled += 20) {
-            double stretch = Scrolling.stretch(pulled, height);
+            double stretch = Scrolling.computeStretch(pulled, height);
             assertTrue(stretch > previous, "grows with the pull at " + pulled);
             previous = stretch;
         }
@@ -108,31 +108,31 @@ public class ScrollingTest {
     @FxTest
     public void stretchKeepsThePulledEdge() {
         double height = 800, range = 1200;
-        double scale = 1 + Scrolling.stretch(-200, height);
+        double scale = 1 + Scrolling.computeStretch(-200, height);
 
         // pulled down at the top, the first row stays at the top and the rest moves down
-        var top = new Scale(1, scale, 0, Scrolling.stretchPivot(-200, 0, height));
+        var top = new Scale(1, scale, 0, Scrolling.getStretchPivot(-200, 0, height));
         assertEquals(0, top.transform(0, 0).getY(), 1E-9);
         assertTrue(top.transform(0, 400).getY() > 400, "moves toward the finger");
 
         // pulled up at the bottom, the last row stays at the bottom and the rest moves up
-        var bottom = new Scale(1, scale, 0, Scrolling.stretchPivot(200, range, height));
+        var bottom = new Scale(1, scale, 0, Scrolling.getStretchPivot(200, range, height));
         assertEquals(range + height, bottom.transform(0, range + height).getY(), 1E-9);
         assertTrue(bottom.transform(0, range + 400).getY() < range + 400, "moves toward the finger");
 
         // the same sideways, scrolled into the middle
-        var left = new Scale(scale, 1, Scrolling.stretchPivot(-200, 300, height), 0);
+        var left = new Scale(scale, 1, Scrolling.getStretchPivot(-200, 300, height), 0);
         assertEquals(300, left.transform(300, 0).getX(), 1E-9);
         assertTrue(left.transform(700, 0).getX() > 700);
-        var right = new Scale(scale, 1, Scrolling.stretchPivot(200, 300, height), 0);
+        var right = new Scale(scale, 1, Scrolling.getStretchPivot(200, 300, height), 0);
         assertEquals(1100, right.transform(1100, 0).getX(), 1E-9);
         assertTrue(right.transform(700, 0).getX() < 700);
     }
 
     @FxTest
     public void skinDoesNotPanAlong() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox();
             for (int i = 0; i < 40; i++) {
                 var row = new Region();
@@ -142,7 +142,7 @@ public class ScrollingTest {
             var scroll = new ScrollPane(rows);
             scroll.setPrefSize(300, 400);
             new Scene(scroll);
-            Scrolling.install(scroll);
+            FingerScroller.install(scroll);
             scroll.applyCss();
             scroll.layout();
             scroll.setVvalue(scroll.getVmax());
@@ -179,13 +179,13 @@ public class ScrollingTest {
 
     @FxTest
     public void scrollCancelsThePress() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             int[] taps = new int[1];
             int[] fired = new int[1];
             var row = new ListItem();
             row.setTitle("Row");
-            row.gestures().onTap(() -> taps[0]++);
+            row.useGestures().onTap(() -> taps[0]++);
             var button = new Button("Button");
             button.setOnAction(event -> fired[0]++);
             var buttonRow = new ListItem();
@@ -200,7 +200,7 @@ public class ScrollingTest {
             var scene = new Scene(scroll, 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(false);
-            Scrolling.install(scroll);
+            FingerScroller.install(scroll);
             scroll.applyCss();
             scroll.applyCss();
             scroll.layout();
@@ -216,7 +216,7 @@ public class ScrollingTest {
                 for (double to = y - 10; to >= y - 60; to -= 10) {
                     fire(target, MouseEvent.MOUSE_DRAGGED, to);
                 }
-                assertTrue(Scrolling.getOffset(scroll) > 0, "scrolled");
+                assertTrue(Scrolling.getVerticalOffset(scroll) > 0, "scrolled");
                 assertFalse(isPressed(pressable), pressable + " pressed while scrolling");
                 assertFalse(isRippling(pressable), pressable + " ripples while scrolling");
                 fire(target, MouseEvent.MOUSE_RELEASED, y - 60);
@@ -244,12 +244,12 @@ public class ScrollingTest {
     // UIScrollView: 0.0 pt of scroll and the control acts at the lift after a rest of 0.10 s, it scrolls after 0.05 s
     @FxTest
     public void restedPressStaysWithAControlOnIos() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (long restMillis : new long[]{50, 120}) {
                     String name = platform + " after " + restMillis + " ms";
-                    boolean kept = platform == MobileOs.IOS && restMillis == 120;
+                    boolean kept = platform.isIos() && restMillis == 120;
                     int[] fired = new int[1];
                     var button = new Button("Button");
                     button.setOnAction(event -> fired[0]++);
@@ -263,7 +263,7 @@ public class ScrollingTest {
                     for (double to = y - 10; to >= y - 80; to -= 10) {
                         fire(button, MouseEvent.MOUSE_DRAGGED, to);
                     }
-                    assertEquals(kept, Scrolling.getOffset(scroll) == 0, name + " the page stays at " + Scrolling.getOffset(scroll));
+                    assertEquals(kept, Scrolling.getVerticalOffset(scroll) == 0, name + " the page stays at " + Scrolling.getVerticalOffset(scroll));
                     assertEquals(kept, button.isArmed(), name + " armed");
                     fire(button, MouseEvent.MOUSE_RELEASED, y - 80);
                     assertEquals(kept ? 1 : 0, fired[0], name + " fires at the lift");
@@ -275,11 +275,11 @@ public class ScrollingTest {
     // the handlers' times bunch while the FX thread is busy, the system's samples of the finger tell its rest
     @FxTest
     public void restedPressBySystemSamples() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var touch = new TouchSamples[1];
             try {
-                MobileTheme.Host.setSystemTouch(() -> touch[0]);
+                SystemServices.setSystemTouchSamples(() -> touch[0]);
                 // [ms] of the handlers and of the system's samples
                 for (long[] rest : new long[][]{{120, 40}, {50, 120}}) {
                     String name = rest[0] + " ms by the handlers, " + rest[1] + " ms by the samples";
@@ -297,24 +297,24 @@ public class ScrollingTest {
                     for (double to = y - 10; to >= y - 80; to -= 10) {
                         fire(button, MouseEvent.MOUSE_DRAGGED, to);
                     }
-                    assertEquals(kept, Scrolling.getOffset(scroll) == 0, name + " the page stays at " + Scrolling.getOffset(scroll));
+                    assertEquals(kept, Scrolling.getVerticalOffset(scroll) == 0, name + " the page stays at " + Scrolling.getVerticalOffset(scroll));
                     assertEquals(kept, button.isArmed(), name + " armed");
                     fire(button, MouseEvent.MOUSE_RELEASED, y - 80);
                 }
             } finally {
-                MobileTheme.Host.setSystemTouch(null);
+                SystemServices.setSystemTouchSamples(null);
             }
         });
     }
 
     @FxTest
     public void restedPressOnARowScrolls() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             int[] taps = new int[1];
             var row = new ListItem();
             row.setTitle("Row");
-            row.gestures().onTap(() -> taps[0]++);
+            row.useGestures().onTap(() -> taps[0]++);
             var scroll = page(MobileOs.IOS, row);
             long[] nanos = clock(scroll);
             double y = centerY(row.getTitleLabel());
@@ -323,7 +323,7 @@ public class ScrollingTest {
             for (double to = y - 10; to >= y - 80; to -= 10) {
                 fire(row.getTitleLabel(), MouseEvent.MOUSE_DRAGGED, to);
             }
-            assertTrue(Scrolling.getOffset(scroll) > 0, "scrolled");
+            assertTrue(Scrolling.getVerticalOffset(scroll) > 0, "scrolled");
             assertFalse(isPressed(row));
             fire(row.getTitleLabel(), MouseEvent.MOUSE_RELEASED, y - 80);
             assertEquals(0, taps[0]);
@@ -334,9 +334,9 @@ public class ScrollingTest {
     // down, as a UISlider in a UIScrollView
     @FxTest
     public void sliderInARowKeepsThePress() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 int[] actions = new int[1];
                 var row = new ListItem();
                 row.setTitle("Volume");
@@ -355,15 +355,15 @@ public class ScrollingTest {
                 fire(thumb, MouseEvent.MOUSE_RELEASED, at.add(40, 0));
                 assertTrue(slider.getValue() > 50, platform + " " + slider.getValue());
                 assertEquals(0, actions[0], platform.name());
-                assertEquals(0, Scrolling.getOffset(scroll), platform.name());
-                if (platform == MobileOs.IOS) {
+                assertEquals(0, Scrolling.getVerticalOffset(scroll), platform.name());
+                if (platform.isIos()) {
                     at = thumb.localToScene(thumb.getLayoutBounds().getCenterX(), thumb.getLayoutBounds().getCenterY());
                     fire(thumb, MouseEvent.MOUSE_PRESSED, at);
                     nanos[0] += 120_000_000;
                     for (double dy = 10; dy <= 80; dy += 10) {
                         fire(thumb, MouseEvent.MOUSE_DRAGGED, at.add(0, -dy));
                     }
-                    assertEquals(0, Scrolling.getOffset(scroll), "kept by the slider");
+                    assertEquals(0, Scrolling.getVerticalOffset(scroll), "kept by the slider");
                     fire(thumb, MouseEvent.MOUSE_RELEASED, at.add(0, -80));
                     assertEquals(0, actions[0]);
                 }
@@ -373,8 +373,8 @@ public class ScrollingTest {
 
     @FxTest
     public void controlsThatKeepARestedPress() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var segments = new SegmentedControl("One", "Two");
             var spinner = new Spinner<Integer>(0, 10, 3);
             var row = new ListItem();
@@ -406,8 +406,8 @@ public class ScrollingTest {
     // ends at rest. Either a frame at a time, where the content follows the curve's place and no summed up speed.
     @FxTest
     public void flingGoesAsFarAsThePlatforms() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(494.5, nativeDistance(MobileOs.IOS, 1000), 0.05);
             assertEquals(2.30, nativeSeconds(MobileOs.IOS, 1000), 0.005);
             assertEquals(194.3, nativeDistance(MobileOs.ANDROID, 1000), 0.05);
@@ -418,7 +418,7 @@ public class ScrollingTest {
                     var scroll = longPage(platform);
                     scrollTo(scroll, 10000);
                     var fling = flick(scroll, speed, 16, 1, 0).fling;
-                    double released = Scrolling.getOffset(scroll);
+                    double released = Scrolling.getVerticalOffset(scroll);
                     assertEquals(Animation.Status.RUNNING, fling.getStatus(), name);
                     double seconds = fling.getCycleDuration().toSeconds();
                     assertEquals(nativeSeconds(platform, speed), seconds, 1E-3, name);
@@ -427,18 +427,18 @@ public class ScrollingTest {
                     double previous = released, step = Double.MAX_VALUE;
                     for (double t = FRAME_SECONDS; t < seconds; t += FRAME_SECONDS) {
                         fling.interpolate(t / seconds);
-                        double moved = (Scrolling.getOffset(scroll) - previous) * Math.signum(speed);
+                        double moved = (Scrolling.getVerticalOffset(scroll) - previous) * Math.signum(speed);
                         assertTrue(moved > 0 && moved < step, name + " after " + t + " s: " + moved);
                         if (step == Double.MAX_VALUE) {
                             double first = Math.abs(speed) * FRAME_SECONDS;
                             assertEquals(first, moved, 0.05 * first, name + " in the first frame");
                         }
                         step = moved;
-                        previous = Scrolling.getOffset(scroll);
+                        previous = Scrolling.getVerticalOffset(scroll);
                     }
                     fling.interpolate(1);
-                    assertEquals(released + nativeDistance(platform, speed), Scrolling.getOffset(scroll), WAY_TOLERANCE, name);
-                    assertEquals(platform == MobileOs.IOS ? 10 : 0, Math.abs(fling.velocity), platform == MobileOs.IOS ? 0.05 : 1,
+                    assertEquals(released + nativeDistance(platform, speed), Scrolling.getVerticalOffset(scroll), WAY_TOLERANCE, name);
+                    assertEquals(platform.isIos() ? 10 : 0, Math.abs(fling.velocity), platform.isIos() ? 0.05 : 1,
                             name + " at the end");
                     assertEquals(Animation.Status.STOPPED, fling.getStatus(), name);
                     assertFalse(fling.running, name);
@@ -449,27 +449,27 @@ public class ScrollingTest {
 
     @FxTest
     public void flingRestsInThePulses() throws Exception {
-        var scene = FxTester.showScene(() -> longPage(MobileOs.ANDROID).getScene(), 300, 400);
-        FxTester.waitForEvents();
+        var scene = FxTestToolkit.showScene(() -> longPage(MobileOs.ANDROID).getScene(), 300, 400);
+        FxTestToolkit.waitForEvents();
         var scroll = (ScrollPane) scene.getRoot();
-        var fling = FxTester.runAndWait(() -> Scrolling.install(scroll).fling);
-        double released = FxTester.runAndWait(() -> {
+        var fling = FxTestToolkit.runAndWait(() -> FingerScroller.install(scroll).fling);
+        double released = FxTestToolkit.runAndWait(() -> {
             flick(scroll, 1000, 16, 1, 0);
             assertTrue(fling.running, "flung");
-            return Scrolling.getOffset(scroll);
+            return Scrolling.getVerticalOffset(scroll);
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> !fling.running));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !fling.running));
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(Animation.Status.STOPPED, fling.getStatus());
-            assertEquals(released + nativeDistance(MobileOs.ANDROID, 1000), Scrolling.getOffset(scroll), WAY_TOLERANCE);
+            assertEquals(released + nativeDistance(MobileOs.ANDROID, 1000), Scrolling.getVerticalOffset(scroll), WAY_TOLERANCE);
         });
     }
 
     // a fling rests where it ends, one into the end at it
     @FxTest
     public void flingRestsWhereItEnds() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var scroll = longPage(platform);
                 var shell = new Shell();
@@ -478,22 +478,22 @@ public class ScrollingTest {
                 shell.applyCss();
                 shell.layout();
                 var scrolling = flick(scroll, 3000, 16, 1, 0);
-                double released = Scrolling.getOffset(scroll);
+                double released = Scrolling.getVerticalOffset(scroll);
                 assertTrue(scrolling.fling.running, platform + " flung");
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 assertFalse(scrolling.fling.running, platform.name());
                 assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
-                assertEquals(nativeDistance(platform, 3000), Scrolling.getOffset(scroll) - released, WAY_TOLERANCE, platform + " where it ends");
+                assertEquals(nativeDistance(platform, 3000), Scrolling.getVerticalOffset(scroll) - released, WAY_TOLERANCE, platform + " where it ends");
 
                 double range = scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
                 // released 100 px before the end
                 scrollTo(scroll, range - 100 - 3000 * 16 * TOUCH_NANOS * 1E-9);
                 flick(scroll, 3000, 16, 1, 0);
                 assertTrue(scrolling.fling.running, platform + " flung");
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 assertFalse(scrolling.fling.running, platform.name());
                 assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), platform + " at rest");
-                assertEquals(range, Scrolling.getOffset(scroll), 1E-6, platform + " at the end");
+                assertEquals(range, Scrolling.getVerticalOffset(scroll), 1E-6, platform + " at the end");
                 assertEquals(0, pastTheEdge(scroll.getContent()), 0, platform.name());
             }
         });
@@ -502,35 +502,35 @@ public class ScrollingTest {
     // UIScrollView was not measured below 304 pt/s. ViewConfiguration: 50 to 8000 dp/s, as measured on the S20.
     @FxTest
     public void flingsWithinThePlatformsSpeeds() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
-                boolean ios = platform == MobileOs.IOS;
+                boolean ios = platform.isIos();
                 var scroll = longPage(platform);
                 var fling = flick(scroll, ios ? 80 : 40, 40, 1, 0).fling;
-                assertTrue(Scrolling.getOffset(scroll) > 0, platform + " scrolled under the finger");
+                assertTrue(Scrolling.getVerticalOffset(scroll) > 0, platform + " scrolled under the finger");
                 assertEquals(Animation.Status.STOPPED, fling.getStatus(), platform + " stays after a slow release");
 
                 flick(scroll, ios ? 400 : 200, 16, 1, 0);
-                assertEquals(ios ? 194.8 : 11.9, land(scroll), 0.05, platform + " goes on after a faster one");
+                assertEquals(ios ? 194.8 : 11.9, playFlingToEnd(scroll), 0.05, platform + " goes on after a faster one");
             }
             var scroll = longPage(MobileOs.ANDROID);
             flick(scroll, 12000, 16, 1, 0);
-            assertEquals(nativeDistance(MobileOs.ANDROID, 8000), land(scroll), WAY_TOLERANCE, "no faster than 8000 px/s");
+            assertEquals(nativeDistance(MobileOs.ANDROID, 8000), playFlingToEnd(scroll), WAY_TOLERANCE, "no faster than 8000 px/s");
         });
     }
 
     // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
     @FxTest
     public void queuedDragsFlingAsFar() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 long[] gaps = {0, 0, 20_000};
                 for (int i = 0; i < gaps.length; i++) {
                     var scroll = longPage(platform);
                     flick(scroll, 1000, 18, i == 0 ? 1 : 3, gaps[i]);
-                    assertEquals(nativeDistance(platform, 1000), land(scroll), WAY_TOLERANCE,
+                    assertEquals(nativeDistance(platform, 1000), playFlingToEnd(scroll), WAY_TOLERANCE,
                             platform + ", " + (i == 0 ? "a drag" : "three drags") + " a frame, " + gaps[i] + " ns apart");
                 }
             }
@@ -539,8 +539,8 @@ public class ScrollingTest {
 
     @FxTest
     public void flingsAtTheSpeedOfTheSystemsSamples() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 // a flick at 1000 px/s whose drags are all handled with the last one tells the handlers no speed
                 var bunched = longPage(platform);
@@ -549,11 +549,11 @@ public class ScrollingTest {
 
                 var touch = new TouchSamples[1];
                 try {
-                    MobileTheme.Host.setSystemTouch(() -> touch[0]);
+                    SystemServices.setSystemTouchSamples(() -> touch[0]);
                     var scroll = longPage(platform);
                     touch[0] = sampled(false, 1000, 18, 0);
                     flick(scroll, 1000, 18, 18, 0);
-                    assertEquals(nativeDistance(platform, 1000), land(scroll), WAY_TOLERANCE, platform + " by the system's samples");
+                    assertEquals(nativeDistance(platform, 1000), playFlingToEnd(scroll), WAY_TOLERANCE, platform + " by the system's samples");
 
                     // the handlers see the flick, the system a finger that rested for 50 ms before it lifted
                     touch[0] = sampled(false, 1000, 18, 50_000_000);
@@ -563,7 +563,7 @@ public class ScrollingTest {
                     // a finger that went down since is not the one of this release, which leaves the handlers' times
                     touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
                     flick(scroll, 1000, 18, 1, 0);
-                    assertEquals(nativeDistance(platform, 1000), land(scroll), WAY_TOLERANCE, platform + " with another finger down");
+                    assertEquals(nativeDistance(platform, 1000), playFlingToEnd(scroll), WAY_TOLERANCE, platform + " with another finger down");
 
                     // the device console's mouse events after a real finger lifted at 1000 px/s
                     touch[0] = sampled(false, 1000, 18, 0);
@@ -575,7 +575,7 @@ public class ScrollingTest {
                         fire(console.getContent(), MouseEvent.MOUSE_DRAGGED, finger(false, 500, i), false);
                     }
                     fire(console.getContent(), MouseEvent.MOUSE_RELEASED, finger(false, 500, 16), false);
-                    assertEquals(nativeDistance(platform, 500), land(console), WAY_TOLERANCE, platform + " without a touch");
+                    assertEquals(nativeDistance(platform, 500), playFlingToEnd(console), WAY_TOLERANCE, platform + " without a touch");
 
                     // a row of chips takes the x of the samples, whose y stands still
                     var chips = widePage(platform);
@@ -587,7 +587,7 @@ public class ScrollingTest {
                     double range = chips.getContent().getLayoutBounds().getWidth() - chips.getViewportBounds().getWidth();
                     assertEquals(nativeDistance(platform, 1000), (chips.getHvalue() - released) * range, WAY_TOLERANCE, platform + " sideways");
                 } finally {
-                    MobileTheme.Host.setSystemTouch(null);
+                    SystemServices.setSystemTouchSamples(null);
                 }
             }
         });
@@ -596,8 +596,8 @@ public class ScrollingTest {
     // a list moves its cells by the pixels of every frame, at the end of a fling by parts of one
     @FxTest
     public void listFlingsAsFarAsAPage() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, 500).mapToObj(i -> "Row " + i).toList()));
                 var scene = new Scene(list, 300, 400);
@@ -628,8 +628,8 @@ public class ScrollingTest {
     // the content of a page and the cells of a list lie on whole pixels in every frame of a fling, else 1 px lines flicker
     @FxTest
     public void movesByWholePixels() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var scroll = longPage(platform);
                 var content = scroll.getContent();
@@ -650,7 +650,7 @@ public class ScrollingTest {
         });
     }
 
-    private static void assertWholeInFlight(String name, Scrolling.Coast fling, Parent scroller, DoubleSupplier y) {
+    private static void assertWholeInFlight(String name, FingerScroller.FlingTransition fling, Parent scroller, DoubleSupplier y) {
         assertEquals(Animation.Status.RUNNING, fling.getStatus(), name + " flung");
         double seconds = fling.getCycleDuration().toSeconds();
         double start = y.getAsDouble();
@@ -670,8 +670,8 @@ public class ScrollingTest {
     // system's samples, and on Android, whose system resamples them itself, each drag moves it.
     @FxTest
     public void resamplesASlowDragToTheFrames() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             double[] resampled = slowDrag(true, true, false);
             double[] android = slowDrag(false, true, false);
             double[] desktop = slowDrag(true, false, false);
@@ -695,8 +695,8 @@ public class ScrollingTest {
     // The pulses start up to 3 ms off the frames they make, iOS's display link has the frame's own time
     @FxTest
     public void resamplesAtTheSystemsFrameTimes() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             double[] resampled = slowDrag(true, true, true);
             int moving = 0;
             while (resampled[moving] == 0) {
@@ -712,10 +712,10 @@ public class ScrollingTest {
     // next. The frames show the finger between the samples, and one whose sample is late predicts a little.
     @FxTest
     public void resamplesBehindLateSamples() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var scroll = longPage(MobileOs.IOS);
-            var scrolling = Scrolling.install(scroll);
+            var scrolling = FingerScroller.install(scroll);
             var content = scroll.getContent();
             long[] nanos = {MILLI};
             scrolling.nanoTime = () -> nanos[0];
@@ -731,15 +731,15 @@ public class ScrollingTest {
                 y[i] = FINGER - SLOW_STEP * (times[i] - times[0]) / FRAME_NANOS;
             }
             var touch = new TouchSamples[]{new TouchSamples(0, new long[]{times[0]}, new double[]{x[0]}, new double[]{y[0]})};
-            MobileTheme.Host.setSystemTouch(() -> touch[0]);
+            SystemServices.setSystemTouchSamples(() -> touch[0]);
             long[] vsync = {0};
-            MobileTheme.Host.setSystemFrameNanos(() -> vsync[0]);
+            SystemServices.setSystemFrameNanos(() -> vsync[0]);
             try {
                 fire(content, MouseEvent.MOUSE_PRESSED, new Point2D(x[0], y[0]));
                 double[] steps = new double[SLOW_FRAMES];
                 int delivered = 1;
                 for (int frame = 1; frame <= SLOW_FRAMES; frame++) {
-                    double before = Scrolling.getOffset(scroll);
+                    double before = Scrolling.getVerticalOffset(scroll);
                     nanos[0] = frame * FRAME_NANOS + MILLI;
                     // every 8th sample comes with the next frame's
                     for (; frame % 8 != 0 && delivered <= frame; delivered++) {
@@ -749,8 +749,8 @@ public class ScrollingTest {
                     }
                     vsync[0] = UPTIME_NANOS + frame * FRAME_NANOS + 13 * MILLI;
                     nanos[0] = frame * FRAME_NANOS + 4 * MILLI;
-                    scrolling.frame(nanos[0]);
-                    steps[frame - 1] = Scrolling.getOffset(scroll) - before;
+                    scrolling.scrollToResampledFinger(nanos[0]);
+                    steps[frame - 1] = Scrolling.getVerticalOffset(scroll) - before;
                 }
                 fire(content, MouseEvent.MOUSE_RELEASED, new Point2D(x[SLOW_FRAMES], y[SLOW_FRAMES]));
                 int moving = 0;
@@ -761,8 +761,8 @@ public class ScrollingTest {
                     assertEquals(SLOW_STEP, steps[frame], 0.2, "in frame " + frame);
                 }
             } finally {
-                MobileTheme.Host.setSystemTouch(null);
-                MobileTheme.Host.setSystemFrameNanos(null);
+                SystemServices.setSystemTouchSamples(null);
+                SystemServices.setSystemFrameNanos(null);
             }
         });
     }
@@ -779,7 +779,7 @@ public class ScrollingTest {
      */
     private static double[] slowDrag(boolean resamples, boolean systemTouch, boolean systemFrames) {
         var scroll = longPage(MobileOs.IOS);
-        var scrolling = Scrolling.install(scroll);
+        var scrolling = FingerScroller.install(scroll);
         var content = scroll.getContent();
         long[] nanos = {MILLI};
         scrolling.nanoTime = () -> nanos[0];
@@ -793,16 +793,16 @@ public class ScrollingTest {
             y[i] = FINGER - i * SLOW_STEP;
         }
         var touch = new TouchSamples[]{new TouchSamples(0, new long[]{times[0]}, new double[]{x[0]}, new double[]{y[0]})};
-        MobileTheme.Host.setSystemTouch(systemTouch ? () -> touch[0] : null);
+        SystemServices.setSystemTouchSamples(systemTouch ? () -> touch[0] : null);
         // [ns] the frame's own time on the touch clock, where the pulse would start without the wobble
         long[] vsync = {0};
-        MobileTheme.Host.setSystemFrameNanos(systemFrames ? () -> vsync[0] : null);
+        SystemServices.setSystemFrameNanos(systemFrames ? () -> vsync[0] : null);
         try {
             fire(content, MouseEvent.MOUSE_PRESSED, new Point2D(x[0], y[0]));
-            double pressed = Scrolling.getOffset(scroll);
+            double pressed = Scrolling.getVerticalOffset(scroll);
             double[] steps = new double[SLOW_FRAMES + 1];
             for (int frame = 1; frame <= SLOW_FRAMES; frame++) {
-                double before = Scrolling.getOffset(scroll);
+                double before = Scrolling.getVerticalOffset(scroll);
                 if (frame % 2 == 0) {
                     nanos[0] = frame * FRAME_NANOS + MILLI;
                     for (int i = frame - 1; i <= frame; i++) {
@@ -816,18 +816,18 @@ public class ScrollingTest {
                     vsync[0] = times[frame] + 3 * MILLI;
                     nanos[0] += frame % 2 == 0 ? 3 * MILLI : -3 * MILLI;
                 }
-                scrolling.frame(nanos[0]);
-                steps[frame - 1] = Scrolling.getOffset(scroll) - before;
+                scrolling.scrollToResampledFinger(nanos[0]);
+                steps[frame - 1] = Scrolling.getVerticalOffset(scroll) - before;
             }
             nanos[0] = SLOW_FRAMES * FRAME_NANOS + 5 * MILLI;
             touch[0] = new TouchSamples(times[SLOW_FRAMES] + 4 * MILLI, times, x, y);
             fire(content, MouseEvent.MOUSE_RELEASED, new Point2D(x[SLOW_FRAMES], y[SLOW_FRAMES]));
             assertFalse(scrolling.fling.running, "no fling");
-            steps[SLOW_FRAMES] = Scrolling.getOffset(scroll) - pressed;
+            steps[SLOW_FRAMES] = Scrolling.getVerticalOffset(scroll) - pressed;
             return steps;
         } finally {
-            MobileTheme.Host.setSystemTouch(null);
-            MobileTheme.Host.setSystemFrameNanos(null);
+            SystemServices.setSystemTouchSamples(null);
+            SystemServices.setSystemFrameNanos(null);
         }
     }
 
@@ -841,26 +841,26 @@ public class ScrollingTest {
     // more leaves the press to what is under it.
     @FxTest
     public void pressCatchesAFling() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 int[] taps = new int[1];
                 var row = new ListItem();
                 row.setTitle("Row");
-                row.gestures().onTap(() -> taps[0]++);
+                row.useGestures().onTap(() -> taps[0]++);
                 var scroll = longPage(platform, row);
                 var scrolling = flick(scroll, 1000, 16, 1, 0);
                 scrolling.fling.interpolate(0.1);
                 assertTrue(scrolling.fling.velocity > 300, platform + " still at " + scrolling.fling.velocity + " px/s");
-                double caught = Scrolling.getOffset(scroll);
-                // the row is where the page took it, a synthesized press reaches it there
+                double caught = Scrolling.getVerticalOffset(scroll);
+                // the layout puts the row where the fling moved it, so the synthesized press hits it
                 scroll.layout();
                 double y = centerY(row.getTitleLabel());
                 fire(row.getTitleLabel(), MouseEvent.MOUSE_PRESSED, y);
                 assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
-                assertTrue(scrolling.scrolledSincePress(), platform.name());
+                assertTrue(scrolling.hasScrolledSincePress(), platform.name());
                 fire(row.getTitleLabel(), MouseEvent.MOUSE_RELEASED, y);
-                assertEquals(caught, Scrolling.getOffset(scroll), 0, platform + " where the press caught it");
+                assertEquals(caught, Scrolling.getVerticalOffset(scroll), 0, platform + " where the press caught it");
                 assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
                 assertEquals(0, taps[0], platform + " taps of the press that stopped it");
 
@@ -882,25 +882,25 @@ public class ScrollingTest {
     // touch that stopped them
     @FxTest
     public void pressOnAPanCatchesAFling() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 int[] pans = new int[1];
                 var plot = new Region();
                 plot.setMinHeight(200);
                 var scroll = longPage(platform, plot);
-                Gestures.area(plot).onPan(pan -> pans[0]++);
+                Gestures.installUnstyled(plot).onPan(pan -> pans[0]++);
                 var scrolling = flick(scroll, 1000, 16, 1, 0);
                 scrolling.fling.interpolate(0.1);
                 assertTrue(scrolling.fling.velocity > 300, platform + " still at " + scrolling.fling.velocity + " px/s");
-                double caught = Scrolling.getOffset(scroll);
+                double caught = Scrolling.getVerticalOffset(scroll);
                 fire(plot, MouseEvent.MOUSE_PRESSED, 200);
                 assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
                 for (int dy = 10; dy <= 80; dy += 10) {
                     fire(plot, MouseEvent.MOUSE_DRAGGED, 200 - dy);
                 }
                 fire(plot, MouseEvent.MOUSE_RELEASED, 120);
-                assertTrue(Scrolling.getOffset(scroll) > caught + 40, platform + " at " + Scrolling.getOffset(scroll)
+                assertTrue(Scrolling.getVerticalOffset(scroll) > caught + 40, platform + " at " + Scrolling.getVerticalOffset(scroll)
                         + ", caught at " + caught);
                 assertEquals(0, pans[0], platform + " pans");
 
@@ -931,8 +931,8 @@ public class ScrollingTest {
     // a press on a wheel picker that stops a flinging page drags the page, and the wheel does not turn
     @FxTest
     public void pressOnAWheelCatchesAFling() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var wheel = new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f", "g"));
                 wheel.setSelectedIndex(3);
@@ -942,14 +942,14 @@ public class ScrollingTest {
                 var scrolling = flick(scroll, 1000, 16, 1, 0);
                 scrolling.fling.interpolate(0.1);
                 assertTrue(scrolling.fling.velocity > 300, platform + " still at " + scrolling.fling.velocity + " px/s");
-                double caught = Scrolling.getOffset(scroll);
+                double caught = Scrolling.getVerticalOffset(scroll);
                 fire(wheel, MouseEvent.MOUSE_PRESSED, 200);
                 assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
                 for (int dy = 10; dy <= 80; dy += 10) {
                     fire(wheel, MouseEvent.MOUSE_DRAGGED, 200 - dy);
                 }
                 fire(wheel, MouseEvent.MOUSE_RELEASED, 120);
-                assertTrue(Scrolling.getOffset(scroll) > caught + 40, platform + " at " + Scrolling.getOffset(scroll)
+                assertTrue(Scrolling.getVerticalOffset(scroll) > caught + 40, platform + " at " + Scrolling.getVerticalOffset(scroll)
                         + ", caught at " + caught);
                 assertEquals(turned, skin.offset.getValue(), 0, platform + " wheel");
                 assertEquals(3, wheel.getSelectedIndex(), platform.name());
@@ -961,10 +961,10 @@ public class ScrollingTest {
     // from that speed. EdgeEffect's onAbsorb takes 13 times it for its stretch
     @FxTest
     public void flingIntoTheEndCarriesItsSpeed() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
-                boolean ios = platform == MobileOs.IOS;
+                boolean ios = platform.isIos();
                 var scroll = page(platform);
                 var content = scroll.getContent();
                 double viewport = scroll.getViewportBounds().getHeight();
@@ -972,42 +972,42 @@ public class ScrollingTest {
                 scrollTo(scroll, range - 400);
                 var scrolling = flick(scroll, 2000, 16, 1, 0);
                 var fling = scrolling.fling;
-                double left = range - Scrolling.getOffset(scroll);
+                double left = range - Scrolling.getVerticalOffset(scroll);
                 assertTrue(left > 100 && left < Math.abs(nativeDistance(platform, 2000)), platform + " released " + left + " px before the end");
 
                 double seconds = fling.getCycleDuration().toSeconds();
-                double before = Scrolling.getOffset(scroll), frame = 0;
+                double before = Scrolling.getVerticalOffset(scroll), frame = 0;
                 for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
                     assertTrue(t < seconds, platform + " reaches the end");
-                    frame = Scrolling.getOffset(scroll) - before;
-                    before = Scrolling.getOffset(scroll);
+                    frame = Scrolling.getVerticalOffset(scroll) - before;
+                    before = Scrolling.getVerticalOffset(scroll);
                     fling.interpolate(t / seconds);
                 }
-                assertEquals(range, Scrolling.getOffset(scroll), 0, platform + " at the end");
-                // of the frame before, in which a fling loses up to 3 % of its speed
+                assertEquals(range, Scrolling.getVerticalOffset(scroll), 0, platform + " at the end");
+                // The speed in the previous frame. A fling loses up to 3 % of its speed per frame.
                 assertEquals(frame / FRAME_SECONDS, fling.velocity, 0.05 * fling.velocity, platform + " at the speed it has there");
                 assertTrue(fling.velocity < 1900, platform + " slower than the release: " + fling.velocity);
 
                 var bounce = scrolling.bounce;
                 assertEquals(Animation.Status.RUNNING, bounce.getStatus(), platform + " goes on past the end");
                 var spring = ios ? Motion.ABSORB : Motion.STRETCH;
-                double handed = ios ? fling.velocity : fling.velocity * Scrolling.ABSORB_VELOCITY_FACTOR;
+                double handed = ios ? fling.velocity : fling.velocity * FingerScroller.ABSORB_VELOCITY_FACTOR;
                 double cycle = bounce.getCycleDuration().toSeconds();
                 double peak = 0, expected = 0;
                 for (double s = 0; s < cycle; s += 0.001) {
                     SpringTransitions.interpolate(bounce, s / cycle);
                     peak = Math.max(peak, pastTheEdge(content));
-                    expected = Math.max(expected, spring.displacement(0, handed, s));
+                    expected = Math.max(expected, spring.computeDisplacement(0, handed, s));
                 }
                 if (ios) {
                     assertEquals(expected, peak, 1E-6, "the content's way past the end");
                 } else {
-                    assertEquals(Scrolling.stretch(Math.min(expected, viewport), viewport), peak, 1E-6, "the stretch");
+                    assertEquals(Scrolling.computeStretch(Math.min(expected, viewport), viewport), peak, 1E-6, "the stretch");
                 }
                 assertTrue(peak > 0, platform.name());
                 SpringTransitions.interpolate(bounce, 1);
                 assertEquals(0, pastTheEdge(content), 0, platform + " back at the end");
-                assertEquals(range, Scrolling.getOffset(scroll), 0, platform.name());
+                assertEquals(range, Scrolling.getVerticalOffset(scroll), 0, platform.name());
                 bounce.stop();
             }
         });
@@ -1017,20 +1017,20 @@ public class ScrollingTest {
     // SwipeRefreshLayout, not measured)
     @FxTest
     public void flingIntoAPulledTopGoesPastIt() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var scroll = page(platform);
                 var content = scroll.getContent();
                 var pulls = new ArrayList<Double>();
-                Scrolling.install(scroll).onPullDown(new Scrolling.Pull() {
+                FingerScroller.install(scroll).setPullHandler(new FingerScroller.PullHandler() {
                     @Override
-                    public void pulled(double pixels) {
+                    public void onPulled(double pixels) {
                         pulls.add(pixels);
                     }
 
                     @Override
-                    public void released(double pixels, double pixelsPerSecond) {
+                    public void onReleased(double pixels, double pixelsPerSecond) {
                         pulls.add(pixels);
                     }
                 });
@@ -1042,7 +1042,7 @@ public class ScrollingTest {
                     assertTrue(t < seconds, platform + " reaches the top");
                     fling.interpolate(t / seconds);
                 }
-                assertEquals(0, Scrolling.getOffset(scroll), 0, platform + " at the top");
+                assertEquals(0, Scrolling.getVerticalOffset(scroll), 0, platform + " at the top");
                 var bounce = scrolling.bounce;
                 assertEquals(Animation.Status.RUNNING, bounce.getStatus(), platform + " goes on past the top");
                 double cycle = bounce.getCycleDuration().toSeconds(), peak = 0;
@@ -1051,7 +1051,7 @@ public class ScrollingTest {
                     peak = Math.max(peak, pastTheEdge(content));
                 }
                 // px of the rubber band, the stretch's scale less 1
-                assertTrue(peak > (platform == MobileOs.IOS ? 10 : 0.01), platform + " past the top: " + peak);
+                assertTrue(peak > (platform.isIos() ? 10 : 0.01), platform + " past the top: " + peak);
                 SpringTransitions.interpolate(bounce, 1);
                 bounce.stop();
                 assertEquals(0, pastTheEdge(content), 0, platform + " back at the top");
@@ -1063,20 +1063,20 @@ public class ScrollingTest {
     // a step up past the emptied pull scrolls the rest (PullToRefresh.kt:377-380, androidx 0fdef378)
     @FxTest
     public void stepUpPastTheEmptiedPullScrollsTheRest() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var scroll = page(platform);
                 var content = scroll.getContent();
                 double[] pulled = {0};
-                Scrolling.install(scroll).onPullDown(new Scrolling.Pull() {
+                FingerScroller.install(scroll).setPullHandler(new FingerScroller.PullHandler() {
                     @Override
-                    public void pulled(double pixels) {
+                    public void onPulled(double pixels) {
                         pulled[0] = pixels;
                     }
 
                     @Override
-                    public void released(double pixels, double pixelsPerSecond) {
+                    public void onReleased(double pixels, double pixelsPerSecond) {
                     }
                 });
                 long[] nanos = {1_000_000_000L};
@@ -1085,7 +1085,7 @@ public class ScrollingTest {
                 assertTrue(held > 0, platform + " pulled");
                 nanos[0] += TOUCH_NANOS;
                 fire(content, MouseEvent.MOUSE_DRAGGED, FINGER + 40 - 140);
-                assertEquals(140 - held, Scrolling.getOffset(scroll), 1, platform + " the rest of the step after the pull is empty");
+                assertEquals(140 - held, Scrolling.getVerticalOffset(scroll), 1, platform + " the rest of the step after the pull is empty");
                 fire(content, MouseEvent.MOUSE_RELEASED, FINGER + 40 - 140);
             }
         });
@@ -1096,19 +1096,19 @@ public class ScrollingTest {
     // (AndroidOverscroll.android.kt:626-646), and UIRefreshControl the offset of a caught bounce
     @FxTest
     public void dragDuringTheStretchAtAPulledTopPulls() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var scroll = page(platform);
                 var content = scroll.getContent();
                 var released = new ArrayList<Double>();
-                Scrolling.install(scroll).onPullDown(new Scrolling.Pull() {
+                FingerScroller.install(scroll).setPullHandler(new FingerScroller.PullHandler() {
                     @Override
-                    public void pulled(double pixels) {
+                    public void onPulled(double pixels) {
                     }
 
                     @Override
-                    public void released(double pixels, double pixelsPerSecond) {
+                    public void onReleased(double pixels, double pixelsPerSecond) {
                         released.add(pixels);
                     }
                 });
@@ -1126,7 +1126,7 @@ public class ScrollingTest {
                 long[] nanos = {1_000_000_000L};
                 scrolling.nanoTime = () -> nanos[0];
                 dragWithoutRelease(content, nanos, 150);
-                if (platform == MobileOs.ANDROID) {
+                if (platform.isAndroid()) {
                     assertEquals(Animation.Status.RUNNING, bounce.getStatus(), "the stretch recedes under the pull");
                 } else {
                     assertTrue(pastTheEdge(content) > 0, "the rubber band stays under the finger");
@@ -1138,7 +1138,7 @@ public class ScrollingTest {
                 SpringTransitions.interpolate(bounce, 1);
                 bounce.stop();
                 assertEquals(0, pastTheEdge(content), 0, platform + " back at the top");
-                assertEquals(0, Scrolling.getOffset(scroll), 0, platform.name());
+                assertEquals(0, Scrolling.getVerticalOffset(scroll), 0, platform.name());
             }
         });
     }
@@ -1147,8 +1147,8 @@ public class ScrollingTest {
     // about 90 ms, within 3 %. A release past the edge from rest still springs back with BOUNCE.
     @FxTest
     public void iosFlingIntoTheEndPeaksLikeUIScrollView() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             // about 1200 and 2400 pt/s at the end, 400 px after the release of 16 drags
             for (double release : new double[]{2000, 3200}) {
                 var scroll = page(MobileOs.IOS);
@@ -1193,12 +1193,12 @@ public class ScrollingTest {
             fire(content, MouseEvent.MOUSE_RELEASED, FINGER - 180);
             double from = pastTheEdge(content);
             assertTrue(from > 10, "past the end at the release: " + from);
-            var bounce = Scrolling.install(scroll).bounce;
+            var bounce = FingerScroller.install(scroll).bounce;
             double cycle = bounce.getCycleDuration().toSeconds();
-            assertEquals(Motion.BOUNCE.settleTime(from, 0, 0.5), cycle, 1E-9, "the release's bounce");
+            assertEquals(Motion.BOUNCE.computeSettleTime(from, 0, 0.5), cycle, 1E-9, "the release's bounce");
             for (double t = 0; t < cycle; t += 0.01) {
                 SpringTransitions.interpolate(bounce, t / cycle);
-                assertEquals(Motion.BOUNCE.displacement(from, 0, t), pastTheEdge(content), 1E-6, "the release's bounce at " + t + " s");
+                assertEquals(Motion.BOUNCE.computeDisplacement(from, 0, t), pastTheEdge(content), 1E-6, "the release's bounce at " + t + " s");
             }
             SpringTransitions.interpolate(bounce, 1);
             bounce.stop();
@@ -1208,8 +1208,8 @@ public class ScrollingTest {
     // a row that the same event added, before the layout that gives it its place
     @FxTest
     public void revealsARowJustAdded() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox();
             for (int i = 0; i < 40; i++) {
                 rows.getChildren().add(new ListItem());
@@ -1218,15 +1218,15 @@ public class ScrollingTest {
             scroll.setFitToWidth(true);
             var scene = new Scene(new MobileRoot(scroll), 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
-            FxTester.layoutPulse(scene);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             var row = new ListItem();
             row.setTitle("Added");
             rows.getChildren().add(row);
             Scrolling.reveal(scroll, row);
-            FxTester.layoutPulse(scene);
-            var bounds = rows.sceneToLocal(Nodes.sceneBounds(row));
-            double offset = Scrolling.getOffset(scroll);
+            FxTestToolkit.runLayoutPulse(scene);
+            var bounds = rows.sceneToLocal(Nodes.getSceneBounds(row));
+            double offset = Scrolling.getVerticalOffset(scroll);
             assertTrue(offset > 0, "scrolled");
             assertEquals(offset + scroll.getViewportBounds().getHeight(), bounds.getMaxY(), 0.5, "the row at the bottom");
         });
@@ -1235,20 +1235,20 @@ public class ScrollingTest {
     // e.g. a log whose text grew in the same event, before the layout that gives it its height
     @FxTest
     public void revealsTheEndOfTextJustSet() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var log = new Label("first line");
             log.setWrapText(true);
             var scroll = new ScrollPane(log);
             scroll.setFitToWidth(true);
             var scene = new Scene(new MobileRoot(scroll), 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
-            FxTester.layoutPulse(scene);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             log.setText(String.join("\n", Collections.nCopies(100, "a line")));
-            Scrolling.revealEnd(scroll);
-            FxTester.layoutPulse(scene);
-            double offset = Scrolling.getOffset(scroll);
+            Scrolling.scrollToEnd(scroll);
+            FxTestToolkit.runLayoutPulse(scene);
+            double offset = Scrolling.getVerticalOffset(scroll);
             assertTrue(offset > 0, "scrolled");
             double end = log.getHeight() - scroll.getViewportBounds().getHeight();
             assertEquals(end, offset, 0.5, "the last line at the bottom");
@@ -1258,8 +1258,8 @@ public class ScrollingTest {
     // e.g. a feed that loads its next page, as React Native's onEndReached
     @FxTest
     public void pageReachesItsEnd() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox();
             for (int i = 0; i < 40; i++) {
                 var row = new Region();
@@ -1272,36 +1272,36 @@ public class ScrollingTest {
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var reached = new AtomicInteger();
             Scrolling.setOnEndReached(scroll, reached::incrementAndGet);
-            FxTester.layoutPulse(scene);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(0, reached.get(), "at the top");
 
             double viewport = scroll.getViewportBounds().getHeight();
             double end = rows.getHeight() - viewport;
             scrollTo(scroll, end - viewport + 50);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "within a viewport of the end");
             scrollTo(scroll, end);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "on inside that range");
 
             var more = new Region();
             more.setMinHeight(50);
             rows.getChildren().add(more);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(2, reached.get(), "after the content got longer");
 
             scrollTo(scroll, 0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             scrollTo(scroll, rows.getHeight() - viewport);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(3, reached.get(), "back after it left the range");
 
             Scrolling.setOnEndReached(scroll, null);
             scrollTo(scroll, 0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             scrollTo(scroll, rows.getHeight() - viewport);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(3, reached.get(), "removed");
 
             var shorter = new ScrollPane(new Label("first page"));
@@ -1309,50 +1309,50 @@ public class ScrollingTest {
             shortScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var shortReached = new AtomicInteger();
             Scrolling.setOnEndReached(shorter, shortReached::incrementAndGet);
-            FxTester.layoutPulse(shortScene);
-            FxTester.layoutPulse(shortScene);
+            FxTestToolkit.runLayoutPulse(shortScene);
+            FxTestToolkit.runLayoutPulse(shortScene);
             assertEquals(1, shortReached.get(), "content shorter than the pane, once it is laid out");
         });
     }
 
     @FxTest
     public void listReachesItsEnd() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList());
             var list = new ListView<>(items);
             var scene = new Scene(new MobileRoot(list), 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var reached = new AtomicInteger();
             Scrolling.setOnEndReached(list, reached::incrementAndGet);
-            FxTester.layoutPulse(scene);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertInstanceOf(ScrollingListViewSkin.class, list.getSkin());
             assertEquals(0, reached.get(), "at the top");
 
             var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
             list.scrollTo(items.size() - 1);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "at the end");
             flow.scrollPixels(-20);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "on inside that range");
 
             items.add("Row " + items.size());
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(2, reached.get(), "after more items came in");
 
             list.scrollTo(0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             list.scrollTo(items.size() - 1);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(3, reached.get(), "back after it left the range");
 
             Scrolling.setOnEndReached(list, null);
             list.scrollTo(0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             list.scrollTo(items.size() - 1);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(3, reached.get(), "removed");
 
             var shorter = new ListView<>(FXCollections.observableArrayList("Row 0", "Row 1"));
@@ -1360,8 +1360,8 @@ public class ScrollingTest {
             shortScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var shortReached = new AtomicInteger();
             Scrolling.setOnEndReached(shorter, shortReached::incrementAndGet);
-            FxTester.layoutPulse(shortScene);
-            FxTester.layoutPulse(shortScene);
+            FxTestToolkit.runLayoutPulse(shortScene);
+            FxTestToolkit.runLayoutPulse(shortScene);
             assertEquals(1, shortReached.get(), "rows shorter than the list, once they are laid out");
         });
     }
@@ -1369,8 +1369,8 @@ public class ScrollingTest {
     // e.g. a chat that loads older messages above
     @FxTest
     public void pageReachesItsStart() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox();
             for (int i = 0; i < 40; i++) {
                 var row = new Region();
@@ -1383,38 +1383,38 @@ public class ScrollingTest {
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var reached = new AtomicInteger();
             Scrolling.setOnStartReached(scroll, reached::incrementAndGet);
-            FxTester.layoutPulse(scene);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(0, reached.get(), "at the top without a scroll");
 
             double viewport = scroll.getViewportBounds().getHeight();
             scrollTo(scroll, rows.getHeight() - viewport);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(0, reached.get(), "at the end");
             scrollTo(scroll, viewport - 50);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "within a viewport of the start");
             scrollTo(scroll, 0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "on inside that range");
 
             var older = new Region();
             older.setMinHeight(50);
             rows.getChildren().addFirst(older);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(2, reached.get(), "after the content got longer");
 
             scrollTo(scroll, rows.getHeight() - viewport);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             scrollTo(scroll, 0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(3, reached.get(), "back after it left the range");
 
             Scrolling.setOnStartReached(scroll, null);
             scrollTo(scroll, rows.getHeight() - viewport);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             scrollTo(scroll, 0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(3, reached.get(), "removed");
 
             var shorter = new ScrollPane(new Label("first page"));
@@ -1422,8 +1422,8 @@ public class ScrollingTest {
             shortScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var shortReached = new AtomicInteger();
             Scrolling.setOnStartReached(shorter, shortReached::incrementAndGet);
-            FxTester.layoutPulse(shortScene);
-            FxTester.layoutPulse(shortScene);
+            FxTestToolkit.runLayoutPulse(shortScene);
+            FxTestToolkit.runLayoutPulse(shortScene);
             assertEquals(0, shortReached.get(), "content shorter than the pane, at rest");
         });
     }
@@ -1431,8 +1431,8 @@ public class ScrollingTest {
     // a chat's older messages, which come in above the rows in view
     @FxTest
     public void listReachesItsStart() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (boolean stackFromEnd : new boolean[]{false, true}) {
                 String where = stackFromEnd ? "from the end " : "";
                 var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList());
@@ -1442,36 +1442,36 @@ public class ScrollingTest {
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
                 var reached = new AtomicInteger();
                 Scrolling.setOnStartReached(list, reached::incrementAndGet);
-                FxTester.layoutPulse(scene);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 assertInstanceOf(ScrollingListViewSkin.class, list.getSkin());
                 assertEquals(0, reached.get(), where + "at rest");
 
                 var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
                 list.scrollTo(items.size() - 1);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 list.scrollTo(0);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 assertEquals(1, reached.get(), where + "at the start");
                 flow.scrollPixels(20);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 assertEquals(1, reached.get(), where + "on inside that range");
 
                 items.addFirst("Older");
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 assertEquals(2, reached.get(), where + "after more items came in above");
 
                 list.scrollTo(items.size() - 1);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 list.scrollTo(0);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 assertEquals(3, reached.get(), where + "back after it left the range");
 
                 Scrolling.setOnStartReached(list, null);
                 list.scrollTo(items.size() - 1);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 list.scrollTo(0);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 assertEquals(3, reached.get(), where + "removed");
 
                 var shorter = new ListView<>(FXCollections.observableArrayList("Row 0", "Row 1"));
@@ -1480,8 +1480,8 @@ public class ScrollingTest {
                 shortScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
                 var shortReached = new AtomicInteger();
                 Scrolling.setOnStartReached(shorter, shortReached::incrementAndGet);
-                FxTester.layoutPulse(shortScene);
-                FxTester.layoutPulse(shortScene);
+                FxTestToolkit.runLayoutPulse(shortScene);
+                FxTestToolkit.runLayoutPulse(shortScene);
                 assertEquals(stackFromEnd ? 1 : 0, shortReached.get(), where + "rows shorter than the list, once laid out");
             }
         });
@@ -1490,8 +1490,8 @@ public class ScrollingTest {
     // a scroll that comes back within a viewport of the start never left it
     @FxTest
     public void startCountsAsLeftPastAViewport() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox();
             for (int i = 0; i < 40; i++) {
                 var row = new Region();
@@ -1504,18 +1504,18 @@ public class ScrollingTest {
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var reached = new AtomicInteger();
             Scrolling.setOnStartReached(scroll, reached::incrementAndGet);
-            FxTester.layoutPulse(scene);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             double viewport = scroll.getViewportBounds().getHeight();
             scrollTo(scroll, 1);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             scrollTo(scroll, 0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(0, reached.get(), "a pane scrolled by a pixel");
             scrollTo(scroll, viewport + 50);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             scrollTo(scroll, 0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "a pane back from past a viewport");
 
             var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList());
@@ -1524,27 +1524,27 @@ public class ScrollingTest {
             listScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var listReached = new AtomicInteger();
             Scrolling.setOnStartReached(list, listReached::incrementAndGet);
-            FxTester.layoutPulse(listScene);
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
             flow.scrollPixels(1);
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             flow.scrollPixels(-1);
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             assertEquals(0, listReached.get(), "a list scrolled by a pixel");
             list.scrollTo(items.size() - 1);
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             list.scrollTo(0);
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             assertEquals(1, listReached.get(), "a list back from past a viewport");
 
             list.setItems(FXCollections.observableArrayList(IntStream.range(0, 200).mapToObj(i -> "Other " + i).toList()));
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             assertEquals(1, listReached.get(), "more new items at the start");
             flow.scrollPixels(1);
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             flow.scrollPixels(-1);
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             assertEquals(1, listReached.get(), "new items scrolled by a pixel");
         });
     }
@@ -1552,40 +1552,40 @@ public class ScrollingTest {
     // e.g. a refresh that sets the rows anew on the same list
     @FxTest
     public void rowsSetAnewStartOverAtTheStart() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList());
             var list = new ListView<>(items);
             var scene = new Scene(new MobileRoot(list), 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var reached = new AtomicInteger();
             Scrolling.setOnStartReached(list, reached::incrementAndGet);
-            FxTester.layoutPulse(scene);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
             list.scrollTo(items.size() - 1);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             list.scrollTo(0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "at the start");
 
             items.setAll(IntStream.range(0, 200).mapToObj(i -> "Other " + i).toList());
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "set anew at the start");
             flow.scrollPixels(1);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             flow.scrollPixels(-1);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "set anew and scrolled by a pixel");
 
             list.scrollTo(items.size() - 1);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             list.scrollTo(0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(2, reached.get(), "back at the start");
             items.clear();
             items.addAll(IntStream.range(0, 300).mapToObj(i -> "Newer " + i).toList());
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(2, reached.get(), "cleared and filled at the start");
         });
     }
@@ -1593,8 +1593,8 @@ public class ScrollingTest {
     // a chat that sets older rows and the current ones anew, a batch shorter than a viewport
     @FxTest
     public void olderRowsSetAboveTheTopRowPageOn() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList());
             var list = new ListView<>(items);
             list.setFixedCellSize(44);
@@ -1606,15 +1606,15 @@ public class ScrollingTest {
                 var older = IntStream.range(0, 10).mapToObj(i -> "Older " + batch + "." + i).toList();
                 items.setAll(Stream.concat(older.stream(), items.stream()).toList());
             });
-            FxTester.layoutPulse(scene);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
             assertTrue(10 * 44 < flow.getViewportLength(), "a batch shorter than a viewport");
             list.scrollTo(items.size() - 1);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             list.scrollTo(0);
             for (int i = 0; i < 4; i++) {
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
             }
             assertEquals(2, reached.get(), "the next batch after a short one, until a viewport off the start");
             assertEquals("Row 0", flow.getFirstVisibleCell().getItem(), "the rows in view");
@@ -1624,8 +1624,8 @@ public class ScrollingTest {
     // a horizontal list that sets older cards and the current ones anew, a batch shorter than a viewport
     @FxTest
     public void olderColumnsSetBeforeTheFirstPageOn() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Card " + i).toList());
             var list = new ListView<>(items);
             list.setOrientation(Orientation.HORIZONTAL);
@@ -1638,15 +1638,15 @@ public class ScrollingTest {
                 var older = IntStream.range(0, 10).mapToObj(i -> "Older " + batch + "." + i).toList();
                 items.setAll(Stream.concat(older.stream(), items.stream()).toList());
             });
-            FxTester.layoutPulse(scene);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
             assertTrue(10 * 44 < flow.getViewportLength(), "a batch shorter than a viewport");
             list.scrollTo(items.size() - 1);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             list.scrollTo(0);
             for (int i = 0; i < 4; i++) {
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
             }
             assertEquals(2, reached.get(), "the next batch after a short one, until a viewport off the start");
             assertEquals("Card 0", flow.getFirstVisibleCell().getItem(), "the cards in view");
@@ -1656,8 +1656,8 @@ public class ScrollingTest {
     // e.g. a chat with one and a half screens of history
     @FxTest
     public void shortContentLeavesTheStartAtItsEnd() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox();
             for (int i = 0; i < 12; i++) {
                 var row = new Region();
@@ -1670,15 +1670,15 @@ public class ScrollingTest {
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var reached = new AtomicInteger();
             Scrolling.setOnStartReached(scroll, reached::incrementAndGet);
-            FxTester.layoutPulse(scene);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             double viewport = scroll.getViewportBounds().getHeight();
             assertTrue(rows.getHeight() > viewport && rows.getHeight() < 2 * viewport, "between one and two viewports");
             scrollTo(scroll, rows.getHeight() - viewport);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "a pane at its end, within a viewport of the start");
             scrollTo(scroll, 0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "a pane on to its start");
 
             var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, 12).mapToObj(i -> "Row " + i).toList()));
@@ -1687,15 +1687,15 @@ public class ScrollingTest {
             listScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var listReached = new AtomicInteger();
             Scrolling.setOnStartReached(list, listReached::incrementAndGet);
-            FxTester.layoutPulse(listScene);
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
-            assertTrue(flow.getToEnd() > 0 && flow.getToEnd() < flow.getViewportLength(), "between one and two viewports");
+            assertTrue(flow.getDistanceToEnd() > 0 && flow.getDistanceToEnd() < flow.getViewportLength(), "between one and two viewports");
             list.scrollTo(11);
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             assertEquals(1, listReached.get(), "a list at its end, within a viewport of the start");
             list.scrollTo(0);
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             assertEquals(1, listReached.get(), "a list on to its start");
         });
     }
@@ -1703,8 +1703,8 @@ public class ScrollingTest {
     // e.g. rows at a font scale of 1.3 on a 3x screen, whose end the estimates reach only to a fraction of a pixel
     @FxTest
     public void fractionalContentLeavesTheStartAtItsEnd() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox();
             for (int i = 0; i < 14; i++) {
                 var row = new Region();
@@ -1717,14 +1717,14 @@ public class ScrollingTest {
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var reached = new AtomicInteger();
             Scrolling.setOnStartReached(scroll, reached::incrementAndGet);
-            FxTester.layoutPulse(scene);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             double viewport = scroll.getViewportBounds().getHeight();
             assertTrue(rows.getHeight() > viewport && rows.getHeight() < 2 * viewport, "between one and two viewports");
             scrollTo(scroll, rows.getHeight() - viewport - 1 / 3.0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             scrollTo(scroll, 0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "a pane back from a third of a pixel short of its end");
 
             var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, 14).mapToObj(i -> "Row " + i).toList()));
@@ -1733,14 +1733,14 @@ public class ScrollingTest {
             listScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var listReached = new AtomicInteger();
             Scrolling.setOnStartReached(list, listReached::incrementAndGet);
-            FxTester.layoutPulse(listScene);
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
-            assertTrue(flow.getToEnd() > 0 && flow.getToEnd() < flow.getViewportLength(), "between one and two viewports");
+            assertTrue(flow.getDistanceToEnd() > 0 && flow.getDistanceToEnd() < flow.getViewportLength(), "between one and two viewports");
             list.scrollTo(13);
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             list.scrollTo(0);
-            FxTester.layoutPulse(listScene);
+            FxTestToolkit.runLayoutPulse(listScene);
             assertEquals(1, listReached.get(), "a list back from its end");
         });
     }
@@ -1748,17 +1748,17 @@ public class ScrollingTest {
     // VirtualFlow leaves the position above 1 for a row in the last viewport, which put these a row short or at the top
     @FxTest
     public void scrollToTheLastFractionalRowShowsTheEnd() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (double[] rows : new double[][]{{43.7, 10}, {43.7, 11}, {33.3, 21}, {44.4, 17}}) {
                 int count = (int) rows[1];
                 var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, count).mapToObj(i -> "Row " + i).toList()));
                 list.setFixedCellSize(rows[0]);
                 var scene = new Scene(new MobileRoot(list), 300, 400);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 list.scrollTo(count - 1);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
                 var last = flow.getLastVisibleCell();
                 String at = rows[0] + " px x " + count;
@@ -1771,25 +1771,25 @@ public class ScrollingTest {
     // older messages loaded while the list shows its very start, which a refreshed feed's rows would push out of view
     @FxTest
     public void listAtItsStartKeepsItsRowsAsOlderOnesComeIn() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList());
             var list = new ListView<>(items);
             var scene = new Scene(new MobileRoot(list), 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             var reached = new AtomicInteger();
             Scrolling.setOnStartReached(list, reached::incrementAndGet);
-            FxTester.layoutPulse(scene);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
             list.scrollTo(items.size() - 1);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             list.scrollTo(0);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, reached.get(), "at the start");
 
             items.addAll(0, IntStream.range(0, 20).mapToObj(i -> "Older " + i).toList());
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals("Row 0", flow.getFirstVisibleCell().getItem(), "the rows in view");
             assertEquals(1, reached.get(), "no longer at the start");
         });
@@ -1798,8 +1798,8 @@ public class ScrollingTest {
     // e.g. a pane that replaces its content after a pull past the edge
     @FxTest
     public void contentAtRestKeepsNoTransform() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var scroll = page(platform);
                 var content = scroll.getContent();
@@ -1812,7 +1812,7 @@ public class ScrollingTest {
                 assertTrue(pastTheEdge(content) > 0, platform + " past the top");
                 nanos[0] += 1_000_000_000L;
                 fire(content, MouseEvent.MOUSE_RELEASED, FINGER + 100);
-                var bounce = Scrolling.install(scroll).bounce;
+                var bounce = FingerScroller.install(scroll).bounce;
                 SpringTransitions.interpolate(bounce, 1);
                 bounce.stop();
                 assertEquals(List.of(), transforms(content), platform + " back at the top");
@@ -1823,8 +1823,8 @@ public class ScrollingTest {
     // also at the turn of the bounce, where the content stands still past the end
     @FxTest
     public void pressCatchesContentPastAnEnd() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var scroll = page(platform);
                 var content = scroll.getContent();
@@ -1848,7 +1848,7 @@ public class ScrollingTest {
                 }
                 assertTrue(pastTheEdge(content) > 0, platform + " past the end at its turn");
                 fire(content, MouseEvent.MOUSE_PRESSED, 200);
-                assertTrue(scrolling.scrolledSincePress(), platform + " is no tap");
+                assertTrue(scrolling.hasScrolledSincePress(), platform + " is no tap");
                 fire(content, MouseEvent.MOUSE_RELEASED, 200);
             }
         });
@@ -1858,8 +1858,8 @@ public class ScrollingTest {
     // without a refresh, as UIRefreshControl and SwipeRefreshLayout after a canceled touch
     @FxTest
     public void nextPressCancelsAPull() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var refreshes = new AtomicInteger();
                 var pull = pulledPastTheThreshold(platform, refreshes);
@@ -1875,8 +1875,8 @@ public class ScrollingTest {
     // the same when another gesture takes the finger, e.g. the shell's edge swipe
     @FxTest
     public void canceledTouchCancelsAPull() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var refreshes = new AtomicInteger();
                 var pull = pulledPastTheThreshold(platform, refreshes);
@@ -1935,8 +1935,8 @@ public class ScrollingTest {
     // for what the page cannot take, on every scheme.
     @FxTest
     public void nestedPaneGoesPastItsEnd() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 for (var scheme : schemes(platform)) {
                     var what = platform + " " + scheme;
@@ -1949,14 +1949,14 @@ public class ScrollingTest {
                     double range = lines.getLayoutBounds().getHeight() - viewport;
                     double pageRange = page.getContent().getLayoutBounds().getHeight() - page.getViewportBounds().getHeight();
                     var line = ((VBox) lines).getChildren().get(10);
-                    var bounce = ((Scrolling) inner.getProperties().get(Scrolling.class)).bounce;
+                    var bounce = ((FingerScroller) inner.getProperties().get(Scrolling.class)).bounce;
 
                     // the first drag passes the slop, the next 100 px reach the end
                     scrollTo(inner, range - 100);
                     dragUp(line, nanos, 180);
-                    assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " at its end");
+                    assertEquals(range, Scrolling.getVerticalOffset(inner), 1E-6, what + " at its end");
                     if (compose) {
-                        assertEquals(70, Scrolling.getOffset(page), 1E-6, what + " the page takes the rest");
+                        assertEquals(70, Scrolling.getVerticalOffset(page), 1E-6, what + " the page takes the rest");
                         assertEquals(0, pastTheEdge(lines), 0, what + " inside its edges");
                         assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page too");
                         nanos[0] += 1_000_000_000L;
@@ -1967,16 +1967,16 @@ public class ScrollingTest {
                         scrollTo(page, pageRange);
                         scrollTo(inner, range - 100);
                         dragUp(line, nanos, 180);
-                        assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " at its end");
-                        assertEquals(pageRange, Scrolling.getOffset(page), 1E-6, what + " the page at its end");
+                        assertEquals(range, Scrolling.getVerticalOffset(inner), 1E-6, what + " at its end");
+                        assertEquals(pageRange, Scrolling.getVerticalOffset(page), 1E-6, what + " the page at its end");
                     }
-                    if (platform == MobileOs.IOS) {
-                        assertEquals(Scrolling.rubberBand(70, viewport), pastTheEdge(lines), 1E-6, what + " past its end");
+                    if (platform.isIos()) {
+                        assertEquals(Scrolling.computeRubberBand(70, viewport), pastTheEdge(lines), 1E-6, what + " past its end");
                     } else {
-                        assertEquals(Scrolling.stretch(70, viewport), pastTheEdge(lines), 1E-6, what + " stretched");
+                        assertEquals(Scrolling.computeStretch(70, viewport), pastTheEdge(lines), 1E-6, what + " stretched");
                     }
                     double pageAt = compose ? pageRange : 0;
-                    assertEquals(pageAt, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                    assertEquals(pageAt, Scrolling.getVerticalOffset(page), 1E-6, what + " the page stays");
                     assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page stays inside its edges");
 
                     // held, then lifted
@@ -1985,8 +1985,8 @@ public class ScrollingTest {
                     assertEquals(Animation.Status.RUNNING, bounce.getStatus(), what + " springs back");
                     SpringTransitions.interpolate(bounce, 1);
                     assertEquals(0, pastTheEdge(lines), 0, what + " back at its end");
-                    assertEquals(range, Scrolling.getOffset(inner), 1E-6, what);
-                    assertEquals(pageAt, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                    assertEquals(range, Scrolling.getVerticalOffset(inner), 1E-6, what);
+                    assertEquals(pageAt, Scrolling.getVerticalOffset(page), 1E-6, what + " the page stays");
                     bounce.stop();
                 }
             }
@@ -2007,8 +2007,8 @@ public class ScrollingTest {
     // one's stretch (applyToFling).
     @FxTest
     public void nestedPaneBouncesAtItsEnds() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 for (var scheme : schemes(platform)) {
                     boolean compose = isCompose(platform);
@@ -2032,10 +2032,10 @@ public class ScrollingTest {
                             assertTrue(t < seconds, what + " reaches it");
                             fling.interpolate(t / seconds);
                         }
-                        assertEquals(speed > 0 ? range : 0, Scrolling.getOffset(inner), 1E-6, what);
+                        assertEquals(speed > 0 ? range : 0, Scrolling.getVerticalOffset(inner), 1E-6, what);
 
                         var bounce = scrolling.bounce;
-                        var outer = (Scrolling) page.getProperties().get(Scrolling.class);
+                        var outer = (FingerScroller) page.getProperties().get(Scrolling.class);
                         if (compose) {
                             assertEquals(Animation.Status.STOPPED, bounce.getStatus(), what + " not past it yet");
                             assertEquals(Animation.Status.RUNNING, outer.fling.getStatus(), what + " the page goes on");
@@ -2047,11 +2047,11 @@ public class ScrollingTest {
                         for (double s = 0; s < cycle; s += 0.001) {
                             SpringTransitions.interpolate(bounce, s / cycle);
                             peak = Math.max(peak, pastTheEdge(lines));
-                            assertEquals(pageAt, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                            assertEquals(pageAt, Scrolling.getVerticalOffset(page), 1E-6, what + " the page stays");
                             assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page stays inside its edges");
                         }
                         // pixels on iOS, a part of the length on Android
-                        assertTrue(peak > (platform == MobileOs.IOS ? 10 : 0), what + " bounced " + peak + " past it");
+                        assertTrue(peak > (platform.isIos() ? 10 : 0), what + " bounced " + peak + " past it");
                         SpringTransitions.interpolate(bounce, 1);
                         assertEquals(0, pastTheEdge(lines), 0, what + " back");
                         bounce.stop();
@@ -2066,8 +2066,8 @@ public class ScrollingTest {
     // (onPostScroll), and the turn moves the list first.
     @FxTest
     public void nestedPaneAtItsEndLeavesTheDragToThePage() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 for (var scheme : schemes(platform)) {
                     var what = platform + " " + scheme;
@@ -2081,23 +2081,23 @@ public class ScrollingTest {
                     for (double dy = 10; dy <= 180; dy += 10) {
                         fire(line, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
                     }
-                    assertEquals(170, Scrolling.getOffset(page), 1E-6, what + " the page follows the finger");
-                    assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " stays at its end");
+                    assertEquals(170, Scrolling.getVerticalOffset(page), 1E-6, what + " the page follows the finger");
+                    assertEquals(range, Scrolling.getVerticalOffset(inner), 1E-6, what + " stays at its end");
                     assertEquals(0, pastTheEdge(lines), 0, what + " stays inside its edges");
 
                     for (double dy = 170; dy >= 130; dy -= 10) {
                         fire(line, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
                     }
                     if (isCompose(platform)) {
-                        assertEquals(170, Scrolling.getOffset(page), 1E-6, what + " the page stays");
-                        assertEquals(range - 50, Scrolling.getOffset(inner), 1E-6, what + " the turn moves the list");
+                        assertEquals(170, Scrolling.getVerticalOffset(page), 1E-6, what + " the page stays");
+                        assertEquals(range - 50, Scrolling.getVerticalOffset(inner), 1E-6, what + " the turn moves the list");
                     } else {
-                        assertEquals(120, Scrolling.getOffset(page), 1E-6, what + " the turn moves the page");
-                        assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " the list stays");
+                        assertEquals(120, Scrolling.getVerticalOffset(page), 1E-6, what + " the turn moves the page");
+                        assertEquals(range, Scrolling.getVerticalOffset(inner), 1E-6, what + " the list stays");
                     }
                     fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 130);
-                    ((Scrolling) page.getProperties().get(Scrolling.class)).stop();
-                    ((Scrolling) inner.getProperties().get(Scrolling.class)).stop();
+                    ((FingerScroller) page.getProperties().get(Scrolling.class)).stop();
+                    ((FingerScroller) inner.getProperties().get(Scrolling.class)).stop();
                 }
             }
         });
@@ -2111,8 +2111,8 @@ public class ScrollingTest {
     // wherever the page is, on every scheme.
     @FxTest
     public void nestedPullLeavesItsTopToThePage() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 for (var scheme : schemes(platform)) {
                     var what = platform + " " + scheme;
@@ -2120,8 +2120,8 @@ public class ScrollingTest {
                     var plainPage = withScheme(page(platform, plain), scheme);
                     scrollTo(plainPage, 150);
                     dragOnce(plainPage, plain, 100);
-                    assertEquals(60, Scrolling.getOffset(plainPage), 1E-6, what + " a plain list leaves it to the page");
-                    assertEquals(0, Scrolling.getOffset(plain), 0, what + " the plain list stays at its top");
+                    assertEquals(60, Scrolling.getVerticalOffset(plainPage), 1E-6, what + " a plain list leaves it to the page");
+                    assertEquals(0, Scrolling.getVerticalOffset(plain), 0, what + " the plain list stays at its top");
 
                     var inner = lines();
                     var pull = new PullToRefresh(inner, () -> true);
@@ -2130,24 +2130,24 @@ public class ScrollingTest {
                     scrollTo(page, 150);
                     dragOnce(page, inner, 100);
                     if (isCompose(platform)) {
-                        assertEquals(150, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                        assertEquals(150, Scrolling.getVerticalOffset(page), 1E-6, what + " the page stays");
                         assertTrue(indicator.getTranslateY() > -40, what + " pulled");
                         pull.motion.jumpTo(pull.motion.getCycleDuration());
                         pull.motion.stop();
                     } else {
-                        assertEquals(60, Scrolling.getOffset(page), 1E-6, what + " the page scrolls");
+                        assertEquals(60, Scrolling.getVerticalOffset(page), 1E-6, what + " the page scrolls");
                         assertEquals(-40, indicator.getTranslateY(), 0, what + " not pulled");
                     }
-                    assertEquals(0, Scrolling.getOffset(inner), 0, what + " the list stays at its top");
+                    assertEquals(0, Scrolling.getVerticalOffset(inner), 0, what + " the list stays at its top");
 
                     scrollTo(page, 0);
                     dragOnce(page, inner, 100);
-                    assertEquals(0, Scrolling.getOffset(page), 0, what + " the page stays at its top");
-                    assertEquals(0, Scrolling.getOffset(inner), 0, what + " the list stays at its top");
-                    if (platform == MobileOs.IOS) {
+                    assertEquals(0, Scrolling.getVerticalOffset(page), 0, what + " the page stays at its top");
+                    assertEquals(0, Scrolling.getVerticalOffset(inner), 0, what + " the list stays at its top");
+                    if (platform.isIos()) {
                         assertEquals(-40, indicator.getTranslateY(), 0, what + " not pulled with the page at its top");
                         assertTrue(pastTheEdge(page.getContent()) > 0, what + " the page goes past its top");
-                        var bounce = ((Scrolling) page.getProperties().get(Scrolling.class)).bounce;
+                        var bounce = ((FingerScroller) page.getProperties().get(Scrolling.class)).bounce;
                         SpringTransitions.interpolate(bounce, 1);
                         bounce.stop();
                     } else {
@@ -2159,8 +2159,8 @@ public class ScrollingTest {
 
                     scrollTo(page, 150);
                     dragOnce(page, inner, -60);
-                    assertEquals(50, Scrolling.getOffset(inner), 1E-6, what + " a drag up scrolls the list");
-                    assertEquals(150, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                    assertEquals(50, Scrolling.getVerticalOffset(inner), 1E-6, what + " a drag up scrolls the list");
+                    assertEquals(150, Scrolling.getVerticalOffset(page), 1E-6, what + " the page stays");
                 }
             }
         });
@@ -2173,8 +2173,8 @@ public class ScrollingTest {
     // (onPreScroll) and then scrolls the list, where the S20's Views scroll the page, on every scheme.
     @FxTest
     public void listAtItsTopLeavesADragDownToThePagesPull() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 for (var scheme : schemes(platform)) {
                     var what = platform + " " + scheme;
@@ -2185,16 +2185,16 @@ public class ScrollingTest {
                     dragOnce(page, inner, 100);
                     assertTrue(indicator.getTranslateY() > -40, what + " the page pulls");
                     assertEquals(0, pastTheEdge(inner.getContent()), 0, what + " the list stays inside its edges");
-                    assertEquals(0, Scrolling.getOffset(inner), 0, what + " the list stays at its top");
+                    assertEquals(0, Scrolling.getVerticalOffset(inner), 0, what + " the list stays at its top");
                     pull.motion.jumpTo(pull.motion.getCycleDuration());
                     pull.motion.stop();
 
-                    if (platform == MobileOs.ANDROID) {
+                    if (platform.isAndroid()) {
                         // down by 90 past the slop, then up by 160: 90 back to the pull's top and 70 on
                         var turned = lines();
                         var turnedPage = pulledPage(platform, scheme, turned);
                         long[] nanos = clock(turnedPage);
-                        Scrolling.install(turned).nanoTime = () -> nanos[0];
+                        FingerScroller.install(turned).nanoTime = () -> nanos[0];
                         var line = ((VBox) turned.getContent()).getChildren().get(3);
                         fire(line, MouseEvent.MOUSE_PRESSED, FINGER);
                         for (double dy = 10; dy <= 100; dy += 10) {
@@ -2205,8 +2205,8 @@ public class ScrollingTest {
                             nanos[0] += TOUCH_NANOS;
                             fire(line, MouseEvent.MOUSE_DRAGGED, FINGER + dy);
                         }
-                        assertEquals(70, Scrolling.getOffset(turned), 1E-6, what + " the turn scrolls the list");
-                        assertEquals(0, Scrolling.getOffset(turnedPage), 0, what + " the page stays at its top");
+                        assertEquals(70, Scrolling.getVerticalOffset(turned), 1E-6, what + " the turn scrolls the list");
+                        assertEquals(0, Scrolling.getVerticalOffset(turnedPage), 0, what + " the page stays at its top");
                         nanos[0] += 1_000_000_000L;
                         fire(line, MouseEvent.MOUSE_RELEASED, FINGER - 60);
                         var turnedPull = (PullToRefresh) turnedPage.getProperties().get(PullToRefresh.class);
@@ -2217,15 +2217,15 @@ public class ScrollingTest {
                     var plain = lines();
                     var plainPage = withScheme(page(platform, plain), scheme);
                     dragOnce(plainPage, plain, 100);
-                    if (platform == MobileOs.IOS) {
+                    if (platform.isIos()) {
                         assertTrue(pastTheEdge(plainPage.getContent()) > 0, what + " without a pull the page goes past its top");
-                        var bounce = ((Scrolling) plainPage.getProperties().get(Scrolling.class)).bounce;
+                        var bounce = ((FingerScroller) plainPage.getProperties().get(Scrolling.class)).bounce;
                         SpringTransitions.interpolate(bounce, 1);
                         bounce.stop();
                     } else {
                         assertTrue(pastTheEdge(plain.getContent()) > 0, what + " without a pull the list stretches");
                         assertEquals(0, pastTheEdge(plainPage.getContent()), 0, what + " and the page stays");
-                        var bounce = ((Scrolling) plain.getProperties().get(Scrolling.class)).bounce;
+                        var bounce = ((FingerScroller) plain.getProperties().get(Scrolling.class)).bounce;
                         SpringTransitions.interpolate(bounce, 1);
                         bounce.stop();
                     }
@@ -2238,31 +2238,31 @@ public class ScrollingTest {
     // not consume to the child (PullToRefresh.kt:377-380, androidx 0fdef378)
     @FxTest
     public void stepUpPastThePagesEmptiedPullScrollsTheList() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var inner = lines();
             var page = page(MobileOs.ANDROID, inner);
             double[] pulled = {0};
-            Scrolling.install(page).onPullDown(new Scrolling.Pull() {
+            FingerScroller.install(page).setPullHandler(new FingerScroller.PullHandler() {
                 @Override
-                public void pulled(double pixels) {
+                public void onPulled(double pixels) {
                     pulled[0] = pixels;
                 }
 
                 @Override
-                public void released(double pixels, double pixelsPerSecond) {
+                public void onReleased(double pixels, double pixelsPerSecond) {
                 }
             });
             long[] nanos = clock(page);
-            Scrolling.install(inner).nanoTime = () -> nanos[0];
+            FingerScroller.install(inner).nanoTime = () -> nanos[0];
             var line = ((VBox) inner.getContent()).getChildren().get(3);
             dragWithoutRelease(line, nanos, 40);
             double held = pulled[0];
             assertTrue(held > 0, "the page pulled");
             nanos[0] += TOUCH_NANOS;
             fire(line, MouseEvent.MOUSE_DRAGGED, FINGER + 40 - 140);
-            assertEquals(0, Scrolling.getOffset(page), 0, "the page stays at its top");
-            assertEquals(140 - held, Scrolling.getOffset(inner), 1, "the list scrolls the rest of the step");
+            assertEquals(0, Scrolling.getVerticalOffset(page), 0, "the page stays at its top");
+            assertEquals(140 - held, Scrolling.getVerticalOffset(inner), 1, "the list scrolls the rest of the step");
             fire(line, MouseEvent.MOUSE_RELEASED, FINGER + 40 - 140);
         });
     }
@@ -2283,14 +2283,14 @@ public class ScrollingTest {
 
     // Android's schemes, whose curves and timings leave who takes a drag to Compose's nested scrolling on each
     private static List<MobileTheme.AndroidMotion> schemes(MobileOs platform) {
-        return platform == MobileOs.ANDROID
+        return platform.isAndroid()
                 ? List.of(MobileTheme.AndroidMotion.VIEWS, MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE)
                 : List.of(MobileTheme.AndroidMotion.STANDARD);
     }
 
     // Compose's nested scrolling, UIKit's on iOS
     private static boolean isCompose(MobileOs platform) {
-        return platform == MobileOs.ANDROID;
+        return platform.isAndroid();
     }
 
     // the page's scene in Android's motion scheme, which only android's motion reads
@@ -2308,8 +2308,8 @@ public class ScrollingTest {
     // the S20 never scrolls by the finger and the page takes every drag.
     @FxTest
     public void textAreaScrollsItsText() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 for (var scheme : schemes(platform)) {
                     var what = platform + " " + scheme;
@@ -2327,26 +2327,26 @@ public class ScrollingTest {
                     scrollTo(page, 50);
                     dragArea(page, area, -60);
                     dragArea(page, area, 30);
-                    assertEquals(200 + 50 - 20, Scrolling.getOffset(inner), 1E-6, what + " the text follows the finger");
-                    assertEquals(50, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                    assertEquals(200 + 50 - 20, Scrolling.getVerticalOffset(inner), 1E-6, what + " the text follows the finger");
+                    assertEquals(50, Scrolling.getVerticalOffset(page), 1E-6, what + " the page stays");
 
                     scrollTo(page, 150);
                     scrollTo(inner, 0);
                     dragArea(page, area, 60);
-                    assertEquals(150 - 50, Scrolling.getOffset(page), 1E-6, what + " the page takes a drag down from the text's top");
-                    assertEquals(0, Scrolling.getOffset(inner), 0, what + " the text stays at its top");
+                    assertEquals(150 - 50, Scrolling.getVerticalOffset(page), 1E-6, what + " the page takes a drag down from the text's top");
+                    assertEquals(0, Scrolling.getVerticalOffset(inner), 0, what + " the text stays at its top");
 
                     scrollTo(page, 0);
                     dragArea(page, area, 60);
-                    assertEquals(0, Scrolling.getOffset(page), 0, what + " the page stays at its top");
-                    assertEquals(0, Scrolling.getOffset(inner), 0, what + " the text stays at its top");
+                    assertEquals(0, Scrolling.getVerticalOffset(page), 0, what + " the page stays at its top");
+                    assertEquals(0, Scrolling.getVerticalOffset(inner), 0, what + " the text stays at its top");
                     assertEquals(0, pastTheEdge(text), 0, what + " the text inside its edges");
-                    if (platform == MobileOs.ANDROID) {
+                    if (platform.isAndroid()) {
                         // Compose's text field has no overscroll of its own and a parent never stretches for it
                         assertEquals(0, pastTheEdge(page.getContent()), 0, what + " the page inside its edges");
                     } else {
                         assertTrue(pastTheEdge(page.getContent()) > 0, what + " goes past it");
-                        var stretchBounce = ((Scrolling) page.getProperties().get(Scrolling.class)).bounce;
+                        var stretchBounce = ((FingerScroller) page.getProperties().get(Scrolling.class)).bounce;
                         SpringTransitions.interpolate(stretchBounce, 1);
                         stretchBounce.stop();
                     }
@@ -2354,7 +2354,7 @@ public class ScrollingTest {
                     scrollTo(page, 50);
                     scrollTo(inner, range - 20);
                     long[] nanos = clock(page);
-                    Scrolling.install(inner).nanoTime = () -> nanos[0];
+                    FingerScroller.install(inner).nanoTime = () -> nanos[0];
                     var on = area.lookup(".content");
                     double y = centerY(area);
                     fire(on, MouseEvent.MOUSE_PRESSED, y);
@@ -2362,24 +2362,24 @@ public class ScrollingTest {
                         nanos[0] += TOUCH_NANOS;
                         fire(on, MouseEvent.MOUSE_DRAGGED, y - dy);
                     }
-                    assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " the text at its end");
-                    if (platform == MobileOs.ANDROID) {
+                    assertEquals(range, Scrolling.getVerticalOffset(inner), 1E-6, what + " the text at its end");
+                    if (platform.isAndroid()) {
                         assertEquals(0, pastTheEdge(text), 0, what + " and inside it");
-                        assertEquals(50 + 90 - 20, Scrolling.getOffset(page), 1E-6, what + " the page takes the rest");
+                        assertEquals(50 + 90 - 20, Scrolling.getVerticalOffset(page), 1E-6, what + " the page takes the rest");
                         nanos[0] += 1_000_000_000L;
                         fire(on, MouseEvent.MOUSE_RELEASED, y - 100);
-                        assertEquals(50 + 90 - 20, Scrolling.getOffset(page), 1E-6, what + " and stays");
+                        assertEquals(50 + 90 - 20, Scrolling.getVerticalOffset(page), 1E-6, what + " and stays");
                         continue;
                     }
                     assertTrue(pastTheEdge(text) > 0, what + " and past it");
-                    assertEquals(50, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                    assertEquals(50, Scrolling.getVerticalOffset(page), 1E-6, what + " the page stays");
                     nanos[0] += 1_000_000_000L;
                     fire(on, MouseEvent.MOUSE_RELEASED, y - 100);
-                    var bounce = ((Scrolling) inner.getProperties().get(Scrolling.class)).bounce;
+                    var bounce = ((FingerScroller) inner.getProperties().get(Scrolling.class)).bounce;
                     SpringTransitions.interpolate(bounce, 1);
                     bounce.stop();
                     assertEquals(0, pastTheEdge(text), 0, what + " back at its end");
-                    assertEquals(50, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                    assertEquals(50, Scrolling.getVerticalOffset(page), 1E-6, what + " the page stays");
                 }
             }
         });
@@ -2392,8 +2392,8 @@ public class ScrollingTest {
     // rubber-bands and bounces by itself, the page stays.
     @FxTest
     public void textAreaHandsItsEdgesToThePageOnAndroid() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 boolean compose = isCompose(platform);
                 for (var scheme : schemes(platform)) {
@@ -2409,13 +2409,13 @@ public class ScrollingTest {
                     var on = area.lookup(".content");
                     double range = text.getLayoutBounds().getHeight() - inner.getViewportBounds().getHeight();
                     double pageRange = page.getContent().getLayoutBounds().getHeight() - page.getViewportBounds().getHeight();
-                    var outer = (Scrolling) page.getProperties().get(Scrolling.class);
+                    var outer = (FingerScroller) page.getProperties().get(Scrolling.class);
 
                     // up by 90 past the slop: 20 to the text's end, 30 to the page's and 40 past it
                     scrollTo(page, pageRange - 30);
                     scrollTo(inner, range - 20);
                     long[] nanos = clock(page);
-                    var scrolling = Scrolling.install(inner);
+                    var scrolling = FingerScroller.install(inner);
                     scrolling.nanoTime = () -> nanos[0];
                     double y = centerY(area);
                     fire(on, MouseEvent.MOUSE_PRESSED, y);
@@ -2423,14 +2423,14 @@ public class ScrollingTest {
                         nanos[0] += TOUCH_NANOS;
                         fire(on, MouseEvent.MOUSE_DRAGGED, y - dy);
                     }
-                    assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " the text at its end");
+                    assertEquals(range, Scrolling.getVerticalOffset(inner), 1E-6, what + " the text at its end");
                     if (compose) {
                         assertEquals(0, pastTheEdge(text), 0, what + " inside it");
-                        assertEquals(pageRange, Scrolling.getOffset(page), 1E-6, what + " the page at its end");
+                        assertEquals(pageRange, Scrolling.getVerticalOffset(page), 1E-6, what + " the page at its end");
                         assertEquals(0, pastTheEdge(page.getContent()), 0, what + " and inside it");
                     } else {
                         assertTrue(pastTheEdge(text) > 0, what + " past it");
-                        assertEquals(pageRange - 30, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                        assertEquals(pageRange - 30, Scrolling.getVerticalOffset(page), 1E-6, what + " the page stays");
                         assertEquals(0, pastTheEdge(page.getContent()), 0, what + " inside its edges");
                     }
 
@@ -2440,10 +2440,10 @@ public class ScrollingTest {
                         fire(on, MouseEvent.MOUSE_DRAGGED, y - dy);
                     }
                     if (compose) {
-                        assertEquals(pageRange, Scrolling.getOffset(page), 1E-6, what + " the page stays at its end");
-                        assertEquals(range - 60, Scrolling.getOffset(inner), 1E-6, what + " the text follows the finger");
+                        assertEquals(pageRange, Scrolling.getVerticalOffset(page), 1E-6, what + " the page stays at its end");
+                        assertEquals(range - 60, Scrolling.getVerticalOffset(inner), 1E-6, what + " the text follows the finger");
                     } else {
-                        assertEquals(pageRange - 30, Scrolling.getOffset(page), 1E-6, what + " the page stays");
+                        assertEquals(pageRange - 30, Scrolling.getVerticalOffset(page), 1E-6, what + " the page stays");
                     }
                     nanos[0] += 1_000_000_000L;
                     fire(on, MouseEvent.MOUSE_RELEASED, y - 40);
@@ -2467,11 +2467,11 @@ public class ScrollingTest {
                         assertTrue(t < seconds, what + " reaches its end");
                         fling.interpolate(t / seconds);
                     }
-                    assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " the text at its end");
+                    assertEquals(range, Scrolling.getVerticalOffset(inner), 1E-6, what + " the text at its end");
                     assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), what + " the text does not stretch");
                     assertEquals(Animation.Status.RUNNING, outer.fling.getStatus(), what + " the page goes on");
                     assertTrue(outer.fling.velocity > 0, what + " down the page at " + outer.fling.velocity);
-                    assertTrue(land(page) > 0, what + " the page moved on");
+                    assertTrue(playFlingToEnd(page) > 0, what + " the page moved on");
 
                     // the page's fling ends at the page's end, without a stretch
                     scrollTo(page, pageRange - 30);
@@ -2480,7 +2480,7 @@ public class ScrollingTest {
                     play(fling);
                     assertEquals(Animation.Status.RUNNING, outer.fling.getStatus(), what + " the page goes on to its end");
                     play(outer.fling);
-                    assertEquals(pageRange, Scrolling.getOffset(page), 1E-6, what + " the page at its end");
+                    assertEquals(pageRange, Scrolling.getVerticalOffset(page), 1E-6, what + " the page at its end");
                     assertEquals(Animation.Status.STOPPED, outer.bounce.getStatus(), what + " the page does not stretch");
                     assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), what + " nor the text");
 
@@ -2488,7 +2488,7 @@ public class ScrollingTest {
                     scrollTo(inner, range - 150);
                     flick(inner, on, false, 2000, 4, 1, 0);
                     play(fling);
-                    assertEquals(range, Scrolling.getOffset(inner), 1E-6, what + " the text at its end again");
+                    assertEquals(range, Scrolling.getVerticalOffset(inner), 1E-6, what + " the text at its end again");
                     assertEquals(Animation.Status.STOPPED, outer.fling.getStatus(), what + " the page has no room");
                     assertEquals(Animation.Status.STOPPED, outer.bounce.getStatus(), what + " the page stays inside its edges");
                     assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), what + " the text too");
@@ -2502,19 +2502,19 @@ public class ScrollingTest {
     // default on Android, as in Compose's scrolling.
     @FxTest
     public void scrollPutsTheKeyboardDown() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
         for (MobileOs platform : PLATFORMS) {
             for (KeyboardDismissMode mode : new KeyboardDismissMode[]{null, KeyboardDismissMode.NONE, KeyboardDismissMode.ON_DRAG,
                     KeyboardDismissMode.INTERACTIVE}) {
                 var what = platform + " " + mode;
-                boolean dismiss = mode == null ? platform == MobileOs.IOS : mode != KeyboardDismissMode.NONE;
-                var field = FxTester.runAndWait(() -> new TextField("Ada"));
-                var page = FxTester.runAndWait(() -> page(platform, field));
-                FxTester.showScene(page::getScene, 300, 400);
+                boolean dismiss = mode == null ? platform.isIos() : mode != KeyboardDismissMode.NONE;
+                var field = FxTestToolkit.runAndWait(() -> new TextField("Ada"));
+                var page = FxTestToolkit.runAndWait(() -> page(platform, field));
+                FxTestToolkit.showScene(page::getScene, 300, 400);
                 var before = MobileTheme.getPlatform();
-                FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
+                FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(platform));
                 try {
-                    FxTester.runAndWait(() -> {
+                    FxTestToolkit.runAndWait(() -> {
                         InputTraits.setKeyboardDismissMode(page, mode);
                         field.requestFocus();
                         long[] nanos = clock(page);
@@ -2526,12 +2526,12 @@ public class ScrollingTest {
                         }
                         nanos[0] += 1_000_000_000L;
                         fire(row, MouseEvent.MOUSE_RELEASED, FINGER - 100);
-                        assertTrue(Scrolling.getOffset(page) > 50, what + " scrolled to " + Scrolling.getOffset(page));
+                        assertTrue(Scrolling.getVerticalOffset(page) > 50, what + " scrolled to " + Scrolling.getVerticalOffset(page));
                         assertSame(dismiss ? page : field, page.getScene().getFocusOwner(), what);
                         assertEquals("Ada", field.getText(), what + " text");
                     });
                 } finally {
-                    FxTester.runAndWait(() -> MobileTheme.setPlatform(before));
+                    FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(before));
                 }
             }
         }
@@ -2541,23 +2541,23 @@ public class ScrollingTest {
     // dismiss at the lift takes. ON_DRAG still puts it down, and so does INTERACTIVE where the host cannot take it.
     @FxTest
     public void interactiveScrollHandsTheKeyboardToTheFinger() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
         for (MobileOs platform : PLATFORMS) {
             for (int run = 0; run < 3; run++) {
                 var mode = run < 2 ? KeyboardDismissMode.INTERACTIVE : KeyboardDismissMode.ON_DRAG;
                 boolean takes = run != 1;
                 var what = platform + " " + mode + (takes ? "" : " declined");
                 boolean follows = mode == KeyboardDismissMode.INTERACTIVE && takes;
-                var field = FxTester.runAndWait(() -> new TextField("Ada"));
-                var page = FxTester.runAndWait(() -> page(platform, field));
-                FxTester.showScene(page::getScene, 300, 400);
+                var field = FxTestToolkit.runAndWait(() -> new TextField("Ada"));
+                var page = FxTestToolkit.runAndWait(() -> page(platform, field));
+                FxTestToolkit.showScene(page::getScene, 300, 400);
                 int[] handed = {0};
-                FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardFollowsFinger(() -> {
+                FxTestToolkit.runAndWait(() -> SystemServices.setSystemKeyboardHandover(() -> {
                     handed[0]++;
                     return takes;
                 }));
                 try {
-                    FxTester.runAndWait(() -> {
+                    FxTestToolkit.runAndWait(() -> {
                         InputTraits.setKeyboardDismissMode(page, mode);
                         field.requestFocus();
                         long[] nanos = clock(page);
@@ -2569,12 +2569,12 @@ public class ScrollingTest {
                         }
                         nanos[0] += 1_000_000_000L;
                         fire(row, MouseEvent.MOUSE_RELEASED, FINGER - 100);
-                        assertTrue(Scrolling.getOffset(page) > 50, what + " scrolled to " + Scrolling.getOffset(page));
+                        assertTrue(Scrolling.getVerticalOffset(page) > 50, what + " scrolled to " + Scrolling.getVerticalOffset(page));
                         assertEquals(mode == KeyboardDismissMode.INTERACTIVE ? 1 : 0, handed[0], what + " handed over");
                         assertSame(follows ? field : page, page.getScene().getFocusOwner(), what);
                     });
                 } finally {
-                    FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardFollowsFinger(null));
+                    FxTestToolkit.runAndWait(() -> SystemServices.setSystemKeyboardHandover(null));
                 }
             }
         }
@@ -2584,36 +2584,36 @@ public class ScrollingTest {
     // which the host would otherwise keep under its control half way
     @FxTest
     public void keyboardDragWithoutReleaseLetsGoOfTheKeyboard() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
         double[] scrolled = {0};
         List<Double> released = new ArrayList<>();
-        FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardScroll(new MobileTheme.Host.KeyboardScroll() {
+        FxTestToolkit.runAndWait(() -> SystemServices.setSystemKeyboardScroll(new SystemServices.KeyboardScroll() {
             @Override
-            public void scrolled(double pixels) {
+            public void moveBy(double pixels) {
                 scrolled[0] += pixels;
             }
 
             @Override
-            public void released(double pixelsPerSecond) {
+            public void release(double pixelsPerSecond) {
                 released.add(pixelsPerSecond);
             }
 
             @Override
-            public double shown() {
+            public double getShownOverlap() {
                 return 200;
             }
         }));
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var field = new TextField("Ada");
                 var page = page(MobileOs.ANDROID, field);
                 var scene = page.getScene();
                 var root = new MobileRoot(page);
                 scene.setRoot(root);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.INTERACTIVE);
                 field.requestFocus();
-                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboardOverlap(200, Duration.ZERO, Motion.STANDARD);
                 long[] nanos = clock(page);
                 var row = ((VBox) page.getContent()).getChildren().get(3);
 
@@ -2630,17 +2630,17 @@ public class ScrollingTest {
                 field.requestFocus();
                 dragWithoutRelease(row, nanos, 100);
                 assertEquals(-90, scrolled[0], 0.01, "down to the keyboard again");
-                ((Scrolling) page.getProperties().get(Scrolling.class)).stop();
+                ((FingerScroller) page.getProperties().get(Scrolling.class)).stop();
                 assertEquals(List.of(0.0), released, "a stop settles it");
 
                 released.clear();
                 field.requestFocus();
                 dragWithoutRelease(row, nanos, 100);
-                ((Scrolling) page.getProperties().get(Scrolling.class)).uninstall();
+                ((FingerScroller) page.getProperties().get(Scrolling.class)).uninstall();
                 assertEquals(List.of(0.0), released, "an uninstall settles it");
             });
         } finally {
-            FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardScroll(null));
+            FxTestToolkit.runAndWait(() -> SystemServices.setSystemKeyboardScroll(null));
         }
     }
 
@@ -2649,59 +2649,59 @@ public class ScrollingTest {
     // hands it the rest. ON_DRAG still puts it down.
     @FxTest
     public void interactiveScrollMovesTheKeyboardOnAndroid() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
         double[] scrolled = {0};
         List<Double> released = new ArrayList<>();
-        FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardScroll(new MobileTheme.Host.KeyboardScroll() {
+        FxTestToolkit.runAndWait(() -> SystemServices.setSystemKeyboardScroll(new SystemServices.KeyboardScroll() {
             @Override
-            public void scrolled(double pixels) {
+            public void moveBy(double pixels) {
                 scrolled[0] += pixels;
             }
 
             @Override
-            public void released(double pixelsPerSecond) {
+            public void release(double pixelsPerSecond) {
                 released.add(pixelsPerSecond);
             }
 
             @Override
-            public double shown() {
+            public double getShownOverlap() {
                 return 200;
             }
         }));
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var field = new TextField("Ada");
                 var page = page(MobileOs.ANDROID, field);
                 var scene = page.getScene();
                 var root = new MobileRoot(page);
                 scene.setRoot(root);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.INTERACTIVE);
                 field.requestFocus();
-                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboardOverlap(200, Duration.ZERO, Motion.STANDARD);
                 long[] nanos = clock(page);
                 var row = ((VBox) page.getContent()).getChildren().get(3);
 
                 drag(row, nanos, 100);
                 assertEquals(-90, scrolled[0], 0.01, "down to the keyboard, from the slop on");
-                assertEquals(0, Scrolling.getOffset(page), 0.01, "the content stays");
+                assertEquals(0, Scrolling.getVerticalOffset(page), 0.01, "the content stays");
                 assertEquals(List.of(0.0), released, "settles where it is nearer");
                 assertSame(field, scene.getFocusOwner(), "keeps the focus");
 
                 scrolled[0] = 0;
                 released.clear();
-                root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboardOverlap(0, Duration.ZERO, Motion.STANDARD);
                 page.setVvalue(page.getVmax());
-                FxTester.layoutPulse(scene);
-                double end = Scrolling.getOffset(page);
+                FxTestToolkit.runLayoutPulse(scene);
+                double end = Scrolling.getVerticalOffset(page);
                 drag(row, nanos, -100);
                 assertEquals(90, scrolled[0], 0.01, "up past the end to the keyboard");
-                assertEquals(end, Scrolling.getOffset(page), 0.01, "the content stays at its end");
+                assertEquals(end, Scrolling.getVerticalOffset(page), 0.01, "the content stays at its end");
                 assertEquals(1, released.size(), "released");
 
                 scrolled[0] = 0;
                 released.clear();
-                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboardOverlap(200, Duration.ZERO, Motion.STANDARD);
                 InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.ON_DRAG);
                 drag(row, nanos, 100);
                 assertEquals(0, scrolled[0], "ON_DRAG moves no keyboard");
@@ -2709,7 +2709,7 @@ public class ScrollingTest {
                 assertSame(root, scene.getFocusOwner(), "ON_DRAG");
             });
         } finally {
-            FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardScroll(null));
+            FxTestToolkit.runAndWait(() -> SystemServices.setSystemKeyboardScroll(null));
         }
     }
 
@@ -2717,38 +2717,38 @@ public class ScrollingTest {
     // animation, which left the root with the taller keyboard of before
     @FxTest
     public void dragOpensTheKeyboardAsFarAsTheHostShowsIt() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
         double[] scrolled = {0};
-        FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardScroll(new MobileTheme.Host.KeyboardScroll() {
+        FxTestToolkit.runAndWait(() -> SystemServices.setSystemKeyboardScroll(new SystemServices.KeyboardScroll() {
             @Override
-            public void scrolled(double pixels) {
+            public void moveBy(double pixels) {
                 scrolled[0] += pixels;
             }
 
             @Override
-            public void released(double pixelsPerSecond) {
+            public void release(double pixelsPerSecond) {
             }
 
             @Override
-            public double shown() {
+            public double getShownOverlap() {
                 return 224;
             }
         }));
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var field = new TextField("Ada");
                 var page = page(MobileOs.ANDROID, field);
                 var scene = page.getScene();
                 var root = new MobileRoot(page);
                 scene.setRoot(root);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.INTERACTIVE);
                 field.requestFocus();
-                root.applyKeyboard(328, Duration.millis(250), Motion.STANDARD);
-                root.applyKeyboard(224, Duration.ZERO, Motion.STANDARD);
-                root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboardOverlap(328, Duration.millis(250), Motion.STANDARD);
+                root.setKeyboardOverlap(224, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboardOverlap(0, Duration.ZERO, Motion.STANDARD);
                 page.setVvalue(page.getVmax());
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 long[] nanos = clock(page);
                 var row = ((VBox) page.getContent()).getChildren().get(3);
 
@@ -2756,7 +2756,7 @@ public class ScrollingTest {
                 assertEquals(240, scrolled[0], 0.01, "up to the step that passes 224, the rest goes past the end");
             });
         } finally {
-            FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardScroll(null));
+            FxTestToolkit.runAndWait(() -> SystemServices.setSystemKeyboardScroll(null));
         }
     }
 
@@ -2764,53 +2764,53 @@ public class ScrollingTest {
     // and toward shown at the content's end, else the content keeps the speed, and a canceled touch settles it
     @FxTest
     public void releaseHandsTheKeyboardTheFlickOnAndroid() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
         List<Double> released = new ArrayList<>();
-        FxTester.runAndWait(() -> {
-            MobileTheme.Host.setSystemKeyboardScroll(new MobileTheme.Host.KeyboardScroll() {
+        FxTestToolkit.runAndWait(() -> {
+            SystemServices.setSystemKeyboardScroll(new SystemServices.KeyboardScroll() {
                 @Override
-                public void scrolled(double pixels) {
+                public void moveBy(double pixels) {
                 }
 
                 @Override
-                public void released(double pixelsPerSecond) {
+                public void release(double pixelsPerSecond) {
                     released.add(pixelsPerSecond);
                 }
 
                 @Override
-                public double shown() {
+                public double getShownOverlap() {
                     return 200;
                 }
             });
-            ControlClock.step(true);
+            ControlClock.setMode(ControlClock.Mode.MANUAL);
         });
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var field = new TextField("Ada");
                 var page = page(MobileOs.ANDROID, field);
                 var scene = page.getScene();
                 var root = new MobileRoot(page);
                 scene.setRoot(root);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.INTERACTIVE);
                 field.requestFocus();
-                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
-                FxTester.layoutPulse(scene);
+                root.setKeyboardOverlap(200, Duration.ZERO, Motion.STANDARD);
+                FxTestToolkit.runLayoutPulse(scene);
                 page.setVvalue(page.getVmax());
                 long[] nanos = clock(page);
-                var fling = Scrolling.install(page).fling;
+                var fling = FingerScroller.install(page).fling;
                 var row = ((VBox) page.getContent()).getChildren().get(3);
-                double end = Scrolling.getOffset(page);
+                double end = Scrolling.getVerticalOffset(page);
 
                 flick(row, nanos, 100);
                 assertEquals(1, released.size(), "released");
                 assertTrue(released.get(0) < -1000, "toward hidden while up: " + released.get(0));
                 assertNotEquals(Animation.Status.RUNNING, fling.getStatus(), "the content keeps none");
-                assertEquals(end, Scrolling.getOffset(page), 0.01, "the content stays");
+                assertEquals(end, Scrolling.getVerticalOffset(page), 0.01, "the content stays");
 
                 released.clear();
-                root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
-                FxTester.layoutPulse(scene);
+                root.setKeyboardOverlap(0, Duration.ZERO, Motion.STANDARD);
+                FxTestToolkit.runLayoutPulse(scene);
                 page.setVvalue(page.getVmax());
                 flick(row, nanos, -100);
                 assertEquals(1, released.size(), "released");
@@ -2818,8 +2818,8 @@ public class ScrollingTest {
                 assertNotEquals(Animation.Status.RUNNING, fling.getStatus(), "the content keeps none at its end");
 
                 released.clear();
-                root.applyKeyboard(50, Duration.ZERO, Motion.STANDARD);
-                FxTester.layoutPulse(scene);
+                root.setKeyboardOverlap(50, Duration.ZERO, Motion.STANDARD);
+                FxTestToolkit.runLayoutPulse(scene);
                 page.setVvalue(page.getVmax());
                 flick(row, nanos, 100);
                 assertEquals(1, released.size(), "released");
@@ -2829,8 +2829,8 @@ public class ScrollingTest {
                 fling.stop();
 
                 released.clear();
-                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
-                FxTester.layoutPulse(scene);
+                root.setKeyboardOverlap(200, Duration.ZERO, Motion.STANDARD);
+                FxTestToolkit.runLayoutPulse(scene);
                 dragWithoutRelease(row, nanos, 100);
                 Event.fireEvent(row, new Event(Gestures.CANCELED));
                 assertEquals(List.of(0.0), released, "a canceled touch settles it");
@@ -2838,9 +2838,9 @@ public class ScrollingTest {
                 assertEquals(List.of(0.0), released, "once");
             });
         } finally {
-            FxTester.runAndWait(() -> {
-                ControlClock.step(false);
-                MobileTheme.Host.setSystemKeyboardScroll(null);
+            FxTestToolkit.runAndWait(() -> {
+                ControlClock.setMode(ControlClock.Mode.SYSTEM);
+                SystemServices.setSystemKeyboardScroll(null);
             });
         }
     }
@@ -2849,41 +2849,41 @@ public class ScrollingTest {
     // keyboard at hidden, and the list flings on from that point with the speed the spline still had
     @FxTest
     public void flickThatClosesTheKeyboardFlingsTheListOnOnAndroid() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
         List<Double> released = new ArrayList<>();
-        FxTester.runAndWait(() -> {
-            MobileTheme.Host.setSystemKeyboardScroll(new MobileTheme.Host.KeyboardScroll() {
+        FxTestToolkit.runAndWait(() -> {
+            SystemServices.setSystemKeyboardScroll(new SystemServices.KeyboardScroll() {
                 @Override
-                public void scrolled(double pixels) {
+                public void moveBy(double pixels) {
                 }
 
                 @Override
-                public void released(double pixelsPerSecond) {
+                public void release(double pixelsPerSecond) {
                     released.add(pixelsPerSecond);
                 }
 
                 @Override
-                public double shown() {
+                public double getShownOverlap() {
                     return 200;
                 }
             });
-            ControlClock.step(true);
+            ControlClock.setMode(ControlClock.Mode.MANUAL);
         });
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var field = new TextField("Ada");
                 var page = page(MobileOs.ANDROID, field);
                 var scene = page.getScene();
                 var root = new MobileRoot(page);
                 scene.setRoot(root);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.INTERACTIVE);
                 field.requestFocus();
-                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboardOverlap(200, Duration.ZERO, Motion.STANDARD);
                 page.setVvalue(page.getVmax());
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 long[] nanos = clock(page);
-                var fling = Scrolling.install(page).fling;
+                var fling = FingerScroller.install(page).fling;
                 var content = page.getContent();
 
                 fire(content, MouseEvent.MOUSE_PRESSED, FINGER);
@@ -2898,13 +2898,13 @@ public class ScrollingTest {
                 assertNotEquals(Animation.Status.RUNNING, fling.getStatus(), "the keyboard takes the speed first");
 
                 // the 200 less the 90 that the drag took, in steps of a millisecond
-                double way = Motion.SCROLL_SPLINE.distance(velocity);
+                double way = Motion.SCROLL_SPLINE.computeDistance(velocity);
                 int millis = 0;
-                while (-Motion.SCROLL_SPLINE.position(way, millis / 1000.0) < 110) {
+                while (-Motion.SCROLL_SPLINE.computePosition(way, millis / 1000.0) < 110) {
                     millis++;
                 }
-                double leftover = (Motion.SCROLL_SPLINE.position(way, millis / 1000.0)
-                        - Motion.SCROLL_SPLINE.position(way, (millis - 1) / 1000.0)) * 1000;
+                double leftover = (Motion.SCROLL_SPLINE.computePosition(way, millis / 1000.0)
+                        - Motion.SCROLL_SPLINE.computePosition(way, (millis - 1) / 1000.0)) * 1000;
                 ControlClock.advance((millis - 2) * 1_000_000L);
                 assertNotEquals(Animation.Status.RUNNING, fling.getStatus(), "while the keyboard goes down");
                 ControlClock.advance(4_000_000L);
@@ -2913,7 +2913,7 @@ public class ScrollingTest {
                 assertTrue(Math.abs(fling.velocity) < Math.abs(velocity), "slower than the release");
 
                 fling.stop();
-                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
+                root.setKeyboardOverlap(200, Duration.ZERO, Motion.STANDARD);
                 flick(content, nanos, 100);
                 fire(content, MouseEvent.MOUSE_PRESSED, FINGER);
                 ControlClock.advance((millis + 2) * 1_000_000L);
@@ -2921,9 +2921,9 @@ public class ScrollingTest {
                 fire(content, MouseEvent.MOUSE_RELEASED, FINGER);
             });
         } finally {
-            FxTester.runAndWait(() -> {
-                ControlClock.step(false);
-                MobileTheme.Host.setSystemKeyboardScroll(null);
+            FxTestToolkit.runAndWait(() -> {
+                ControlClock.setMode(ControlClock.Mode.SYSTEM);
+                SystemServices.setSystemKeyboardScroll(null);
             });
         }
     }
@@ -2931,41 +2931,41 @@ public class ScrollingTest {
     // the same with the keyboard a fraction of a pixel from hidden, which the spline passes before a millisecond
     @FxTest
     public void flickThatClosesTheKeyboardAtOnceFlingsTheListOnWithItsSpeed() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
         List<Double> released = new ArrayList<>();
-        FxTester.runAndWait(() -> {
-            MobileTheme.Host.setSystemKeyboardScroll(new MobileTheme.Host.KeyboardScroll() {
+        FxTestToolkit.runAndWait(() -> {
+            SystemServices.setSystemKeyboardScroll(new SystemServices.KeyboardScroll() {
                 @Override
-                public void scrolled(double pixels) {
+                public void moveBy(double pixels) {
                 }
 
                 @Override
-                public void released(double pixelsPerSecond) {
+                public void release(double pixelsPerSecond) {
                     released.add(pixelsPerSecond);
                 }
 
                 @Override
-                public double shown() {
+                public double getShownOverlap() {
                     return 90.5;
                 }
             });
-            ControlClock.step(true);
+            ControlClock.setMode(ControlClock.Mode.MANUAL);
         });
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var field = new TextField("Ada");
                 var page = page(MobileOs.ANDROID, field);
                 var scene = page.getScene();
                 var root = new MobileRoot(page);
                 scene.setRoot(root);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.INTERACTIVE);
                 field.requestFocus();
-                root.applyKeyboard(90.5, Duration.ZERO, Motion.STANDARD);
-                FxTester.layoutPulse(scene);
+                root.setKeyboardOverlap(90.5, Duration.ZERO, Motion.STANDARD);
+                FxTestToolkit.runLayoutPulse(scene);
                 page.setVvalue(page.getVmax());
                 long[] nanos = clock(page);
-                var fling = Scrolling.install(page).fling;
+                var fling = FingerScroller.install(page).fling;
                 var row = ((VBox) page.getContent()).getChildren().get(3);
 
                 flick(row, nanos, 100);
@@ -2977,9 +2977,9 @@ public class ScrollingTest {
                 assertEquals(velocity, fling.velocity, Math.abs(velocity) * 0.01, "with about the release's speed");
             });
         } finally {
-            FxTester.runAndWait(() -> {
-                ControlClock.step(false);
-                MobileTheme.Host.setSystemKeyboardScroll(null);
+            FxTestToolkit.runAndWait(() -> {
+                ControlClock.setMode(ControlClock.Mode.SYSTEM);
+                SystemServices.setSystemKeyboardScroll(null);
             });
         }
     }
@@ -3013,12 +3013,12 @@ public class ScrollingTest {
     // page).
     @FxTest
     public void textAreaScrolledByTheCaretFollowsTheFinger() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
         for (MobileOs platform : PLATFORMS) {
             for (var scheme : schemes(platform)) {
                 var what = platform + " " + scheme;
-                var area = FxTester.runAndWait(() -> new TextArea(String.join("\n", IntStream.rangeClosed(1, 60).mapToObj(i -> "Line " + i).toList())));
-                var page = FxTester.runAndWait(() -> {
+                var area = FxTestToolkit.runAndWait(() -> new TextArea(String.join("\n", IntStream.rangeClosed(1, 60).mapToObj(i -> "Line " + i).toList())));
+                var page = FxTestToolkit.runAndWait(() -> {
                     area.setMinHeight(112);
                     area.setMaxHeight(112);
                     var created = page(platform, area);
@@ -3026,17 +3026,17 @@ public class ScrollingTest {
                     created.applyCss();
                     return created;
                 });
-                FxTester.showScene(page::getScene, 300, 400);
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.showScene(page::getScene, 300, 400);
+                FxTestToolkit.runAndWait(() -> {
                     area.requestFocus();
                     area.positionCaret(area.getText().indexOf("Line 50"));
                 });
                 // the skin scrolls the caret into view after the event
-                FxTester.waitForEvents();
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.waitForEvents();
+                FxTestToolkit.runAndWait(() -> {
                     var inner = (ScrollPane) area.lookup(".scroll-pane");
                     assertTrue(area.isFocused(), what + " focused");
-                    assertTrue(Scrolling.getOffset(inner) > 800, what + " the caret scrolled the text to " + Scrolling.getOffset(inner));
+                    assertTrue(Scrolling.getVerticalOffset(inner) > 800, what + " the caret scrolled the text to " + Scrolling.getVerticalOffset(inner));
                     assertFollowsTheFinger(what, page, area);
 
                     area.setMinHeight(90);
@@ -3052,27 +3052,27 @@ public class ScrollingTest {
     // text field move: a one-row area that grows to six rows stays where it is under a drag either way
     @FxTest
     public void textAreaThatFitsStaysUnderADrag() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
         for (MobileOs platform : PLATFORMS) {
             for (String text : new String[]{"", "Hi"}) {
-                var area = FxTester.runAndWait(() -> {
+                var area = FxTestToolkit.runAndWait(() -> {
                     var created = new TextArea(text);
                     created.setWrapText(true);
                     created.setPrefRowCount(1);
                     InputTraits.setMaxRows(created, 6);
                     return created;
                 });
-                var scene = FxTester.showScene(() -> {
+                var scene = FxTestToolkit.showScene(() -> {
                     var created = new Scene(new VBox(area), 300, 400);
-                    created.setUserAgentStylesheet(FontScaleSheet.of(platform, 1.0));
+                    created.setUserAgentStylesheet(FontScaleStylesheet.of(platform, 1.0));
                     created.getPreferences().setReducedMotion(false);
                     return created;
                 }, 300, 400);
-                FxTester.waitForEvents();
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.waitForEvents();
+                FxTestToolkit.runAndWait(() -> {
                     var inner = (ScrollPane) area.lookup(".scroll-pane");
                     var content = inner.getContent();
-                    var scrolling = (Scrolling) inner.getProperties().get(Scrolling.class);
+                    var scrolling = (FingerScroller) inner.getProperties().get(Scrolling.class);
                     for (var scheme : schemes(platform)) {
                         var what = platform + " " + scheme + " '" + text + "'";
                         MotionScenes.setAndroidMotion(scene, scheme);
@@ -3089,7 +3089,7 @@ public class ScrollingTest {
                             }
                             nanos[0] += 1_000_000_000L;
                             fire(content, MouseEvent.MOUSE_RELEASED, y + pixels);
-                            assertEquals(0, Scrolling.getOffset(inner), 0, what + " at its top");
+                            assertEquals(0, Scrolling.getVerticalOffset(inner), 0, what + " at its top");
                             assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), what + " nothing to spring back");
                         }
                     }
@@ -3101,23 +3101,23 @@ public class ScrollingTest {
     // down by 60 and up by 40 from one place after the other, 50 and 30 past the slop
     private static void assertFollowsTheFinger(String what, ScrollPane page, TextArea area) {
         var inner = (ScrollPane) area.lookup(".scroll-pane");
-        var bounce = ((Scrolling) inner.getProperties().get(Scrolling.class)).bounce;
-        double pageAt = Scrolling.getOffset(page);
+        var bounce = ((FingerScroller) inner.getProperties().get(Scrolling.class)).bounce;
+        double pageAt = Scrolling.getVerticalOffset(page);
         for (int i = 0; i < 20; i++) {
             for (double pixels : new double[]{60, -40}) {
-                double before = Scrolling.getOffset(inner);
+                double before = Scrolling.getVerticalOffset(inner);
                 dragArea(page, area, pixels);
                 var step = what + " " + i + " by " + pixels + " from " + before;
-                assertEquals(before - pixels + Math.signum(pixels) * 10, Scrolling.getOffset(inner), 1E-6, step + " the text follows the finger");
+                assertEquals(before - pixels + Math.signum(pixels) * 10, Scrolling.getVerticalOffset(inner), 1E-6, step + " the text follows the finger");
                 assertEquals(0, pastTheEdge(inner.getContent()), 0, step + " inside its edges");
                 assertEquals(Animation.Status.STOPPED, bounce.getStatus(), step + " nothing to spring back");
-                assertEquals(pageAt, Scrolling.getOffset(page), 0, step + " the page stays");
+                assertEquals(pageAt, Scrolling.getVerticalOffset(page), 0, step + " the page stays");
             }
         }
     }
 
     // plays a fling frame by frame until it stops, at an edge or at its end
-    private static void play(Scrolling.Coast fling) {
+    private static void play(FingerScroller.FlingTransition fling) {
         double seconds = fling.getCycleDuration().toSeconds();
         for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
             fling.interpolate(Math.min(1, t / seconds));
@@ -3127,7 +3127,7 @@ public class ScrollingTest {
     // presses the middle of the area, drags it by the pixels in steps of 10, holds and lifts
     private static void dragArea(ScrollPane page, TextArea area, double pixels) {
         long[] nanos = clock(page);
-        if (area.lookup(".scroll-pane").getProperties().get(Scrolling.class) instanceof Scrolling inner) {
+        if (area.lookup(".scroll-pane").getProperties().get(Scrolling.class) instanceof FingerScroller inner) {
             inner.nanoTime = () -> nanos[0];
         }
         var on = area.lookup(".content");
@@ -3144,7 +3144,7 @@ public class ScrollingTest {
     // presses a line of the inner pane, drags it by the pixels in steps of 10, holds and lifts
     private static void dragOnce(ScrollPane page, ScrollPane inner, double pixels) {
         long[] nanos = clock(page);
-        Scrolling.install(inner).nanoTime = () -> nanos[0];
+        FingerScroller.install(inner).nanoTime = () -> nanos[0];
         var line = ((VBox) inner.getContent()).getChildren().get(3);
         fire(line, MouseEvent.MOUSE_PRESSED, FINGER);
         for (double dy = 10; dy <= Math.abs(pixels); dy += 10) {
@@ -3173,7 +3173,7 @@ public class ScrollingTest {
      */
     private static double nativeDistance(MobileOs platform, double pixelsPerSecond) {
         double speed = Math.abs(pixelsPerSecond);
-        if (platform == MobileOs.IOS) {
+        if (platform.isIos()) {
             return Math.signum(pixelsPerSecond) * (speed - 10) * 0.4995;
         }
         return Math.signum(pixelsPerSecond) * SPLINE_DECELERATION
@@ -3183,7 +3183,7 @@ public class ScrollingTest {
     // [s] UIScrollView's from the speed down to 10 px/s, and Scroller.getSplineFlingDuration
     private static double nativeSeconds(MobileOs platform, double pixelsPerSecond) {
         double speed = Math.abs(pixelsPerSecond);
-        return platform == MobileOs.IOS
+        return platform.isIos()
                 ? 0.4995 * Math.log(speed / 10)
                 : Math.pow(0.35 * Math.min(speed, 8000) / SPLINE_DECELERATION, 1 / (SPLINE_RATE - 1));
     }
@@ -3206,7 +3206,7 @@ public class ScrollingTest {
         var scene = new Scene(scroll, 300, 400);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(false);
-        Scrolling.installHorizontal(scroll);
+        FingerScroller.installHorizontal(scroll);
         scroll.applyCss();
         scroll.applyCss();
         scroll.layout();
@@ -3218,7 +3218,7 @@ public class ScrollingTest {
         scroll.layout();
     }
 
-    private static Scrolling flick(ScrollPane scroll, double pixelsPerSecond, int drags, int batch, long gapNanos) {
+    private static FingerScroller flick(ScrollPane scroll, double pixelsPerSecond, int drags, int batch, long gapNanos) {
         return flick(scroll, scroll.getContent(), false, pixelsPerSecond, drags, batch, gapNanos);
     }
 
@@ -3231,8 +3231,8 @@ public class ScrollingTest {
      * @param batch           drags that the scroller handles together, when the last of them happens
      * @param gapNanos        between the drags of a batch
      */
-    private static Scrolling flick(Node scroller, Node target, boolean sideways, double pixelsPerSecond, int drags, int batch, long gapNanos) {
-        var scrolling = (Scrolling) scroller.getProperties().get(Scrolling.class);
+    private static FingerScroller flick(Node scroller, Node target, boolean sideways, double pixelsPerSecond, int drags, int batch, long gapNanos) {
+        var scrolling = (FingerScroller) scroller.getProperties().get(Scrolling.class);
         long[] nanos = {0};
         scrolling.nanoTime = () -> nanos[0];
         fire(target, MouseEvent.MOUSE_PRESSED, finger(sideways, pixelsPerSecond, 0));
@@ -3270,14 +3270,14 @@ public class ScrollingTest {
         return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
     }
 
-    // plays a fling to its end, [px] that it took the page
-    private static double land(ScrollPane scroll) {
-        var fling = ((Scrolling) scroll.getProperties().get(Scrolling.class)).fling;
+    // plays a fling to its end and returns the [px] that the page moved
+    private static double playFlingToEnd(ScrollPane scroll) {
+        var fling = ((FingerScroller) scroll.getProperties().get(Scrolling.class)).fling;
         assertEquals(Animation.Status.RUNNING, fling.getStatus(), "flung");
-        double released = Scrolling.getOffset(scroll);
+        double released = Scrolling.getVerticalOffset(scroll);
         fling.interpolate(1);
         assertEquals(Animation.Status.STOPPED, fling.getStatus(), "over");
-        return Scrolling.getOffset(scroll) - released;
+        return Scrolling.getVerticalOffset(scroll) - released;
     }
 
     // [px] the rubber band shows the content past an edge or the part the stretch makes it longer by, 0 at rest
@@ -3296,7 +3296,7 @@ public class ScrollingTest {
     // the content's and its viewports' up to the scroller, where the stretch and the rubber band go
     private static List<Transform> transforms(Node content) {
         var transforms = new ArrayList<Transform>();
-        for (Node node = content; node != null && !(node.getProperties().get(Scrolling.class) instanceof Scrolling); node = node.getParent()) {
+        for (Node node = content; node != null && !(node.getProperties().get(Scrolling.class) instanceof FingerScroller); node = node.getParent()) {
             transforms.addAll(node.getTransforms());
         }
         return transforms;
@@ -3325,7 +3325,7 @@ public class ScrollingTest {
         var scene = new Scene(scroll, 300, 400);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(false);
-        Scrolling.install(scroll);
+        FingerScroller.install(scroll);
         // the first pass creates the skins
         scroll.applyCss();
         scroll.applyCss();
@@ -3336,7 +3336,7 @@ public class ScrollingTest {
     // the scroller's clock, which stands still unless the test moves it
     private static long[] clock(ScrollPane scroll) {
         long[] nanos = new long[1];
-        Scrolling.install(scroll).nanoTime = () -> nanos[0];
+        FingerScroller.install(scroll).nanoTime = () -> nanos[0];
         return nanos;
     }
 
@@ -3357,23 +3357,23 @@ public class ScrollingTest {
         // onAbsorb hands 13 times the fling's px/s to the spring, which peaks at
         // v / wd * exp(-zeta * w * t) * sin(wd * t) where tan(wd * t) = wd / (zeta * w)
         double w = 24.657, zeta = 0.98, wd = w * Math.sqrt(1 - zeta * zeta);
-        double v = 2000 * Scrolling.ABSORB_VELOCITY_FACTOR;
+        double v = 2000 * FingerScroller.ABSORB_VELOCITY_FACTOR;
         double t = Math.atan(wd / (zeta * w)) / wd;
         double expected = v / wd * Math.exp(-zeta * w * t) * Math.sin(wd * t);
         double peak = 0;
         for (double s = 0; s < 0.5; s += 1E-4) {
-            peak = Math.max(peak, Motion.STRETCH.displacement(0, v, s));
+            peak = Math.max(peak, Motion.STRETCH.computeDisplacement(0, v, s));
         }
         assertEquals(expected, peak, 0.5);
         assertEquals(393, peak, 1, "a 2000 px/s fling pulls about half of an 800 px screen");
-        assertEquals(0.0236, Scrolling.stretch(peak, 800), 1E-4, "and stretches the content by 2.4 %");
+        assertEquals(0.0236, Scrolling.computeStretch(peak, 800), 1E-4, "and stretches the content by 2.4 %");
     }
 
     @FxTest
     public void absorbStopsAtAViewport() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
-            // as in Scrolling.bounced, EdgeEffect's updateSpring holds mDistance at 1 with no velocity
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
+            // as in FingerScroller.onBounced: updateSpring in EdgeEffect holds mDistance at 1 with no velocity
             double height = 800;
             double[] shown = new double[1];
             var bounce = new SpringTransition[1];
@@ -3384,8 +3384,8 @@ public class ScrollingTest {
                 }
                 shown[0] = value;
             });
-            bounce[0].set(0);
-            bounce[0].animateTo(Motion.STRETCH, 0, 8000 * Scrolling.ABSORB_VELOCITY_FACTOR);
+            bounce[0].setValue(0);
+            bounce[0].animateTo(0, Motion.STRETCH, 8000 * FingerScroller.ABSORB_VELOCITY_FACTOR);
             double cycle = bounce[0].getCycleDuration().toSeconds();
             double peak = 0, previous = Double.MAX_VALUE, at = 0;
             for (double s = 0; s < cycle; s += 0.001) {
@@ -3401,7 +3401,7 @@ public class ScrollingTest {
             // and recedes from rest at the viewport, as a fresh spring from the viewport would
             double later = at + 0.05;
             SpringTransitions.interpolate(bounce[0], later / cycle);
-            assertEquals(Motion.STRETCH.displacement(height, 0, later - at), bounce[0].getValue(), 1);
+            assertEquals(Motion.STRETCH.computeDisplacement(height, 0, later - at), bounce[0].getValue(), 1);
             SpringTransitions.interpolate(bounce[0], (cycle - 0.001) / cycle);
             assertTrue(Math.abs(bounce[0].getValue()) < 0.5, "settled before the cycle ends: " + bounce[0].getValue());
             assertEquals(Animation.Status.RUNNING, bounce[0].getStatus(), "never restarted");
@@ -3411,29 +3411,29 @@ public class ScrollingTest {
 
     @FxTest
     public void springsBack() {
-        // UIScrollView's bounce creeps back to the edge without passing it, measured on iOS 27 as an exponential with
-        // 106 ms from 8 ms after the release
-        double settle = Motion.BOUNCE.settleTime(100, 0, 0.5);
+        // The bounce of UIScrollView creeps back to the edge without passing it. It was measured on iOS 27 as an
+        // exponential with 106 ms that starts 8 ms after the release.
+        double settle = Motion.BOUNCE.computeSettleTime(100, 0, 0.5);
         assertTrue(settle > 0.4 && settle < 0.6, "bounce settles in " + settle + " s");
         for (double t = 0; t < 2; t += 0.001) {
-            assertTrue(Motion.BOUNCE.displacement(100, 0, t) >= 0, "passes the edge at " + t);
+            assertTrue(Motion.BOUNCE.computeDisplacement(100, 0, t) >= 0, "passes the edge at " + t);
         }
         for (double t = 0.05; t < 1; t += 0.001) {
-            assertEquals(100 * Math.exp(-(t - 0.008) / 0.106), Motion.BOUNCE.displacement(100, 0, t), 0.5, "the exponential at " + t);
+            assertEquals(100 * Math.exp(-(t - 0.008) / 0.106), Motion.BOUNCE.computeDisplacement(100, 0, t), 0.5, "the exponential at " + t);
         }
 
         // a release with the finger still going out goes farther and comes back, bounded by the velocity it hands over
         double peak = 0;
         for (double t = 0; t < 1; t += 0.001) {
-            peak = Math.max(peak, Motion.BOUNCE.displacement(0, 4000, t));
+            peak = Math.max(peak, Motion.BOUNCE.computeDisplacement(0, 4000, t));
         }
         assertTrue(peak > 20 && peak < 35, "peak of the fastest bounce " + peak);
 
         // EdgeEffect's updateSpring, 24.657 rad/s at 0.98
         double omega = 24.657, zeta = 0.98, damped = omega * Math.sqrt(1 - zeta * zeta), t = 0.05;
         assertEquals(Math.exp(-zeta * omega * t) * (Math.cos(damped * t) + zeta * omega / damped * Math.sin(damped * t)),
-                Motion.STRETCH.displacement(1, 0, t), 1E-9);
-        double stretchSettle = Motion.STRETCH.settleTime(400, 0, 0.5);
+                Motion.STRETCH.computeDisplacement(1, 0, t), 1E-9);
+        double stretchSettle = Motion.STRETCH.computeSettleTime(400, 0, 0.5);
         assertTrue(stretchSettle > 0.2 && stretchSettle < 0.5, "stretch recedes in " + stretchSettle + " s");
     }
 

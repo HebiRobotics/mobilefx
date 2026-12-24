@@ -59,10 +59,10 @@ public class AndroidCheckProjectTest {
         Map<String, MobileMetadata> metadata = new LinkedHashMap<>();
         Map<String, List<String>> dependencies = new LinkedHashMap<>();
         for (Path entry : classPathEntries()) {
-            MobilePackageFeature.read(entry, sources, metadata, dependencies);
+            MobilePackageFeature.readEntry(entry, sources, metadata, dependencies);
         }
         MobileMetadataSelection selection = MobilePackageFeature.select(sources, metadata, type -> true, method -> true, type -> reached, method -> reached);
-        assertEquals(reached, selection.excludedEntries().isEmpty());
+        assertEquals(reached, selection.describeExcludedEntries().isEmpty());
 
         MobilePackageFeature.writeAndroid(image, project, sources, dependencies, selection,
                 "us.hebi.mobile.check.AndroidCheck", compileSdk(), minSdk());
@@ -97,7 +97,7 @@ public class AndroidCheckProjectTest {
     private static int compileSdk() throws IOException {
         String sdk = System.getenv("ANDROID_HOME");
         if (sdk != null && Files.isDirectory(Path.of(sdk, "platforms"))) {
-            return MobilePackageFeature.compileSdk(sdk);
+            return MobilePackageFeature.findCompileSdk(sdk);
         }
         return Integer.parseInt(minSdk());
     }

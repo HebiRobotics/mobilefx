@@ -22,13 +22,13 @@ import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.TopAppBar;
-import us.hebi.mobilefx.sampler.SamplerPages.SamplePage;
+import us.hebi.mobilefx.sampler.SampleLayouts.RowsPage;
 
 import java.util.List;
 import java.util.Locale;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.titleShell;
-import static us.hebi.mobilefx.sampler.SamplerPages.undoSnackbar;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createShell;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createUndoSnackbar;
 
 /**
  * A shell's pushed pages, action sheets, tabs, bars and search, and the checks of its bars
@@ -43,15 +43,15 @@ final class ShellNavigationPage {
     // row pushes a page, and on iOS a swipe from the left edge goes back from it. As in an app, the overlays show on
     // the root of the window.
     static Shell create() {
-        var shell = sampleShell(true, sectionedPage("Second"));
-        var first = (SamplePage) shell.getCurrentPage();
+        var shell = createSampleShell(true, createSectionedPage("Second"));
+        var first = (RowsPage) shell.getCurrentPage();
         var centered = new ListItem("Action sheet without a source");
         centered.setOnAction(event -> {
-            var sheet = actionSheet();
+            var sheet = createActionSheet();
             sheet.setCentered(true);
             sheet.show(shell);
         });
-        var push = ListItem.disclosure("Push a page", () -> shell.push(new SamplePage("Pushed")));
+        var push = ListItem.disclosure("Push a page", () -> shell.push(new RowsPage("Pushed")));
         var minimize = ListItem.toggle("Minimize the tab bar on scroll", shell.tabBarMinimizesOnScrollProperty());
         var selectedOnly = new Switch();
         selectedOnly.setSelected(!shell.isAlwaysShowTabLabels());
@@ -60,25 +60,25 @@ final class ShellNavigationPage {
         first.content.getChildren().addAll(centered, push, minimize, label);
         var actions = new Button("Actions");
         actions.getStyleClass().add(Styles.FLAT);
-        actions.setOnAction(event -> actionSheet().show(actions));
+        actions.setOnAction(event -> createActionSheet().show(actions));
         first.getTopAppBar().getActions().setAll(actions);
         addBarsTab(shell);
         return shell;
     }
 
-    private static ActionSheet actionSheet() {
+    private static ActionSheet createActionSheet() {
         return new ActionSheet("ActionSheet", "Arm, 3 modules")
-                .action("Share", () -> {
+                .addAction("Share", () -> {
                 })
-                .action("Delete", () -> {
+                .addAction("Delete", () -> {
                 }, ActionStyle.DESTRUCTIVE);
     }
 
     // badges: a dot on the first tab and a count on the second
-    private static Shell sampleShell(boolean badges, Page second) {
-        var first = new SamplePage("First");
+    private static Shell createSampleShell(boolean badges, Page second) {
+        var first = new RowsPage("First");
         var shell = new Shell();
-        first.setFab(new FloatingActionButton(Icons.ADD, () -> undoSnackbar("Module added").show(shell)));
+        first.setFab(new FloatingActionButton(Icons.ADD, () -> createUndoSnackbar("Module added").show(shell)));
         var firstTab = shell.addTab("First", Icons.CHECK, first);
         var secondTab = shell.addTab("Second", Icons.REFRESH, second);
         if (badges) {
@@ -88,10 +88,10 @@ final class ShellNavigationPage {
         return shell;
     }
 
-    // A plain list in sections whose headers pin at the top while their rows scroll under them, as UITableView's plain
-    // style and Compose's stickyHeader
-    private static SamplePage sectionedPage(String title) {
-        var page = new SamplePage(title, 0);
+    // A plain list in sections. The headers stay at the top while the rows scroll below them, like the plain style of
+    // UITableView and stickyHeader in Compose.
+    private static RowsPage createSectionedPage(String title) {
+        var page = new RowsPage(title, 0);
         for (String section : new String[]{"Actuators", "I/O boards", "Grippers", "Cameras"}) {
             var header = new ListSection(section);
             header.setSticky(true);
@@ -115,13 +115,13 @@ final class ShellNavigationPage {
     // On iOS it shows as its icon alone in the top bar after the overflow menu, with the text as its accessible text.
     private static void addBarsTab(Shell shell) {
         // enough rows to scroll under the bar
-        var toolbar = new SamplePage("Bottom app bar", 30);
+        var toolbar = new RowsPage("Bottom app bar", 30);
         var bottomBar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
         }), new IconButton(Icons.REFRESH, () -> {
         }), new IconButton(Icons.CHECK, () -> {
         }));
         bottomBar.setScrollBehavior(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
-        toolbar.setBottomBar(bottomBar);
+        toolbar.setBottomAppBar(bottomBar);
         toolbar.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
         var modules = new ScrollPage("Modules", TopAppBar.TitleSize.LARGE);
@@ -145,20 +145,21 @@ final class ShellNavigationPage {
         shell.addTab("Large title", Icons.CALENDAR, modules);
     }
 
-    // scrolled past the title, which shows in the bar
-    static Shell mediumTitleScrolled() {
+    // scrolled past the title, so the title shows in the bar
+    static Shell createScrolledMediumTitle() {
         var page = new ScrollPage("Modules", TopAppBar.TitleSize.MEDIUM);
         page.scroll.setVvalue(0.25);
-        return titleShell(page);
+        return createShell(page);
     }
 
-    // a ListView as the page, whose rows run on under UITabBar's capsule as the large title's ScrollPane does
-    static Shell tabBarList() {
+    // A page with a ListView. The rows continue under the capsule of the UITabBar, like in the ScrollPane of the page
+    // with the large title.
+    static Shell createTabBarList() {
         var list = new ListView<String>();
         for (int i = 1; i <= 100; i++) {
             list.getItems().add("Row " + i);
         }
-        return titleShell(new Page("Rows", list));
+        return createShell(new Page("Rows", list));
     }
 
     // the search active with a query, which the snapshots show
@@ -166,7 +167,7 @@ final class ShellNavigationPage {
         var page = new SearchPage();
         page.search.setText("Module 1");
         page.search.setExpanded(true);
-        return titleShell(page);
+        return createShell(page);
     }
 
     private static class ScrollPage extends Page {
@@ -186,7 +187,7 @@ final class ShellNavigationPage {
             note.setPromptText("Note");
             VBox.setMargin(note, new Insets(16));
             rows.getChildren().add(note);
-            scroll = Page.scrollPane(rows);
+            scroll = Page.createScrollPane(rows);
             setContent(scroll);
         }
 
@@ -207,18 +208,18 @@ final class ShellNavigationPage {
                 rows.getChildren().add(new ListItem("Module " + i, "A row of the page"));
             }
             var matches = new VBox();
-            var results = Page.scrollPane(matches);
+            var results = Page.createScrollPane(matches);
             search.setPromptText("Search modules");
             search.getScopes().setAll("All", "Connected", "Offline");
             search.setResults(results);
-            search.textProperty().addListener(obs -> match(matches));
-            match(matches);
+            search.textProperty().addListener(obs -> showMatches(matches));
+            showMatches(matches);
             getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
             getTopAppBar().setSearch(search);
-            setContent(Page.scrollPane(rows));
+            setContent(Page.createScrollPane(rows));
         }
 
-        private void match(VBox matches) {
+        private void showMatches(VBox matches) {
             String query = search.getText().strip().toLowerCase(Locale.ROOT);
             matches.getChildren().clear();
             for (int i = 1; i <= 20; i++) {

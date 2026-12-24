@@ -40,7 +40,7 @@ public final class DalvikStore {
     }
 
     private static boolean open(Context context, Intent view) {
-        Activity activity = MobileHost.current();
+        Activity activity = MobileHost.getCurrentActivity();
         try {
             if (activity != null) {
                 activity.startActivity(view);

@@ -81,9 +81,9 @@ graal_isolatethread_t *mobile_platform_start(void) {
 // The first window scene, of which a phone has one. Kept for good, since it is observed
 static UIWindowScene *windowScene;
 
-// The degrees of MobilePlatform.getDisplayRotation, counted the way the phone turned. The interface's landscape right
-// is the phone turned to the left
-static int rotationOf(UIInterfaceOrientation orientation) {
+// The degrees of MobilePlatform.getDisplayRotation, counted the way the phone turned. If the phone is turned to the
+// left, the interface is in landscape right
+static int displayRotationOf(UIInterfaceOrientation orientation) {
     switch (orientation) {
         case UIInterfaceOrientationLandscapeRight: return 90;
         case UIInterfaceOrientationPortraitUpsideDown: return 180;
@@ -112,7 +112,7 @@ static void sendDisplay(void) {
     double fontScale = [UIFont preferredFontForTextStyle:UIFontTextStyleBody].pointSize / 17;
     mobile_platform_display(mobile_platform_thread(),
             (int) (landscape ? upright.height : upright.width), (int) (landscape ? upright.width : upright.height),
-            screen.nativeScale, fontScale, landscape, windowScene != nil ? rotationOf(sceneOrientation()) : 0,
+            screen.nativeScale, fontScale, landscape, windowScene != nil ? displayRotationOf(sceneOrientation()) : 0,
             traits.userInterfaceStyle == UIUserInterfaceStyleDark,
             UIAccessibilityIsReduceMotionEnabled(), UIAccessibilityPrefersCrossFadeTransitions(), 1);
 }
@@ -200,8 +200,8 @@ static UIImpactFeedbackGenerator *mediumGenerator;
 static UISelectionFeedbackGenerator *selectionGenerator;
 static UINotificationFeedbackGenerator *notificationGenerator;
 
-// Called by MobilePlatform.haptic
-void mobile_platform_haptic(int kind) {
+// Called by MobilePlatform.playHaptic
+void mobile_platform_play_haptic(int kind) {
     if (kind == HAPTIC_VIBRATE) {
         AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
         return;
@@ -414,13 +414,13 @@ void mobile_platform_set_orientation_lock(int lock) {
 }
 
 // Called by MobilePlatform.setKeepScreenOn
-void mobile_platform_keep_screen_on(int on) {
+void mobile_platform_set_keep_screen_on(int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIApplication.sharedApplication.idleTimerDisabled = on != 0;
     });
 }
 
-// The app's own light or dark from mobile_platform_app_dark. Unspecified follows the phone. Main thread only
+// The light or dark appearance from mobile_platform_set_appearance. Unspecified follows the phone. Main thread only.
 static UIUserInterfaceStyle appStyle = UIUserInterfaceStyleUnspecified;
 
 // The status bar, the keyboard, and the system's sheets follow the window's style
@@ -430,7 +430,7 @@ static void applyAppStyle(UIWindow *window) {
 }
 
 // Called by MobilePlatform.setAppearance: 1 dark, 0 light, -1 follows the system
-void mobile_platform_app_dark(int dark) {
+void mobile_platform_set_appearance(int dark) {
     dispatch_async(dispatch_get_main_queue(), ^{
         appStyle = dark < 0 ? UIUserInterfaceStyleUnspecified : dark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
         for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -490,7 +490,7 @@ static NSString *copyOpened(NSURL *url, NSString *name, bool inPlace) {
 // side, and two files with the same name that arrive together are both kept, the second as name-1.pdf
 static NSMutableSet<NSString *> *arriving;
 
-static NSString *arrivingName(NSURL *url) {
+static NSString *reserveName(NSURL *url) {
     if (arriving == nil) {
         arriving = [NSMutableSet set];
     }
@@ -518,7 +518,7 @@ static void openFiles(NSArray<NSURL *> *urls, NSArray<NSNumber *> *inPlace) {
     }
     NSMutableArray<NSString *> *names = [NSMutableArray array];
     for (NSURL *url in urls) {
-        [names addObject:arrivingName(url)];
+        [names addObject:reserveName(url)];
     }
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSMutableArray<NSString *> *copies = [NSMutableArray array];
@@ -543,7 +543,7 @@ static void openFiles(NSArray<NSURL *> *urls, NSArray<NSNumber *> *inPlace) {
     });
 }
 
-void mobile_platform_open_url(NSURL *url, bool inPlace) {
+void mobile_platform_handle_open_url(NSURL *url, bool inPlace) {
     if (url.isFileURL) {
         openFiles(@[url], @[@(inPlace)]);
     } else {
@@ -551,7 +551,7 @@ void mobile_platform_open_url(NSURL *url, bool inPlace) {
     }
 }
 
-void mobile_platform_open_url_contexts(NSSet<UIOpenURLContext *> *contexts) {
+void mobile_platform_handle_open_url_contexts(NSSet<UIOpenURLContext *> *contexts) {
     NSMutableArray<NSURL *> *files = [NSMutableArray array];
     NSMutableArray<NSNumber *> *inPlace = [NSMutableArray array];
     for (UIOpenURLContext *context in contexts) {

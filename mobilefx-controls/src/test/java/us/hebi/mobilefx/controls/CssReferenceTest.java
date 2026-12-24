@@ -77,7 +77,7 @@ public class CssReferenceTest {
         var rootColors = new TreeSet<String>();
         var colors = new TreeSet<String>();
         for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            for (Rule rule : new CssParser().parse(MobileTheme.class.getResource(MobileTheme.themeResource(platform))).getRules()) {
+            for (Rule rule : new CssParser().parse(MobileTheme.class.getResource(MobileTheme.getStylesheetPath(platform))).getRules()) {
                 boolean root = rule.getSelectors().stream().anyMatch(selector -> selector.toString().equals("*.root"));
                 for (var declaration : rule.getDeclarations()) {
                     String name = declaration.getProperty();
@@ -242,7 +242,7 @@ public class CssReferenceTest {
     // color as the token's name
     private static void collectDefaults(MobileOs platform, Map<String, Property> properties) throws Exception {
         String theme = platform.name().toLowerCase();
-        for (Rule rule : new CssParser().parse(MobileTheme.class.getResource(MobileTheme.themeResource(platform))).getRules()) {
+        for (Rule rule : new CssParser().parse(MobileTheme.class.getResource(MobileTheme.getStylesheetPath(platform))).getRules()) {
             for (var declaration : rule.getDeclarations()) {
                 var property = properties.get(declaration.getProperty());
                 if (property != null && !property.defaults.containsKey(theme)) {
@@ -294,7 +294,7 @@ public class CssReferenceTest {
     }
 
     private static void collectTokens(MobileOs platform, Map<String, Token> tokens) throws Exception {
-        var stylesheet = new CssParser().parse(MobileTheme.class.getResource(MobileTheme.themeResource(platform)));
+        var stylesheet = new CssParser().parse(MobileTheme.class.getResource(MobileTheme.getStylesheetPath(platform)));
         String theme = platform.name().toLowerCase();
         for (Rule rule : stylesheet.getRules()) {
             for (var declaration : rule.getDeclarations()) {

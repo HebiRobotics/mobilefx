@@ -38,7 +38,7 @@ public final class Find {
      * Of the type only, such as the Button and not a Label with the same text
      */
     public static <T extends Node> T byText(Node root, String text, Class<T> type) {
-        return one(root, type, "text \"" + text + "\"", matches(layOut(root), hasText(text)));
+        return getOnlyMatch(root, type, "text \"" + text + "\"", findMatches(layOut(root), hasText(text)));
     }
 
     public static <T extends Node> T byText(Scene scene, String text, Class<T> type) {
@@ -46,7 +46,7 @@ public final class Find {
     }
 
     public static List<Node> allByText(Node root, String text) {
-        return showing(matches(layOut(root), hasText(text)));
+        return filterShowing(findMatches(layOut(root), hasText(text)));
     }
 
     public static List<Node> allByText(Scene scene, String text) {
@@ -65,7 +65,7 @@ public final class Find {
     }
 
     public static <T extends Node> T byStyle(Node root, String selector, Class<T> type) {
-        return one(root, type, "style " + selector, new ArrayList<>(layOut(root).lookupAll(selector)));
+        return getOnlyMatch(root, type, "style " + selector, new ArrayList<>(layOut(root).lookupAll(selector)));
     }
 
     public static <T extends Node> T byStyle(Scene scene, String selector, Class<T> type) {
@@ -73,7 +73,7 @@ public final class Find {
     }
 
     public static List<Node> allByStyle(Node root, String selector) {
-        return showing(new ArrayList<>(layOut(root).lookupAll(selector)));
+        return filterShowing(new ArrayList<>(layOut(root).lookupAll(selector)));
     }
 
     public static List<Node> allByStyle(Scene scene, String selector) {
@@ -93,7 +93,7 @@ public final class Find {
     }
 
     public static <T extends Node> T byAccessibleText(Node root, String text, Class<T> type) {
-        return one(root, type, "accessible text \"" + text + "\"", matches(layOut(root), hasAccessibleText(text)));
+        return getOnlyMatch(root, type, "accessible text \"" + text + "\"", findMatches(layOut(root), hasAccessibleText(text)));
     }
 
     public static <T extends Node> T byAccessibleText(Scene scene, String text, Class<T> type) {
@@ -101,7 +101,7 @@ public final class Find {
     }
 
     public static List<Node> allByAccessibleText(Node root, String text) {
-        return showing(matches(layOut(root), hasAccessibleText(text)));
+        return filterShowing(findMatches(layOut(root), hasAccessibleText(text)));
     }
 
     public static List<Node> allByAccessibleText(Scene scene, String text) {
@@ -142,22 +142,22 @@ public final class Find {
         };
     }
 
-    private static <T extends Node> T one(Node root, Class<T> type, String what, List<Node> matches) {
+    private static <T extends Node> T getOnlyMatch(Node root, Class<T> type, String what, List<Node> matches) {
         var typed = matches.stream().filter(type::isInstance).toList();
-        var showing = showing(typed);
+        var showing = filterShowing(typed);
         String kind = type == Node.class ? "node" : type.getSimpleName();
         if (showing.size() == 1) {
             return type.cast(showing.getFirst());
         }
         if (showing.isEmpty()) {
-            var hidden = typed.isEmpty() ? "" : ", hidden: " + typed.stream().map(node -> node + " (" + whyHidden(node) + ")").toList();
+            var hidden = typed.isEmpty() ? "" : ", hidden: " + typed.stream().map(node -> node + " (" + describeWhyHidden(node) + ")").toList();
             throw new IllegalStateException("no showing " + kind + " with " + what + " in " + root + hidden);
         }
         String kinds = type == Node.class ? "nodes" : type.getSimpleName() + " nodes";
         throw new IllegalStateException(showing.size() + " showing " + kinds + " with " + what + ": " + showing);
     }
 
-    private static String whyHidden(Node node) {
+    private static String describeWhyHidden(Node node) {
         if (node.getScene() == null) {
             return "in no scene";
         }
@@ -183,7 +183,7 @@ public final class Find {
         return root;
     }
 
-    private static List<Node> matches(Node root, Predicate<Node> matches) {
+    private static List<Node> findMatches(Node root, Predicate<Node> matches) {
         var found = new ArrayList<Node>();
         collect(root, matches, found);
         return found;
@@ -200,7 +200,7 @@ public final class Find {
         }
     }
 
-    private static List<Node> showing(List<Node> nodes) {
+    private static List<Node> filterShowing(List<Node> nodes) {
         return nodes.stream().filter(Find::isShowing).toList();
     }
 

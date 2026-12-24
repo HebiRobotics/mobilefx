@@ -32,25 +32,25 @@ class CameraPage extends VBox {
         super(24);
         Button askCamera = new Button("Ask camera");
         askCamera.setOnAction(event -> MobileCamera.requestPermission().thenAcceptAsync(
-                status -> say("camera " + status), Platform::runLater));
+                status -> showResult("camera " + status), Platform::runLater));
         Button askMicrophone = new Button("Ask microphone");
         askMicrophone.setOnAction(event -> MobileCamera.requestMicrophonePermission().thenAcceptAsync(
-                status -> say("microphone " + status), Platform::runLater));
+                status -> showResult("microphone " + status), Platform::runLater));
         Button start = new Button("Start");
         start.setOnAction(event -> {
             if (!MobileCamera.startPreview()) {
-                say("camera not started, permission " + MobileCamera.checkPermission());
+                showResult("camera not started, permission " + MobileCamera.checkPermission());
                 return;
             }
             preview.setVisible(true);
-            say("camera started");
+            showResult("camera started");
         });
         Button stop = new Button("Stop");
         stop.setOnAction(event -> {
             MobileCamera.stopRecording();
             MobileCamera.stopPreview();
             preview.setVisible(false);
-            say("camera stopped");
+            showResult("camera stopped");
         });
         Button record = new Button("Record");
         record.setOnAction(event -> record(false));
@@ -59,12 +59,12 @@ class CameraPage extends VBox {
         Button stopRecording = new Button("Stop recording");
         stopRecording.setOnAction(event -> {
             MobileCamera.stopRecording();
-            Frames recorded = frames;
-            MobileCamera.TimestampSource source = recorded.source();
-            say("recording stopped after " + recorded.count() + " frames, " + size()
+            FrameStats recorded = frames;
+            MobileCamera.TimestampSource source = recorded.getTimestampSource();
+            showResult("recording stopped after " + recorded.getFrameCount() + " frames, " + describeSize()
                     + (source == null ? "" : ", timestamps from " + source)
                     + (source != MobileCamera.TimestampSource.CLOCK ? ""
-                    : ", last frame " + (MobilePlatform.clockNanos() - recorded.lastNanos()) / 1_000_000 + " ms ago"));
+                    : ", last frame " + (MobilePlatform.clockNanos() - recorded.getLastTimestampNanos()) / 1_000_000 + " ms ago"));
         });
 
         placeholder.setMinHeight(240);
@@ -93,12 +93,12 @@ class CameraPage extends VBox {
     }
 
     private void record(boolean audio) {
-        frames = new Frames();
+        frames = new FrameStats();
         MobileCamera.startRecording(file, 30, audio, frames);
-        say("recording to " + file + (audio ? " with audio" : " without audio"));
+        showResult("recording to " + file + (audio ? " with audio" : " without audio"));
     }
 
-    private String size() {
+    private String describeSize() {
         try {
             return Files.size(file) + " bytes";
         } catch (IOException e) {
@@ -109,12 +109,12 @@ class CameraPage extends VBox {
     /**
      * The frame timestamps of one recording. Filled on the camera's thread
      */
-    private final class Frames implements RecordingListener {
+    private final class FrameStats implements RecordingListener {
 
         @Override
         public void onStarted(int width, int height, int fps, int rotationDegrees, boolean audio) {
             String thread = Thread.currentThread().getName();
-            Platform.runLater(() -> say("started " + width + "x" + height + " " + fps + " fps, rotation "
+            Platform.runLater(() -> showResult("started " + width + "x" + height + " " + fps + " fps, rotation "
                     + rotationDegrees + (audio ? ", audio" : ", no audio") + ", thread " + thread));
         }
 
@@ -130,19 +130,19 @@ class CameraPage extends VBox {
             } else if (nanos - shownNanos >= SHOW_INTERVAL_NANOS) {
                 shownNanos = nanos;
                 String text = count + " frames, last gap " + gapNanos / 1_000_000 + " ms";
-                Platform.runLater(() -> say(text));
+                Platform.runLater(() -> showResult(text));
             }
         }
 
-        synchronized int count() {
+        synchronized int getFrameCount() {
             return count;
         }
 
-        synchronized long lastNanos() {
+        synchronized long getLastTimestampNanos() {
             return lastNanos;
         }
 
-        synchronized MobileCamera.TimestampSource source() {
+        synchronized MobileCamera.TimestampSource getTimestampSource() {
             return source;
         }
 
@@ -153,7 +153,7 @@ class CameraPage extends VBox {
 
     }
 
-    private void say(String text) {
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }
@@ -164,7 +164,7 @@ class CameraPage extends VBox {
     private final Label said = new Label();
     private final Region placeholder = new Region();
     private final CameraView preview = new CameraView();
-    private final Consumer<MobileCamera.Failure> failureListener = failure -> say("camera failed: " + failure);
-    private Frames frames = new Frames();
+    private final Consumer<MobileCamera.Failure> failureListener = failure -> showResult("camera failed: " + failure);
+    private FrameStats frames = new FrameStats();
 
 }

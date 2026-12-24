@@ -28,7 +28,7 @@ public final class InputMasks {
      * Express' 15 digits in groups of four, six, and five, such as "3782 822463 10005"
      */
     public static TextFormatter<String> card() {
-        return formatter(new Mask(digits -> digits.startsWith("34") || digits.startsWith("37")
+        return createFormatter(new Mask(digits -> digits.startsWith("34") || digits.startsWith("37")
                 ? "#### ###### #####" : "#### #### #### #### ###"));
     }
 
@@ -57,33 +57,33 @@ public final class InputMasks {
      * @param pattern "#" a digit, "A" a letter, "*" either, anything else a separator
      */
     public static TextFormatter<String> pattern(String pattern) {
-        return formatter(new Mask(characters -> pattern));
+        return createFormatter(new Mask(characters -> pattern));
     }
 
-    private static TextFormatter<String> formatter(Mask mask) {
+    private static TextFormatter<String> createFormatter(Mask mask) {
         return new TextFormatter<>(mask.converter, null, mask);
     }
 
     /**
      * Sets the mask on the field, with its text in the mask's form, and its keyboard. That is the number pad where the
-     * pattern takes digits only, Keys.CHARACTERS where it takes letters, and Keys.PHONE for {@link #phone()}
+     * pattern takes digits only, KeyboardType.CHARACTERS where it takes letters, and KeyboardType.PHONE for {@link #phone()}
      *
      * @param mask from one of the factories here
      */
     public static void install(TextInputControl field, TextFormatter<String> mask) {
         String text = field.getText() == null ? "" : field.getText();
         if (mask.getFilter() instanceof Phone phone) {
-            mask.setValue(phone.converter.fromString(phone.kept("", text, "")));
+            mask.setValue(phone.converter.fromString(phone.filterTyped("", text, "")));
             field.setTextFormatter(mask);
-            InputTraits.setKeyboard(field, InputTraits.Keys.PHONE);
+            InputTraits.setKeyboardType(field, InputTraits.KeyboardType.PHONE);
             return;
         }
         if (!(mask.getFilter() instanceof Mask pattern)) {
             throw new IllegalArgumentException("not a mask of InputMasks: " + mask);
         }
-        mask.setValue(pattern.unmasked(text));
+        mask.setValue(pattern.removeMask(text));
         field.setTextFormatter(mask);
-        InputTraits.setKeyboard(field, pattern.digitsOnly() ? InputTraits.Keys.NUMBER : InputTraits.Keys.CHARACTERS);
+        InputTraits.setKeyboardType(field, pattern.hasOnlyDigitSlots() ? InputTraits.KeyboardType.NUMBER : InputTraits.KeyboardType.CHARACTERS);
     }
 
     private static final class Phone implements UnaryOperator<TextFormatter.Change> {
@@ -95,19 +95,19 @@ public final class InputMasks {
             }
             String old = change.getControlText();
             int start = change.getRangeStart();
-            String typed = kept(old.substring(0, start), change.getText(), old.substring(change.getRangeEnd()));
+            String typed = filterTyped(old.substring(0, start), change.getText(), old.substring(change.getRangeEnd()));
             change.setText(typed);
             change.selectRange(start + typed.length(), start + typed.length());
             return change;
         }
 
-        // The phone pad's characters, a "+" only in front without the separators before it, and digits up to the 15th,
-        // where a cut ends
-        String kept(String before, String typed, String after) {
+        // Keeps the characters of the phone pad. A "+" only counts at the start, without any separators before it. If
+        // there are too many digits, the text ends after the 15th one.
+        String filterTyped(String before, String typed, String after) {
             if (before.isEmpty() && after.startsWith("+")) {
                 return "";
             }
-            int digits = digits(before).length() + digits(after).length();
+            int digits = extractDigits(before).length() + extractDigits(after).length();
             var kept = new StringBuilder();
             int afterDigit = 0;
             for (char c : typed.toCharArray()) {
@@ -129,11 +129,11 @@ public final class InputMasks {
             return kept.toString();
         }
 
-        String value(String text) {
-            return text.startsWith("+") ? "+" + digits(text) : digits(text);
+        String extractValue(String text) {
+            return text.startsWith("+") ? "+" + extractDigits(text) : extractDigits(text);
         }
 
-        private static String digits(String text) {
+        private static String extractDigits(String text) {
             var digits = new StringBuilder();
             for (char c : text.toCharArray()) {
                 if (Character.digit(c, 10) >= 0) {
@@ -148,13 +148,13 @@ public final class InputMasks {
         final StringConverter<String> converter = new StringConverter<>() {
             @Override
             public String toString(String value) {
-                return value == null ? "" : value.equals(value(shown)) ? shown : value;
+                return value == null ? "" : value.equals(extractValue(shown)) ? shown : value;
             }
 
             @Override
             public String fromString(String text) {
                 shown = text;
-                return value(text);
+                return extractValue(text);
             }
         };
 
@@ -180,19 +180,19 @@ public final class InputMasks {
                 return change;
             }
             String old = change.getControlText();
-            String pattern = patterns.apply(typed(old));
+            String pattern = patterns.apply(getLettersAndDigits(old));
             int start = change.getRangeStart();
             int end = change.getRangeEnd();
             // a backspace over separators only deletes the character before them
-            if (change.getText().isEmpty() && end > start && kept(pattern, old, start, end).isEmpty()) {
-                while (start > 0 && kept(pattern, old, start - 1, start).isEmpty()) {
+            if (change.getText().isEmpty() && end > start && getSlotCharacters(pattern, old, start, end).isEmpty()) {
+                while (start > 0 && getSlotCharacters(pattern, old, start - 1, start).isEmpty()) {
                     start--;
                 }
                 start = Math.max(0, start - 1);
             }
-            String before = kept(pattern, old, 0, start);
-            String typed = typed(change.getText());
-            String after = kept(pattern, old, end, old.length());
+            String before = getSlotCharacters(pattern, old, 0, start);
+            String typed = getLettersAndDigits(change.getText());
+            String after = getSlotCharacters(pattern, old, end, old.length());
             int[] caret = {before.length() + typed.length()};
             String masked = mask(before + typed + after, caret);
             change.setRange(0, old.length());
@@ -201,18 +201,18 @@ public final class InputMasks {
             return change;
         }
 
-        // a text in the mask's form is read by its slots, any other by its letters and digits
-        String unmasked(String text) {
-            String kept = kept(patterns.apply(typed(text)), text, 0, text.length());
-            return mask(kept, new int[]{0}).equals(text) ? kept : typed(text);
+        // reads a text in the form of the mask by the slots, and any other text by its letters and digits
+        String removeMask(String text) {
+            String kept = getSlotCharacters(patterns.apply(getLettersAndDigits(text)), text, 0, text.length());
+            return mask(kept, new int[]{0}).equals(text) ? kept : getLettersAndDigits(text);
         }
 
-        boolean digitsOnly() {
+        boolean hasOnlyDigitSlots() {
             return patterns.apply("").chars().filter(Mask::isSlot).allMatch(slot -> slot == DIGIT);
         }
 
-        // the characters of the field's text in its slots, leaving out those in a separator's place
-        private static String kept(String pattern, String text, int from, int to) {
+        // the characters in the slots of the text, without the ones at the position of a separator
+        private static String getSlotCharacters(String pattern, String text, int from, int to) {
             var kept = new StringBuilder();
             for (int i = from; i < to; i++) {
                 char c = text.charAt(i);
@@ -223,7 +223,7 @@ public final class InputMasks {
             return kept.toString();
         }
 
-        private static String typed(String text) {
+        private static String getLettersAndDigits(String text) {
             var typed = new StringBuilder();
             for (char c : text.toCharArray()) {
                 if (Character.isLetterOrDigit(c)) {
@@ -289,7 +289,7 @@ public final class InputMasks {
 
             @Override
             public String fromString(String text) {
-                return unmasked(text);
+                return removeMask(text);
             }
         };
 

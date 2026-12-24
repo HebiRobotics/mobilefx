@@ -47,7 +47,7 @@ final class MobileLogger implements System.Logger {
         if (!isLoggable(level)) {
             return;
         }
-        String text = localized(bundle, msg);
+        String text = localize(bundle, msg);
         if (thrown != null) {
             StringWriter trace = new StringWriter();
             thrown.printStackTrace(new PrintWriter(trace));
@@ -61,11 +61,11 @@ final class MobileLogger implements System.Logger {
         if (!isLoggable(level)) {
             return;
         }
-        String pattern = localized(bundle, format);
+        String pattern = localize(bundle, format);
         write(level, params == null || params.length == 0 ? pattern : MessageFormat.format(pattern, params));
     }
 
-    private static String localized(ResourceBundle bundle, String key) {
+    private static String localize(ResourceBundle bundle, String key) {
         return bundle != null && key != null && bundle.containsKey(key) ? bundle.getString(key) : String.valueOf(key);
     }
 
@@ -74,16 +74,16 @@ final class MobileLogger implements System.Logger {
         try (PinnedObject pinned = PinnedObject.create(chars)) {
             int start = 0;
             do {
-                int end = pieceEnd(chars, start, PIECE_BYTES);
+                int end = findPieceEnd(chars, start, PIECE_BYTES);
                 write0(log, level.ordinal(), pinned.addressOfArrayElement(start), end - start);
                 start = end < chars.length && chars[end] == '\n' ? end + 1 : end;
             } while (start < chars.length);
         }
     }
 
-    // The end of the piece from start: at its last line break within capacity bytes, else at the start of the
-    // character the capacity ends in
-    static int pieceEnd(byte[] chars, int start, int capacity) {
+    // The end of the piece that begins at start. This is the last line break within capacity bytes, or without one the
+    // start of the character that would be split.
+    static int findPieceEnd(byte[] chars, int start, int capacity) {
         if (chars.length - start <= capacity) {
             return chars.length;
         }
@@ -109,19 +109,19 @@ final class MobileLogger implements System.Logger {
 
     // The OS's log of that name, kept for good
     private static VoidPointer open0(CCharPointer name) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return null;
     }
 
     // Whether the OS's log accepts the ordinal of System.Logger.Level, from any thread
     private static int enabled0(VoidPointer log, int level) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // length bytes of UTF-8 as one entry, from any thread
     private static void write0(VoidPointer log, int level, CCharPointer chars, int length) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }

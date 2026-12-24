@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -71,7 +71,7 @@ public class MobileFxTest {
     }
 
     @AfterEach
-    public void hide() {
+    public void hideStage() {
         onFx(() -> {
             if (stage != null) {
                 stage.hide();
@@ -86,7 +86,7 @@ public class MobileFxTest {
             stage = new Stage();
             stage.setScene(new Scene(new StackPane(), 400, 800));
             stage.show();
-            MobileFx.followStage(stage);
+            MobileFx.setStage(stage);
             assertFalse(MobileFx.landscapeProperty().get(), "400x800");
 
             stage.setWidth(800);
@@ -127,7 +127,7 @@ public class MobileFxTest {
         onFx(() -> {
             stage = new Stage();
             stage.setScene(new Scene(new StackPane(), 800, 400));
-            MobileFx.followStage(stage);
+            MobileFx.setStage(stage);
             assertTrue(MobileFx.landscapeProperty().get(), "800x400");
 
             stage.setScene(new Scene(new StackPane(), 400, 800));
@@ -144,10 +144,10 @@ public class MobileFxTest {
     @Test
     public void throwsOffTheFxThread() {
         onFx(MobileFx::systemDarkProperty);
-        var error = assertThrows(IllegalStateException.class, MobileFx::checkReady);
+        var error = assertThrows(IllegalStateException.class, MobileFx::checkFxThread);
         assertTrue(error.getMessage().endsWith(Thread.currentThread().getName()), error.getMessage());
         onFx(() -> {
-            MobileFx.checkReady();
+            MobileFx.checkFxThread();
             return null;
         });
     }
@@ -173,26 +173,26 @@ public class MobileFxTest {
 
     @Test
     public void nativeViewFollowsTheAppearanceWhileShown() throws Exception {
-        FxTester.useTheme(MobileTheme.getPlatform(), ColorScheme.LIGHT);
+        FxTestToolkit.useTheme(MobileTheme.getPlatform(), ColorScheme.LIGHT);
         var seen = new ArrayList<MobilePlatform.Appearance>();
         var handle = NativeViewHandle.of(9);
-        handle.setOnAppearance(seen::add);
-        var view = onFx(() -> MobileFx.nativeView(handle));
+        handle.setAppearanceHandler(seen::add);
+        var view = onFx(() -> MobileFx.createNativeView(handle));
         assertEquals(List.of(MobilePlatform.Appearance.LIGHT), seen, "at creation");
 
         view.setPrefSize(200, 100);
         var root = new Pane(view);
-        var scene = FxTester.showScene(() -> new Scene(root, 300, 400), 300, 400);
-        FxTester.runAndWait(() -> FxTester.layoutPulse(scene));
-        FxTester.runAndWait(() -> MobileTheme.setAppearance(MobileTheme.Appearance.DARK));
+        var scene = FxTestToolkit.showScene(() -> new Scene(root, 300, 400), 300, 400);
+        FxTestToolkit.runAndWait(() -> FxTestToolkit.runLayoutPulse(scene));
+        FxTestToolkit.runAndWait(() -> MobileTheme.setAppearance(MobileTheme.Appearance.DARK));
         assertEquals(List.of(MobilePlatform.Appearance.LIGHT, MobilePlatform.Appearance.LIGHT, MobilePlatform.Appearance.DARK), seen, "shown, then dark");
 
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             root.getChildren().clear();
             MobileTheme.setAppearance(MobileTheme.Appearance.LIGHT);
         });
         assertEquals(3, seen.size(), "out of the scene");
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     // a resized window resizes its scene in a later event

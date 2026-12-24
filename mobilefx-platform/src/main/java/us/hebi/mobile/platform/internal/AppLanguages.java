@@ -21,8 +21,8 @@ public final class AppLanguages {
     public static void setDefaultLocale() {
         Locale format = Locale.getDefault(Locale.Category.FORMAT);
         String user = System.getProperty("mobile.user.languages", "");
-        List<Locale> userLanguages = user.isBlank() ? List.of(Locale.getDefault()) : tags(user);
-        Locale.setDefault(match(userLanguages, tags(System.getProperty("mobile.app.languages", ""))));
+        List<Locale> userLanguages = user.isBlank() ? List.of(Locale.getDefault()) : parseTags(user);
+        Locale.setDefault(findLanguage(userLanguages, parseTags(System.getProperty("mobile.app.languages", ""))));
         Locale.setDefault(Locale.Category.FORMAT, format);
     }
 
@@ -30,15 +30,15 @@ public final class AppLanguages {
      * @param declared the app's languages, the fallback first. A script or region must agree with the user's
      *                 where both state one
      */
-    static Locale match(List<Locale> user, List<Locale> declared) {
+    static Locale findLanguage(List<Locale> user, List<Locale> declared) {
         if (declared.isEmpty()) {
             return Locale.ENGLISH;
         }
         for (Locale language : user) {
             for (Locale app : declared) {
                 if (language.getLanguage().equals(app.getLanguage())
-                        && agrees(language.getScript(), app.getScript())
-                        && agrees(language.getCountry(), app.getCountry())) {
+                        && matchesIfSet(language.getScript(), app.getScript())
+                        && matchesIfSet(language.getCountry(), app.getCountry())) {
                     return language;
                 }
             }
@@ -47,7 +47,7 @@ public final class AppLanguages {
     }
 
     // Comma separated language tags, "en,de"
-    static List<Locale> tags(String tags) {
+    static List<Locale> parseTags(String tags) {
         List<Locale> locales = new ArrayList<>();
         for (String tag : tags.split(",")) {
             if (!tag.isBlank()) {
@@ -57,7 +57,7 @@ public final class AppLanguages {
         return locales;
     }
 
-    private static boolean agrees(String user, String app) {
+    private static boolean matchesIfSet(String user, String app) {
         return user.isEmpty() || app.isEmpty() || user.equals(app);
     }
 

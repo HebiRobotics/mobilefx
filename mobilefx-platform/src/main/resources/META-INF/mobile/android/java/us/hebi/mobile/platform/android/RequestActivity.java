@@ -52,16 +52,16 @@ public final class RequestActivity extends Activity {
             // A first denial brings the rationale, and a dismissed question leaves it as it was
             if (grantResults[i] != PackageManager.PERMISSION_GRANTED && rationales != null && i < rationales.length
                     && rationales[i] && !shouldShowRequestPermissionRationale(permissions[i])) {
-                MobileHost.blocked(permissions[i]);
+                MobileHost.rememberBlocked(permissions[i]);
             }
         }
-        MobileHost.permissionResult(getIntent().getLongExtra(REQUEST, 0), granted);
+        MobileHost.deliverPermissionResult(getIntent().getLongExtra(REQUEST, 0), granted);
         finish();
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        MobileHost.activityResult(getIntent().getLongExtra(REQUEST, 0), resultCode, data);
+        MobileHost.deliverActivityResult(getIntent().getLongExtra(REQUEST, 0), resultCode, data);
         finish();
     }
 
@@ -75,9 +75,9 @@ public final class RequestActivity extends Activity {
         }
         long request = getIntent().getLongExtra(REQUEST, 0);
         if (getIntent().hasExtra(PERMISSIONS)) {
-            MobileHost.permissionResult(request, false);
+            MobileHost.deliverPermissionResult(request, false);
         } else {
-            MobileHost.activityResult(request, RESULT_CANCELED, null);
+            MobileHost.deliverActivityResult(request, RESULT_CANCELED, null);
         }
     }
 

@@ -102,7 +102,7 @@ int mobile_location_permission(void) {
 
 // The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on
 // the main thread
-int mobile_location_request(long long request) {
+int mobile_location_request_permission(long long request) {
     CLAuthorizationStatus status = authorizationStatus();
     if (status != kCLAuthorizationStatusNotDetermined) {
         return isGranted(status);

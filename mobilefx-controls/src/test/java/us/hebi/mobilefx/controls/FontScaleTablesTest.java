@@ -120,17 +120,17 @@ public class FontScaleTablesTest {
                 case TAB, COUNT, WHEEL, DAY, WEEKDAY, TIME, TIME_INPUT, SEGMENT, TOOLBAR_SEGMENT -> null;
             };
             if (style != null) {
-                assertEquals(style.pt(1.0), role.basePx(MobileOs.IOS), 1e-9, role.name());
+                assertEquals(style.computePointSize(1.0), role.getBasePx(MobileOs.IOS), 1e-9, role.name());
             }
         }
     }
 
     private static double ios(TextRole role, double scale) {
-        return FontScaleTables.px(MobileOs.IOS, role, scale);
+        return FontScaleTables.computeFontSize(MobileOs.IOS, role, scale);
     }
 
     private static double android(TextRole role, double scale) {
-        return FontScaleTables.px(MobileOs.ANDROID, role, scale);
+        return FontScaleTables.computeFontSize(MobileOs.ANDROID, role, scale);
     }
 
 }

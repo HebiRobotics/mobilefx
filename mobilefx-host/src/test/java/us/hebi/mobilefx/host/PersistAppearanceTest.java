@@ -6,7 +6,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -33,7 +33,7 @@ public class PersistAppearanceTest {
         }
         started.await();
         Platform.setImplicitExit(false);
-        FxTester.runAndWait(MobileFx::systemDarkProperty);
+        FxTestToolkit.runAndWait(MobileFx::systemDarkProperty);
     }
 
     @AfterEach

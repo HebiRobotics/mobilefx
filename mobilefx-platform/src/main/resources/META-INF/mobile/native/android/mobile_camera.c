@@ -58,8 +58,8 @@ void mobile_camera_stop(void) {
 
 // Called by MobileCamera.getPreview: the id of a new preview view, 0 without
 // Dalvik
-int mobile_camera_preview(void) {
-    return mobile_platform_call_dalvik_int(CAMERA_CLASS, &dalvikCameraClass, "preview", "()I");
+int mobile_camera_create_preview(void) {
+    return mobile_platform_call_dalvik_int(CAMERA_CLASS, &dalvikCameraClass, "createPreview", "()I");
 }
 
 // Called by MobileCamera.setPreviewFill
@@ -90,8 +90,8 @@ void mobile_camera_stop_recording(void) {
     mobile_platform_call_dalvik(CAMERA_CLASS, &dalvikCameraClass, "stopRecording", "()V");
 }
 
-// Called by MobileCamera.takeStill. 0 without Dalvik or without a running
-// camera makes the image report it, otherwise nativeStill answers
+// Called by MobileCamera.takePicture. Returns 0 without Dalvik or without a running camera, which makes the future fail.
+// Otherwise nativeStill answers
 int mobile_camera_take_still(char *path, long long request) {
     return mobile_platform_call_dalvik_boolean(CAMERA_CLASS, &dalvikCameraClass, "takeStill", "(Ljava/lang/String;J)Z",
             path, (jlong) request);

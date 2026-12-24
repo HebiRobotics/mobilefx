@@ -22,8 +22,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.SystemBarsPreview.NavigationMode;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,7 +49,7 @@ public class SystemBarsPreviewTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
@@ -67,24 +67,24 @@ public class SystemBarsPreviewTest {
         var bars = bars(MobileOs.ANDROID, ColorScheme.LIGHT, 393, 852, new Insets(26, 0, 24, 0));
         assertInstanceOf(MaterialSystemBarsPreviewSkin.class, bars.getSkin());
         bars.setStatusBarVisible(true);
-        layout(bars);
+        layOut(bars);
         assertEquals(10, visibleShapes(bars).size(), "clock, signal, Wi-Fi and battery");
         assertInside(bars, 0, 26);
         bars.setStatusBarVisible(false);
         bars.setNavigationBarVisible(true);
-        layout(bars);
+        layOut(bars);
         assertEquals(List.of(bars.lookup(".handle")), visibleShapes(bars));
         assertInside(bars, 852 - 24, 852);
 
         bars = bars(MobileOs.IOS, ColorScheme.LIGHT, 393, 852, new Insets(59, 0, 34, 0));
         assertInstanceOf(CupertinoSystemBarsPreviewSkin.class, bars.getSkin());
         bars.setStatusBarVisible(true);
-        layout(bars);
+        layOut(bars);
         assertEquals(15, visibleShapes(bars).size(), "clock, signal, Wi-Fi and battery");
         assertInside(bars, 0, 59);
         bars.setStatusBarVisible(false);
         bars.setNavigationBarVisible(true);
-        layout(bars);
+        layOut(bars);
         assertEquals(List.of(bars.lookup(".home-indicator")), visibleShapes(bars));
         assertInside(bars, 852 - 34, 852);
     }
@@ -93,7 +93,7 @@ public class SystemBarsPreviewTest {
     public void placesTheStatusGlyphs() {
         var ios = bars(MobileOs.IOS, ColorScheme.LIGHT, 393, 852, new Insets(59, 0, 34, 0));
         ios.setStatusBarVisible(true);
-        layout(ios);
+        layOut(ios);
         double island = 126;
         var clock = bounds(ios.lookupAll(".fill").stream().filter(node -> scene(node).getMaxX() < 393 / 2.0).toList());
         var icons = bounds(ios.lookupAll(".fill").stream().filter(node -> scene(node).getMinX() > 393 / 2.0).toList());
@@ -103,7 +103,7 @@ public class SystemBarsPreviewTest {
 
         var android = bars(MobileOs.ANDROID, ColorScheme.LIGHT, 393, 852, new Insets(26, 0, 24, 0));
         android.setStatusBarVisible(true);
-        layout(android);
+        layOut(android);
         var glyphs = bounds(visibleShapes(android));
         assertEquals(34, glyphs.getMinX(), 0.5, "the clock's inset");
         assertEquals(393 - 35, glyphs.getMaxX(), 0.5, "the battery's");
@@ -114,7 +114,7 @@ public class SystemBarsPreviewTest {
     public void movesTheIosRowIntoALowBand() {
         var bars = bars(MobileOs.IOS, ColorScheme.LIGHT, 360, 800, new Insets(26, 0, 0, 0));
         bars.setStatusBarVisible(true);
-        layout(bars);
+        layOut(bars);
         assertEquals(15, visibleShapes(bars).size());
         assertInside(bars, 0, 26);
     }
@@ -128,7 +128,7 @@ public class SystemBarsPreviewTest {
         for (var scheme : ColorScheme.values()) {
             var bars = bars(MobileOs.ANDROID, scheme, 393, 852, new Insets(54, 0, 24, 0));
             bars.setStatusBarVisible(true);
-            layout(bars);
+            layOut(bars);
             var params = new SnapshotParameters();
             params.setFill(Color.TRANSPARENT);
             params.setTransform(Transform.scale(3, 3));
@@ -146,7 +146,7 @@ public class SystemBarsPreviewTest {
         for (double band : new double[]{24, 34}) {
             var bars = bars(MobileOs.ANDROID, ColorScheme.LIGHT, 411, 914, new Insets(24, 0, band, 0));
             bars.setNavigationBarVisible(true);
-            layout(bars);
+            layOut(bars);
             var handle = scene(bars.lookup(".handle"));
             assertEquals(108, handle.getWidth(), 0.01, "at " + band);
             assertEquals(4, handle.getHeight(), 0.01, "at " + band);
@@ -160,7 +160,7 @@ public class SystemBarsPreviewTest {
         for (var scheme : ColorScheme.values()) {
             var bars = bars(MobileOs.IOS, scheme, 393, 852, new Insets(59, 0, 34, 0));
             bars.setNavigationBarVisible(true);
-            layout(bars);
+            layOut(bars);
             var indicator = (Shape) bars.lookup(".home-indicator");
             var bounds = scene(indicator);
             assertEquals(140, bounds.getWidth(), 0.01);
@@ -171,11 +171,11 @@ public class SystemBarsPreviewTest {
         }
         var narrow = bars(MobileOs.IOS, ColorScheme.LIGHT, 375, 812, new Insets(44, 0, 34, 0));
         narrow.setNavigationBarVisible(true);
-        layout(narrow);
+        layOut(narrow);
         assertEquals(134, scene(narrow.lookup(".home-indicator")).getWidth(), 0.01, "on a 375 wide screen");
         var landscape = bars(MobileOs.IOS, ColorScheme.LIGHT, 852, 393, new Insets(0, 59, 21, 59));
         landscape.setNavigationBarVisible(true);
-        layout(landscape);
+        layOut(landscape);
         var bounds = scene(landscape.lookup(".home-indicator"));
         assertEquals(140, bounds.getWidth(), 0.01, "of the short side");
         assertEquals(852 / 2.0, bounds.getCenterX(), 0.01, "centered");
@@ -186,11 +186,11 @@ public class SystemBarsPreviewTest {
     public void drawsThreeButtonNavigationAsAosp() {
         var bars = bars(MobileOs.ANDROID, ColorScheme.LIGHT, 411, 914, new Insets(24, 0, 48, 0));
         bars.setNavigationBarVisible(true);
-        layout(bars);
+        layOut(bars);
         assertEquals(NavigationMode.GESTURE, bars.getNavigationMode(), "by default");
         assertEquals(List.of(bars.lookup(".handle")), visibleShapes(bars));
         bars.setNavigationMode(NavigationMode.THREE_BUTTON);
-        layout(bars);
+        layOut(bars);
         assertEquals(4, visibleShapes(bars).size(), "the scrim, back, home and recents without the handle");
         double[] centers = {411 / 4.0, 411 / 2.0, 411 * 3 / 4.0};
         String[] names = {".back", ".home", ".recents"};
@@ -211,13 +211,13 @@ public class SystemBarsPreviewTest {
             assertEquals(y + icons[i][3], icon.getMaxY(), 0.01, names[i]);
         }
         bars.setNavigationMode(NavigationMode.GESTURE);
-        layout(bars);
+        layOut(bars);
         assertEquals(List.of(bars.lookup(".handle")), visibleShapes(bars), "the handle again");
 
         var ios = bars(MobileOs.IOS, ColorScheme.LIGHT, 393, 852, new Insets(59, 0, 48, 0));
         ios.setNavigationBarVisible(true);
         ios.setNavigationMode(NavigationMode.THREE_BUTTON);
-        layout(ios);
+        layOut(ios);
         assertEquals(List.of(ios.lookup(".home-indicator")), visibleShapes(ios), "iOS ignores the mode");
         assertNull(ios.lookup(".key"));
     }
@@ -230,7 +230,7 @@ public class SystemBarsPreviewTest {
             var bars = bars(MobileOs.ANDROID, ColorScheme.LIGHT, 914, 411, safeArea);
             bars.setNavigationBarVisible(true);
             bars.setNavigationMode(NavigationMode.THREE_BUTTON);
-            layout(bars);
+            layOut(bars);
             String side = right ? "right" : "left";
             assertEquals(4, visibleShapes(bars).size(), side);
             double[] centers = {411 / 4.0, 411 / 2.0, 411 * 3 / 4.0};
@@ -255,7 +255,7 @@ public class SystemBarsPreviewTest {
                 assertEquals(y + extents[3], icon.getMaxY(), 0.01, "upright and centered " + side + names[i]);
             }
             bars.setNavigationMode(NavigationMode.GESTURE);
-            layout(bars);
+            layOut(bars);
             assertEquals(List.of(), visibleShapes(bars), "no handle down the " + side);
         }
     }
@@ -273,7 +273,7 @@ public class SystemBarsPreviewTest {
                         : bars(MobileOs.ANDROID, scheme, 914, 411, bands.get(i));
                 bars.setNavigationBarVisible(true);
                 bars.setNavigationMode(NavigationMode.THREE_BUTTON);
-                layout(bars);
+                layOut(bars);
                 var what = scheme + (portrait ? " portrait" : " landscape");
                 var scrim = bars.lookup(".scrim");
                 assertNotNull(scrim, what);
@@ -282,7 +282,7 @@ public class SystemBarsPreviewTest {
                 var fill = ((Shape) scrim).getFill();
                 assertEquals(scheme == ColorScheme.DARK ? Color.web("#1b1b1b80") : Color.web("#ffffffe6"), fill, what);
                 bars.setNavigationMode(NavigationMode.GESTURE);
-                layout(bars);
+                layOut(bars);
                 assertFalse(visibleShapes(bars).contains(scrim), "only the handle with gestures " + what);
             }
         }
@@ -342,16 +342,16 @@ public class SystemBarsPreviewTest {
             var bars = shown(mode, false);
             var light = fill(bars, glyph);
             bars.getScene().getPreferences().setColorScheme(ColorScheme.DARK);
-            FxTester.advance(Duration.millis(100));
+            FxTestToolkit.advance(Duration.millis(100));
             var fading = fill(bars, glyph);
             assertNotEquals(light, fading, glyph + " mid-way");
             assertNotEquals(dark, fading, glyph + " mid-way");
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(dark, fill(bars, glyph), glyph + " at the end");
 
             var off = shown(mode, true);
             off.getScene().getPreferences().setColorScheme(ColorScheme.DARK);
-            FxTester.advance(Duration.millis(16));
+            FxTestToolkit.advance(Duration.millis(16));
             assertEquals(dark, fill(off, glyph), glyph + " in the first pulse with motion off");
         }
     }
@@ -364,63 +364,63 @@ public class SystemBarsPreviewTest {
             var key = scene(bars.lookup(".home"));
             var ripple = bars.lookup(".home .key-ripple");
             assertFalse(ripple.isVisible(), "at rest" + what);
-            Touch.press(bars.getScene(), key.getCenterX(), key.getCenterY());
-            FxTester.advance(Duration.millis(20));
+            FakeTouch.press(bars.getScene(), key.getCenterX(), key.getCenterY());
+            FxTestToolkit.advance(Duration.millis(20));
             assertTrue(ripple.isVisible(), "pressed" + what);
             assertEquals(1, ripple.getOpacity(), "pressed" + what);
             var early = scene(ripple);
             assertEquals(key.getCenterX(), early.getCenterX(), 0.01, "centered" + what);
             assertEquals(48, early.getHeight(), 0.01, "as high as the key" + what);
-            FxTester.advance(Duration.millis(80));
+            FxTestToolkit.advance(Duration.millis(80));
             var later = scene(ripple);
             assertTrue(later.getWidth() > early.getWidth(), "growing" + what + ": " + early + " to " + later);
             assertEquals(key.getCenterX(), later.getCenterX(), 0.01, "centered" + what);
-            FxTester.advance(Duration.millis(300));
+            FxTestToolkit.advance(Duration.millis(300));
             assertEquals(70 * 1.35, scene(ripple).getWidth(), 0.01, "past 350 ms" + what);
             assertEquals(1, ripple.getOpacity(), "held" + what);
-            Touch.release(bars.getScene(), key.getCenterX(), key.getCenterY());
-            FxTester.advance(Duration.millis(450 + 20));
+            FakeTouch.release(bars.getScene(), key.getCenterX(), key.getCenterY());
+            FxTestToolkit.advance(Duration.millis(450 + 20));
             assertFalse(ripple.isVisible(), "faded out" + what);
             assertEquals(0, ripple.getOpacity(), "faded out" + what);
         }
         var bars = shown(NavigationMode.THREE_BUTTON, false);
         bars.setSafeArea(new Insets(24, 48, 0, 0));
-        layout(bars);
+        layOut(bars);
         var key = scene(bars.lookup(".home"));
         var ripple = bars.lookup(".home .key-ripple");
-        Touch.press(bars.getScene(), key.getCenterX(), key.getCenterY());
-        FxTester.advance(Duration.millis(100));
+        FakeTouch.press(bars.getScene(), key.getCenterX(), key.getCenterY());
+        FxTestToolkit.advance(Duration.millis(100));
         var early = scene(ripple);
         assertEquals(48, early.getWidth(), 0.01, "as wide as a vertical key");
         assertEquals(key.getCenterY(), early.getCenterY(), 0.01, "centered");
-        FxTester.advance(Duration.millis(300));
+        FxTestToolkit.advance(Duration.millis(300));
         assertEquals(70 * 1.35, scene(ripple).getHeight(), 0.01, "grown down the key past 350 ms");
         assertEquals(key.getCenterY(), scene(ripple).getCenterY(), 0.01, "centered");
-        Touch.release(bars.getScene(), key.getCenterX(), key.getCenterY());
+        FakeTouch.release(bars.getScene(), key.getCenterX(), key.getCenterY());
     }
 
     @FxTest
     public void followsTheSystemSafeAreaUntilItsOwnIsSet() {
         var system = new SimpleObjectProperty<>(new Insets(26, 0, 24, 0));
-        MobileTheme.Host.setSystemSafeArea(system);
+        SystemServices.setSystemSafeArea(system);
         try {
             var bars = bars(MobileOs.ANDROID, ColorScheme.LIGHT, 393, 852, null);
             bars.setNavigationBarVisible(true);
-            layout(bars);
+            layOut(bars);
             assertEquals(852 - 10, scene(bars.lookup(".handle")).getMaxY(), 0.01);
             system.set(new Insets(26, 0, 0, 0));
-            layout(bars);
+            layOut(bars);
             assertEquals(List.of(), visibleShapes(bars), "no bottom band");
             bars.setSafeArea(new Insets(0, 0, 24, 0));
-            layout(bars);
+            layOut(bars);
             assertEquals(List.of(bars.lookup(".handle")), visibleShapes(bars), "its own");
             assertEquals(852 - 10, scene(bars.lookup(".handle")).getMaxY(), 0.01, "its own");
             system.set(new Insets(26, 0, 48, 0));
             bars.setSafeArea(Insets.EMPTY);
-            layout(bars);
+            layOut(bars);
             assertEquals(List.of(), visibleShapes(bars), "its own over the system's");
         } finally {
-            MobileTheme.Host.setSystemSafeArea(null);
+            SystemServices.setSystemSafeArea(null);
         }
     }
 
@@ -435,9 +435,9 @@ public class SystemBarsPreviewTest {
                 assertSame(bars, root.lookup(".system-bars-preview"), system.name());
                 assertFalse(root.isOverlayShowing(), system + " drawn as the system's");
                 assertEquals(system == MobileOs.DESKTOP, bars.isStatusBarVisible(), system.name());
-                assertEquals(system == MobileOs.IOS ? NavigationMode.THREE_BUTTON : NavigationMode.GESTURE, bars.getNavigationMode(), system.name());
+                assertEquals(system.isIos() ? NavigationMode.THREE_BUTTON : NavigationMode.GESTURE, bars.getNavigationMode(), system.name());
                 MobileTheme.setPlatform(MobileOs.ANDROID);
-                assertEquals(system != MobileOs.ANDROID, bars.isNavigationBarVisible(), system + " under the Android theme");
+                assertEquals(!system.isAndroid(), bars.isNavigationBarVisible(), system + " under the Android theme");
                 MobileTheme.setPlatform(MobileOs.IOS);
                 assertEquals(system == MobileOs.DESKTOP, bars.isNavigationBarVisible(), system + " under the iOS theme");
             }
@@ -471,7 +471,7 @@ public class SystemBarsPreviewTest {
     public void widensTheSafeAreaForTheKeysOnAnIphone() {
         var platform = MobileTheme.getPlatform();
         var reported = new SimpleObjectProperty<>(new Insets(59, 0, 34, 0));
-        MobileTheme.Host.setSystemSafeArea(reported);
+        SystemServices.setSystemSafeArea(reported);
         try {
             MobileTheme.setPlatform(MobileOs.ANDROID);
             new MobileRoot(new StackPane()).showSystemBarsPreview(MobileOs.ANDROID);
@@ -488,7 +488,7 @@ public class SystemBarsPreviewTest {
             MobileTheme.setPlatform(MobileOs.IOS);
             assertEquals(new Insets(0, 20, 21, 20), MobileTheme.getSystemSafeArea(), "the iPhone's own under the iOS theme");
         } finally {
-            MobileTheme.Host.setSystemSafeArea(null);
+            SystemServices.setSystemSafeArea(null);
             MobileTheme.setPlatform(platform);
         }
     }
@@ -497,7 +497,7 @@ public class SystemBarsPreviewTest {
     public void givesTheSafeAreaBackOnHide() {
         var platform = MobileTheme.getPlatform();
         var reported = new SimpleObjectProperty<>(new Insets(59, 0, 34, 0));
-        MobileTheme.Host.setSystemSafeArea(reported);
+        SystemServices.setSystemSafeArea(reported);
         try {
             MobileTheme.setPlatform(MobileOs.ANDROID);
             var root = new MobileRoot(new StackPane());
@@ -511,7 +511,7 @@ public class SystemBarsPreviewTest {
             MobileTheme.setPlatform(MobileOs.IOS);
             assertTrue(bars.isNavigationBarVisible(), "no longer following the platform");
         } finally {
-            MobileTheme.Host.setSystemSafeArea(null);
+            SystemServices.setSystemSafeArea(null);
             MobileTheme.setPlatform(platform);
         }
     }
@@ -521,21 +521,21 @@ public class SystemBarsPreviewTest {
         var bars = bars(MobileOs.ANDROID, ColorScheme.LIGHT, 393, 852, new Insets(0.4, 0, 0, 0));
         bars.setStatusBarVisible(true);
         bars.setNavigationBarVisible(true);
-        layout(bars);
+        layOut(bars);
         assertEquals(List.of(), visibleShapes(bars));
         bars.setSafeArea(new Insets(1, 0, 1, 0));
-        layout(bars);
+        layOut(bars);
         assertEquals(11, visibleShapes(bars).size(), "both at one pixel");
         bars.setSafeArea(Insets.EMPTY);
-        layout(bars);
+        layOut(bars);
         assertEquals(List.of(), visibleShapes(bars), "none without a safe area");
     }
 
     @Test
     public void takesNoFocusAndNoTouch() throws Exception {
-        var button = FxTester.runAndWait(() -> new Button("Below"));
-        var bars = FxTester.runAndWait(() -> new SystemBarsPreview());
-        var scene = FxTester.showScene(() -> {
+        var button = FxTestToolkit.runAndWait(() -> new Button("Below"));
+        var bars = FxTestToolkit.runAndWait(() -> new SystemBarsPreview());
+        var scene = FxTestToolkit.showScene(() -> {
             var content = new StackPane(button);
             button.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
             var root = new MobileRoot(content);
@@ -544,28 +544,28 @@ public class SystemBarsPreviewTest {
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 411, 914);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             bars.setSafeArea(new Insets(24, 0, 24, 0));
             bars.setNavigationBarVisible(true);
             bars.setStatusBarVisible(true);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertFalse(bars.isFocusTraversable());
             int[] pressed = {0};
             button.setOnMousePressed(event -> pressed[0]++);
             var handle = scene(bars.lookup(".handle"));
-            Touch.tap(scene, handle.getCenterX(), handle.getCenterY());
-            Touch.tap(scene, 34 + 5, 12);
+            FakeTouch.tap(scene, handle.getCenterX(), handle.getCenterY());
+            FakeTouch.tap(scene, 34 + 5, 12);
             assertEquals(2, pressed[0], "on the handle and the clock");
         });
     }
 
     @Test
     public void takesTouchesOnTheKeysOnly() throws Exception {
-        var button = FxTester.runAndWait(() -> new Button("Below"));
-        var bars = FxTester.runAndWait(() -> new SystemBarsPreview());
-        var scene = FxTester.showScene(() -> {
+        var button = FxTestToolkit.runAndWait(() -> new Button("Below"));
+        var bars = FxTestToolkit.runAndWait(() -> new SystemBarsPreview());
+        var scene = FxTestToolkit.showScene(() -> {
             var content = new StackPane(button);
             button.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
             var root = new MobileRoot(content);
@@ -574,14 +574,14 @@ public class SystemBarsPreviewTest {
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 411, 914);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             bars.setSafeArea(new Insets(24, 0, 48, 0));
             bars.setNavigationBarVisible(true);
             bars.setStatusBarVisible(true);
             bars.setNavigationMode(NavigationMode.THREE_BUTTON);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertFalse(bars.getParent().isPickOnBounds(), "the layer");
             int[] pressed = {0};
             int[] backs = {0};
@@ -589,13 +589,13 @@ public class SystemBarsPreviewTest {
             bars.setOnBack(event -> backs[0]++);
             for (var name : new String[]{".back", ".home", ".recents"}) {
                 var key = scene(bars.lookup(name));
-                assertSame(bars.lookup(name), Touch.tap(scene, key.getCenterX(), key.getCenterY()), name);
-                Touch.tap(scene, key.getMinX() + 1, key.getMinY() + 1);
+                assertSame(bars.lookup(name), FakeTouch.tap(scene, key.getCenterX(), key.getCenterY()), name);
+                FakeTouch.tap(scene, key.getMinX() + 1, key.getMinY() + 1);
             }
             assertEquals(2, backs[0], "on back's icon and its corner");
             assertEquals(0, pressed[0], "no key lets a touch through");
-            Touch.tap(scene, 5, 914 - 24);
-            Touch.tap(scene, 34 + 5, 12);
+            FakeTouch.tap(scene, 5, 914 - 24);
+            FakeTouch.tap(scene, 34 + 5, 12);
             assertEquals(2, pressed[0], "beside the keys and on the clock");
             assertEquals(2, backs[0]);
         });
@@ -612,7 +612,7 @@ public class SystemBarsPreviewTest {
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setColorScheme(scheme);
         root.applyCss();
-        layout(bars);
+        layOut(bars);
         return bars;
     }
 
@@ -622,7 +622,7 @@ public class SystemBarsPreviewTest {
         bars.setSafeArea(new Insets(24, 0, 48, 0));
         bars.setNavigationBarVisible(true);
         bars.setNavigationMode(mode);
-        FxTester.showScene(() -> {
+        FxTestToolkit.showScene(() -> {
             var root = new MobileRoot(new StackPane());
             root.showSystemOverlay(bars);
             var created = new Scene(root, 411, 914);
@@ -632,7 +632,7 @@ public class SystemBarsPreviewTest {
         }, 411, 914);
         // after the show, where MobileTheme sets it from the app's animations when it follows the window
         bars.getScene().getRoot().pseudoClassStateChanged(PseudoClass.getPseudoClass("motion-off"), motionOff);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         return bars;
     }
 
@@ -640,7 +640,7 @@ public class SystemBarsPreviewTest {
         return (Color) ((Shape) bars.lookup(selector)).getFill();
     }
 
-    private static void layout(SystemBarsPreview bars) {
+    private static void layOut(SystemBarsPreview bars) {
         var root = bars.getScene().getRoot();
         root.resize(bars.getScene().getWidth(), bars.getScene().getHeight());
         root.layout();

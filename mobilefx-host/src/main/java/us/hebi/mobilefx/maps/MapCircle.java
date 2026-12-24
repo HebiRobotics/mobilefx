@@ -71,23 +71,23 @@ public class MapCircle extends MapShape {
         return List.of(STROKE, STROKE_WIDTH, FILL);
     }
 
-    private static final CssMetaData<Styleable, Color> FILL = cssMetaData("-map-fill",
+    private static final CssMetaData<Styleable, Color> FILL = createCssMetaData("-map-fill",
             StyleConverter.getColorConverter(), Color.TRANSPARENT, shape -> ((MapCircle) shape).fill);
 
     private final ObjectProperty<LatLng> center = new SimpleObjectProperty<>(this, "center") {
         @Override
         protected void invalidated() {
             if (get() != null) {
-                changed(true);
+                notifyGeometryChanged();
             }
         }
     };
     private final DoubleProperty radius = new SimpleDoubleProperty(this, "radius") {
         @Override
         protected void invalidated() {
-            changed(true);
+            notifyGeometryChanged();
         }
     };
-    private final StyleableObjectProperty<Color> fill = colorProperty("fill", FILL);
+    private final StyleableObjectProperty<Color> fill = createColorProperty("fill", FILL);
 
 }

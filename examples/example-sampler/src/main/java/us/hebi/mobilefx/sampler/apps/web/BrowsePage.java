@@ -15,6 +15,7 @@ import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.web.WebErrorEvent;
 import us.hebi.mobilefx.web.WebView;
@@ -26,6 +27,12 @@ import us.hebi.mobilefx.web.WebView;
  * failed load shows the platform's message and a button to try again.
  */
 public final class BrowsePage extends Page {
+
+    public static Shell create() {
+        var shell = new Shell();
+        shell.addTab("Browse", HybridPage.GLOBE, new BrowsePage());
+        return shell;
+    }
 
     BrowsePage() {
         super("Browse");
@@ -40,7 +47,7 @@ public final class BrowsePage extends Page {
         open.setOnAction(event -> MobileBrowser.open(webView.getUrl()));
         open.disableProperty().bind(Bindings.createBooleanBinding(
                 () -> webView.getUrl() == null || !webView.getUrl().startsWith("http"), webView.urlProperty()));
-        bar.getOverflowItems().addAll(percents("Text size", webView.fontScaleProperty()), open);
+        bar.getOverflowItems().addAll(createPercentMenu("Text size", webView.fontScaleProperty()), open);
 
         // never indeterminate, nothing turns at rest
         progress.progressProperty().bind(webView.progressProperty());
@@ -91,7 +98,7 @@ public final class BrowsePage extends Page {
         return failed;
     }
 
-    private static Menu percents(String name, DoubleProperty scale) {
+    private static Menu createPercentMenu(String name, DoubleProperty scale) {
         var menu = new Menu(name);
         var group = new ToggleGroup();
         for (int percent : PERCENTS) {

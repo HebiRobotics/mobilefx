@@ -44,7 +44,7 @@ public final class DalvikMediaPlayer {
         state.id = lastId.incrementAndGet();
         state.handle = handle;
         state.url = url;
-        state.headers = headerMap(headers);
+        state.headers = parseHeaders(headers);
         MAIN.post(() -> {
             states.put(state.id, state);
             build(state);
@@ -53,7 +53,7 @@ public final class DalvikMediaPlayer {
     }
 
     static void play(int id) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             state.playWhenReady = true;
             if (state.player != null) {
                 state.player.play();
@@ -62,7 +62,7 @@ public final class DalvikMediaPlayer {
     }
 
     static void pause(int id) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             state.playWhenReady = false;
             if (state.player != null) {
                 state.player.pause();
@@ -71,7 +71,7 @@ public final class DalvikMediaPlayer {
     }
 
     static void seek(int id, long positionMs) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             if (state.player != null) {
                 state.player.seekTo(positionMs);
             } else {
@@ -82,7 +82,7 @@ public final class DalvikMediaPlayer {
 
     // ExoPlayer keeps the speed at rest without starting, so it is set right away
     static void setRate(int id, double rate) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             state.rate = rate;
             if (state.player != null) {
                 state.player.setPlaybackParameters(new PlaybackParameters((float) rate));
@@ -91,7 +91,7 @@ public final class DalvikMediaPlayer {
     }
 
     static void setVolume(int id, double volume) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             state.volume = volume;
             if (state.player != null) {
                 state.player.setVolume((float) volume);
@@ -100,7 +100,7 @@ public final class DalvikMediaPlayer {
     }
 
     static void setLooping(int id, boolean looping) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             state.looping = looping;
             if (state.player != null) {
                 state.player.setRepeatMode(looping ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
@@ -110,7 +110,7 @@ public final class DalvikMediaPlayer {
 
     // A player that mixes leaves the audio focus alone, so other apps keep playing
     static void setMixWithOthers(int id, boolean mix) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             state.mixWithOthers = mix;
             if (state.player != null) {
                 state.player.setAudioAttributes(MEDIA, !mix);
@@ -127,9 +127,9 @@ public final class DalvikMediaPlayer {
             }
             MAIN.removeCallbacks(state.tick);
             if (state.view != 0) {
-                DalvikMediaView.forget(state.view, id);
+                DalvikMediaView.clearPlayer(state.view, id);
             }
-            hide(state);
+            detachFromView(state);
             if (state.player != null) {
                 state.player.removeListener(state.listener);
                 state.player.release();
@@ -146,43 +146,43 @@ public final class DalvikMediaPlayer {
             return;
         }
         if (state.view != 0) {
-            DalvikMediaView.forget(state.view, id);
+            DalvikMediaView.clearPlayer(state.view, id);
         }
-        hide(state);
+        detachFromView(state);
         state.view = view;
-        show(state);
+        attachToView(state);
     }
 
     // On the UI thread: takes the player out of a view, nothing when it shows another one
     static void unbind(int id, int view) {
         State state = states.get(id);
         if (state != null && state.view == view) {
-            hide(state);
+            detachFromView(state);
             state.view = 0;
         }
     }
 
-    // On the UI thread, before a view goes with its activity: takes the player off it, the view keeps it
-    static void viewLost(int id) {
+    // On the UI thread, before a view goes away with its activity: takes the player off the view but keeps the view id
+    static void onViewLost(int id) {
         State state = states.get(id);
         if (state != null) {
-            hide(state);
+            detachFromView(state);
         }
     }
 
     // On the UI thread, after a view was created: builds the player if the player waited for an activity,
     // and shows the player in the new view
-    static void viewCreated(int id) {
+    static void onViewCreated(int id) {
         State state = states.get(id);
         if (state != null) {
             build(state);
-            show(state);
+            attachToView(state);
         }
     }
 
     // On the UI thread later: the action with the player's state and its ExoPlayer once there is an activity, skipped
     // once the player closed
-    private static void onState(int id, Consumer<State> action) {
+    private static void runWithState(int id, Consumer<State> action) {
         MAIN.post(() -> {
             State state = states.get(id);
             if (state != null) {
@@ -197,7 +197,7 @@ public final class DalvikMediaPlayer {
         if (state.player != null) {
             return;
         }
-        Activity activity = MobileHost.current();
+        Activity activity = MobileHost.getCurrentActivity();
         if (activity == null) {
             return; // waits for a later call
         }
@@ -219,18 +219,18 @@ public final class DalvikMediaPlayer {
         player.setPlaybackParameters(new PlaybackParameters((float) state.rate));
         player.setVolume((float) state.volume);
         player.addListener(state.listener);
-        player.setMediaItem(mediaItem(state.url));
+        player.setMediaItem(createMediaItem(state.url));
         if (state.seekMs >= 0) {
             player.seekTo(state.seekMs);
         }
         player.setPlayWhenReady(state.playWhenReady);
         player.prepare();
         state.player = player;
-        show(state);
+        attachToView(state);
     }
 
     // HLS by the .m3u8 path, everything else by what ExoPlayer finds in the stream
-    private static MediaItem mediaItem(String url) {
+    private static MediaItem createMediaItem(String url) {
         MediaItem.Builder builder = new MediaItem.Builder().setUri(url);
         String path = Uri.parse(url).getPath();
         if (path != null && path.toLowerCase(Locale.ROOT).endsWith(".m3u8")) {
@@ -239,8 +239,8 @@ public final class DalvikMediaPlayer {
         return builder.build();
     }
 
-    // The image's "Name: value" lines as the request properties of every http and https request
-    private static Map<String, String> headerMap(String headers) {
+    // The "Name: value" lines of the image as the request properties of every http and https request
+    private static Map<String, String> parseHeaders(String headers) {
         Map<String, String> map = new HashMap<>();
         for (String line : headers.split("\n")) {
             int colon = line.indexOf(": ");
@@ -251,18 +251,18 @@ public final class DalvikMediaPlayer {
         return map;
     }
 
-    // On the UI thread: the player in its view, the screen kept on while it plays
-    private static void show(State state) {
-        PlayerView view = DalvikMediaView.playerView(state.view);
+    // On the UI thread: sets the player on the view, and keeps the screen on while the player is playing
+    private static void attachToView(State state) {
+        PlayerView view = DalvikMediaView.getPlayerView(state.view);
         if (state.player != null && view != null) {
             view.setPlayer(state.player);
             view.setKeepScreenOn(state.player.isPlaying());
         }
     }
 
-    // On the UI thread: the player out of its view, the view's id stays
-    private static void hide(State state) {
-        PlayerView view = DalvikMediaView.playerView(state.view);
+    // On the UI thread: takes the player out of its view. The id of the view stays
+    private static void detachFromView(State state) {
+        PlayerView view = DalvikMediaView.getPlayerView(state.view);
         if (state.player != null && view != null) {
             view.setPlayer(null);
             view.setKeepScreenOn(false);
@@ -270,15 +270,15 @@ public final class DalvikMediaPlayer {
     }
 
     // On the UI thread: the fact of state 0 resting, 1 playing, 2 waiting to play
-    private static int fact(ExoPlayer player) {
+    private static int getPlaybackState(ExoPlayer player) {
         if (player.isPlaying()) {
             return 1;
         }
         return player.getPlayWhenReady() && player.getPlaybackState() == Player.STATE_BUFFERING ? 2 : 0;
     }
 
-    // The image's error types by PlaybackException's code ranges: 2xxx io, 3xxx parsing, 4xxx decoding
-    private static int errorType(int errorCode) {
+    // The error types of the image by the code ranges of PlaybackException: 2xxx io, 3xxx parsing, 4xxx decoding
+    private static int getErrorType(int errorCode) {
         if (errorCode >= 2000 && errorCode < 3000) {
             return 1;
         } else if (errorCode >= 3000 && errorCode < 4000) {
@@ -352,13 +352,13 @@ public final class DalvikMediaPlayer {
 
             @Override
             public void onPlayerError(PlaybackException error) {
-                nativeError(handle, errorType(error.errorCode), error.getErrorCodeName() + ": " + error.getMessage());
+                nativeError(handle, getErrorType(error.errorCode), error.getErrorCodeName() + ": " + error.getMessage());
             }
 
             // After the single callbacks of a change: the state fact, the screen and the time loop
             @Override
             public void onEvents(Player exoPlayer, Player.Events events) {
-                int fact = fact(player);
+                int fact = getPlaybackState(player);
                 if (fact != lastFact) {
                     lastFact = fact;
                     nativeState(handle, fact);
@@ -366,7 +366,7 @@ public final class DalvikMediaPlayer {
                         sendTimes(true);
                     }
                 }
-                PlayerView playerView = DalvikMediaView.playerView(view);
+                PlayerView playerView = DalvikMediaView.getPlayerView(view);
                 if (playerView != null) {
                     playerView.setKeepScreenOn(player.isPlaying());
                 }

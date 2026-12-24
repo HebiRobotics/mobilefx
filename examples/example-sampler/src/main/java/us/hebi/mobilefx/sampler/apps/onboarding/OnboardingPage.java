@@ -57,13 +57,13 @@ public final class OnboardingPage extends Page {
         setTabBarVisible(false);
 
         skipButton.getStyleClass().add(Styles.FLAT);
-        skipButton.setOnAction(event -> finish(true));
+        skipButton.setOnAction(event -> skip());
         topBar.getChildren().add(skipButton);
         topBar.setAlignment(Pos.CENTER_RIGHT);
         topBar.getStyleClass().add("onboarding-top");
 
         for (Slide slide : SLIDES) {
-            pager.getPages().add(slideView(slide));
+            pager.getPages().add(createSlideView(slide));
         }
         pager.setSelectedIndex(0);
         pager.selectedIndexProperty().addListener((obs, old, idx) -> updateControls(idx.intValue()));
@@ -111,19 +111,27 @@ public final class OnboardingPage extends Page {
     private void advance() {
         int current = pager.getSelectedIndex();
         if (current < SLIDES.size() - 1) {
-            MobilePlatform.haptic(Haptic.SELECTION);
+            MobilePlatform.playHaptic(Haptic.SELECTION);
             pager.setSelectedIndex(current + 1);
         } else {
-            finish(false);
+            complete();
         }
     }
 
+    private void skip() {
+        finish(Haptic.TAP, "Onboarding skipped");
+    }
+
+    private void complete() {
+        finish(Haptic.SUCCESS, "Welcome to MobileFX");
+    }
+
     // back to the list it was pushed from, or beside the list a pointer to it, else a snackbar
-    private void finish(boolean skipped) {
+    private void finish(Haptic haptic, String message) {
         completed = true;
-        MobilePlatform.haptic(skipped ? Haptic.TAP : Haptic.SUCCESS);
+        MobilePlatform.playHaptic(haptic);
         var shell = getShell();
-        var navigation = getTopAppBar().getNavigation();
+        var navigation = getTopAppBar().getNavigationIcon();
         if (shell != null && shell.getCurrentPage() == this && navigation != null && navigation.getStyleClass().contains("back-button")) {
             shell.back();
         } else if (shell != null && shell.getCurrentPage() instanceof ListDetailPage) {
@@ -136,8 +144,7 @@ public final class OnboardingPage extends Page {
             root.setCenter(end);
             root.setBottom(null);
         } else {
-            String message = skipped ? "Onboarding skipped" : "Welcome to MobileFX";
-            new Snackbar(message).action("Replay", this::replay).show(getContent());
+            new Snackbar(message).setAction("Replay", this::replay).show(getContent());
         }
     }
 
@@ -155,14 +162,14 @@ public final class OnboardingPage extends Page {
         Nodes.setShown(skipButton, !last);
     }
 
-    private Node slideView(Slide slide) {
-        var hero = heroIllustration(slide.hero());
-        var title = TextRole.TITLE_1.label(slide.title());
+    private Node createSlideView(Slide slide) {
+        var hero = createHeroIllustration(slide.hero());
+        var title = TextRole.TITLE_1.createLabel(slide.title());
         title.getStyleClass().add("onboarding-title");
         title.setWrapText(true);
         title.setAlignment(Pos.CENTER);
 
-        var body = TextRole.BODY.label(slide.body());
+        var body = TextRole.BODY.createLabel(slide.body());
         body.getStyleClass().addAll(Styles.TEXT_MUTED, "onboarding-body");
         body.setWrapText(true);
         body.setAlignment(Pos.CENTER);
@@ -178,14 +185,14 @@ public final class OnboardingPage extends Page {
         return slideBox;
     }
 
-    private static StackPane heroIllustration(HeroKind kind) {
+    private static StackPane createHeroIllustration(HeroKind kind) {
         var halo = new Circle(92);
         halo.getStyleClass().add("onboarding-halo");
         var graphic = switch (kind) {
-            case NATIVE_UI -> nativeUiArt();
-            case CHARTS_3D -> charts3dArt();
-            case SENSORS_MAPS -> sensorsMapsArt();
-            case PRODUCTION -> productionArt();
+            case NATIVE_UI -> createNativeUiArt();
+            case CHARTS_3D -> createCharts3dArt();
+            case SENSORS_MAPS -> createSensorsMapsArt();
+            case PRODUCTION -> createProductionArt();
         };
         var container = new StackPane(halo, graphic);
         container.setMinSize(220, 210);
@@ -195,36 +202,36 @@ public final class OnboardingPage extends Page {
     }
 
     // two phone cards, the Material one behind the iOS one
-    private static Node nativeUiArt() {
-        var canvas = canvas();
+    private static Node createNativeUiArt() {
+        var canvas = createCanvas();
 
         // back card, Material
-        var backCard = rounded(84, 18, 86, 134, 22, 9, "hero-card-secondary");
-        var backBar = rounded(98, 42, 54, 8, 8, 9, "hero-line-muted");
+        var backCard = createRoundedRectangle(84, 18, 86, 134, 22, 9, "hero-card-secondary");
+        var backBar = createRoundedRectangle(98, 42, 54, 8, 8, 9, "hero-line-muted");
 
         var backFab = new Circle(142, 126, 12);
         backFab.getStyleClass().add("hero-accent-soft");
 
         // front card, iOS
-        var frontCard = rounded(30, 32, 92, 140, 24, -7, "hero-card-primary");
-        var innerPanel = rounded(40, 62, 72, 42, 12, -7, "hero-panel");
-        var toggleTrack = rounded(80, 69, 24, 12, 12, -7, "hero-accent-fill");
+        var frontCard = createRoundedRectangle(30, 32, 92, 140, 24, -7, "hero-card-primary");
+        var innerPanel = createRoundedRectangle(40, 62, 72, 42, 12, -7, "hero-panel");
+        var toggleTrack = createRoundedRectangle(80, 69, 24, 12, 12, -7, "hero-accent-fill");
 
         var toggleThumb = new Circle(97, 74, 4.5);
         toggleThumb.getStyleClass().add("hero-on-accent");
 
-        var row1 = rounded(48, 120, 56, 6, 6, -7, "hero-accent-fill");
-        var row2 = rounded(50, 134, 42, 6, 6, -7, "hero-line-muted");
+        var row1 = createRoundedRectangle(48, 120, 56, 6, 6, -7, "hero-accent-fill");
+        var row2 = createRoundedRectangle(50, 134, 42, 6, 6, -7, "hero-line-muted");
 
         canvas.getChildren().addAll(backCard, backBar, backFab, frontCard, innerPanel, toggleTrack, toggleThumb, row1, row2);
         return canvas;
     }
 
     // chart waveform and a diamond badge
-    private static Node charts3dArt() {
-        var canvas = canvas();
+    private static Node createCharts3dArt() {
+        var canvas = createCanvas();
 
-        var card = rounded(24, 34, 152, 122, 24, 0, "hero-card-surface");
+        var card = createRoundedRectangle(24, 34, 152, 122, 24, 0, "hero-card-surface");
 
         // grid lines
         for (int i = 1; i <= 3; i++) {
@@ -251,10 +258,10 @@ public final class OnboardingPage extends Page {
     }
 
     // map pin and sensor arcs
-    private static Node sensorsMapsArt() {
-        var canvas = canvas();
+    private static Node createSensorsMapsArt() {
+        var canvas = createCanvas();
 
-        var card = rounded(28, 34, 144, 122, 24, 0, "hero-card-surface");
+        var card = createRoundedRectangle(28, 34, 144, 122, 24, 0, "hero-card-surface");
 
         var ringOuter = new Arc(100, 98, 46, 46, 20, 140);
         ringOuter.setType(ArcType.OPEN);
@@ -276,8 +283,8 @@ public final class OnboardingPage extends Page {
     }
 
     // round badge with a check mark
-    private static Node productionArt() {
-        var canvas = canvas();
+    private static Node createProductionArt() {
+        var canvas = createCanvas();
 
         var badge = new Circle(100, 95, 54);
         badge.getStyleClass().add("hero-accent-soft");
@@ -292,14 +299,14 @@ public final class OnboardingPage extends Page {
         return canvas;
     }
 
-    private static Pane canvas() {
+    private static Pane createCanvas() {
         var canvas = new Pane();
         canvas.setPrefSize(200, 190);
         canvas.setMaxSize(200, 190);
         return canvas;
     }
 
-    private static Rectangle rounded(double x, double y, double width, double height, double arc, double rotate, String style) {
+    private static Rectangle createRoundedRectangle(double x, double y, double width, double height, double arc, double rotate, String style) {
         var rectangle = new Rectangle(x, y, width, height);
         rectangle.setArcWidth(arc);
         rectangle.setArcHeight(arc);

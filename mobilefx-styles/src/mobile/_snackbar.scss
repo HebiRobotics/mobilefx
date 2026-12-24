@@ -34,7 +34,7 @@ $color-dismiss-bg: transparent !default;
 $color-dismiss-fg: -color-on-surface !default;
 
 .snackbar {
-  -mobile-side: $side;
+  -mobile-snackbar-side: $side;
   -color-snackbar-bg: $color-bg;
   -color-snackbar-fg: $color-fg;
   -color-snackbar-action: $color-action;

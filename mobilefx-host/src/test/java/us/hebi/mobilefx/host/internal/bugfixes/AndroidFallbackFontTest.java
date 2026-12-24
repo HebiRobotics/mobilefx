@@ -142,13 +142,14 @@ public class AndroidFallbackFontTest {
         int code = 1 << 24 | GRINNING;
         Glyph emoji = scaled.getGlyph(code);
         Glyph plain = user.getGlyph(code);
-        assertEquals(3, AndroidFallbackFont.colorScale(scaled, code));
-        assertEquals(1, AndroidFallbackFont.colorScale(user, code));
+        assertEquals(3, AndroidFallbackFont.getColorScale(scaled, code));
+        assertEquals(1, AndroidFallbackFont.getColorScale(user, code));
         assertEquals(plain.getBBox(), emoji.getBBox());
         assertEquals(plain.getAdvance(), emoji.getAdvance());
 
-        // Drawn by AndroidColorGlyphScale at its px over the scale: the user size's image less a pixel of padding each side
-        float scale = AndroidFallbackFont.colorScale(scaled, code);
+        // AndroidColorGlyphScale divides the size of the image by the scale. The result is the size of the user size
+        // image, except for the pixel of padding on each side
+        float scale = AndroidFallbackFont.getColorScale(scaled, code);
         assertEquals(plain.getOriginX(), emoji.getOriginX() / scale, 1);
         assertEquals(plain.getOriginY(), emoji.getOriginY() / scale, 1);
         assertEquals(plain.getWidth() / 4 - 2, (emoji.getWidth() / 4 - 2) / scale);
@@ -166,8 +167,8 @@ public class AndroidFallbackFontTest {
 
     @Test
     public void shapedGlyphsDrawOncePerGlyphAndSize() {
-        int mark = font.handleOf(THAI_FONT, MARK, false);
-        assertEquals(mark, font.handleOf(THAI_FONT, MARK, false));
+        int mark = font.getOrCreateHandle(THAI_FONT, MARK, false);
+        assertEquals(mark, font.getOrCreateHandle(THAI_FONT, MARK, false));
         for (int i = 0; i < 3; i++) {
             var strike = font.getStrike(17, new Affine2D(3, 0, 0, 3, 0, 0));
             for (int j = 0; j < 3; j++) {
@@ -185,7 +186,7 @@ public class AndroidFallbackFontTest {
 
     @Test
     public void shapedMarkIsCroppedLeftOfAndAboveItsOrigin() {
-        Glyph glyph = font.getStrike(17, BaseTransform.IDENTITY_TRANSFORM).getGlyph(font.handleOf(THAI_FONT, MARK, false));
+        Glyph glyph = font.getStrike(17, BaseTransform.IDENTITY_TRANSFORM).getGlyph(font.getOrCreateHandle(THAI_FONT, MARK, false));
         byte[] image = glyph.getPixelData(0);
         assertArrayEquals(new int[]{-17, -34, 68, 51}, source.box, "4 by 3 em around the origin");
         assertEquals(-3, glyph.getOriginX());
@@ -201,9 +202,9 @@ public class AndroidFallbackFontTest {
 
     @Test
     public void shapedColorGlyphsAreBgraAtTheScreensScale() {
-        int family = font.handleOf(EMOJI_FONT, FAMILY, true);
+        int family = font.getOrCreateHandle(EMOJI_FONT, FAMILY, true);
         assertTrue(font.isColorGlyph(family));
-        assertFalse(font.isColorGlyph(font.handleOf(EMOJI_FONT, FAMILY, false)), "the same glyph as a mask");
+        assertFalse(font.isColorGlyph(font.getOrCreateHandle(EMOJI_FONT, FAMILY, false)), "the same glyph as a mask");
 
         Glyph glyph = font.getStrike(16, new Affine2D(3, 0, 0, 3, 0, 0)).getGlyph(family);
         byte[] image = glyph.getPixelData(0);
@@ -275,7 +276,7 @@ public class AndroidFallbackFontTest {
 
     }
 
-    // The app's font in slot 0 and this one in slot 1, like a composite with AndroidFontFallbacks' slot
+    // The app's font in slot 0 and this one in slot 1, like a composite with FontFallbackFix' slot
     private FontStrike composite(float size, BaseTransform transform) throws ReflectiveOperationException {
         var resource = (CompositeFontResource) Proxy.newProxyInstance(CompositeFontResource.class.getClassLoader(),
                 new Class<?>[]{CompositeFontResource.class},

@@ -29,13 +29,13 @@ public final class PngWriter {
 
     /** Writes the image as a PNG file, RGB when the image is opaque, and leaves the stream open */
     public static void write(Image image, OutputStream out) throws IOException {
-        encoder(image).writeTo(out);
+        createEncoder(image).writeTo(out);
     }
 
-    /** The image in an encoder of the color type it needs */
-    static PngEncoder encoder(Image image) {
+    /** Returns an encoder that contains the image, with alpha only if the image needs it */
+    static PngEncoder createEncoder(Image image) {
         var png = new PngEncoder((int) image.getWidth(), !isOpaque(image));
-        png.write(image, 0, (int) image.getHeight());
+        png.writeRows(image, 0, (int) image.getHeight());
         return png;
     }
 

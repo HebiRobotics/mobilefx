@@ -26,9 +26,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
 /**
- * Local notifications shown by the system at a time, also while the app is not running: AlarmManager and
- * NotificationManager on Android, UNUserNotificationCenter on iOS. A tap opens the app and passes it the
- * notification's payload, see getLaunchTap and addTapListener. Push messages are handled by MobilePush.
+ * Schedules local notifications. The system shows them at the given time, also while the app is not running. A tap
+ * opens the app and passes the payload of the notification to it, see getAndClearLaunchTap and addTapListener. Push messages
+ * are handled by MobilePush.
  * <p>
  * Android shows a notification with the app's monochrome drawable mobile_notification_icon as its small icon,
  * which the app puts into its res/drawable. Without one it uses the app's icon, which Android draws as a white
@@ -140,14 +140,14 @@ public final class MobileNotifications {
     public static CompletableFuture<Void> schedule(LocalNotification notification) {
         Objects.requireNonNull(notification, "notification");
         if (!isAvailable()) {
-            return failed(MobileServiceException.Reason.UNAVAILABLE, "notifications are unavailable");
+            return createFailedFuture(MobileServiceException.Reason.UNAVAILABLE, "notifications are unavailable");
         }
-        if (checkPermission() != PermissionStatus.GRANTED) {
-            return failed(MobileServiceException.Reason.NOT_PERMITTED, "notifications are not permitted");
+        if (!checkPermission().isGranted()) {
+            return createFailedFuture(MobileServiceException.Reason.NOT_PERMITTED, "notifications are not permitted");
         }
         // iOS's switch is the permission
         if (MobilePlatform.isAndroid() && !isEnabled()) {
-            return failed(MobileServiceException.Reason.DISABLED, "notifications are switched off");
+            return createFailedFuture(MobileServiceException.Reason.DISABLED, "notifications are switched off");
         }
         CompletableFuture<Void> result = new CompletableFuture<>();
         long request = scheduling.add(result);
@@ -230,7 +230,7 @@ public final class MobileNotifications {
      *
      * @return the tap, null when no tap opened the app
      */
-    public static NotificationTap getLaunchTap() {
+    public static NotificationTap getAndClearLaunchTap() {
         listenForTaps();
         synchronized (lock) {
             if (tapsBefore.isEmpty()) {
@@ -243,8 +243,8 @@ public final class MobileNotifications {
     }
 
     /**
-     * @param listener called with each tap on a notification of the class that opened the app. Taps that arrived
-     *                 before the first listener and were not taken by getLaunchTap go to that listener when it is added
+     * @param listener called with each tap on a notification of this class that opened the app. The first listener also
+     *                 gets the earlier taps that were not taken by getAndClearLaunchTap, as soon as it is added
      * @param executor runs the listener, also for the taps that arrived before. Platform::runLater for the JavaFX
      *                 thread or Runnable::run for the host's main thread
      */
@@ -278,7 +278,7 @@ public final class MobileNotifications {
         listenForTaps0();
     }
 
-    static void tapped(String id, String payload) {
+    static void deliverTap(String id, String payload) {
         synchronized (lock) {
             if (tapListeners.isEmpty()) {
                 tapsBefore.add(new NotificationTap(id, payload));
@@ -289,17 +289,17 @@ public final class MobileNotifications {
     }
 
     // The notifications as the natives keep them: per notification its id, title, body, epoch milliseconds,
-    // payload, channel and 1 or 0 for exact, each a field of Records
+    // payload, channel and 1 or 0 for exact, each a field of FieldCodec
     static String encode(List<LocalNotification> notifications) {
         StringBuilder records = new StringBuilder();
         for (LocalNotification notification : notifications) {
-            Records.field(records, notification.getId());
-            Records.field(records, notification.getTitle());
-            Records.field(records, notification.getBody());
-            Records.field(records, Long.toString(notification.getTime().toEpochMilli()));
-            Records.field(records, notification.getPayload());
-            Records.field(records, notification.getChannel());
-            Records.field(records, notification.isExact() ? "1" : "0");
+            FieldCodec.appendField(records, notification.getId());
+            FieldCodec.appendField(records, notification.getTitle());
+            FieldCodec.appendField(records, notification.getBody());
+            FieldCodec.appendField(records, Long.toString(notification.getTime().toEpochMilli()));
+            FieldCodec.appendField(records, notification.getPayload());
+            FieldCodec.appendField(records, notification.getChannel());
+            FieldCodec.appendField(records, notification.isExact() ? "1" : "0");
         }
         return records.toString();
     }
@@ -309,19 +309,19 @@ public final class MobileNotifications {
         List<LocalNotification> notifications = new ArrayList<>();
         int[] at = {0};
         while (at[0] < records.length()) {
-            String id = Records.field(records, at);
-            String title = Records.field(records, at);
-            String body = Records.field(records, at);
-            Instant time = Instant.ofEpochMilli(Long.parseLong(Records.field(records, at)));
-            String payload = Records.field(records, at);
-            String channel = Records.field(records, at);
-            notifications.add(new LocalNotification(id, title, body, time, payload, channel, "1".equals(Records.field(records, at))));
+            String id = FieldCodec.readField(records, at);
+            String title = FieldCodec.readField(records, at);
+            String body = FieldCodec.readField(records, at);
+            Instant time = Instant.ofEpochMilli(Long.parseLong(FieldCodec.readField(records, at)));
+            String payload = FieldCodec.readField(records, at);
+            String channel = FieldCodec.readField(records, at);
+            notifications.add(new LocalNotification(id, title, body, time, payload, channel, "1".equals(FieldCodec.readField(records, at))));
         }
         notifications.sort(Comparator.comparing(LocalNotification::getTime));
         return notifications;
     }
 
-    private static <T> CompletableFuture<T> failed(MobileServiceException.Reason reason, String message) {
+    private static <T> CompletableFuture<T> createFailedFuture(MobileServiceException.Reason reason, String message) {
         return CompletableFuture.failedFuture(new MobileServiceException(reason, message));
     }
 
@@ -366,14 +366,14 @@ public final class MobileNotifications {
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onTap(IsolateThread thread, CCharPointer id, CCharPointer payload) {
-        tapped(CTypeConversion.toJavaString(id), payload.isNull() ? null : CTypeConversion.toJavaString(payload));
+        deliverTap(CTypeConversion.toJavaString(id), payload.isNull() ? null : CTypeConversion.toJavaString(payload));
     }
 
     private MobileNotifications() {
     }
 
     private static final String POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS";
-    private static final MobilePermission ANDROID_PERMISSION = MobilePermission.android(POST_NOTIFICATIONS);
+    private static final MobilePermission ANDROID_PERMISSION = MobilePermission.ofAndroid(POST_NOTIFICATIONS);
     private static final MobilePermission IOS_PERMISSION = MobilePermission.of(() -> permission0(), request -> request0(request));
     private static final PendingRequests<Void> scheduling = new PendingRequests<>();
     private static final PendingRequests<List<LocalNotification>> reading = new PendingRequests<>();
@@ -386,67 +386,67 @@ public final class MobileNotifications {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static int isEnabled0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static int canScheduleExact0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // onScheduled follows with the outcome
     private static void schedule0(long request, CCharPointer record) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // onPending follows with the records
     private static void pending0(long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void cancel0(CCharPointer id) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void cancelAll0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void listenForTaps0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // Android only: whether POST_NOTIFICATIONS exists, from Android 13
     private static int needsPermission0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // Android only: importance is NotificationManager's
     private static void createChannel0(CCharPointer id, CCharPointer name, int importance) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // Android only
     private static void openExactAlarmSettings0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // iOS only: the ordinal of PermissionStatus
     private static int permission0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return PermissionStatus.DENIED.ordinal();
     }
 
     // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows
     private static int request0(long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
@@ -477,7 +477,7 @@ final class MobileNotificationsSubstitutions {
 
     @Substitute
     private static void pending0(long request) {
-        MobileNotificationsUpcalls.pending(request);
+        MobileNotificationsUpcalls.requestPending(request);
     }
 
     @Substitute
@@ -524,7 +524,7 @@ final class MobileNotificationsIos {
     private static native int permission0();
 
     @Substitute
-    @CFunction("mobile_notifications_request")
+    @CFunction("mobile_notifications_request_permission")
     private static native int request0(long request);
 
 }

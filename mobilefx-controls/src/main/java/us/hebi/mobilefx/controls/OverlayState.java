@@ -36,7 +36,7 @@ final class OverlayState {
     }
 
     // the user closed it, reported by onDismissed once it has gone
-    void dismissed() {
+    void markDismissed() {
         dismissed = true;
     }
 
@@ -66,7 +66,7 @@ final class OverlayState {
      * Closes the overlay and runs the action once it has gone, as a tapped row of a native sheet does. Runs it at once
      * without motion, and when the overlay stays, such as a docked sheet.
      */
-    void hideThen(LayerEntry overlay, Runnable action) {
+    void hideThen(BackClosable overlay, Runnable action) {
         if (overlay == null || !overlay.isShowing()) {
             action.run();
             return;

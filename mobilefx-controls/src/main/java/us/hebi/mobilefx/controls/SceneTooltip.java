@@ -18,7 +18,7 @@ import javafx.stage.WindowEvent;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-final class SceneTooltip extends Region implements LayerEntry {
+final class SceneTooltip extends Region implements BackClosable {
 
     /**
      * @param onClose hides it for back
@@ -55,7 +55,7 @@ final class SceneTooltip extends Region implements LayerEntry {
         Event.fireEvent(tooltip, new WindowEvent(tooltip, WindowEvent.WINDOW_SHOWN));
     }
 
-    void dismiss() {
+    void close() {
         if (!isShowing()) {
             return;
         }
@@ -84,11 +84,11 @@ final class SceneTooltip extends Region implements LayerEntry {
     protected void layoutChildren() {
         double width = Math.min(snapSizeX(label.prefWidth(-1)), getWidth());
         double height = Math.min(snapSizeY(label.prefHeight(width)), getHeight());
-        Bounds bounds = sceneToLocal(Nodes.sceneBounds(owner));
+        Bounds bounds = sceneToLocal(Nodes.getSceneBounds(owner));
         double above = bounds.getMinY() - TooltipPress.GAP - height;
         double x = bounds.getCenterX() - width / 2;
-        // above only where it stays out of the status bar, otherwise below
-        var safe = Shell.safeArea(owner);
+        // above only if the label stays out of the status bar, otherwise below
+        var safe = Shell.findSafeArea(owner);
         double y = above >= (safe == null ? 0 : safe.getTop()) ? above : bounds.getMaxY() + TooltipPress.GAP;
         // inside the root, as the window stays on the screen
         x = Math.max(0, Math.min(x, getWidth() - width));

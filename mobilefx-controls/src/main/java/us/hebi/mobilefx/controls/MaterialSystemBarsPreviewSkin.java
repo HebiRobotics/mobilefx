@@ -71,7 +71,7 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         icons.setLayoutY(center);
         handle.setLayoutX((width - 108) / 2);
         handle.setLayoutY(band.getBottom() - 10 - 2 * 2);
-        var side = navigationSide(band);
+        var side = getNavigationSide(band);
         if (side == Side.BOTTOM) {
             double bottom = band.getBottom();
             scrim.setWidth(width);
@@ -97,7 +97,7 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
     // the rotation a side band beside a bottom one under a pixel picks the wider side, and a tie picks the right as
     // ROTATION_90
     @Override
-    Side navigationSide(Insets band) {
+    Side getNavigationSide(Insets band) {
         boolean buttons = getSkinnable().getNavigationMode() == SystemBarsPreview.NavigationMode.THREE_BUTTON;
         if (!buttons || isDrawn(band.getBottom()) || !isDrawn(Math.max(band.getLeft(), band.getRight()))) {
             return Side.BOTTOM;
@@ -124,12 +124,13 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         glyph.setLayoutY((height - 20) / 2);
     }
 
-    // [dp, ms] the press ripple as AOSP's KeyButtonRipple at android-16.0.0_r4 draws it in the bar: a pill as thick as
-    // the key and min(key length, key_button_ripple_max_width 95) long along its longer side (isHorizontal) times a
-    // glow scale that grows to GLOW_MAX_SCALE_FACTOR 1.35 over ANIMATION_DURATION_SCALE 350 with its LogInterpolator,
-    // at full alpha until the release fades it out over ANIMATION_DURATION_FADE 450 with ALPHA_OUT_INTERPOLATOR while
-    // it grows on. Feedback, so it plays with motion off
-    private static Pane key(String name, String icon) {
+    // [dp, ms] The press ripple follows KeyButtonRipple in AOSP at android-16.0.0_r4 as it looks in the bar. It is a
+    // pill as thick as the key and min(key length, key_button_ripple_max_width 95) long along the longer side
+    // (isHorizontal). The length is multiplied by a glow scale, which grows to GLOW_MAX_SCALE_FACTOR 1.35 over
+    // ANIMATION_DURATION_SCALE 350 with LogInterpolator. The ripple has full alpha until the release fades it out over
+    // ANIMATION_DURATION_FADE 450 with ALPHA_OUT_INTERPOLATOR while the pill keeps growing. This is feedback, so it
+    // also plays with motion off.
+    private static Pane createKey(String name, String icon) {
         var ripple = new Rectangle();
         ripple.getStyleClass().add("key-ripple");
         ripple.setMouseTransparent(true);
@@ -205,30 +206,30 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         // 16.21 x 12, a dot and two arcs around an apex 0.5 below the icon
         double apex = 5.5;
         icons.getChildren().addAll(
-                fan(wifi + 16.21 / 2, apex, 0, 2.5),
-                fan(wifi + 16.21 / 2, apex, 4.5, 7),
-                fan(wifi + 16.21 / 2, apex, 9, 11.5),
-                androidBattery(battery, -6));
+                createFan(wifi + 16.21 / 2, apex, 0, 2.5),
+                createFan(wifi + 16.21 / 2, apex, 4.5, 7),
+                createFan(wifi + 16.21 / 2, apex, 9, 11.5),
+                createBattery(battery, -6));
     }
 
-    // 24 x 14 scaled to 20.6 x 12 without the percent, the cap on the right as on the Pixel, the pill solid to the
-    // level as AOSP's BatteryFillDrawable clips it, the rest of the pill and the cap dimmed
-    private static Group androidBattery(double x, double y) {
+    // 24 x 14 scaled to 20.6 x 12, without the percentage. The cap is on the right as on the Pixel. The pill is solid
+    // up to the level, as BatteryFillDrawable in AOSP clips it. The rest of the pill and the cap are dimmed.
+    private static Group createBattery(double x, double y) {
         var pill = new Rectangle(22, 14);
         pill.setArcWidth(7);
         pill.setArcHeight(7);
         var cap = new SVGPath();
         cap.setContent("M22.5,3 H23 A1,1 0 0,1 24,4 V10 A1,1 0 0,1 23,11 H22.5 Z");
         var level = new Rectangle(1.5 + 19 * ANDROID_BATTERY_LEVEL, 14);
-        var empty = fill(styleable(Shape.union(Shape.subtract(pill, level), cap)));
+        var empty = fill(toStyleablePath(Shape.union(Shape.subtract(pill, level), cap)));
         empty.setOpacity(0.45);
-        var battery = new Group(fill(styleable(Shape.intersect(pill, level))), empty);
+        var battery = new Group(fill(toStyleablePath(Shape.intersect(pill, level))), empty);
         battery.getTransforms().addAll(Transform.translate(x, y), Transform.scale(20.6 / 24, 12 / 14.0));
         return battery;
     }
 
-    // Shape's operations fill their result in code, and the user agent stylesheet does not override that
-    private static Path styleable(Shape operation) {
+    // the operations of Shape set the fill of the result in code, and the user agent stylesheet does not override that
+    private static Path toStyleablePath(Shape operation) {
         var result = (Path) operation;
         var path = new Path(result.getElements());
         path.setFillRule(result.getFillRule());
@@ -276,11 +277,11 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
     private final SVGPath clock = new SVGPath();
     private final Group icons = new Group();
     private final Rectangle handle = new Rectangle(108, 2 * 2);
-    private final Pane back = key("back", ANDROID_BACK);
-    private final Pane home = key("home", ANDROID_HOME);
-    private final Pane recents = key("recents", ANDROID_RECENTS);
-    // DecorView.calculateBarColor's contrast scrim at android-16.0.0_r4 behind an app's transparent bar, across the bar
-    // under the keys. Gesture navigation suppresses it
+    private final Pane back = createKey("back", ANDROID_BACK);
+    private final Pane home = createKey("home", ANDROID_HOME);
+    private final Pane recents = createKey("recents", ANDROID_RECENTS);
+    // The contrast scrim of DecorView.calculateBarColor at android-16.0.0_r4 behind the transparent bar of an app. It
+    // covers the whole bar under the keys. Gesture navigation has no scrim.
     private final Rectangle scrim = new Rectangle();
     private final Group keys = new Group();
 

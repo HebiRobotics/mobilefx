@@ -30,7 +30,7 @@ import java.util.Objects;
 /**
  * TextField's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}). It has the phones'
  * handles at the ends of a selection ({@link SelectionHandles}), their touch editing with the edit menu
- * ({@link TextTouch}), and iOS's inline prediction drawn like the placeholder ({@link PredictionPaint}).
+ * ({@link TextTouch}), and iOS's inline prediction drawn like the placeholder ({@link PredictionPainter}).
  * PasswordField uses it too, with the phones' dot, and shows its text while it has the pseudo-class "revealed".
  * With -mobile-reveal-last-typed, which both themes set, it shows the last typed character for 1.5 s while the system's
  * Show passwords is on, as Compose's TextObfuscationMode.System does. UIKit's secure entry does the same. With
@@ -45,11 +45,11 @@ public class CaretTextFieldSkin extends TextFieldSkin {
 
     public CaretTextFieldSkin(TextField control) {
         super(control);
-        caret = Objects.requireNonNull(Caret.find(control, getChildren(), motion), "TextFieldSkin has no caret path");
-        handles = Objects.requireNonNull(SelectionHandles.find(control, getChildren(), motion), "TextFieldSkin has no text");
+        caret = Objects.requireNonNull(Caret.create(control, getChildren(), motion), "TextFieldSkin has no caret path");
+        handles = Objects.requireNonNull(SelectionHandles.create(control, getChildren(), motion), "TextFieldSkin has no text");
         touch = new TextTouch(control, handles, this::getIndex, motion, handlesCross);
-        // TextFieldSkin's own selection fill
-        prediction = new PredictionPaint(control, handles.text(), Bindings.createObjectBinding(
+        // the same fill that TextFieldSkin uses for selected text
+        prediction = new PredictionPainter(control, handles.getTextNode(), Bindings.createObjectBinding(
                 () -> control.isFocused() ? highlightTextFillProperty().get() : textFillProperty().get(),
                 highlightTextFillProperty(), textFillProperty(), control.focusedProperty()), promptTextFillProperty());
         if (control instanceof PasswordField) {
@@ -57,7 +57,7 @@ public class CaretTextFieldSkin extends TextFieldSkin {
             control.getPseudoClassStates().addListener(revealListener);
             revealed.set(control.getPseudoClassStates().contains(REVEALED));
             control.textProperty().addListener(typedListener);
-            handles.text().textProperty().bind(Bindings.createStringBinding(
+            handles.getTextNode().textProperty().bind(Bindings.createStringBinding(
                     () -> maskText(control.textProperty().getValueSafe()), control.textProperty(), revealed, lastTyped));
             // whose layout places the text again, and a change listener keeps the flag firing
             registerChangeListener(revealed, obs -> control.requestLayout());
@@ -158,7 +158,7 @@ public class CaretTextFieldSkin extends TextFieldSkin {
         handles.invalidate();
     }
 
-    TextTouch touch() {
+    TextTouch getTextTouch() {
         return touch;
     }
 
@@ -182,9 +182,9 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     private final Caret caret;
     private final SelectionHandles handles;
     private final TextTouch touch;
-    private final PredictionPaint prediction;
-    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
-    private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);
+    private final PredictionPainter prediction;
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.createStyleProperty(this, MOTION);
+    private final StyleableBooleanProperty handlesCross = TextTouch.createHandlesCrossProperty(this, HANDLES_CROSS);
     private final BooleanProperty revealed = new SimpleBooleanProperty();
     private final SetChangeListener<PseudoClass> revealListener = change -> revealed.set(change.getSet().contains(REVEALED));
     private final StyleableBooleanProperty revealLastTyped = new SimpleStyleableBooleanProperty(REVEAL_LAST_TYPED, this, "revealLastTyped", false);
@@ -212,13 +212,13 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     // Compose's LAST_TYPED_CHARACTER_REVEAL_DURATION_MILLIS
     private static final Duration REVEAL_DURATION = Duration.millis(1500);
     static final PseudoClass REVEALED = PseudoClass.getPseudoClass("revealed");
-    private static final CssMetaData<TextField, Motion.Scheme> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<TextField, Motion.Style> MOTION = Motion.createStyleMetaData(
             control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.motion : null);
-    private static final CssMetaData<TextField, Boolean> HANDLES_CROSS = TextTouch.crossMetaData(
+    private static final CssMetaData<TextField, Boolean> HANDLES_CROSS = TextTouch.createCrossMetaData(
             control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.handlesCross : null);
-    private static final CssMetaData<TextField, Boolean> REVEAL_LAST_TYPED = Css.bool("-mobile-reveal-last-typed", false,
+    private static final CssMetaData<TextField, Boolean> REVEAL_LAST_TYPED = Css.createBoolean("-mobile-reveal-last-typed", false,
             control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.revealLastTyped : null);
-    private static final CssMetaData<TextField, Boolean> REVEAL_OVER_SELECTION = Css.bool("-mobile-reveal-over-selection", true,
+    private static final CssMetaData<TextField, Boolean> REVEAL_OVER_SELECTION = Css.createBoolean("-mobile-reveal-over-selection", true,
             control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.revealOverSelection : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(TextFieldSkin.getClassCssMetaData(),
             MOTION, HANDLES_CROSS, REVEAL_LAST_TYPED, REVEAL_OVER_SELECTION);

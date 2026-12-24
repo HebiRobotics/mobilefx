@@ -36,8 +36,8 @@ class PicturesPage extends VBox {
     }
 
     private void takePicture() {
-        Path directory = directory();
-        say("camera asked for a picture");
+        Path directory = createPicturesDirectory();
+        showResult("camera asked for a picture");
         MobilePictures.requestPermission().thenCompose(status -> MobilePictures.takePicture(directory)).thenAccept(file -> {
             String thread = Thread.currentThread().getName();
             String text;
@@ -47,13 +47,13 @@ class PicturesPage extends VBox {
                 text = "picture " + file + ", " + e + ", thread " + thread;
             }
             String result = text;
-            Platform.runLater(() -> say(result));
+            Platform.runLater(() -> showResult(result));
         });
     }
 
     private void removePictures() {
         int count = 0;
-        try (DirectoryStream<Path> pictures = Files.newDirectoryStream(directory(), "picture-*.jpg")) {
+        try (DirectoryStream<Path> pictures = Files.newDirectoryStream(createPicturesDirectory(), "picture-*.jpg")) {
             for (Path picture : pictures) {
                 Files.delete(picture);
                 count++;
@@ -61,10 +61,10 @@ class PicturesPage extends VBox {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        say("removed " + count + " pictures");
+        showResult("removed " + count + " pictures");
     }
 
-    private static Path directory() {
+    private static Path createPicturesDirectory() {
         try {
             return Files.createDirectories(MobilePlatform.getDocumentsDirectory().resolve("pictures"));
         } catch (IOException e) {
@@ -72,7 +72,7 @@ class PicturesPage extends VBox {
         }
     }
 
-    private void say(String text) {
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }

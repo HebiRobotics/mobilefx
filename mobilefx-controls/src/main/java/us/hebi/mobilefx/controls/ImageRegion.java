@@ -17,12 +17,16 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * ImageRegion as a UIImageView. Compose has Image for the same purpose. An image is scaled to fill the region and cut
- * around its middle, or to fit inside it in the middle with the background around it ({@link ContentScale}). Its
- * corners follow the region's background radius. It has no size of its own and takes the one given by its parent or its
- * pref size, such as an item of a Carousel or Pager. Until the image is loaded the background shows
- * (-color-image-region-bg). A larger picture is averaged down to the device pixels it is drawn at, and the region keeps
- * its last copy. So a region whose size changes, such as in an animation, computes a new copy for each size.
+ * Shows an image that either fills the region and gets cropped around the middle, or that fits inside with the
+ * background around it ({@link ContentMode}). The corners follow the background radius of the region.
+ * <p>
+ * The region has no size by default, so the size has to come from the parent or from the pref size, e.g., as an item of
+ * a Carousel or Pager. The background (-color-image-region-bg) shows until the image is loaded.
+ * <p>
+ * A larger image is averaged down to the device pixels, and the region keeps the last copy. An animation that changes
+ * the size therefore computes a new copy for each size.
+ * <p>
+ * Similar to UIImageView in UIKit and Image in Compose.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -31,10 +35,11 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 public class ImageRegion extends Region {
 
     /**
-     * Compose's ContentScale.Crop and ContentScale.Fit, UIKit's scaleAspectFill and scaleAspectFit
+     * How the image is scaled. CROP fills the region like scaleAspectFill in UIKit, and FIT shows the whole image like
+     * scaleAspectFit. The name comes from contentMode in UIKit. Compose has ContentScale.
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
-    public enum ContentScale {CROP, FIT}
+    public enum ContentMode {CROP, FIT}
 
     public ImageRegion() {
         getStyleClass().add("image-region");
@@ -68,20 +73,20 @@ public class ImageRegion extends Region {
     /**
      * Whether the image fills the region and is cut, or fits inside it. CROP by default
      */
-    public final ObjectProperty<ContentScale> contentScaleProperty() {
-        return contentScale;
+    public final ObjectProperty<ContentMode> contentModeProperty() {
+        return contentMode;
     }
 
-    public final ContentScale getContentScale() {
-        return contentScale.get();
+    public final ContentMode getContentMode() {
+        return contentMode.get();
     }
 
-    public final void setContentScale(ContentScale value) {
-        contentScale.set(value);
+    public final void setContentMode(ContentMode value) {
+        contentMode.set(value);
     }
 
     // the rectangle that draws the image
-    Rectangle fill() {
+    Rectangle getFillRectangle() {
         return fill;
     }
 
@@ -96,7 +101,7 @@ public class ImageRegion extends Region {
         if (!shown) {
             return;
         }
-        boolean fit = getContentScale() == ContentScale.FIT;
+        boolean fit = getContentMode() == ContentMode.FIT;
         double scale = fit
                 ? Math.min(width / picture.getWidth(), height / picture.getHeight())
                 : Math.max(width / picture.getWidth(), height / picture.getHeight());
@@ -118,7 +123,7 @@ public class ImageRegion extends Region {
         if (pattern == null || patternWidth != width || patternHeight != height) {
             int pixelWidth = (int) Math.round(fillWidth * renderScale);
             int pixelHeight = (int) Math.round(fillHeight * renderScale);
-            var copy = scaled(picture, fit ? picture.getWidth() : width / scale, fit ? picture.getHeight() : height / scale, pixelWidth, pixelHeight);
+            var copy = scaleImage(picture, fit ? picture.getWidth() : width / scale, fit ? picture.getHeight() : height / scale, pixelWidth, pixelHeight);
             pattern = copy == picture
                     ? new ImagePattern(picture, (fillWidth - scaledWidth) / 2, (fillHeight - scaledHeight) / 2, scaledWidth, scaledHeight, false)
                     : new ImagePattern(copy, 0, 0, fillWidth, fillHeight, false);
@@ -136,8 +141,9 @@ public class ImageRegion extends Region {
         fill.setArcHeight(arc);
     }
 
-    // the visible part of the picture at the fill's pixels. The pattern's texture would only sample, not average
-    private Image scaled(Image picture, double cropWidth, double cropHeight, int pixelWidth, int pixelHeight) {
+    // Scales the visible part of the image to the pixels of the fill. The texture of the pattern would only sample, not
+    // average.
+    private Image scaleImage(Image picture, double cropWidth, double cropHeight, int pixelWidth, int pixelHeight) {
         var reader = picture.getPixelReader();
         // a writable one may still change, and a copy would miss that
         if (pixelWidth < 1 || pixelHeight < 1 || reader == null || picture instanceof WritableImage
@@ -183,7 +189,7 @@ public class ImageRegion extends Region {
                             n += w;
                         }
                     }
-                    target[y * pixelWidth + x] = channel(a / n) << 24 | channel(r / n) << 16 | channel(g / n) << 8 | channel(b / n);
+                    target[y * pixelWidth + x] = toChannel(a / n) << 24 | toChannel(r / n) << 16 | toChannel(g / n) << 8 | toChannel(b / n);
                 }
             }
             copy = new WritableImage(pixelWidth, pixelHeight);
@@ -193,7 +199,7 @@ public class ImageRegion extends Region {
         return copy;
     }
 
-    private static int channel(double value) {
+    private static int toChannel(double value) {
         return Math.clamp(Math.round(value), 0, 255);
     }
 
@@ -202,7 +208,7 @@ public class ImageRegion extends Region {
         return image.getWidth() > 0 || image.isError();
     }
 
-    private void unlisten(Image image) {
+    private void removeSizeListeners(Image image) {
         image.widthProperty().removeListener(onSized);
         image.errorProperty().removeListener(onSized);
     }
@@ -223,12 +229,12 @@ public class ImageRegion extends Region {
             .flatMap(Window::renderScaleXProperty).orElse(0);
     private final InvalidationListener onSized = obs -> {
         if (getImage() != null && isLoaded(getImage())) {
-            unlisten(getImage());
+            removeSizeListeners(getImage());
         }
         pattern = null;
         requestLayout();
     };
-    private final ObjectProperty<ContentScale> contentScale = new SimpleObjectProperty<>(this, "contentScale", ContentScale.CROP) {
+    private final ObjectProperty<ContentMode> contentMode = new SimpleObjectProperty<>(this, "contentMode", ContentMode.CROP) {
         @Override
         protected void invalidated() {
             pattern = null;
@@ -241,7 +247,7 @@ public class ImageRegion extends Region {
         @Override
         protected void invalidated() {
             if (old != null) {
-                unlisten(old);
+                removeSizeListeners(old);
             }
             old = get();
             if (old != null && !isLoaded(old)) {

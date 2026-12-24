@@ -58,7 +58,7 @@ final class PngEncoder {
      * Appends the rows from fromRow inclusive to toRow exclusive of an image of this width or wider, using its left
      * columns, such as of a reused screen buffer. The encoder is unusable after a throw from the rows.
      */
-    public void write(Image image, int fromRow, int toRow) {
+    public void writeRows(Image image, int fromRow, int toRow) {
         if (finished) {
             throw new IllegalStateException("already written with " + height + " rows");
         }
@@ -77,7 +77,7 @@ final class PngEncoder {
                 if (!alpha && !isOpaque(argb, width)) {
                     throw new IllegalArgumentException("pixel not opaque in row " + height + " of an RGB png");
                 }
-                row(staged);
+                stageRow(staged);
                 staged += rowBytes;
                 height++;
                 if (staged == batch) {
@@ -134,8 +134,8 @@ final class PngEncoder {
         return true;
     }
 
-    // at the offset in the staged rows, behind its filter byte
-    private void row(int start) {
+    // writes the row at the offset in the staged rows, starting with the filter byte
+    private void stageRow(int start) {
         var rows = buffers.rows;
         var argb = buffers.argb;
         int bytesPerPixel = alpha ? 4 : 3;
@@ -163,14 +163,14 @@ final class PngEncoder {
         headerData.writeInt(height);
         headerData.write(new byte[]{8, (byte) (alpha ? 6 : 2), 0, 0, 0}); // 8 bit, RGBA or RGB, deflate, filter method 0, no interlace
         var headerBytes = header.toByteArray();
-        chunk(png, "IHDR", headerBytes, headerBytes.length);
-        chunk(png, "IDAT", buffers.idat.array(), buffers.idat.size());
-        chunk(png, "IEND", headerBytes, 0);
+        writeChunk(png, "IHDR", headerBytes, headerBytes.length);
+        writeChunk(png, "IDAT", buffers.idat.getArray(), buffers.idat.size());
+        writeChunk(png, "IEND", headerBytes, 0);
         png.flush();
     }
 
     /** [bytes] of the PNG file, which ends the rows */
-    public long size() {
+    public long finishAndGetSize() {
         finish();
         return SIGNATURE_AND_CHUNKS + 13 + buffers.idat.size();
     }
@@ -203,7 +203,7 @@ final class PngEncoder {
         }
     }
 
-    private static void chunk(DataOutputStream out, String type, byte[] data, int length) throws IOException {
+    private static void writeChunk(DataOutputStream out, String type, byte[] data, int length) throws IOException {
         var typeBytes = type.getBytes(StandardCharsets.US_ASCII);
         var crc = new CRC32();
         crc.update(typeBytes);
@@ -253,7 +253,7 @@ final class PngEncoder {
             super(STAGING);
         }
 
-        byte[] array() {
+        byte[] getArray() {
             return buf;
         }
     }

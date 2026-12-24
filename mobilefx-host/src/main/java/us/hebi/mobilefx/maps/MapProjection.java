@@ -21,7 +21,7 @@ final class MapProjection {
         double[] forward = {cos, sin, centerX, -sin, cos, centerY, 0, 0, 1};
         LatLng target = camera.getTarget();
         return new MapProjection(target.getLongitude(),
-                mercatorX(target.getLongitude()), mercatorY(target.getLatitude()),
+                computeMercatorX(target.getLongitude()), computeMercatorY(target.getLatitude()),
                 256 * Math.pow(2, camera.getZoom()), forward, invert(forward));
     }
 
@@ -35,8 +35,8 @@ final class MapProjection {
         double[] my = new double[4];
         double centroidX = 0, centroidY = 0;
         for (int i = 0; i < 4; i++) {
-            mx[i] = mercatorX(unwrap(corners[4 * i + 3], referenceLongitude));
-            my[i] = mercatorY(corners[4 * i + 2]);
+            mx[i] = computeMercatorX(unwrap(corners[4 * i + 3], referenceLongitude));
+            my[i] = computeMercatorY(corners[4 * i + 2]);
             centroidX += mx[i] / 4;
             centroidY += my[i] / 4;
         }
@@ -73,8 +73,8 @@ final class MapProjection {
 
     /** null where the coordinate is behind the camera */
     Point2D toLocal(double latitude, double longitude) {
-        double u = (mercatorX(unwrap(longitude, referenceLongitude)) - referenceX) * scale;
-        double v = (mercatorY(latitude) - referenceY) * scale;
+        double u = (computeMercatorX(unwrap(longitude, referenceLongitude)) - referenceX) * scale;
+        double v = (computeMercatorY(latitude) - referenceY) * scale;
         double w = forward[6] * u + forward[7] * v + forward[8];
         if (!(w > 0)) {
             return null;
@@ -109,11 +109,11 @@ final class MapProjection {
         this.inverse = inverse;
     }
 
-    private static double mercatorX(double longitude) {
+    private static double computeMercatorX(double longitude) {
         return (longitude + 180) / 360;
     }
 
-    private static double mercatorY(double latitude) {
+    private static double computeMercatorY(double latitude) {
         double clamped = Math.toRadians(Math.max(-MAX_LATITUDE, Math.min(MAX_LATITUDE, latitude)));
         return 0.5 - Math.log(Math.tan(Math.PI / 4 + clamped / 2)) / (2 * Math.PI);
     }

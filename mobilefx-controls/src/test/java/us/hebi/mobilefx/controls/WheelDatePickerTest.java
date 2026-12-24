@@ -8,7 +8,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.time.LocalDate;
 import java.time.Month;
@@ -30,12 +30,12 @@ public class WheelDatePickerTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void wheelsInLocaleOrder() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var picker = new WheelDatePicker(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.IOS, picker);
             var wheels = wheels(picker);
@@ -47,7 +47,7 @@ public class WheelDatePickerTest {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var picker = new WheelDatePicker(LocalDate.of(2026, 10, 12));
                 layOut(MobileOs.ANDROID, picker);
                 assertEquals(List.of("Day", "Month", "Year"), wheels(picker).stream().map(Node::getAccessibleText).toList());
@@ -64,21 +64,21 @@ public class WheelDatePickerTest {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.US);
-            MobileTheme.Host.setSystemDateTimePatterns((date, time) -> date == FormatStyle.MEDIUM ? "dd.MM.y" : null);
-            FxTester.runAndWait(() -> {
+            SystemServices.setSystemDateTimePatterns((date, time) -> date == FormatStyle.MEDIUM ? "dd.MM.y" : null);
+            FxTestToolkit.runAndWait(() -> {
                 var picker = new WheelDatePicker(LocalDate.of(2026, 10, 14));
                 layOut(MobileOs.IOS, picker);
                 assertEquals(List.of("Day", "Month", "Year"), wheels(picker).stream().map(Node::getAccessibleText).toList());
             });
         } finally {
-            MobileTheme.Host.setSystemDateTimePatterns(null);
+            SystemServices.setSystemDateTimePatterns(null);
             Locale.setDefault(Locale.Category.FORMAT, format);
         }
     }
 
     @FxTest
     public void dayClampsToMonth() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var picker = new WheelDatePicker(LocalDate.of(2024, 1, 30));
             layOut(MobileOs.IOS, picker);
             var months = wheels(picker).get(0);
@@ -100,7 +100,7 @@ public class WheelDatePickerTest {
 
     @FxTest
     public void monthsAndDaysGoAround() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // UIDatePicker: January follows December and 1 follows 31, the years end
             var picker = new WheelDatePicker(LocalDate.of(2026, 12, 31));
             layOut(MobileOs.IOS, picker);
@@ -131,7 +131,7 @@ public class WheelDatePickerTest {
 
     @FxTest
     public void minAndMax() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var picker = new WheelDatePicker(LocalDate.of(2026, 10, 12));
             picker.setMin(LocalDate.of(2026, 3, 15));
             picker.setMax(LocalDate.of(2027, 2, 10));
@@ -167,11 +167,11 @@ public class WheelDatePickerTest {
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.US);
             for (double width : new double[]{360, 300, 200}) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     var picker = new WheelDatePicker(LocalDate.of(2026, 9, 30));
                     var root = new StackPane(picker);
                     var scene = new Scene(root, width, 800);
-                    scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 2));
+                    scene.setUserAgentStylesheet(FontScaleStylesheet.of(MobileOs.ANDROID, 2));
                     root.applyCss();
                     root.layout();
                     var wheels = wheels(picker);

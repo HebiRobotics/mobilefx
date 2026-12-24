@@ -17,6 +17,7 @@ import us.hebi.mobile.platform.MobilePlatform.AppState;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.SystemServices;
 import us.hebi.mobilefx.host.MobileApplication;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.host.internal.gtk.GtkTouch;
@@ -39,30 +40,30 @@ public final class HostApplication extends Application {
         MobileTheme.install();
 
         var root = new MobileRoot();
-        var size = app.desktopSize();
+        var size = app.getDesktopSize();
         if (!phone) {
             stage.setScene(new Scene(root, size.getWidth(), size.getHeight()));
-        } else if (MobileOs.current() == MobileOs.ANDROID) {
+        } else if (MobileOs.current().isAndroid()) {
             coverScreen(stage, root, Screen.getPrimary().getBounds());
         } else {
-            stage.setScene(screenScene(root, Screen.getPrimary().getBounds()));
+            stage.setScene(createScreenScene(root, Screen.getPrimary().getBounds()));
         }
         if (phone) {
             // NativeView clears the root above the platform views below the surface
             stage.initStyle(StageStyle.TRANSPARENT);
             stage.getScene().setFill(Color.TRANSPARENT);
         }
-        forward(root);
+        addHostListeners(root);
         if (!phone) {
-            stage.setTitle(app.desktopTitle());
+            stage.setTitle(app.getDesktopTitle());
             GtkTouch.install();
-            if (kiosk()) {
-                kiosk(stage);
+            if (isKiosk()) {
+                enterKiosk(stage);
             }
-            escapeGoesBack(stage, root);
-            var safeArea = safeArea(System.getProperty("mobilefx.safeArea"));
+            goBackOnEscape(stage, root);
+            var safeArea = parseSafeArea(System.getProperty("mobilefx.safeArea"));
             if (safeArea != null) {
-                MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
+                SystemServices.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
             }
         }
         app.start(root);
@@ -74,38 +75,38 @@ public final class HostApplication extends Application {
         app.stop();
     }
 
-    static void forward(MobileRoot root) {
+    static void addHostListeners(MobileRoot root) {
         MobileFx.keyboardOverlapProperty().addListener((obs, old, keyboard) ->
-                root.applyKeyboard(keyboard.overlap(), keyboard.duration(), keyboard.curve()));
+                root.setKeyboardOverlap(keyboard.overlap(), keyboard.duration(), keyboard.curve()));
         MobileFx.setBackHandler(() -> app.back(root));
         wasActive = MobileFx.appStateProperty().get() == AppState.ACTIVE;
-        MobileFx.appStateProperty().addListener((obs, old, state) -> changed(old, state));
+        MobileFx.appStateProperty().addListener((obs, old, state) -> notifyApp(old, state));
     }
 
     // Monocle makes the focused window full screen only when the surface is redrawn
     // (MonocleWindowManager.repaintFromNative). On a first launch all redraws can come before the stage shows. The stage
     // then stays at the scene's preferred size
     static void coverScreen(Stage stage, MobileRoot root, Rectangle2D screen) {
-        stage.setScene(screenScene(root, screen));
+        stage.setScene(createScreenScene(root, screen));
         stage.setX(screen.getMinX());
         stage.setY(screen.getMinY());
     }
 
-    // A scene created without a size is laid out at its preferred size once, even when the stage has a size. With a
-    // preferred width or height of 0, every snapshot does that again (Scene.doCSSLayoutSyncForSnapshot)
-    static Scene screenScene(MobileRoot root, Rectangle2D screen) {
+    // A scene that is created without a size is laid out once at the preferred size, even if the stage has a size. With
+    // a preferred width or height of 0, every snapshot does this again (Scene.doCSSLayoutSyncForSnapshot)
+    static Scene createScreenScene(MobileRoot root, Rectangle2D screen) {
         return new Scene(root, screen.getWidth(), screen.getHeight());
     }
 
     /**
      * -Dmobilefx.kiosk=true, the desktop as a touch device such as a panel on a Pi
      */
-    public static boolean kiosk() {
+    public static boolean isKiosk() {
         return Boolean.getBoolean("mobilefx.kiosk");
     }
 
     // Full screen for good, Escape stays the system back
-    static void kiosk(Stage stage) {
+    static void enterKiosk(Stage stage) {
         stage.setFullScreenExitHint("");
         stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
         stage.setFullScreen(true);
@@ -114,7 +115,7 @@ public final class HostApplication extends Application {
 
     // The desktop's system back, ahead of the Escape of the root and the shell, which go back without the app.
     // Not one whose press a focused control took, e.g. a field that canceled its edit.
-    void escapeGoesBack(Stage stage, MobileRoot root) {
+    void goBackOnEscape(Stage stage, MobileRoot root) {
         stage.addEventFilter(KeyEvent.KEY_PRESSED, event -> escapePressed = false);
         stage.addEventHandler(KeyEvent.KEY_PRESSED, event -> escapePressed = event.getCode() == KeyCode.ESCAPE);
         stage.addEventFilter(KeyEvent.KEY_RELEASED, event -> {
@@ -129,7 +130,7 @@ public final class HostApplication extends Application {
     }
 
     // [scene px] the preview of a phone's safe area from -Dmobilefx.safeArea, null for none
-    static Insets safeArea(String value) {
+    static Insets parseSafeArea(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
@@ -141,41 +142,41 @@ public final class HostApplication extends Application {
             default -> {
                 var edges = value.split(",");
                 if (edges.length != 4) {
-                    throw unknownSafeArea(value);
+                    throw createUnknownSafeAreaError(value);
                 }
                 try {
                     yield new Insets(Double.parseDouble(edges[0].trim()), Double.parseDouble(edges[1].trim()),
                             Double.parseDouble(edges[2].trim()), Double.parseDouble(edges[3].trim()));
                 } catch (NumberFormatException e) {
-                    throw unknownSafeArea(value);
+                    throw createUnknownSafeAreaError(value);
                 }
             }
         };
     }
 
-    private static IllegalArgumentException unknownSafeArea(String value) {
+    private static IllegalArgumentException createUnknownSafeAreaError(String value) {
         return new IllegalArgumentException("mobilefx.safeArea takes iphone, android-tall or top,right,bottom,left in scene px, not '" + value + "'");
     }
 
     // the start passes BACKGROUND and INACTIVE on iOS, so the app is told of changes once it was active
-    static void changed(AppState old, AppState state) {
+    static void notifyApp(AppState old, AppState state) {
         if (!wasActive) {
             wasActive = state == AppState.ACTIVE;
         } else if (state == AppState.BACKGROUND) {
-            app.background();
+            app.onBackground();
         } else if (old == AppState.BACKGROUND) {
-            app.foreground();
+            app.onForeground();
             if (state == AppState.ACTIVE) {
-                app.active();
+                app.onActive();
             }
         } else if (state == AppState.INACTIVE) {
-            app.inactive();
+            app.onInactive();
         } else {
-            app.active();
+            app.onActive();
         }
     }
 
-    // see escapeGoesBack
+    // see goBackOnEscape
     private boolean escapePressed;
 
     // MobileFxLauncher's, before Application.launch makes this

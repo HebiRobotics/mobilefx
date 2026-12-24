@@ -35,18 +35,18 @@ final class Magnifier {
     }
 
     /**
-     * @param line   [control px] the point of the text in the lens's middle, on the middle of its line
-     * @param at     [control px] the lens's middle sideways and its lower edge, above which the theme lifts it. That is
-     *               the top of the line for UIKit's, and its middle for Android's
-     * @param handle over a dragged handle
-     * @param grows  out of the line point as UIKit's, where the scene allows motion ({@link Motion#isOn})
+     * @param line   [control px] the point of the text that is in the middle of the lens, on the middle of the line
+     * @param at     [control px] the horizontal middle and the lower edge of the lens, before the theme moves it up.
+     *               This is the top of the line for UIKit, and the middle of the line for Android
+     * @param handle whether the finger drags a handle
+     * @param grows  whether it grows out of the line as in UIKit, if the scene allows motion ({@link Motion#isAnimated})
      */
     void show(Point2D line, Point2D at, boolean handle, boolean grows) {
         var root = MobileRoot.of(control);
         if (root == null) {
             return;
         }
-        var shared = root.magnifier();
+        var shared = root.getMagnifier();
         boolean appears = lens != shared;
         if (appears) {
             hide();
@@ -68,21 +68,21 @@ final class Magnifier {
         if (!appears) {
             return;
         }
-        if (grows && Motion.isOn(control)) {
-            rise.set(0);
-            growth.set(START);
-            rise.animateTo(Motion.IOS_MAGNIFIER_RISE, 1);
-            growth.animateTo(Motion.IOS_MAGNIFIER, 1, START_VELOCITY);
+        if (grows && Motion.isAnimated(control)) {
+            rise.setValue(0);
+            growth.setValue(START);
+            rise.animateTo(1, Motion.IOS_MAGNIFIER_RISE);
+            growth.animateTo(1, Motion.IOS_MAGNIFIER, START_VELOCITY);
             rise.play();
             growth.play();
         } else {
-            rise.set(1);
-            growth.set(1);
+            rise.setValue(1);
+            growth.setValue(1);
         }
     }
 
-    // the line under the lens and its place, from the text as it was laid out in this pulse
-    private void afterLayout() {
+    // places the lens and the line in it, for the text as it was laid out in this pulse
+    private void onAfterLayout() {
         if (!placing || lens == null) {
             return;
         }
@@ -128,7 +128,7 @@ final class Magnifier {
         copy.setWrappingWidth(text.getWrappingWidth());
         copy.setTextAlignment(text.getTextAlignment());
         copy.setLineSpacing(text.getLineSpacing());
-        // a collapsed selection's range in the text is an inline prediction (PredictionPaint), which the lens leaves
+        // a collapsed selection's range in the text is an inline prediction (PredictionPainter), which the lens leaves
         // out
         boolean selected = control.getSelection().getLength() > 0;
         copy.setSelectionStart(selected ? text.getSelectionStart() : -1);
@@ -176,10 +176,10 @@ final class Magnifier {
             content.setClip(clip);
             pane.getChildren().add(content);
             pane.setVisible(false);
-            layer.children().add(pane);
+            layer.getNodes().add(pane);
             LayoutHooks.install(pane, null, () -> {
                 if (owner != null) {
-                    owner.afterLayout();
+                    owner.onAfterLayout();
                 }
             });
         }

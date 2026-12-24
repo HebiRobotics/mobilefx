@@ -65,9 +65,9 @@ public class CupertinoSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         }
         double wifi = -4.5;
         icons.getChildren().addAll(
-                fan(wifi, 36.33, 0, 4.4),
-                fan(wifi, 36.33, 6.5, 9.33),
-                fan(wifi, 36.33, 11.5, 14.33));
+                createFan(wifi, 36.33, 0, 4.4),
+                createFan(wifi, 36.33, 6.5, 9.33),
+                createFan(wifi, 36.33, 11.5, 14.33));
         var body = new Rectangle(13.5, 21.83, 26.67, 13.67);
         body.setArcWidth(8.67);
         body.setArcHeight(8.67);
@@ -79,9 +79,9 @@ public class CupertinoSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         icons.getChildren().addAll(fill(body), fill(terminal));
     }
 
-    // "9:41" in our own digits at SF Pro's size and stroke as measured on the simulator, the ink centered on x and
-    // standing on the baseline: thinner horizontals than stems as in SF
-    private static Group clock(double baseline) {
+    // "9:41" in custom digits with the size and stroke of SF Pro as measured on the simulator. The digits are centered
+    // on x and stand on the baseline. The horizontal strokes are thinner than the stems, as in SF.
+    private static Group createClock(double baseline) {
         var bowl = new SVGPath();
         bowl.setContent("M-16.48,-8.67 A4.67,4.33 0 1,1 -7.14,-8.67 A4.67,4.33 0 1,1 -16.48,-8.67 Z"
                 + " M-14.23,-8.57 A2.42,2.58 0 1,1 -9.39,-8.57 A2.42,2.58 0 1,1 -14.23,-8.57 Z");
@@ -107,7 +107,7 @@ public class CupertinoSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
     private static final double IOS_ISLAND_WIDTH = 126;
 
     private final Group row = new Group();
-    private final Group clock = clock(35.17);
+    private final Group clock = createClock(35.17);
     private final Group icons = new Group();
     private final Rectangle homeIndicator = new Rectangle(0, 5);
 

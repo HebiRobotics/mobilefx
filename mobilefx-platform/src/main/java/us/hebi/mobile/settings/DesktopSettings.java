@@ -30,19 +30,19 @@ final class DesktopSettings {
     }
 
     synchronized String getString(String key, String defaultValue) {
-        return values().get(key) instanceof String value ? value : defaultValue;
+        return getValues().get(key) instanceof String value ? value : defaultValue;
     }
 
     synchronized boolean getBoolean(String key, boolean defaultValue) {
-        return values().get(key) instanceof Boolean value ? value : defaultValue;
+        return getValues().get(key) instanceof Boolean value ? value : defaultValue;
     }
 
     synchronized long getLong(String key, long defaultValue) {
-        return values().get(key) instanceof Long value ? value : defaultValue;
+        return getValues().get(key) instanceof Long value ? value : defaultValue;
     }
 
     synchronized double getDouble(String key, double defaultValue) {
-        Object value = values().get(key);
+        Object value = getValues().get(key);
         if (value instanceof Double number) {
             return number;
         }
@@ -50,26 +50,26 @@ final class DesktopSettings {
     }
 
     synchronized boolean contains(String key) {
-        return values().containsKey(key);
+        return getValues().containsKey(key);
     }
 
     synchronized Set<String> getKeys() {
-        return Collections.unmodifiableSet(new LinkedHashSet<>(values().keySet()));
+        return Collections.unmodifiableSet(new LinkedHashSet<>(getValues().keySet()));
     }
 
     synchronized void put(String key, Object value) {
-        values().put(key, value);
+        getValues().put(key, value);
         write();
     }
 
     synchronized void remove(String key) {
-        if (values().remove(key) != null) {
+        if (getValues().remove(key) != null) {
             write();
         }
     }
 
     synchronized void clear() {
-        values().clear();
+        getValues().clear();
         write();
     }
 
@@ -79,7 +79,7 @@ final class DesktopSettings {
         }
     }
 
-    private Map<String, Object> values() {
+    private Map<String, Object> getValues() {
         if (values == null) {
             values = read();
         }

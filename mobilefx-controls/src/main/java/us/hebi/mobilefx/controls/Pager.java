@@ -105,7 +105,7 @@ public class Pager extends Control {
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.VALUE_STRING) {
-            return pages.isEmpty() ? "" : Strings.format("page.position", getSelectedIndex() + 1, pages.size());
+            return pages.isEmpty() ? "" : Messages.format("page.position", getSelectedIndex() + 1, pages.size());
         }
         return super.queryAccessibleAttribute(attribute, parameters);
     }

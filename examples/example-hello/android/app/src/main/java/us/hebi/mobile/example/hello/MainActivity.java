@@ -20,7 +20,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         MobileHost.addStartParam("-Dhello.host=" + getClass().getSimpleName());
         MobileHost.start(this);
-        String text = NativeHello.hello() + "\nhost threads " + callers();
+        String text = NativeHello.hello() + "\nhost threads " + countCallers();
         Log.i("hello", text);
 
         TextView view = new TextView(this);
@@ -32,11 +32,11 @@ public class MainActivity extends Activity {
         setContentView(scroll);
     }
 
-    // Four more threads call into the library, the count includes this one
-    private static int callers() {
+    // Calls the library from four more threads. The count includes the calling thread.
+    private static int countCallers() {
         Thread[] threads = new Thread[4];
         for (int i = 0; i < threads.length; i++) {
-            threads[i] = new Thread(NativeHello::callers);
+            threads[i] = new Thread(NativeHello::countCallers);
             threads[i].start();
         }
         try {
@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        return NativeHello.callers();
+        return NativeHello.countCallers();
     }
 
 }

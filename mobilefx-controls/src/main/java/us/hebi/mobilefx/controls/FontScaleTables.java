@@ -13,10 +13,10 @@ final class FontScaleTables {
      * @param scale Configuration.fontScale on Android, Body's size over 17 on iOS
      *              ([UIFont preferredFontForTextStyle:UIFontTextStyleBody].pointSize / 17)
      */
-    static double px(MobileOs platform, TextRole role, double scale) {
+    static double computeFontSize(MobileOs platform, TextRole role, double scale) {
         return switch (platform) {
-            case IOS -> ios(role, role.basePx(platform), scale);
-            case ANDROID -> android(role.basePx(platform), scale);
+            case IOS -> computeIosSize(role, role.getBasePx(platform), scale);
+            case ANDROID -> computeAndroidSize(role.getBasePx(platform), scale);
             case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
         };
     }
@@ -34,35 +34,36 @@ final class FontScaleTables {
         return scale * IosStyle.BODY.pt[LARGE] >= IosStyle.BODY.pt[AX3];
     }
 
-    private static double ios(TextRole role, int base, double scale) {
+    private static double computeIosSize(TextRole role, int base, double scale) {
         return switch (role) {
-            case BODY, VALUE, BUTTON -> follow(IosStyle.BODY, base, scale);
-            case SUBHEADLINE, LABEL_LARGE -> follow(IosStyle.SUBHEADLINE, base, scale);
-            case CHIP, TITLE_SMALL, FOOTNOTE -> follow(IosStyle.FOOTNOTE, base, scale);
-            case CAPTION_1, BADGE -> follow(IosStyle.CAPTION_1, base, scale);
-            case CAPTION_2 -> follow(IosStyle.CAPTION_2, base, scale);
-            case CALLOUT -> follow(IosStyle.CALLOUT, base, scale);
-            case HEADLINE -> follow(IosStyle.HEADLINE, base, scale);
-            case TITLE_3, ACTION -> follow(IosStyle.TITLE_3, base, scale);
-            case TITLE_2 -> follow(IosStyle.TITLE_2, base, scale);
-            case TITLE_1 -> follow(IosStyle.TITLE_1, base, scale);
-            case LARGE_TITLE, BAR_LARGE_TITLE -> follow(IosStyle.LARGE_TITLE, base, scale);
-            case TITLE_LARGE -> follow(IosStyle.HEADLINE, base, scale);
-            case BAR_TITLE -> Math.min(follow(IosStyle.HEADLINE, base, scale), 21);
-            case BAR_BUTTON -> Math.min(follow(IosStyle.BODY, base, scale), 21);
-            case BAR_SUBTITLED_TITLE -> Math.min(follow(IosStyle.SUBHEADLINE, base, scale), 19);
-            case BAR_SUBTITLE -> Math.min(follow(IosStyle.CAPTION_1, base, scale), 16);
-            case MONTH -> Math.min(follow(IosStyle.BODY, base, scale), 28);
+            case BODY, VALUE, BUTTON -> computeScaledSize(IosStyle.BODY, base, scale);
+            case SUBHEADLINE, LABEL_LARGE -> computeScaledSize(IosStyle.SUBHEADLINE, base, scale);
+            case CHIP, TITLE_SMALL, FOOTNOTE -> computeScaledSize(IosStyle.FOOTNOTE, base, scale);
+            case CAPTION_1, BADGE -> computeScaledSize(IosStyle.CAPTION_1, base, scale);
+            case CAPTION_2 -> computeScaledSize(IosStyle.CAPTION_2, base, scale);
+            case CALLOUT -> computeScaledSize(IosStyle.CALLOUT, base, scale);
+            case HEADLINE -> computeScaledSize(IosStyle.HEADLINE, base, scale);
+            case TITLE_3, ACTION -> computeScaledSize(IosStyle.TITLE_3, base, scale);
+            case TITLE_2 -> computeScaledSize(IosStyle.TITLE_2, base, scale);
+            case TITLE_1 -> computeScaledSize(IosStyle.TITLE_1, base, scale);
+            case LARGE_TITLE, BAR_LARGE_TITLE -> computeScaledSize(IosStyle.LARGE_TITLE, base, scale);
+            case TITLE_LARGE -> computeScaledSize(IosStyle.HEADLINE, base, scale);
+            case BAR_TITLE -> Math.min(computeScaledSize(IosStyle.HEADLINE, base, scale), 21);
+            case BAR_BUTTON -> Math.min(computeScaledSize(IosStyle.BODY, base, scale), 21);
+            case BAR_SUBTITLED_TITLE -> Math.min(computeScaledSize(IosStyle.SUBHEADLINE, base, scale), 19);
+            case BAR_SUBTITLE -> Math.min(computeScaledSize(IosStyle.CAPTION_1, base, scale), 16);
+            case MONTH -> Math.min(computeScaledSize(IosStyle.BODY, base, scale), 28);
             case TAB, COUNT, WHEEL, DAY, WEEKDAY, TIME, TIME_INPUT, SEGMENT, TOOLBAR_SEGMENT -> base;
         };
     }
 
-    private static double follow(IosStyle style, int base, double scale) {
-        return base * style.pt(scale) / style.pt[LARGE];
+    private static double computeScaledSize(IosStyle style, int base, double scale) {
+        return base * style.computePointSize(scale) / style.pt[LARGE];
     }
 
-    // every role, since Compose M3's typography tokens are all in sp (androidx material3 tokens/TypeScaleTokens.kt)
-    private static double android(int base, double scale) {
+    // All roles scale the same way, because the typography tokens of Compose Material 3 are all in sp
+    // (TypeScaleTokens.kt in androidx).
+    private static double computeAndroidSize(int base, double scale) {
         return convert(base, scale);
     }
 
@@ -118,8 +119,11 @@ final class FontScaleTables {
             this.pt = pt;
         }
 
-        /** The size between the two categories whose Body sizes enclose scale x 17, clamped to xSmall..AX5 */
-        double pt(double scale) {
+        /**
+         * Returns the size for a scale. The Body size (scale x 17) selects the two closest categories, and the size is
+         * interpolated between them. The range is limited to xSmall and AX5.
+         */
+        double computePointSize(double scale) {
             int[] body = BODY.pt;
             double size = scale * body[LARGE];
             if (size <= body[0]) {
@@ -156,13 +160,16 @@ final class FontScaleTables {
             this.pt = pt;
         }
 
-        /** The size over its size at Large, between the measured categories whose Body sizes enclose scale x 17, clamped to them */
-        double scale(double scale) {
+        /**
+         * Returns the size relative to the size at Large. It is interpolated between the two measured categories around
+         * the Body size (scale x 17), and limited to the measured range.
+         */
+        double computeFactor(double scale) {
             int large = IosStyle.BODY.pt[LARGE];
-            return pt(scale * large) / pt(large);
+            return computePointSize(scale * large) / computePointSize(large);
         }
 
-        private double pt(double size) {
+        private double computePointSize(double size) {
             if (size <= body[0]) {
                 return pt[0];
             }

@@ -51,7 +51,7 @@ import java.nio.ByteBuffer;
  * This draws an AndroidFallbackFont color glyph, now drawn at the screen's scale, scaled back into user space, and any
  * other font's as upstream. Not reported upstream, since jfx has no maintained Android port. This only fixes native
  * images, since JVM runs never use AndroidFallbackFont.
- * TODO: delete together with AndroidFontFallbacks
+ * TODO: delete together with FontFallbackFix
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -71,7 +71,7 @@ final class AndroidColorGlyphScale {
                 return;
             }
             byte[] glyphImage = glyph.getPixelData(0);
-            float scale = AndroidFallbackFont.colorScale(strike, glyphCode);
+            float scale = AndroidFallbackFont.getColorScale(strike, glyphCode);
             float ox = glyph.getOriginX() / scale;
             float oy = glyph.getOriginY() / scale;
             int height = glyph.getHeight();

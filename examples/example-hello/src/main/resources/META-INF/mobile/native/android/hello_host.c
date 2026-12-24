@@ -7,7 +7,7 @@
 // Entry points of Hello.java, whose header does not exist yet when this compiles
 char *hello_string(void *thread);
 void hello_free(void *thread, char *string);
-int hello_callers(void *thread);
+int hello_count_callers(void *thread);
 
 JNIEXPORT jstring JNICALL Java_us_hebi_mobile_example_hello_NativeHello_hello(JNIEnv *env, jclass type) {
     void *thread = mobile_platform_thread();
@@ -17,6 +17,6 @@ JNIEXPORT jstring JNICALL Java_us_hebi_mobile_example_hello_NativeHello_hello(JN
     return result;
 }
 
-JNIEXPORT jint JNICALL Java_us_hebi_mobile_example_hello_NativeHello_callers(JNIEnv *env, jclass type) {
-    return hello_callers(mobile_platform_thread());
+JNIEXPORT jint JNICALL Java_us_hebi_mobile_example_hello_NativeHello_countCallers(JNIEnv *env, jclass type) {
+    return hello_count_callers(mobile_platform_thread());
 }

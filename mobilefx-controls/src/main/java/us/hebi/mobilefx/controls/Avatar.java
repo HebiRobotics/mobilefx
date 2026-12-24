@@ -149,7 +149,7 @@ public class Avatar extends Region {
     /**
      * The first letters of the first and the last word of a name, upper case, empty for none
      */
-    static String initials(String name) {
+    static String getInitials(String name) {
         if (name == null) {
             return "";
         }
@@ -172,7 +172,7 @@ public class Avatar extends Region {
      * The theme's tone for a name, 1 to 8. It takes the top bits of the name's hash times the golden ratio, which
      * spreads names that differ in a letter or two
      */
-    static int tone(String name) {
+    static int getTone(String name) {
         return ((name == null ? 0 : name.hashCode()) * 0x9E3779B9 >>> 29) + 1;
     }
 
@@ -201,11 +201,11 @@ public class Avatar extends Region {
         boolean shown = picture != null && !picture.isError() && picture.getProgress() >= 1;
         view.setImage(shown ? picture : null);
         view.setVisible(shown);
-        String shownText = getInitials() != null ? getInitials() : initials(getName());
+        String shownText = getInitials() != null ? getInitials() : getInitials(getName());
         text.setText(shownText);
         text.setVisible(!shown);
         pseudoClassStateChanged(LONG, shownText.codePointCount(0, shownText.length()) > 2);
-        int tone = isColorByName() ? tone(getName()) : 0;
+        int tone = isColorByName() ? getTone(getName()) : 0;
         for (int i = 0; i < TONES.length; i++) {
             pseudoClassStateChanged(TONES[i], i + 1 == tone);
         }
@@ -217,7 +217,7 @@ public class Avatar extends Region {
         return image.getProgress() >= 1 || image.isError();
     }
 
-    private void unlisten(Image image) {
+    private void removeImageListener(Image image) {
         image.progressProperty().removeListener(onLoaded);
         image.errorProperty().removeListener(onLoaded);
     }
@@ -226,7 +226,7 @@ public class Avatar extends Region {
     private final ImageRegion view = new ImageRegion();
     private final InvalidationListener onLoaded = obs -> {
         if (getImage() != null && isLoaded(getImage())) {
-            unlisten(getImage());
+            removeImageListener(getImage());
         }
         update();
     };
@@ -248,7 +248,7 @@ public class Avatar extends Region {
         @Override
         protected void invalidated() {
             if (old != null) {
-                unlisten(old);
+                removeImageListener(old);
             }
             old = get();
             if (old != null && !isLoaded(old)) {
@@ -278,7 +278,7 @@ public class Avatar extends Region {
     private static final PseudoClass[] TONES = IntStream.rangeClosed(1, 8)
             .mapToObj(i -> PseudoClass.getPseudoClass("tone-" + i))
             .toArray(PseudoClass[]::new);
-    private static final CssMetaData<Avatar, Boolean> COLOR_BY_NAME = Css.bool("-mobile-color-by-name", false,
+    private static final CssMetaData<Avatar, Boolean> COLOR_BY_NAME = Css.createBoolean("-mobile-color-by-name", false,
             avatar -> avatar.colorByName);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
             COLOR_BY_NAME);

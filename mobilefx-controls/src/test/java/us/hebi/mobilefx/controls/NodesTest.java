@@ -9,12 +9,12 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Shown sets and binds visible and managed together, sceneBounds gives the layout bounds in the scene
+ * Shown sets and binds visible and managed together, getSceneBounds gives the layout bounds in the scene
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -23,12 +23,12 @@ public class NodesTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void setsVisibleAndManaged() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var node = new Region();
             Nodes.setShown(node, false);
             assertFalse(node.isVisible());
@@ -41,7 +41,7 @@ public class NodesTest {
 
     @FxTest
     public void bindsVisibleAndManaged() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var node = new Region();
             var shown = new SimpleBooleanProperty(false);
             Nodes.bindShown(node, shown);
@@ -56,7 +56,7 @@ public class NodesTest {
     // e.g. a map(...) result, which is no ObservableBooleanValue
     @FxTest
     public void bindsAMappedValue() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var node = new Region();
             var text = new SimpleStringProperty("");
             Nodes.bindShown(node, text.map(value -> !value.isEmpty()));
@@ -70,7 +70,7 @@ public class NodesTest {
 
     @FxTest
     public void givesTheLayoutBoundsInTheScene() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var node = new Region();
             node.resize(30, 20);
             node.setTranslateX(5);
@@ -79,7 +79,7 @@ public class NodesTest {
             parent.setLayoutX(100);
             parent.setLayoutY(50);
             new Scene(new Group(parent), 300, 200);
-            assertEquals(new BoundingBox(105, 57, 30, 20), Nodes.sceneBounds(node));
+            assertEquals(new BoundingBox(105, 57, 30, 20), Nodes.getSceneBounds(node));
         });
     }
 

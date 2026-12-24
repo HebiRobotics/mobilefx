@@ -73,7 +73,7 @@ public class WebView extends NativeView {
     }
 
     private WebView(WebEngine engine) {
-        super(MobileFx.handleOf(engine.getHandle()));
+        super(MobileFx.createPeer(engine.getHandle()));
         this.engine = engine;
         engine.attach(this);
         getStyleClass().add("web-view");
@@ -289,16 +289,16 @@ public class WebView extends NativeView {
      * native web view, which loads the current page again and starts its history over, so set the folder before the
      * first load
      */
-    public final StringProperty assetsProperty() {
-        return assets;
+    public final StringProperty assetFolderProperty() {
+        return assetFolder;
     }
 
-    public final String getAssets() {
-        return assets.get();
+    public final String getAssetFolder() {
+        return assetFolder.get();
     }
 
-    public final void setAssets(String value) {
-        assets.set(value);
+    public final void setAssetFolder(String value) {
+        assetFolder.set(value);
     }
 
     /**
@@ -347,15 +347,15 @@ public class WebView extends NativeView {
      * loaded again as a plain load of its url. A typical handler returns false for mailto:, tel:, and foreign hosts
      * and opens them elsewhere
      */
-    public final ObjectProperty<Callback<NavigationRequest, Boolean>> navigationHandlerProperty() {
+    public final ObjectProperty<Callback<WebNavigationRequest, Boolean>> navigationHandlerProperty() {
         return navigationHandler;
     }
 
-    public final Callback<NavigationRequest, Boolean> getNavigationHandler() {
+    public final Callback<WebNavigationRequest, Boolean> getNavigationHandler() {
         return navigationHandler.get();
     }
 
-    public final void setNavigationHandler(Callback<NavigationRequest, Boolean> handler) {
+    public final void setNavigationHandler(Callback<WebNavigationRequest, Boolean> handler) {
         navigationHandler.set(handler);
     }
 
@@ -538,7 +538,7 @@ public class WebView extends NativeView {
     }
 
     // for the tests, which drive the upcalls
-    WebEngine engine() {
+    WebEngine getEngine() {
         return engine;
     }
 
@@ -574,7 +574,7 @@ public class WebView extends NativeView {
             engine.setAutoplay(get());
         }
     };
-    private final StringProperty assets = new SimpleStringProperty(this, "assets") {
+    private final StringProperty assetFolder = new SimpleStringProperty(this, "assetFolder") {
         @Override
         public void set(String folder) {
             if (folder != null && folder.replace("/", "").isEmpty()) {
@@ -597,13 +597,13 @@ public class WebView extends NativeView {
     private final ObjectProperty<EventHandler<WebDialogEvent>> onDialog = new SimpleObjectProperty<>(this, "onDialog") {
         @Override
         protected void invalidated() {
-            engine.setDialogHandler(get() != null);
+            engine.setDialogHandlerEnabled(get() != null);
         }
     };
-    private final ObjectProperty<Callback<NavigationRequest, Boolean>> navigationHandler = new SimpleObjectProperty<>(this, "navigationHandler") {
+    private final ObjectProperty<Callback<WebNavigationRequest, Boolean>> navigationHandler = new SimpleObjectProperty<>(this, "navigationHandler") {
         @Override
         protected void invalidated() {
-            engine.setNavigationHandler(get() != null);
+            engine.setNavigationHandlerEnabled(get() != null);
         }
     };
     private final ObjectProperty<EventHandler<WebErrorEvent>> onError = new SimpleObjectProperty<>(this, "onError");
@@ -611,25 +611,25 @@ public class WebView extends NativeView {
     private final ObjectProperty<EventHandler<WebPermissionEvent>> onPermissionRequest = new SimpleObjectProperty<>(this, "onPermissionRequest") {
         @Override
         protected void invalidated() {
-            engine.setPermissionHandler(get() != null);
+            engine.setPermissionHandlerEnabled(get() != null);
         }
     };
     private final ObjectProperty<EventHandler<WebAuthEvent>> onHttpAuthRequest = new SimpleObjectProperty<>(this, "onHttpAuthRequest") {
         @Override
         protected void invalidated() {
-            engine.setHttpAuthHandler(get() != null);
+            engine.setHttpAuthHandlerEnabled(get() != null);
         }
     };
     private final ObjectProperty<EventHandler<WebConsoleEvent>> onConsoleMessage = new SimpleObjectProperty<>(this, "onConsoleMessage") {
         @Override
         protected void invalidated() {
-            engine.setConsoleHandler(get() != null);
+            engine.setConsoleHandlerEnabled(get() != null);
         }
     };
     private final ObjectProperty<EventHandler<WebScrollEvent>> onScrollChanged = new SimpleObjectProperty<>(this, "onScrollChanged") {
         @Override
         protected void invalidated() {
-            engine.setScrollHandler(get() != null);
+            engine.setScrollHandlerEnabled(get() != null);
         }
     };
     private final DoubleProperty fontScale = new SimpleDoubleProperty(this, "fontScale", 1) {

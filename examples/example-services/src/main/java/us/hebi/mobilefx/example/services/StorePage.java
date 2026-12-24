@@ -29,23 +29,23 @@ class StorePage extends VBox {
     }
 
     private void requestReview() {
-        say("review asked");
+        showResult("review asked");
         MobileStore.requestReview().whenComplete((done, error) -> {
             String text = (error == null ? "review handled" : "review " + error.getMessage()) + ", thread " + Thread.currentThread().getName();
-            Platform.runLater(() -> say(text));
+            Platform.runLater(() -> showResult(text));
         });
     }
 
     private void openStoreListing() {
         try {
             MobileStore.openStoreListing();
-            say("store page asked");
+            showResult("store page asked");
         } catch (IllegalStateException e) {
-            say("store page " + e.getMessage());
+            showResult("store page " + e.getMessage());
         }
     }
 
-    private void say(String text) {
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }

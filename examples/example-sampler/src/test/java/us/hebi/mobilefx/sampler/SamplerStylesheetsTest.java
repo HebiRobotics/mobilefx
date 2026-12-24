@@ -3,7 +3,7 @@ package us.hebi.mobilefx.sampler;
 import javafx.css.CssParser;
 import javafx.css.CssParser.ParseError;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -30,8 +30,8 @@ public class SamplerStylesheetsTest {
         List<String> sheets = compiledSheets();
         assertFalse(sheets.isEmpty(), "no scss under " + SOURCES);
 
-        FxTester.startOrAttach();
-        List<String> found = FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        List<String> found = FxTestToolkit.runAndWait(() -> {
             List<ParseError> errors = CssParser.errorsProperty();
             List<String> parsed = new ArrayList<>();
             for (String sheet : sheets) {

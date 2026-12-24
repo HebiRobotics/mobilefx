@@ -5,7 +5,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -23,18 +23,18 @@ public class TopAppBarCenteredTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void titleOnTheBarsCenter() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 for (boolean centered : new boolean[]{false, true}) {
                     var bar = new TopAppBar("Modules");
                     var navigation = new IconButton(Icons.CHECK, () -> {
                     });
-                    bar.setNavigation(navigation);
+                    bar.setNavigationIcon(navigation);
                     bar.getActions().setAll(new IconButton(Icons.SEARCH, () -> {
                     }), new IconButton(Icons.REFRESH, () -> {
                     }));
@@ -48,7 +48,7 @@ public class TopAppBarCenteredTest {
                     var title = (Region) bar.lookup(".title");
                     var bounds = title.getBoundsInParent();
                     String name = platform + (centered ? " centered" : "");
-                    if (centered || platform == MobileOs.IOS) {
+                    if (centered || platform.isIos()) {
                         assertEquals(393 / 2.0, bounds.getCenterX(), 0.5, name);
                     } else {
                         assertEquals(0, title.getTranslateX(), name);
@@ -62,10 +62,10 @@ public class TopAppBarCenteredTest {
 
     @FxTest
     public void titleBetweenTheButtonsWhereTheyWouldCoverIt() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var text : List.of("Browse", "Recently Deleted Items")) {
                 var bar = new TopAppBar(text);
-                bar.setNavigation(new IconButton(Icons.CHECK, () -> {
+                bar.setNavigationIcon(new IconButton(Icons.CHECK, () -> {
                 }));
                 bar.getActions().setAll(new IconButton(Icons.SEARCH, () -> {
                 }), new IconButton(Icons.REFRESH, () -> {
@@ -89,10 +89,10 @@ public class TopAppBarCenteredTest {
 
     @FxTest
     public void titleOnTheBarsCenterWithOneAction() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var bar = new TopAppBar("Centered");
             bar.getStyleClass().add("center-aligned");
-            bar.setNavigation(new IconButton(Icons.CLOSE, () -> {
+            bar.setNavigationIcon(new IconButton(Icons.CLOSE, () -> {
             }));
             bar.getActions().setAll(new IconButton(Icons.CHECK, () -> {
             }));

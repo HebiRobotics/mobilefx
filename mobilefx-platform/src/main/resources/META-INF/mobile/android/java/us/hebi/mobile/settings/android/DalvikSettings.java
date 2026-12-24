@@ -18,8 +18,8 @@ import java.nio.charset.StandardCharsets;
 public final class DalvikSettings {
 
     // the codes of MobileSettings.kind0
-    static int kind(Context context, String key) {
-        Object value = preferences(context).getAll().get(key);
+    static int getKind(Context context, String key) {
+        Object value = getPreferences(context).getAll().get(key);
         if (value == null) {
             return 0;
         } else if (value instanceof String) {
@@ -36,57 +36,57 @@ public final class DalvikSettings {
 
     // UTF-8, null if the key holds no string
     static byte[] getString(Context context, String key) {
-        Object value = preferences(context).getAll().get(key);
+        Object value = getPreferences(context).getAll().get(key);
         return value instanceof String ? ((String) value).getBytes(StandardCharsets.UTF_8) : null;
     }
 
     static boolean getBoolean(Context context, String key) {
-        return Boolean.TRUE.equals(preferences(context).getAll().get(key));
+        return Boolean.TRUE.equals(getPreferences(context).getAll().get(key));
     }
 
     static long getLong(Context context, String key) {
-        Object value = preferences(context).getAll().get(key);
+        Object value = getPreferences(context).getAll().get(key);
         return value instanceof Number ? ((Number) value).longValue() : 0;
     }
 
     static double getDouble(Context context, String key) {
-        Object value = preferences(context).getAll().get(key);
+        Object value = getPreferences(context).getAll().get(key);
         return value instanceof Number ? ((Number) value).doubleValue() : 0;
     }
 
     static void putString(Context context, String key, String value) {
-        preferences(context).edit().putString(key, value).apply();
+        getPreferences(context).edit().putString(key, value).apply();
     }
 
     static void putBoolean(Context context, String key, boolean value) {
-        preferences(context).edit().putBoolean(key, value).apply();
+        getPreferences(context).edit().putBoolean(key, value).apply();
     }
 
     static void putLong(Context context, String key, long value) {
-        preferences(context).edit().putLong(key, value).apply();
+        getPreferences(context).edit().putLong(key, value).apply();
     }
 
     static void putDouble(Context context, String key, double value) {
-        preferences(context).edit().putString(key, Double.toString(value)).apply();
+        getPreferences(context).edit().putString(key, Double.toString(value)).apply();
     }
 
     static void remove(Context context, String key) {
-        preferences(context).edit().remove(key).apply();
+        getPreferences(context).edit().remove(key).apply();
     }
 
     static void clear(Context context) {
-        preferences(context).edit().clear().apply();
+        getPreferences(context).edit().clear().apply();
     }
 
     // commit waits for the applies before it, which share its writer thread
     static void flush(Context context) {
-        preferences(context).edit().commit();
+        getPreferences(context).edit().commit();
     }
 
     // The keys in UTF-8, each ended by a 0
-    static byte[] keys(Context context) {
+    static byte[] getKeys(Context context) {
         ByteArrayOutputStream keys = new ByteArrayOutputStream();
-        for (String key : preferences(context).getAll().keySet()) {
+        for (String key : getPreferences(context).getAll().keySet()) {
             byte[] bytes = key.getBytes(StandardCharsets.UTF_8);
             keys.write(bytes, 0, bytes.length);
             keys.write(0);
@@ -94,7 +94,7 @@ public final class DalvikSettings {
         return keys.toByteArray();
     }
 
-    private static SharedPreferences preferences(Context context) {
+    private static SharedPreferences getPreferences(Context context) {
         return context.getSharedPreferences(context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
     }
 

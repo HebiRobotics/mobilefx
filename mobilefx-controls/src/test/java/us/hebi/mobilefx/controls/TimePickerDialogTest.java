@@ -26,8 +26,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -51,22 +51,22 @@ public class TimePickerDialogTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @BeforeEach
-    public void english() {
+    public void useEnglishLocale() {
         format = Locale.getDefault(Locale.Category.FORMAT);
         Locale.setDefault(Locale.Category.FORMAT, Locale.US);
         // also where a test class before this one installed the theme, which then sets the scenes' reduced motion
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
+        FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
     }
 
     @AfterEach
     public void restore() {
         Locale.setDefault(Locale.Category.FORMAT, format);
-        FxTester.runAndWait(() -> {
-            MobileTheme.Host.setSystemHaptics(null);
+        FxTestToolkit.runAndWait(() -> {
+            SystemServices.setOnPlayHaptic(null);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
         });
@@ -75,7 +75,7 @@ public class TimePickerDialogTest {
     @FxTest
     public void androidFieldOpensTheDialog() throws Exception {
         var page = page(MobileOs.ANDROID, false);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertInstanceOf(DialTimePickerSkin.class, page.time.getSkin());
             // CLDR's narrow space before AM
             assertEquals("9:41 AM", fieldText(page));
@@ -84,11 +84,11 @@ public class TimePickerDialogTest {
             var icon = field(page).lookup(".icon");
             assertEquals(field(page).getLayoutBounds().getWidth() - 12, icon.getLayoutX() + icon.getLayoutBounds().getWidth(), 0.5, "the icon at the end");
         });
-        tap(page.scene, FxTester.runAndWait(() -> center(field(page))));
-        FxTester.runAndWait(() -> {
+        tap(page.scene, FxTestToolkit.runAndWait(() -> center(field(page))));
+        FxTestToolkit.runAndWait(() -> {
             var dialog = dialog(page);
             assertNotNull(dialog, "a dialog on the root's dialog layer");
-            assertEquals(Strings.get("time.title"), ((Label) dialog.lookup(".title")).getText());
+            assertEquals(Messages.get("time.title"), ((Label) dialog.lookup(".title")).getText());
             assertEquals("09", dialog.hour.getText());
             assertEquals("41", dialog.minute.getText());
             assertTrue(dialog.hour.isSelected(), "the hour first");
@@ -113,18 +113,18 @@ public class TimePickerDialogTest {
     public void hourTapTurnsToMinutesAndOkCommits() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         var dialog = open(page);
-        tap(page.scene, FxTester.runAndWait(() -> onDial(dialog, 90, OUTER)));
-        FxTester.runAndWait(() -> {
+        tap(page.scene, FxTestToolkit.runAndWait(() -> onDial(dialog, 90, OUTER)));
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(LocalTime.of(3, 41), dialog.getValue(), "3 in the morning");
             assertTrue(dialog.dial.isShowingMinutes(), "the minutes after an hour");
             assertTrue(dialog.minute.isSelected());
             assertEquals(LocalTime.of(9, 41), page.time.getValue(), "not yet taken");
         });
         // a tap picks the nearest five minutes
-        tap(page.scene, FxTester.runAndWait(() -> onDial(dialog, 183, OUTER)));
-        FxTester.runAndWait(() -> assertEquals(LocalTime.of(3, 30), dialog.getValue()));
-        tap(page.scene, FxTester.runAndWait(() -> center(dialog.getDialogPane().lookupButton(ButtonType.OK))));
-        FxTester.runAndWait(() -> {
+        tap(page.scene, FxTestToolkit.runAndWait(() -> onDial(dialog, 183, OUTER)));
+        FxTestToolkit.runAndWait(() -> assertEquals(LocalTime.of(3, 30), dialog.getValue()));
+        tap(page.scene, FxTestToolkit.runAndWait(() -> center(dialog.getDialogPane().lookupButton(ButtonType.OK))));
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(LocalTime.of(3, 30), page.time.getValue(), "OK takes it");
             assertEquals("3:30 AM", fieldText(page));
             assertNull(dialog(page));
@@ -135,24 +135,24 @@ public class TimePickerDialogTest {
     public void dragPicksAnyMinuteInTheStepWithoutTicks() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         var ticks = new ArrayList<MobileTheme.Haptic>();
-        FxTester.runAndWait(() -> MobileTheme.Host.setSystemHaptics(ticks::add));
+        FxTestToolkit.runAndWait(() -> SystemServices.setOnPlayHaptic(ticks::add));
         var dialog = open(page);
         // an hour by a drag, which turns to the minutes as it lifts
-        drag(page.scene, FxTester.runAndWait(() -> List.of(onDial(dialog, 270, OUTER), onDial(dialog, 300, OUTER), onDial(dialog, 330, OUTER))));
-        FxTester.runAndWait(() -> {
+        drag(page.scene, FxTestToolkit.runAndWait(() -> List.of(onDial(dialog, 270, OUTER), onDial(dialog, 300, OUTER), onDial(dialog, 330, OUTER))));
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(LocalTime.of(11, 41), dialog.getValue());
             assertTrue(dialog.dial.isShowingMinutes(), "the minutes once the finger lifts");
             assertEquals(List.of(), ticks, "Compose's dial plays no haptic for 10 and 11");
             assertEquals(List.of("0", "5", "10", "55"), numbers(dialog, 0, 1, 2, 11), "unpadded minutes");
             assertEquals("41", dialog.minute.getText(), "the selector keeps two digits");
         });
-        drag(page.scene, FxTester.runAndWait(() -> List.of(onDial(dialog, 10, OUTER), onDial(dialog, 30, OUTER), onDial(dialog, 42, OUTER))));
-        FxTester.runAndWait(() -> {
+        drag(page.scene, FxTestToolkit.runAndWait(() -> List.of(onDial(dialog, 10, OUTER), onDial(dialog, 30, OUTER), onDial(dialog, 42, OUTER))));
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(LocalTime.of(11, 7), dialog.getValue(), "any minute by a drag");
             dialog.setMinuteStep(5);
         });
-        drag(page.scene, FxTester.runAndWait(() -> List.of(onDial(dialog, 10, OUTER), onDial(dialog, 30, OUTER), onDial(dialog, 42, OUTER))));
-        FxTester.runAndWait(() -> {
+        drag(page.scene, FxTestToolkit.runAndWait(() -> List.of(onDial(dialog, 10, OUTER), onDial(dialog, 30, OUTER), onDial(dialog, 42, OUTER))));
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(LocalTime.of(11, 5), dialog.getValue(), "the nearest of the step");
             page.root.back();
         });
@@ -162,25 +162,25 @@ public class TimePickerDialogTest {
     public void inner24HourRing() throws Exception {
         var page = page(MobileOs.ANDROID, true);
         var dialog = open(page);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertEquals("09:41", fieldText(page));
             assertFalse(dialog.period.isVisible() && dialog.period.getParent() != null, "no AM/PM on a 24 hour clock");
             assertEquals(304, dialog.getDialogPane().getWidth(), 1, "the dial's 256 dp and 24 dp on either side");
             assertEquals(List.of("0", "1", "11", "12", "13", "23"), numbers(dialog, 0, 1, 11, 12, 13, 23), "unpadded on both rings");
         });
         for (var check : List.of(new int[]{0, OUTER, 0}, new int[]{0, INNER, 12}, new int[]{90, INNER, 15}, new int[]{270, OUTER, 9})) {
-            FxTester.runAndWait(() -> dialog.dial.setShowingMinutes(false));
-            tap(page.scene, FxTester.runAndWait(() -> onDial(dialog, check[0], check[1])));
-            FxTester.runAndWait(() -> assertEquals(check[2], dialog.getValue().getHour(), check[0] + " degrees at " + check[1]));
+            FxTestToolkit.runAndWait(() -> dialog.dial.setShowingMinutes(false));
+            tap(page.scene, FxTestToolkit.runAndWait(() -> onDial(dialog, check[0], check[1])));
+            FxTestToolkit.runAndWait(() -> assertEquals(check[2], dialog.getValue().getHour(), check[0] + " degrees at " + check[1]));
         }
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             dialog.dial.setShowingMinutes(false);
             dialog.setValue(LocalTime.of(15, 0));
             var number = (Label) dialog.dial.lookupAll(".numbers > .number").stream()
                     .filter(node -> "15".equals(((Label) node).getText()))
                     .findFirst()
                     .orElseThrow();
-            assertEquals(Strings.format("time.hour-24h-suffix", 15), number.getAccessibleText());
+            assertEquals(Messages.format("time.hour-24h-suffix", 15), number.getAccessibleText());
             assertEquals(Boolean.TRUE, number.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             page.root.back();
         });
@@ -190,15 +190,15 @@ public class TimePickerDialogTest {
     @FxTest
     public void shownByItself() throws Exception {
         var page = page(MobileOs.ANDROID, false);
-        var dialog = FxTester.runAndWait(() -> {
+        var dialog = FxTestToolkit.runAndWait(() -> {
             var shown = new TimePickerDialog(LocalTime.of(21, 45));
             shown.setUse24Hour(true);
             shown.show(page.under, result -> {
             });
             return shown;
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertEquals("21", dialog.hour.getText());
             assertEquals(304, dialog.getDialogPane().getWidth(), 1);
             assertEquals(256, dialog.dial.getWidth(), 0.5);
@@ -211,14 +211,14 @@ public class TimePickerDialogTest {
     @FxTest
     public void iosSelectorsAndPeriodShowAPress() throws Exception {
         var page = page(MobileOs.IOS, false);
-        var dialog = FxTester.runAndWait(() -> {
+        var dialog = FxTestToolkit.runAndWait(() -> {
             var shown = new TimePickerDialog(LocalTime.of(9, 41));
             shown.show(page.under, result -> {
             });
             return shown;
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             for (ToggleButton toggle : new ToggleButton[]{dialog.hour, dialog.minute, dialog.am, dialog.pm}) {
                 String name = toggle.getText() + (toggle.isSelected() ? " selected" : "");
                 var fill = toggle.getBackground().getFills().get(0).getFill();
@@ -240,11 +240,11 @@ public class TimePickerDialogTest {
     public void longPeriodShrinksIntoItsHalf() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         var dialog = open(page);
-        FxTester.runAndWait(() -> dialog.am.setText("Nachmittags"));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
-            var half = Nodes.sceneBounds(dialog.am);
-            var label = Nodes.sceneBounds(dialog.am.getGraphic());
+        FxTestToolkit.runAndWait(() -> dialog.am.setText("Nachmittags"));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
+            var half = Nodes.getSceneBounds(dialog.am);
+            var label = Nodes.getSceneBounds(dialog.am.getGraphic());
             assertTrue(label.getMinX() >= half.getMinX() + 4 - 0.5 && label.getMaxX() <= half.getMaxX() - 4 + 0.5,
                     label + " in " + half);
             assertTrue(dialog.am.getGraphic().getScaleX() < 1, "shrunk");
@@ -257,16 +257,16 @@ public class TimePickerDialogTest {
     // start: the graphemes of one long word, the words that fit, the right end of a right-to-left word
     @FxTest
     public void longPeriodShowsItsStartAtTwiceTheTextSize() throws Exception {
-        var host = FxTester.runAndWait(FakeHost::install);
+        var host = FxTestToolkit.runAndWait(FakeHost::install);
         try {
-            FxTester.runAndWait(() -> host.setFontScale(2));
+            FxTestToolkit.runAndWait(() -> host.setFontScale(2));
             var page = page(MobileOs.ANDROID, false);
-            FxTester.runAndWait(() -> page.scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 2)));
+            FxTestToolkit.runAndWait(() -> page.scene.setUserAgentStylesheet(FontScaleStylesheet.of(MobileOs.ANDROID, 2)));
             var dialog = open(page);
-            FxTester.runAndWait(() -> dialog.am.setText("Nachmittags"));
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
-                var half = Nodes.sceneBounds(dialog.am);
+            FxTestToolkit.runAndWait(() -> dialog.am.setText("Nachmittags"));
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
+                var half = Nodes.getSceneBounds(dialog.am);
                 var label = shown(dialog.am);
                 double size = dialog.am.getFont().getSize();
                 assertTrue(size > 20, "the role at twice the text size, " + size);
@@ -292,7 +292,7 @@ public class TimePickerDialogTest {
                 page.root.back();
             });
         } finally {
-            FxTester.runAndWait(host::close);
+            FxTestToolkit.runAndWait(host::close);
         }
     }
 
@@ -306,24 +306,24 @@ public class TimePickerDialogTest {
     public void periodToggleAndScreenReaderNumbers() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         var dialog = open(page);
-        tap(page.scene, FxTester.runAndWait(() -> center(dialog.pm)));
-        FxTester.runAndWait(() -> {
+        tap(page.scene, FxTestToolkit.runAndWait(() -> center(dialog.pm)));
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(LocalTime.of(21, 41), dialog.getValue());
             assertTrue(dialog.pm.isSelected());
             assertFalse(dialog.am.isSelected());
             assertEquals("09", dialog.hour.getText(), "the same hour on the selector");
             assertEquals(List.of("12", "1", "11"), numbers(dialog, 0, 1, 11), "12 for the first hour");
         });
-        tap(page.scene, FxTester.runAndWait(() -> center(dialog.pm)));
-        FxTester.runAndWait(() -> assertTrue(dialog.pm.isSelected(), "a tap on the selected half keeps it"));
-        tap(page.scene, FxTester.runAndWait(() -> center(dialog.am)));
-        FxTester.runAndWait(() -> {
+        tap(page.scene, FxTestToolkit.runAndWait(() -> center(dialog.pm)));
+        FxTestToolkit.runAndWait(() -> assertTrue(dialog.pm.isSelected(), "a tap on the selected half keeps it"));
+        tap(page.scene, FxTestToolkit.runAndWait(() -> center(dialog.am)));
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(LocalTime.of(9, 41), dialog.getValue());
             var four = (Label) dialog.dial.lookupAll(".numbers > .number").stream()
                     .filter(node -> "4".equals(((Label) node).getText()))
                     .findFirst()
                     .orElseThrow();
-            assertEquals(Strings.format("time.hour-suffix", 4), four.getAccessibleText());
+            assertEquals(Messages.format("time.hour-suffix", 4), four.getAccessibleText());
             assertEquals(Boolean.FALSE, four.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             four.executeAccessibleAction(AccessibleAction.FIRE);
             assertEquals(LocalTime.of(4, 41), dialog.getValue());
@@ -336,10 +336,10 @@ public class TimePickerDialogTest {
     public void inputModeRoundTrip() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         var dialog = open(page);
-        tap(page.scene, FxTester.runAndWait(() -> center(dialog.mode)));
-        FxTester.runAndWait(() -> {
+        tap(page.scene, FxTestToolkit.runAndWait(() -> center(dialog.mode)));
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(TimePickerDialog.DisplayMode.INPUT, dialog.getDisplayMode());
-            assertEquals(Strings.get("time.input-title"), ((Label) dialog.lookup(".title")).getText());
+            assertEquals(Messages.get("time.input-title"), ((Label) dialog.lookup(".title")).getText());
             assertNull(dialog.lookup(".clock-dial"), "the fields in place of the dial");
             assertSame(dialog.hourField, page.scene.getFocusOwner(), "the hour's field takes the focus");
             assertEquals("09", dialog.hourField.getText());
@@ -354,32 +354,32 @@ public class TimePickerDialogTest {
 
             dialog.minuteField.setText("75");
             assertEquals(LocalTime.of(3, 41), dialog.getValue(), "no such minute");
-            assertEquals(Strings.get("time.minute-error"), support(dialog.minuteField));
+            assertEquals(Messages.get("time.minute-error"), support(dialog.minuteField));
             dialog.minuteField.setText("ab");
             assertEquals("75", dialog.minuteField.getText(), "digits only");
             dialog.minuteField.setText("07");
             assertEquals(LocalTime.of(3, 7), dialog.getValue());
-            assertEquals(Strings.get("time.minute"), support(dialog.minuteField));
+            assertEquals(Messages.get("time.minute"), support(dialog.minuteField));
 
             dialog.hourField.setText("13");
             assertEquals(LocalTime.of(3, 7), dialog.getValue(), "no 13 on a 12 hour clock");
-            assertEquals(Strings.get("time.hour-error"), support(dialog.hourField));
+            assertEquals(Messages.get("time.hour-error"), support(dialog.hourField));
             dialog.hourField.setText("12");
             assertEquals(LocalTime.of(0, 7), dialog.getValue(), "12 in the morning is midnight's hour");
             dialog.hourField.replaceText(0, 0, "5");
             assertEquals("5", dialog.hourField.getText(), "a digit typed into a full field replaces it");
             assertEquals(LocalTime.of(5, 7), dialog.getValue());
         });
-        tap(page.scene, FxTester.runAndWait(() -> center(dialog.mode)));
-        FxTester.runAndWait(() -> {
+        tap(page.scene, FxTestToolkit.runAndWait(() -> center(dialog.mode)));
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(TimePickerDialog.DisplayMode.PICKER, dialog.getDisplayMode());
             assertNotNull(dialog.lookup(".clock-dial"));
             assertEquals("05", dialog.hour.getText());
             assertEquals("07", dialog.minute.getText());
             ((Button) dialog.getDialogPane().lookupButton(ButtonType.OK)).fire();
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertEquals(LocalTime.of(5, 7), page.time.getValue(), "OK takes the typed time"));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> assertEquals(LocalTime.of(5, 7), page.time.getValue(), "OK takes the typed time"));
     }
 
     @FxTest
@@ -387,15 +387,15 @@ public class TimePickerDialogTest {
         var page = page(MobileOs.ANDROID, false);
         for (String way : List.of("Cancel", "back", "scrim")) {
             var dialog = open(page);
-            tap(page.scene, FxTester.runAndWait(() -> onDial(dialog, 90, OUTER)));
-            FxTester.runAndWait(() -> assertEquals(LocalTime.of(3, 41), dialog.getValue(), way));
+            tap(page.scene, FxTestToolkit.runAndWait(() -> onDial(dialog, 90, OUTER)));
+            FxTestToolkit.runAndWait(() -> assertEquals(LocalTime.of(3, 41), dialog.getValue(), way));
             switch (way) {
-                case "Cancel" -> tap(page.scene, FxTester.runAndWait(() -> center(button(dialog, ButtonBar.ButtonData.CANCEL_CLOSE))));
-                case "back" -> FxTester.runAndWait(() -> assertTrue(page.root.back(), way));
-                default -> tap(page.scene, FxTester.runAndWait(() -> center(page.under)));
+                case "Cancel" -> tap(page.scene, FxTestToolkit.runAndWait(() -> center(button(dialog, ButtonBar.ButtonData.CANCEL_CLOSE))));
+                case "back" -> FxTestToolkit.runAndWait(() -> assertTrue(page.root.back(), way));
+                default -> tap(page.scene, FxTestToolkit.runAndWait(() -> center(page.under)));
             }
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(LocalTime.of(9, 41), page.time.getValue(), way + " leaves the time");
                 assertNull(dialog(page), way);
                 assertEquals(List.of(), page.fired, way + ": nothing under the scrim got the tap");
@@ -407,18 +407,18 @@ public class TimePickerDialogTest {
     public void landscapePutsTheSelectorsBesideTheDial() throws Exception {
         var page = page(MobileOs.ANDROID, false, 800, 360);
         var dialog = open(page);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var pane = dialog.getDialogPane();
-            var card = Nodes.sceneBounds(pane);
+            var card = Nodes.getSceneBounds(pane);
             assertTrue(card.getMinY() >= 0 && card.getMaxY() <= 360, "on a screen 360 dp high: " + card);
             assertEquals(200, dialog.dial.getWidth(), 0.5, "ClockDialMinContainerSize below 330 dp");
             assertEquals(24 + 216 + 36 + 200 + 24, pane.getWidth(), 1, "the column, 36 dp, the dial and 24 dp on either side");
-            var hour = Nodes.sceneBounds(dialog.hour);
-            var minute = Nodes.sceneBounds(dialog.minute);
-            var am = Nodes.sceneBounds(dialog.am);
-            var pm = Nodes.sceneBounds(dialog.pm);
-            var dial = Nodes.sceneBounds(dialog.dial);
-            var title = Nodes.sceneBounds(dialog.lookup(".title"));
+            var hour = Nodes.getSceneBounds(dialog.hour);
+            var minute = Nodes.getSceneBounds(dialog.minute);
+            var am = Nodes.getSceneBounds(dialog.am);
+            var pm = Nodes.getSceneBounds(dialog.pm);
+            var dial = Nodes.getSceneBounds(dialog.dial);
+            var title = Nodes.getSceneBounds(dialog.lookup(".title"));
             assertEquals(hour.getMinY(), minute.getMinY(), 0.5, "the selectors in a row");
             assertEquals(minute.getMaxX() + 36, dial.getMinX(), 0.5, "the dial beside them");
             assertEquals(hour.getMaxY() + 16, am.getMinY(), 0.5, "the toggle under them");
@@ -429,15 +429,15 @@ public class TimePickerDialogTest {
             assertEquals(dial.getCenterY(), (hour.getMinY() + am.getMaxY()) / 2, 0.5, "the column centered on the dial");
             assertEquals(hour.getMinX(), title.getMinX(), 0.5, "the title over the column");
             assertTrue(title.getMaxY() <= hour.getMinY(), "above the selectors");
-            assertTrue(Nodes.sceneBounds(dialog.mode).getMinY() >= dial.getMaxY(), "the buttons under the dial");
+            assertTrue(Nodes.getSceneBounds(dialog.mode).getMinY() >= dial.getMaxY(), "the buttons under the dial");
         });
-        tap(page.scene, FxTester.runAndWait(() -> center(dialog.mode)));
-        FxTester.runAndWait(() -> {
+        tap(page.scene, FxTestToolkit.runAndWait(() -> center(dialog.mode)));
+        FxTestToolkit.runAndWait(() -> {
             assertNull(dialog.lookup(".side"), "input mode keeps its layout");
-            var title = Nodes.sceneBounds(dialog.lookup(".title"));
-            var field = Nodes.sceneBounds(dialog.hourField);
+            var title = Nodes.getSceneBounds(dialog.lookup(".title"));
+            var field = Nodes.getSceneBounds(dialog.hourField);
             assertTrue(title.getMaxY() <= field.getMinY(), "the title over the fields");
-            assertTrue(Nodes.sceneBounds(dialog.am).getMaxY() <= Nodes.sceneBounds(dialog.pm).getMinY(), "AM over PM beside the fields");
+            assertTrue(Nodes.getSceneBounds(dialog.am).getMaxY() <= Nodes.getSceneBounds(dialog.pm).getMinY(), "AM over PM beside the fields");
             page.root.back();
         });
     }
@@ -446,21 +446,21 @@ public class TimePickerDialogTest {
     public void rotationRearrangesInTheFirstFrame() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         var dialog = open(page);
-        FxTester.waitForEvents();
-        var portrait = FxTester.runAndWait(() -> arrangement(dialog));
+        FxTestToolkit.waitForEvents();
+        var portrait = FxTestToolkit.runAndWait(() -> arrangement(dialog));
         assertTrue(portrait.startsWith("under"), portrait);
         // a rotation sets the width and the height one after the other, in either order
         assertEquals("beside 200", rotate(page, dialog, 800, 360, true), "landscape, width first");
         assertEquals(portrait, rotate(page, dialog, 412, 900, false), "portrait, height first");
         assertEquals("beside 200", rotate(page, dialog, 800, 360, false), "landscape, height first");
         assertEquals(portrait, rotate(page, dialog, 412, 900, true), "portrait, width first");
-        FxTester.runAndWait(() -> page.root.back());
+        FxTestToolkit.runAndWait(() -> page.root.back());
     }
 
     @FxTest
     public void iosKeepsTheWheels() throws Exception {
         var page = page(MobileOs.IOS, false);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertInstanceOf(WheelTimePickerSkin.class, page.time.getSkin());
             assertNotNull(page.time.lookup(".wheel-picker"));
         });
@@ -471,25 +471,25 @@ public class TimePickerDialogTest {
     }
 
     private static Page page(MobileOs platform, boolean use24Hour, double width, double height) throws Exception {
-        var page = FxTester.runAndWait(() -> {
+        var page = FxTestToolkit.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
             return new Page(use24Hour);
         });
-        FxTester.showScene(() -> {
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(page.root);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             // closes at once, and the dial turns to the minutes at once
             scene.getPreferences().setReducedMotion(true);
             return scene;
         }, width, height);
-        FxTester.runAndWait(() -> page.scene = page.root.getScene());
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> page.scene = page.root.getScene());
+        FxTestToolkit.waitForEvents();
         return page;
     }
 
     private static TimePickerDialog open(Page page) throws Exception {
-        tap(page.scene, FxTester.runAndWait(() -> center(field(page))));
-        var dialog = FxTester.runAndWait(() -> dialog(page));
+        tap(page.scene, FxTestToolkit.runAndWait(() -> center(field(page))));
+        var dialog = FxTestToolkit.runAndWait(() -> dialog(page));
         assertNotNull(dialog);
         return dialog;
     }
@@ -560,8 +560,8 @@ public class TimePickerDialogTest {
 
     // the dial beside the selectors or under them and its size, as laid out
     private static String arrangement(TimePickerDialog dialog) {
-        var minute = Nodes.sceneBounds(dialog.minute);
-        var dial = Nodes.sceneBounds(dialog.dial);
+        var minute = Nodes.getSceneBounds(dialog.minute);
+        var dial = Nodes.getSceneBounds(dialog.dial);
         String place = Math.abs(minute.getMaxX() + 36 - dial.getMinX()) < 0.5 ? "beside"
                 : dial.getMinY() >= minute.getMaxY() ? "under" : "neither " + minute + " " + dial;
         return place + " " + Math.round(dial.getWidth());
@@ -573,7 +573,7 @@ public class TimePickerDialogTest {
     private static String rotate(Page page, TimePickerDialog dialog, double width, double height, boolean widthFirst) throws Exception {
         var firsts = new HashMap<Dimension2D, String>();
         Runnable pulsed = () -> firsts.putIfAbsent(new Dimension2D(page.scene.getWidth(), page.scene.getHeight()), arrangement(dialog));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var window = page.scene.getWindow();
             page.scene.addPostLayoutPulseListener(pulsed);
             if (widthFirst) {
@@ -584,9 +584,9 @@ public class TimePickerDialogTest {
                 window.setWidth(width);
             }
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> page.scene.getWidth() == width && page.scene.getHeight() == height));
-        FxTester.waitForEvents();
-        return FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> page.scene.getWidth() == width && page.scene.getHeight() == height));
+        FxTestToolkit.waitForEvents();
+        return FxTestToolkit.runAndWait(() -> {
             page.scene.removePostLayoutPulseListener(pulsed);
             var size = new Dimension2D(page.scene.getWidth(), page.scene.getHeight());
             String settled = arrangement(dialog);
@@ -596,7 +596,7 @@ public class TimePickerDialogTest {
     }
 
     private static double sceneX(Node node) {
-        return Nodes.sceneBounds(node).getMinX();
+        return Nodes.getSceneBounds(node).getMinX();
     }
 
     private static Point2D center(Node node) {
@@ -606,28 +606,28 @@ public class TimePickerDialogTest {
 
     // a finger's tap through the scene, which picks the node under it
     private static void tap(Scene scene, Point2D at) {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             glass(scene, MouseEvent.MOUSE_MOVED, at);
-            Touch.tap(scene, at.getX(), at.getY());
+            FakeTouch.tap(scene, at.getX(), at.getY());
         });
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
     }
 
     // down at the first point, through the others in steps and up at the last
     private static void drag(Scene scene, List<Point2D> points) {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             glass(scene, MouseEvent.MOUSE_MOVED, points.get(0));
-            Touch.press(scene, points.get(0).getX(), points.get(0).getY());
+            FakeTouch.press(scene, points.get(0).getX(), points.get(0).getY());
             for (int i = 1; i < points.size(); i++) {
                 for (int step = 1; step <= 4; step++) {
                     var at = points.get(i - 1).interpolate(points.get(i), step / 4.0);
-                    Touch.drag(scene, at.getX(), at.getY());
+                    FakeTouch.moveTo(scene, at.getX(), at.getY());
                 }
             }
             var last = points.get(points.size() - 1);
-            Touch.release(scene, last.getX(), last.getY());
+            FakeTouch.release(scene, last.getX(), last.getY());
         });
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
     }
 
     private static void glass(Scene scene, EventType<MouseEvent> type, Point2D at) {

@@ -22,8 +22,8 @@ import java.util.stream.Collectors;
  */
 final class MediaSources {
 
-    // the source as given, IllegalArgumentException unless it is a URI with a scheme
-    static String check(String source) {
+    // returns the source as given, or throws an IllegalArgumentException if it is not a URI with a scheme
+    static String checkSource(String source) {
         if (source == null) {
             throw new IllegalArgumentException("source is null");
         }
@@ -59,7 +59,7 @@ final class MediaSources {
     }
 
     // the headers as the natives take them, "Name: value" lines joined by \n, empty for none
-    static String headerLines(Map<String, String> headers) {
+    static String formatHeaders(Map<String, String> headers) {
         return headers.entrySet().stream()
                 .map(header -> header.getKey() + ": " + header.getValue())
                 .collect(Collectors.joining("\n"));
@@ -71,8 +71,9 @@ final class MediaSources {
         return scheme.equals("file") || scheme.equals("http") || scheme.equals("https");
     }
 
-    // <hash of the source>-<length>[-<last modified>].<extension>, the extension lets the players tell the container
-    static String cacheName(String source, long length, long lastModified) {
+    // <hash of the source>-<length>[-<last modified>].<extension>. The players use the extension to detect the
+    // container.
+    static String createCacheName(String source, long length, long lastModified) {
         String name = Integer.toHexString(source.hashCode()) + "-" + length + (lastModified != 0 ? "-" + lastModified : "");
         String path = source.replaceFirst("[?#].*", "");
         String last = path.substring(path.lastIndexOf('/') + 1);
@@ -88,7 +89,7 @@ final class MediaSources {
         var connection = URI.create(source).toURL().openConnection();
         try (var in = connection.getInputStream()) {
             long length = connection.getContentLengthLong();
-            Path file = cacheDirectory.resolve("mobilefx-media").resolve(cacheName(source, length, connection.getLastModified()));
+            Path file = cacheDirectory.resolve("mobilefx-media").resolve(createCacheName(source, length, connection.getLastModified()));
             if (length < 0 || !Files.isRegularFile(file) || Files.size(file) != length) {
                 Files.createDirectories(file.getParent());
                 Path part = file.resolveSibling(file.getFileName() + ".part");

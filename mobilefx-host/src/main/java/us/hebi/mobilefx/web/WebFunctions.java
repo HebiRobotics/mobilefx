@@ -30,8 +30,8 @@ final class WebFunctions {
         functions.remove(name);
     }
 
-    /** The script that defines window.app at document start, null without functions */
-    String script() {
+    /** Returns the script that defines window.app at the start of a document, null if there are no functions */
+    String createScript() {
         if (functions.isEmpty()) {
             return null;
         }
@@ -77,38 +77,38 @@ final class WebFunctions {
         }
         var function = functions.get(name);
         if (function == null) {
-            reply.accept(error(call, "no function " + name));
+            reply.accept(createErrorReply(call, "no function " + name));
             return;
         }
         Object result;
         try {
             result = function.call(argument);
         } catch (Throwable e) {
-            reply.accept(error(call, messageOf(e)));
+            reply.accept(createErrorReply(call, getMessage(e)));
             return;
         }
         if (result instanceof CompletionStage<?> stage) {
-            stage.whenComplete((value, e) -> reply.accept(e == null ? value(call, name, value) : error(call, messageOf(e))));
+            stage.whenComplete((value, e) -> reply.accept(e == null ? createValueReply(call, name, value) : createErrorReply(call, getMessage(e))));
         } else {
-            reply.accept(value(call, name, result));
+            reply.accept(createValueReply(call, name, result));
         }
     }
 
-    private static String value(String call, String name, Object value) {
+    private static String createValueReply(String call, String name, Object value) {
         try {
             return "{\"c\":" + call + ",\"v\":" + WebJson.write(value) + "}";
         } catch (IllegalArgumentException e) {
             logger.log(System.Logger.Level.WARNING, "function " + name + " returned an " + e.getMessage());
-            return error(call, e.getMessage());
+            return createErrorReply(call, e.getMessage());
         }
     }
 
-    private static String error(String call, String message) {
+    private static String createErrorReply(String call, String message) {
         return "{\"c\":" + call + ",\"e\":" + WebJson.quote(message) + "}";
     }
 
-    // a stage's exception comes wrapped when it failed in a dependent stage
-    private static String messageOf(Throwable e) {
+    // an exception of a stage is wrapped if it comes from an earlier stage
+    private static String getMessage(Throwable e) {
         if (e instanceof CompletionException && e.getCause() != null) {
             e = e.getCause();
         }

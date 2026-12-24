@@ -15,7 +15,7 @@ import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet.Detent;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -34,13 +34,13 @@ public class SheetPartsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void ruleForOneSheet() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(platform, 393, 852);
                 shell.getScene().getStylesheets().add(css(".bottom-sheet-scroll.my-sheet > .surface { -fx-background-color: red; }"));
                 var other = new BottomSheet("Other");
@@ -48,7 +48,7 @@ public class SheetPartsTest {
                 mine.getStyleClass().add("my-sheet");
                 other.show(shell);
                 mine.show(shell);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 assertEquals(Color.RED, fill(part(mine, ".surface")), platform.name());
                 assertNotEquals(Color.RED, fill(part(other, ".surface")), platform.name());
 
@@ -56,7 +56,7 @@ public class SheetPartsTest {
                 other.getStyleClass().add("other-sheet");
                 other.getStylesheets().add(css(".bottom-sheet-scroll.other-sheet > .surface { -fx-background-color: blue; }"));
                 mine.getStyleClass().remove("my-sheet");
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 assertEquals(Color.BLUE, fill(part(other, ".surface")), platform.name());
                 assertNotEquals(Color.RED, fill(part(mine, ".surface")), platform.name());
             });
@@ -65,7 +65,7 @@ public class SheetPartsTest {
 
     @FxTest
     public void scrollPaneKeepsItsOwnClasses() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 393, 852);
             var sheet = new BottomSheet("Sheet");
             sheet.show(shell);
@@ -82,32 +82,32 @@ public class SheetPartsTest {
     // the app may keep the sheet, which must not hold the pane it showed in
     @FxTest
     public void followsTheSheetOnlyWhileItShows() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 393, 852);
             var sheet = new BottomSheet("Sheet");
             sheet.show(shell);
-            settle(shell);
+            waitForIdleAndLayOut(shell);
             var hidden = scroll(sheet);
             sheet.getStyleClass().add("one");
             assertTrue(hidden.getStyleClass().contains("one"));
             sheet.hide();
-            settle(shell);
+            waitForIdleAndLayOut(shell);
 
             sheet.show(shell);
             var replaced = scroll(sheet);
             sheet.show(shell);
-            settle(shell);
+            waitForIdleAndLayOut(shell);
             var shown = scroll(sheet);
             sheet.getStyleClass().add("two");
             assertFalse(hidden.getStyleClass().contains("two"), "hidden");
             assertFalse(replaced.getStyleClass().contains("two"), "shown again without a hide");
             assertTrue(shown.getStyleClass().contains("two"));
             sheet.hide();
-            settle(shell);
+            waitForIdleAndLayOut(shell);
 
             var page = shell.getCurrentPage();
             page.setBottomSheet(sheet);
-            settle(shell);
+            waitForIdleAndLayOut(shell);
             var docked = scroll(sheet);
             var again = ModalSheet.dock(new StackPane(), sheet);
             sheet.getStyleClass().add("three");
@@ -123,17 +123,17 @@ public class SheetPartsTest {
     @FxTest
     public void groupedColorsTheWholeSheet() {
         for (double[] size : new double[][]{{393, 852}, {1210, 834}, {852, 393}}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 String at = size[0] + " x " + size[1];
                 var shell = shell(MobileOs.IOS, size[0], size[1]);
                 var content = new Region();
                 content.setMinHeight(1500);
-                var sheet = new BottomSheet("Sheet").content(content).footer(new Button("Done"));
+                var sheet = new BottomSheet("Sheet").add(content).setFooter(new Button("Done"));
                 sheet.getStyleClass().add(Styles.GROUPED);
                 sheet.show(shell);
-                settle(shell);
-                // the footer's look over content, from the layout before
-                settle(shell);
+                waitForIdleAndLayOut(shell);
+                // the look of the footer over content is updated one layout later
+                waitForIdleAndLayOut(shell);
                 var grouped = Color.web("#f2f2f7");
                 assertEquals(grouped, fill(part(sheet, ".surface")), at);
                 var footer = part(sheet, ".footer");
@@ -141,7 +141,7 @@ public class SheetPartsTest {
                 assertEquals(grouped, under.getStops().getLast().getColor(), at + " over the content");
                 assertEquals(Color.color(grouped.getRed(), grouped.getGreen(), grouped.getBlue(), 0), under.getStops().getFirst().getColor(), at);
                 scroll(sheet).setVvalue(1);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 assertEquals(grouped, fill(footer), at + " at the end");
                 assertEquals(Color.TRANSPARENT, fill(scroll(sheet)), at + " the square pane");
             });
@@ -150,13 +150,13 @@ public class SheetPartsTest {
 
     @FxTest
     public void disabledSheetDisablesItsFooter() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 393, 852);
             var button = new Button("Done");
-            var sheet = new BottomSheet("Sheet").footer(button);
+            var sheet = new BottomSheet("Sheet").setFooter(button);
             sheet.setDisable(true);
             sheet.show(shell);
-            settle(shell);
+            waitForIdleAndLayOut(shell);
             assertTrue(button.isDisabled());
             sheet.setDisable(false);
             assertFalse(button.isDisabled());
@@ -169,41 +169,41 @@ public class SheetPartsTest {
     @FxTest
     public void plainSheetHasItsHandleAndFooter() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(platform, 393, 852);
                 var button = new Button("Done");
-                var sheet = new BottomSheet("Sheet").footer(button);
+                var sheet = new BottomSheet("Sheet").setFooter(button);
                 var holder = new VBox(sheet);
                 var page = shell.getCurrentPage();
                 ((StackPane) page.getContent()).getChildren().add(holder);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 var before = assertInSheet(sheet, button, platform + " from the start");
 
                 holder.getChildren().clear();
                 sheet.show(shell);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 assertSame(scroll(sheet), sheet.getFooter().getParent(), platform.name());
                 // moved up and with content under it, neither of which the plain one has
                 sheet.getFooter().setTranslateY(-20);
                 sheet.getFooter().pseudoClassStateChanged(PseudoClass.getPseudoClass("content-under"), true);
                 sheet.hide();
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 holder.getChildren().add(sheet);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 assertEquals(before, assertInSheet(sheet, button, platform + " hidden"));
 
                 holder.getChildren().clear();
                 page.setBottomSheet(sheet);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 assertSame(scroll(sheet), sheet.getFooter().getParent(), platform.name());
                 page.setBottomSheet(null);
                 holder.getChildren().add(sheet);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 assertEquals(before, assertInSheet(sheet, button, platform + " undocked"));
 
                 holder.getChildren().clear();
                 sheet.show(shell);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 disposeSkin(scroll(sheet));
                 assertTrue(isIn(button, sheet), platform + " without the skin");
             });
@@ -214,32 +214,32 @@ public class SheetPartsTest {
     @FxTest
     public void nextPaneKeepsTheHandleAndFooter() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(platform, 393, 852);
-                var sheet = new BottomSheet("Sheet").footer(new Button("Done"));
+                var sheet = new BottomSheet("Sheet").setFooter(new Button("Done"));
                 sheet.show(shell);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 var shownFirst = scroll(sheet);
                 sheet.show(shell);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 disposeSkin(shownFirst);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 assertSame(scroll(sheet), sheet.getHandle().getParent(), platform + " shown again");
                 assertSame(scroll(sheet), sheet.getFooter().getParent(), platform + " shown again");
                 sheet.hide();
-                settle(shell);
+                waitForIdleAndLayOut(shell);
 
                 var page = shell.getCurrentPage();
                 page.setBottomSheet(sheet);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 var dockedFirst = scroll(sheet);
                 var area = new StackPane();
                 var dock = ModalSheet.dock(area, sheet);
                 area.getChildren().add(dock);
                 ((StackPane) page.getContent()).getChildren().add(area);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 disposeSkin(dockedFirst);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 assertNotSame(dockedFirst, scroll(sheet));
                 assertSame(scroll(sheet), sheet.getHandle().getParent(), platform + " docked again");
                 assertSame(scroll(sheet), sheet.getFooter().getParent(), platform + " docked again");
@@ -251,36 +251,36 @@ public class SheetPartsTest {
     @FxTest
     public void sheetInsideAnotherSheet() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(platform, 393, 852);
                 var button = new Button("Done");
-                var nested = new BottomSheet("Nested").footer(button);
+                var nested = new BottomSheet("Nested").setFooter(button);
                 shell.showSheet(new StackPane(nested));
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 assertInSheet(nested, button, platform + " in a region");
                 nested.setSizing(BottomSheet.Sizing.PAGE);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 double height = nested.getHeight();
-                shell.hideSheet();
-                settle(shell);
+                shell.hideSheets();
+                waitForIdleAndLayOut(shell);
 
                 var popover = new Popover(new StackPane(nested));
                 popover.show(shell.lookup(".top-app-bar"));
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 assertInSheet(nested, button, platform + " in a popover's sheet");
                 popover.hide();
-                settle(shell);
+                waitForIdleAndLayOut(shell);
 
-                var around = new BottomSheet("Around").content(new VBox(nested)).footer(new Button("Around")).detents(Detent.LARGE);
+                var around = new BottomSheet("Around").add(new VBox(nested)).setFooter(new Button("Around")).setDetents(Detent.LARGE);
                 around.show(shell);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 assertInSheet(nested, button, platform + " in another sheet");
                 assertEquals(height, nested.getHeight(), platform + " as tall as its content");
                 assertSame(scroll(around), around.getFooter().getParent());
                 assertEquals(1, ((Color) fill(nested)).getOpacity(), platform + " a surface of its own");
                 assertEquals(0, ((Color) fill(around)).getOpacity(), platform + " on the pane's surface");
                 around.hide();
-                settle(shell);
+                waitForIdleAndLayOut(shell);
             });
         }
     }
@@ -289,22 +289,22 @@ public class SheetPartsTest {
     @FxTest
     public void stickyHeaderPinsBelowTheHandleOrUnderIt() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(platform, 393, 852);
                 var header = new ListSection("Section");
                 header.setSticky(true);
                 var rows = new Region();
                 rows.setMinHeight(1500);
-                var sheet = new BottomSheet("Sheet").content(new VBox(header, rows));
+                var sheet = new BottomSheet("Sheet").add(new VBox(header, rows));
                 sheet.show(shell);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 scroll(sheet).setVvalue(0.5);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 var pinned = scroll(sheet).lookup(".list-header.pinned");
                 assertTrue(pinned.isVisible(), platform.name());
-                double top = platform == MobileOs.ANDROID ? Nodes.sceneBounds(sheet.getHandle()).getMaxY()
-                        : Nodes.sceneBounds(scroll(sheet).lookup(".surface")).getMinY();
-                assertEquals(top, Nodes.sceneBounds(pinned).getMinY(), 0.5, platform.name());
+                double top = platform.isAndroid() ? Nodes.getSceneBounds(sheet.getHandle()).getMaxY()
+                        : Nodes.getSceneBounds(scroll(sheet).lookup(".surface")).getMinY();
+                assertEquals(top, Nodes.getSceneBounds(pinned).getMinY(), 0.5, platform.name());
                 assertTrue(sheet.getHandle().getViewOrder() < pinned.getViewOrder(), platform.name());
             });
         }
@@ -315,19 +315,19 @@ public class SheetPartsTest {
     @FxTest
     public void oldDockLeavesTheFooterAlone() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(platform, 700, 852);
                 var content = new Region();
                 content.setMinHeight(1500);
-                var sheet = new BottomSheet("Sheet").content(content).footer(new Button("Done")).detents(Detent.height(200), Detent.LARGE);
+                var sheet = new BottomSheet("Sheet").add(content).setFooter(new Button("Done")).setDetents(Detent.height(200), Detent.LARGE);
                 var page = shell.getCurrentPage();
                 page.setBottomSheet(sheet);
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 var old = ModalSheet.of(sheet);
                 var area = new StackPane();
                 ((StackPane) page.getContent()).getChildren().add(area);
                 area.getChildren().add(ModalSheet.dock(area, sheet));
-                settle(shell);
+                waitForIdleAndLayOut(shell);
                 double up = sheet.getFooter().getTranslateY();
                 assertTrue(up < 0, platform + " " + up);
                 old.resize(700, 300);
@@ -352,11 +352,11 @@ public class SheetPartsTest {
         assertNotNull(grab.getBackground(), at);
         assertTrue(button.getWidth() > 300, at + " " + button.getWidth());
         assertNotNull(sheet.getFooter().getBackground(), at);
-        var bounds = Nodes.sceneBounds(sheet);
-        assertTrue(bounds.contains(Nodes.sceneBounds(grab)), at);
-        assertTrue(bounds.contains(Nodes.sceneBounds(button)), at);
-        assertTrue(Nodes.sceneBounds(button).getMinY() > Nodes.sceneBounds(sheet.lookup(".title")).getMaxY(), at);
-        return sheet.sceneToLocal(Nodes.sceneBounds(grab)) + " " + sheet.sceneToLocal(Nodes.sceneBounds(button)) + " " + fill(sheet.getFooter());
+        var bounds = Nodes.getSceneBounds(sheet);
+        assertTrue(bounds.contains(Nodes.getSceneBounds(grab)), at);
+        assertTrue(bounds.contains(Nodes.getSceneBounds(button)), at);
+        assertTrue(Nodes.getSceneBounds(button).getMinY() > Nodes.getSceneBounds(sheet.lookup(".title")).getMaxY(), at);
+        return sheet.sceneToLocal(Nodes.getSceneBounds(grab)) + " " + sheet.sceneToLocal(Nodes.getSceneBounds(button)) + " " + fill(sheet.getFooter());
     }
 
     private static boolean isIn(Node node, Node parent) {
@@ -391,13 +391,13 @@ public class SheetPartsTest {
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
         shell.safeAreaProperty().set(new Insets(24, 0, 20, 0));
-        FxTester.layoutPulse(scene);
+        FxTestToolkit.runLayoutPulse(scene);
         return shell;
     }
 
-    private static void settle(Shell shell) {
-        FxTester.finishTransitions();
-        FxTester.layoutPulse(shell.getScene());
+    private static void waitForIdleAndLayOut(Shell shell) {
+        FxTestToolkit.waitForIdle();
+        FxTestToolkit.runLayoutPulse(shell.getScene());
     }
 
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};

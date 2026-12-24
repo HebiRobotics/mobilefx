@@ -101,14 +101,14 @@ public final class MobilePlatform {
      * Whether this is an Android image, a constant at image build time
      */
     public static boolean isAndroid() {
-        return inImage() && Platform.includedIn(Platform.ANDROID.class);
+        return isInImage() && Platform.includedIn(Platform.ANDROID.class);
     }
 
     /**
      * Whether this is an iOS image, a constant at image build time
      */
     public static boolean isIos() {
-        return inImage() && Platform.includedIn(Platform.IOS.class);
+        return isInImage() && Platform.includedIn(Platform.IOS.class);
     }
 
     /**
@@ -120,7 +120,7 @@ public final class MobilePlatform {
 
     // ImageInfo.inImageCode for phone images, callable on a desktop class path without the provided nativeimage jar.
     // MobilePlatformSubstitutions makes it true
-    static boolean inImage() {
+    static boolean isInImage() {
         return false;
     }
 
@@ -129,7 +129,7 @@ public final class MobilePlatform {
      * NSTemporaryDirectory. java.io.tmpdir on the desktop
      */
     public static Path getTempDirectory() {
-        return orProperty(tempDirectory, "java.io.tmpdir");
+        return getDirectoryOrProperty(tempDirectory, "java.io.tmpdir");
     }
 
     /**
@@ -144,7 +144,7 @@ public final class MobilePlatform {
             if (name == null || name.isBlank()) {
                 return Path.of(System.getProperty("user.dir"));
             }
-            directory = desktopSupportDirectory(System.getProperty("os.name", ""), System.getenv(),
+            directory = getDesktopSupportDirectory(System.getProperty("os.name", ""), System.getenv(),
                     System.getProperty("user.home"), name);
             try {
                 Files.createDirectories(directory);
@@ -156,8 +156,8 @@ public final class MobilePlatform {
         return directory;
     }
 
-    // The system's data directory for the app, named after it
-    static Path desktopSupportDirectory(String os, Map<String, String> env, String home, String name) {
+    // The directory for the app in the data directory of the system. It has the name of the app
+    static Path getDesktopSupportDirectory(String os, Map<String, String> env, String home, String name) {
         if (os.startsWith("Windows")) {
             String appData = env.get("APPDATA");
             return appData != null ? Path.of(appData, name) : Path.of(home, "AppData", "Roaming", name);
@@ -173,7 +173,7 @@ public final class MobilePlatform {
      * App-private storage the system may clear, java.io.tmpdir on the desktop
      */
     public static Path getCacheDirectory() {
-        return orProperty(cacheDirectory, "java.io.tmpdir");
+        return getDirectoryOrProperty(cacheDirectory, "java.io.tmpdir");
     }
 
     /**
@@ -182,11 +182,11 @@ public final class MobilePlatform {
      * such folder for an app, so on Android it is the support directory. user.home on the desktop
      */
     public static Path getDocumentsDirectory() {
-        return orProperty(documentsDirectory, "user.home");
+        return getDirectoryOrProperty(documentsDirectory, "user.home");
     }
 
-    // The desktop's directory until mobile_platform_init sets the phone's
-    private static Path orProperty(Path directory, String property) {
+    // the directory in the property on the desktop, where mobile_platform_init does not set one
+    private static Path getDirectoryOrProperty(Path directory, String property) {
         return directory != null ? directory : Path.of(System.getProperty(property));
     }
 
@@ -213,7 +213,7 @@ public final class MobilePlatform {
      * or more, Compose's tablet threshold. Empty on the desktop.
      */
     public static Optional<DeviceKind> getDeviceKind() {
-        return Optional.ofNullable(deviceKind(deviceKind, screenWidth, screenHeight, screenDensity));
+        return Optional.ofNullable(computeDeviceKind(deviceKind, screenWidth, screenHeight, screenDensity));
     }
 
     public enum DeviceKind {
@@ -221,8 +221,8 @@ public final class MobilePlatform {
         TABLET
     }
 
-    // from the host's "iPhone", "iPad" or "Android", null for none
-    static DeviceKind deviceKind(String kind, int width, int height, double density) {
+    // kind is "iPhone", "iPad", or "Android" as sent by the host, or null for none
+    static DeviceKind computeDeviceKind(String kind, int width, int height, double density) {
         if (kind == null) {
             return null;
         }
@@ -261,7 +261,7 @@ public final class MobilePlatform {
     public static Optional<String> getAppVersion() {
         String version = appVersion;
         if (version == null && !isMobile()) {
-            appVersion = version = manifestVersion(System.getProperty("sun.java.command", ""));
+            appVersion = version = readManifestVersion(System.getProperty("sun.java.command", ""));
         }
         return version == null || version.isEmpty() ? Optional.empty() : Optional.of(version);
     }
@@ -275,7 +275,7 @@ public final class MobilePlatform {
     }
 
     // The Implementation-Version of the -jar file or main class in sun.java.command. Empty for none
-    static String manifestVersion(String command) {
+    static String readManifestVersion(String command) {
         Matcher jarFile = JAR_COMMAND.matcher(command);
         String main = command.split(" ", 2)[0];
         String version = null;
@@ -344,7 +344,7 @@ public final class MobilePlatform {
     /**
      * Whether the system is set to its dark appearance
      */
-    public static boolean isDark() {
+    public static boolean isSystemDark() {
         return dark;
     }
 
@@ -431,7 +431,7 @@ public final class MobilePlatform {
         /**
          * Turns as the phone is held, within the orientations the app declares
          */
-        NONE,
+        ANY,
         PORTRAIT,
         PORTRAIT_UPSIDE_DOWN,
         /**
@@ -455,17 +455,17 @@ public final class MobilePlatform {
     }
 
     /**
-     * Keeps the app in those orientations until unlocked again with NONE, from any thread
+     * Limits the app to the given orientations until it is called with ANY. Can be called from any thread.
      */
     public static void setOrientationLock(OrientationLock lock) {
-        orientationLock0(lock.ordinal());
+        setOrientationLock0(lock.ordinal());
     }
 
     /**
      * Keeps the screen from dimming and locking until turned off again, from any thread
      */
     public static void setKeepScreenOn(boolean on) {
-        keepScreenOn0(on ? 1 : 0);
+        setKeepScreenOn0(on ? 1 : 0);
     }
 
     /** Values for setAppearance */
@@ -483,7 +483,7 @@ public final class MobilePlatform {
      * @param appearance SYSTEM follows the system, as without a call
      */
     public static void setAppearance(Appearance appearance) {
-        appDark0(switch (appearance) {
+        setAppearance0(switch (appearance) {
             case SYSTEM -> -1;
             case LIGHT -> 0;
             case DARK -> 1;
@@ -505,7 +505,7 @@ public final class MobilePlatform {
      * Sends the app to the background as the system back does at a launcher's root activity, from any
      * thread. Android only, iOS has no such call
      */
-    public static void moveToBack() {
+    public static void moveToBackground() {
         moveToBack0();
     }
 
@@ -537,8 +537,8 @@ public final class MobilePlatform {
     /**
      * Plays the feedback from any thread. On older Android versions a missing kind plays the nearest one
      */
-    public static void haptic(Haptic kind) {
-        haptic0(kind.ordinal());
+    public static void playHaptic(Haptic kind) {
+        playHaptic0(kind.ordinal());
     }
 
     /**
@@ -571,8 +571,8 @@ public final class MobilePlatform {
      * @return an ICU pattern, null on Android, on the desktop and for neither
      */
     public static String getDateTimePattern(FormatStyle dateStyle, FormatStyle timeStyle) {
-        int dateCode = styleCode(dateStyle);
-        int timeCode = styleCode(timeStyle);
+        int dateCode = getStyleCode(dateStyle);
+        int timeCode = getStyleCode(timeStyle);
         return MobileNatives.toJavaString(256, (chars, capacity) -> dateTimePattern0(dateCode, timeCode, chars, capacity));
     }
 
@@ -598,7 +598,7 @@ public final class MobilePlatform {
     }
 
     // NSDateFormatterStyle: none, short, medium, long, full
-    private static int styleCode(FormatStyle style) {
+    private static int getStyleCode(FormatStyle style) {
         if (style == null) {
             return 0;
         }
@@ -731,7 +731,7 @@ public final class MobilePlatform {
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_device")
-    static void device(IsolateThread thread, CCharPointer kind, CCharPointer model, CCharPointer os, CCharPointer version,
+    static void onDevice(IsolateThread thread, CCharPointer kind, CCharPointer model, CCharPointer os, CCharPointer version,
                        CCharPointer appVersionName, CCharPointer appBuildNumber) {
         deviceKind = CTypeConversion.toJavaString(kind);
         deviceModel = CTypeConversion.toJavaString(model);
@@ -743,7 +743,7 @@ public final class MobilePlatform {
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_display")
-    static void display(IsolateThread thread, int widthPixels, int heightPixels, double density, double fontScale,
+    static void onDisplay(IsolateThread thread, int widthPixels, int heightPixels, double density, double fontScale,
                         int isLandscape, int rotation, int isDark, int isReducedMotion, int isCrossFade,
                         int isShowPasswords) {
         boolean changed = widthPixels != screenWidth || heightPixels != screenHeight || density != screenDensity
@@ -767,7 +767,7 @@ public final class MobilePlatform {
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_power")
-    static void power(IsolateThread thread, double batteryPercent, double batteryCelsius, int batteryCode,
+    static void onPower(IsolateThread thread, double batteryPercent, double batteryCelsius, int batteryCode,
                       int thermalCode) {
         BatteryState battery = BatteryState.of(batteryCode);
         ThermalState thermal = ThermalState.of(thermalCode);
@@ -784,25 +784,26 @@ public final class MobilePlatform {
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_app_state")
-    static void appState(IsolateThread thread, int code) {
+    static void onAppState(IsolateThread thread, int code) {
         AppState state = AppState.of(code);
         appState = state;
         appStateListeners.deliver(listener -> listener.accept(state));
     }
 
-    // Called with the copies of one share in the app's own storage by a host that copies the files itself. The other
-    // hosts leave this to MobileHost.opened, mobile_platform_open_url, and mobile_platform_open_url_contexts
+    // For a host that copies the files itself. The paths are the copies of one share in the storage of the app. The
+    // other hosts leave this to MobileHost.deliverIntent, mobile_platform_handle_open_url, and
+    // mobile_platform_handle_open_url_contexts.
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_opened")
-    static void opened(IsolateThread thread, CCharPointerPointer paths, int count) {
+    static void onFilesOpened(IsolateThread thread, CCharPointerPointer paths, int count) {
         List<Path> files = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             files.add(Path.of(CTypeConversion.toJavaString(paths.read(i))));
         }
-        opened(List.copyOf(files));
+        deliverFiles(List.copyOf(files));
     }
 
-    static void opened(List<Path> files) {
+    static void deliverFiles(List<Path> files) {
         synchronized (openedBefore) {
             if (openListeners.isEmpty()) {
                 openedBefore.add(files);
@@ -812,11 +813,11 @@ public final class MobilePlatform {
         openListeners.deliver(listener -> listener.accept(files));
     }
 
-    // Called by mobile_platform_open_url and mobile_platform_open_url_contexts on iOS and by MobileHost.opened on
+    // Called by mobile_platform_handle_open_url and mobile_platform_handle_open_url_contexts on iOS and by MobileHost.deliverIntent on
     // Android, with a URL that is not a file
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_opened_url")
-    static void openedUrl(IsolateThread thread, CCharPointer chars) {
+    static void onUrlOpened(IsolateThread thread, CCharPointer chars) {
         String url = CTypeConversion.toJavaString(chars);
         synchronized (urlsBefore) {
             if (urlListeners.isEmpty()) {
@@ -830,7 +831,7 @@ public final class MobilePlatform {
     // Answers MobilePermission's requests
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_permission_result")
-    static void permissionResult(IsolateThread thread, long request, int granted) {
+    static void onPermissionResult(IsolateThread thread, long request, int granted) {
         CompletableFuture<Boolean> result = MobilePermission.requests.remove(request);
         if (result != null) {
             result.complete(granted != 0);
@@ -841,7 +842,7 @@ public final class MobilePlatform {
     // stays in front
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_back")
-    static void back(IsolateThread thread) {
+    static void onBack(IsolateThread thread) {
         BooleanSupplier handler = backHandler;
         try {
             if (handler == null || !handler.getAsBoolean()) {
@@ -899,41 +900,41 @@ public final class MobilePlatform {
 
     // Android only: 1 all granted, -1 nobody to ask, 0 the answer comes later as mobile_platform_permission_result
     private static int requestPermissions0(CCharPointerPointer names, int count, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return -1;
     }
 
     // Android only: the ordinal of PermissionStatus, from any thread
     private static int checkPermission0(CCharPointer name) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return PermissionStatus.DENIED.ordinal();
     }
 
     // From any thread
     private static long clockNanos0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return System.nanoTime();
     }
 
     // The length of the UTF-8 pattern written to chars, 0 for none or one longer than capacity
     private static int dateTimePattern0(int dateStyle, int timeStyle, CCharPointer chars, int capacity) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // The ordinal of Haptic, from any thread
-    private static void haptic0(int kind) {
-        MobileNatives.missing();
+    private static void playHaptic0(int kind) {
+        MobileNatives.requireLinked();
     }
 
     // From any thread
     private static void openAppSettings0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // From any thread
     private static void launchUrl0(CCharPointer url) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // The desktop's openUrl
@@ -951,18 +952,18 @@ public final class MobilePlatform {
     }
 
     // The ordinal of OrientationLock, from any thread
-    private static void orientationLock0(int lock) {
-        MobileNatives.missing();
+    private static void setOrientationLock0(int lock) {
+        MobileNatives.requireLinked();
     }
 
     // From any thread
-    private static void keepScreenOn0(int on) {
-        MobileNatives.missing();
+    private static void setKeepScreenOn0(int on) {
+        MobileNatives.requireLinked();
     }
 
     // From any thread: 1 dark, 0 light, -1 follows the system
-    private static void appDark0(int dark) {
-        MobileNatives.missing();
+    private static void setAppearance0(int dark) {
+        MobileNatives.requireLinked();
     }
 
     // Android only, from any thread
@@ -981,13 +982,13 @@ public final class MobilePlatform {
 final class MobilePlatformSubstitutions {
 
     @Substitute
-    static boolean inImage() {
+    static boolean isInImage() {
         return true;
     }
 
     @Substitute
-    @CFunction("mobile_platform_haptic")
-    private static native void haptic0(int kind);
+    @CFunction("mobile_platform_play_haptic")
+    private static native void playHaptic0(int kind);
 
     @Substitute
     @CFunction("mobile_platform_clock_nanos")
@@ -1012,15 +1013,15 @@ final class MobilePlatformSubstitutions {
 
     @Substitute
     @CFunction("mobile_platform_set_orientation_lock")
-    private static native void orientationLock0(int lock);
+    private static native void setOrientationLock0(int lock);
 
     @Substitute
-    @CFunction("mobile_platform_keep_screen_on")
-    private static native void keepScreenOn0(int on);
+    @CFunction("mobile_platform_set_keep_screen_on")
+    private static native void setKeepScreenOn0(int on);
 
     @Substitute
-    @CFunction("mobile_platform_app_dark")
-    private static native void appDark0(int dark);
+    @CFunction("mobile_platform_set_appearance")
+    private static native void setAppearance0(int dark);
 
 }
 
@@ -1038,7 +1039,7 @@ final class MobilePlatformAndroid {
     private static native int requestPermissions0(CCharPointerPointer names, int count, long request);
 
     @Substitute
-    @CFunction("mobile_platform_move_to_back")
+    @CFunction("mobile_platform_move_to_background")
     private static native void moveToBack0();
 
 }

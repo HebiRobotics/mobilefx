@@ -98,10 +98,10 @@ public class TimePicker extends Control {
 
     /**
      * The pattern of a date or a time, the system's where java.time reads it
-     * ({@link MobileTheme.Host#setSystemDateTimePatterns}),
+     * ({@link SystemServices#setSystemDateTimePatterns}),
      * otherwise the format locale's, such as "h:mm a" or "MMM d, y"
      */
-    static String pattern(FormatStyle dateStyle, FormatStyle timeStyle) {
+    static String getDateTimePattern(FormatStyle dateStyle, FormatStyle timeStyle) {
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         var system = MobileTheme.getSystemDateTimePattern(dateStyle, timeStyle);
         if (system != null) {
@@ -119,13 +119,14 @@ public class TimePicker extends Control {
         return DateTimeFormatterBuilder.getLocalizedDateTimePattern(dateStyle, timeStyle, IsoChronology.INSTANCE, locale);
     }
 
-    // without its quoted text
-    static String localizedPattern(FormatStyle dateStyle, FormatStyle timeStyle) {
-        return pattern(dateStyle, timeStyle).replaceAll("'[^']*'", "");
+    // The pattern without the quoted text, so that a letter in it is always a field. For example, "H:mm 'Uhr'" becomes
+    // "H:mm".
+    static String getPatternWithoutQuotes(FormatStyle dateStyle, FormatStyle timeStyle) {
+        return getDateTimePattern(dateStyle, timeStyle).replaceAll("'[^']*'", "");
     }
 
-    // The hc extension is the phone's 24 hour setting, which the JDK's patterns do not follow
-    static boolean localeUses24Hour() {
+    // the hc extension is the 24 hour setting of the phone, which the JDK patterns do not follow
+    static boolean is24HourLocale() {
         var hourCycle = Locale.getDefault(Locale.Category.FORMAT).getUnicodeLocaleType("hc");
         if ("h23".equals(hourCycle) || "h24".equals(hourCycle)) {
             return true;
@@ -133,12 +134,12 @@ public class TimePicker extends Control {
         if ("h12".equals(hourCycle) || "h11".equals(hourCycle)) {
             return false;
         }
-        var pattern = localizedPattern(null, FormatStyle.SHORT);
+        var pattern = getPatternWithoutQuotes(null, FormatStyle.SHORT);
         return pattern.contains("H") || pattern.contains("k");
     }
 
     private final ObjectProperty<LocalTime> value = new SimpleObjectProperty<>(this, "value");
-    private final BooleanProperty use24Hour = new SimpleBooleanProperty(this, "use24Hour", localeUses24Hour());
+    private final BooleanProperty use24Hour = new SimpleBooleanProperty(this, "use24Hour", is24HourLocale());
     private final IntegerProperty minuteStep = new SimpleIntegerProperty(this, "minuteStep", 1);
     private static boolean rejectedLogged;
 

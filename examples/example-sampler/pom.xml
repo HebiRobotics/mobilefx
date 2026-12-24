@@ -32,7 +32,7 @@
         <mobilefx.sampler.fxml>false</mobilefx.sampler.fxml>
         <!-- The zip in the documents directory that a phone image in dev mode exports its pages into at the start,
              unless that zip exists already, e.g. -Dmobilefx.sampler.autoExport=fd738e28.zip, none when empty. Decided
-             at build time, see AutoExport -->
+             at build time, see AutoExportConfig -->
         <mobilefx.sampler.autoExport></mobilefx.sampler.autoExport>
         <!-- ChartFx -->
         <chartfx.version>11.3.1</chartfx.version>
@@ -174,7 +174,7 @@
                         <buildArg>-Dmobilefx.sampler.fxml=${mobilefx.sampler.fxml}</buildArg>
                         <buildArg>--initialize-at-build-time=us.hebi.mobilefx.sampler.FxmlPage</buildArg>
                         <buildArg>-Dmobilefx.sampler.autoExport=${mobilefx.sampler.autoExport}</buildArg>
-                        <buildArg>--initialize-at-build-time=us.hebi.mobilefx.sampler.AutoExport</buildArg>
+                        <buildArg>--initialize-at-build-time=us.hebi.mobilefx.sampler.AutoExportConfig</buildArg>
                         <buildArg>-Dmobilefx.sampler.mode=${mobilefx.sampler.mode}</buildArg>
                         <buildArg>--initialize-at-build-time=us.hebi.mobilefx.sampler.DevMode</buildArg>
                     </buildArgs>

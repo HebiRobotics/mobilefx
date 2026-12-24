@@ -12,7 +12,7 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static us.hebi.mobilefx.controls.ScrollingSkinsTest.cell;
@@ -29,14 +29,14 @@ public class LargeTitleListTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void collapsesIntoTheBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                double height = platform == MobileOs.IOS ? 52 : 56;
+                double height = platform.isIos() ? 52 : 56;
                 var page = new ListPage();
                 var shell = shell(platform, page, true);
                 var bar = page.getTopAppBar();
@@ -64,7 +64,7 @@ public class LargeTitleListTest {
     // as UINavigationBar's large title follows a new contentScrollView of the navigation item
     @FxTest
     public void followsThePagesNewScroller() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var page = new ListPage();
                 var shell = shell(platform, page, true);
@@ -125,7 +125,7 @@ public class LargeTitleListTest {
 
     @FxTest
     public void followsTheNewScrollerWhilePartlyCollapsed() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var page = new ListPage();
                 var shell = shell(platform, page, true);
@@ -161,7 +161,7 @@ public class LargeTitleListTest {
     // UIKit's search bar below the large title goes along, and returns with a list
     @FxTest
     public void takesTheSearchBarAlongOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ListPage();
             var search = new SearchBar();
             page.getTopAppBar().setSearch(search);
@@ -187,7 +187,7 @@ public class LargeTitleListTest {
 
     @FxTest
     public void reopensWithTheRowsAtTheirTop() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var page = new ListPage();
                 var shell = shell(platform, page, true);
@@ -215,7 +215,7 @@ public class LargeTitleListTest {
 
     @FxTest
     public void followsAJumpBeforeThePageShows() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var page = new ListPage();
                 page.list.scrollTo(20);
@@ -238,21 +238,21 @@ public class LargeTitleListTest {
     @FxTest
     public void jumpEndsTheSnap() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var page = FxTester.runAndWait(ListPage::new);
-            var shell = FxTester.runAndWait(() -> shell(platform, page, false));
-            FxTester.runAndWait(shell::applyCss);
-            var row = FxTester.runAndWait(() -> cell(page.list, 3));
-            double y = FxTester.runAndWait(() -> {
+            var page = FxTestToolkit.runAndWait(ListPage::new);
+            var shell = FxTestToolkit.runAndWait(() -> shell(platform, page, false));
+            FxTestToolkit.runAndWait(shell::applyCss);
+            var row = FxTestToolkit.runAndWait(() -> cell(page.list, 3));
+            double y = FxTestToolkit.runAndWait(() -> {
                 double start = row.localToScene(0, 10).getY();
                 press(row, start, start - 30, shell);
                 return start;
             });
-            FxTester.advance(Duration.millis(150));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.advance(Duration.millis(150));
+            FxTestToolkit.runAndWait(() -> {
                 ScrollingSkinsTest.fire(row, MouseEvent.MOUSE_RELEASED, y - 30);
                 page.list.scrollTo(49);
                 shell.layout();
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 shell.layout();
                 assertNotNull(cell(page.list, 49), platform + " at the last row");
                 assertFalse(page.getTopAppBar().getLargeTitle().isVisible(), platform.name());
@@ -267,22 +267,22 @@ public class LargeTitleListTest {
         double[][] ios = {{30, 0}, {40, 52}, {70, 60}};
         double[][] android = {{30, 0}, {40, 56}, {70, 60}};
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            for (double[] drag : platform == MobileOs.IOS ? ios : android) {
-                var page = FxTester.runAndWait(ListPage::new);
-                var shell = FxTester.runAndWait(() -> shell(platform, page, false));
-                FxTester.runAndWait(shell::applyCss);
-                var row = FxTester.runAndWait(() -> cell(page.list, 3));
-                double y = FxTester.runAndWait(() -> {
+            for (double[] drag : platform.isIos() ? ios : android) {
+                var page = FxTestToolkit.runAndWait(ListPage::new);
+                var shell = FxTestToolkit.runAndWait(() -> shell(platform, page, false));
+                FxTestToolkit.runAndWait(shell::applyCss);
+                var row = FxTestToolkit.runAndWait(() -> cell(page.list, 3));
+                double y = FxTestToolkit.runAndWait(() -> {
                     double start = row.localToScene(0, 10).getY();
                     press(row, start, start - drag[0], shell);
                     assertEquals(drag[0] - 10, offset(page.list), 0.5, platform + " under the finger");
                     return start;
                 });
                 // held still, so it does not fling
-                FxTester.advance(Duration.millis(150));
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.advance(Duration.millis(150));
+                FxTestToolkit.runAndWait(() -> {
                     ScrollingSkinsTest.fire(row, MouseEvent.MOUSE_RELEASED, y - drag[0]);
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                     shell.layout();
                     var bar = page.getTopAppBar();
                     assertEquals(drag[1], offset(page.list), 0.5, platform + " at rest after " + drag[0]);
@@ -340,7 +340,7 @@ public class LargeTitleListTest {
     // [px] of the header and the rows scrolled away
     private static double offset(ListView<?> list) {
         var skin = (ScrollingListViewSkin<?>) list.getSkin();
-        return skin.getCollapse() + skin.flow().getScrolled();
+        return skin.getCollapse() + skin.getFlow().getScrollOffset();
     }
 
     private static class ListPage extends Page {

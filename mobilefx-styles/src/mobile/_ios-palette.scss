@@ -54,7 +54,7 @@ $light: map.merge((
   button-gray-fill: rgba(118, 118, 128, 0.16), // secondarySystemFill, stock .gray() and .bordered()'s fill
   // UIButton.Configuration's highlighted colors, measured on the iPhone, iOS 27: the gray style's fill and label, the
   // plain label and the filled fill in one, the filled label, the tinted fill and label, lower alphas in light, lighter
-  // toward white in dark. AccentSheet derives the tint's from the accent.
+  // toward white in dark. AccentStylesheet derives the tint's from the accent.
   button-gray-fill-pressed: rgba(120, 120, 128, 0.12),
   button-gray-fg-pressed: rgba(0, 0, 0, 0.75),
   button-primary-pressed: rgba(0, 136, 255, 0.75),
@@ -73,7 +73,7 @@ $light: map.merge((
   joystick-fill-active: rgba(118, 118, 128, 0.2), // a held joystick's base, one step over tertiarySystemFill, not measured
   map-fill: rgba(0, 136, 255, 0.25), // a map shape's default fill, the tint at 25 %. Neither SDK has a default fill
   // the inline UIDatePicker's circle on today and on a held day, the tint at 12 % and at 6 %, measured on the iOS 27
-  // simulator. AccentSheet derives them from the accent.
+  // simulator. AccentStylesheet derives them from the accent.
   calendar-today: rgba(0, 136, 255, 0.12),
   calendar-day-pressed: rgba(0, 136, 255, 0.06),
   segment-border-disabled: transparent, // UISegmentedControl has no outline

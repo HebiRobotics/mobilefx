@@ -37,9 +37,9 @@ public enum MobileFxHost {
         }
     }
 
-    // Glass creates its window in the first connected scene, so JavaFX runs in that scene, or in the next one while it
-    // has not launched
-    fileprivate static func connect(_ connecting: UIScene) {
+    // Glass creates its window in the first connected scene, so JavaFX runs in that scene. If the scene is gone before
+    // JavaFX launches, the next scene is used.
+    fileprivate static func useSceneIfFirst(_ connecting: UIScene) {
         if scene != nil || launched {
             return
         }
@@ -72,21 +72,21 @@ public enum MobileFxHost {
         launcher.start()
     }
 
-    // Files that another app opened this one with. MobilePlatform's file open listeners get them as copies
-    fileprivate static func opened(_ contexts: Set<UIOpenURLContext>) {
+    // Files that another app opened with this app. The file open listeners of MobilePlatform get them as copies.
+    fileprivate static func forwardOpenUrlContexts(_ contexts: Set<UIOpenURLContext>) {
         if contexts.isEmpty {
             return
         }
-        let openUrlContexts: OpenUrlContexts = symbol("mobile_platform_open_url_contexts")
+        let openUrlContexts: OpenUrlContexts = symbol("mobile_platform_handle_open_url_contexts")
         openUrlContexts(contexts as NSSet)
     }
 
-    // A universal link, which goes to the URL open listeners of MobilePlatform like a custom scheme's URL
-    fileprivate static func continued(_ activity: NSUserActivity) {
+    // A universal link, which goes to the URL open listeners of MobilePlatform like the URL of a custom scheme
+    fileprivate static func forwardUniversalLink(_ activity: NSUserActivity) {
         guard activity.activityType == NSUserActivityTypeBrowsingWeb, let url = activity.webpageURL else {
             return
         }
-        let openUrl: OpenUrl = symbol("mobile_platform_open_url")
+        let openUrl: OpenUrl = symbol("mobile_platform_handle_open_url")
         openUrl(url as NSURL, false)
     }
 
@@ -175,15 +175,15 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             window.makeKeyAndVisible()
             self.window = window
         }
-        MobileFxHost.connect(scene)
-        // Glass makes one window, so another scene (an iPad's New Window, or one after the first is gone) would stay
-        // black
+        MobileFxHost.useSceneIfFirst(scene)
+        // Glass only creates one window, so any other scene would stay black. This happens for New Window on an iPad,
+        // or for a scene that connects after the first one is gone.
         if MobileFxHost.scene !== scene {
             UIApplication.shared.requestSceneSessionDestruction(session, options: nil)
             return
         }
-        MobileFxHost.opened(options.urlContexts)
-        options.userActivities.forEach(MobileFxHost.continued)
+        MobileFxHost.forwardOpenUrlContexts(options.urlContexts)
+        options.userActivities.forEach(MobileFxHost.forwardUniversalLink)
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) {
@@ -193,11 +193,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
-        MobileFxHost.opened(contexts)
+        MobileFxHost.forwardOpenUrlContexts(contexts)
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
-        MobileFxHost.continued(userActivity)
+        MobileFxHost.forwardUniversalLink(userActivity)
     }
 
 }

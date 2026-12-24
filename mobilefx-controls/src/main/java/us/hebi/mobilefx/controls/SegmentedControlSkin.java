@@ -74,7 +74,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         registerListChangeListener(control.getSegments(), change -> {
             while (change.next()) {
                 for (Object removed : change.getRemoved()) {
-                    unshift((ToggleButton) removed);
+                    resetLabelAndIcon((ToggleButton) removed);
                     ((ToggleButton) removed).selectedProperty().removeListener(onSegmentSelected);
                     ((ToggleButton) removed).disabledProperty().removeListener(onSegmentDisabled);
                     ((Node) removed).pseudoClassStateChanged(DIMMED, false);
@@ -102,7 +102,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             updateDimmed();
             if (index >= 0) {
                 // UISegmentedControl under Reduce Motion, unless a finger took the indicator there already
-                if (isReduced() && getMotion() == Motion.Scheme.IOS && position.get() != index) {
+                if (isReduced() && getMotion().isIos() && position.get() != index) {
                     // the fade's first frame comes with the next pulse
                     indicator.setOpacity(0);
                     dissolve.playFromStart();
@@ -140,7 +140,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
         dissolve.stop();
         for (ToggleButton segment : getSkinnable().getSegments()) {
-            unshift(segment);
+            resetLabelAndIcon(segment);
             segment.selectedProperty().removeListener(onSegmentSelected);
             segment.disabledProperty().removeListener(onSegmentDisabled);
         }
@@ -161,7 +161,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double width = 0;
         for (ToggleButton segment : getSkinnable().getSegments()) {
-            width = Math.max(width, snapSizeX(segment.minWidth(-1)) + checkRoom(segment));
+            width = Math.max(width, snapSizeX(segment.minWidth(-1)) + getCheckRoom(segment));
         }
         return leftInset + width * getSkinnable().getSegments().size() + rightInset;
     }
@@ -170,7 +170,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double width = 0;
         for (ToggleButton segment : getSkinnable().getSegments()) {
-            width = Math.max(width, snapSizeX(segment.prefWidth(-1)) + checkRoom(segment));
+            width = Math.max(width, snapSizeX(segment.prefWidth(-1)) + getCheckRoom(segment));
         }
         return leftInset + width * getSkinnable().getSegments().size() + rightInset;
     }
@@ -234,7 +234,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         uncheckedFade.set(1 - checkFade.get());
         unchecked = checked;
         checked = index;
-        if (checkRoom() == 0) {
+        if (getCheckRoom() == 0) {
             checkedShift.set(1);
             uncheckedShift.set(0);
             checkFade.set(1);
@@ -252,7 +252,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
 
     private void placeCheck() {
         var segments = getSkinnable().getSegments();
-        double room = checkRoom();
+        double room = getCheckRoom();
         if (isMultiple()) {
             placeChecks(room);
             return;
@@ -260,19 +260,19 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         for (int i = 0; i < segments.size(); i++) {
             var segment = segments.get(i);
             double shift = i == checked ? checkedShift.get() : i == unchecked ? uncheckedShift.get() : 0;
-            var label = label(segment);
+            var label = findLabel(segment);
             if (label != null) {
-                label.setTranslateX((fits(segment) ? checkRoom(segment) : 0) / 2 * shift);
+                label.setTranslateX((hasRoomForCheck(segment) ? getCheckRoom(segment) : 0) / 2 * shift);
             }
-            var graphic = graphic(segment);
+            var graphic = getShownIcon(segment);
             if (graphic != null) {
-                graphic.setOpacity(room == 0 || iconOnly(segment) ? 1 : i == checked ? 1 - checkFade.get() : i == unchecked ? uncheckedFade.get() : 1);
+                graphic.setOpacity(room == 0 || isIconOnly(segment) ? 1 : i == checked ? 1 - checkFade.get() : i == unchecked ? uncheckedFade.get() : 1);
             }
         }
         var segment = checked >= 0 && checked < segments.size() ? segments.get(checked) : null;
-        var graphic = segment != null ? graphic(segment) : null;
-        var label = segment != null ? label(segment) : null;
-        check.setVisible(room > 0 && !iconOnly(segment) && (graphic != null || label != null && fits(segment)));
+        var graphic = segment != null ? getShownIcon(segment) : null;
+        var label = segment != null ? findLabel(segment) : null;
+        check.setVisible(room > 0 && !isIconOnly(segment) && (graphic != null || label != null && hasRoomForCheck(segment)));
         if (!check.isVisible()) {
             return;
         }
@@ -294,11 +294,11 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         check.setVisible(false);
         for (int i = 0; i < segments.size() && i < checks.size(); i++) {
             var segment = segments.get(i);
-            var label = label(segment);
-            var graphic = graphic(segment);
-            boolean shown = room > 0 && !iconOnly(segment) && (graphic != null || label != null && fits(segment)) && segment.isSelected();
+            var label = findLabel(segment);
+            var graphic = getShownIcon(segment);
+            boolean shown = room > 0 && !isIconOnly(segment) && (graphic != null || label != null && hasRoomForCheck(segment)) && segment.isSelected();
             if (label != null) {
-                label.setTranslateX(shown ? checkRoom(segment) / 2 : 0);
+                label.setTranslateX(shown ? getCheckRoom(segment) / 2 : 0);
             }
             if (graphic != null) {
                 graphic.setOpacity(shown ? 0 : 1);
@@ -328,8 +328,8 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         mark.relocate(segment.getLayoutX() + bounds.getCenterX() - size / 2, segment.getLayoutY() + bounds.getCenterY() - size / 2);
     }
 
-    // an icon without text is the segment's label, which keeps it in place of the check
-    private static boolean iconOnly(ToggleButton segment) {
+    // an icon without text acts as the label, so the check does not replace it
+    private static boolean isIconOnly(ToggleButton segment) {
         if (segment == null || segment.getGraphic() == null) {
             return false;
         }
@@ -337,14 +337,15 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         return text == null || text.isEmpty() || segment.getContentDisplay() == ContentDisplay.GRAPHIC_ONLY;
     }
 
-    // the segment's icon where its skin shows one
-    private static Node graphic(ToggleButton segment) {
+    // the icon of the segment, or null if the skin of the segment does not show it
+    private static Node getShownIcon(ToggleButton segment) {
         var graphic = segment.getGraphic();
         return graphic != null && graphic.getParent() == segment ? graphic : null;
     }
 
-    // the segment's text, found again once its skin created it, as the platform's theme swaps the segment's skin
-    private Node label(ToggleButton segment) {
+    // The text of the segment. The theme may replace the skin of the segment, so the text is looked up again if it is
+    // outdated.
+    private Node findLabel(ToggleButton segment) {
         var label = labels.get(segment);
         if (label == null || label.getParent() != segment) {
             label = segment.lookup(".text");
@@ -355,7 +356,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         return label;
     }
 
-    private static void unshift(ToggleButton segment) {
+    private static void resetLabelAndIcon(ToggleButton segment) {
         var label = segment.lookup(".text");
         if (label != null) {
             label.setTranslateX(0);
@@ -365,22 +366,23 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         }
     }
 
-    // whether the check and the whole label fit inside the segment's padding, else the label shows alone. Within a
-    // device pixel, as an unstretched control's widest segment is exactly that wide on another path of snapped sizes
-    private boolean fits(ToggleButton segment) {
-        return snapSizeX(segment.prefWidth(-1)) + checkRoom(segment) <= segment.getWidth() + snapSizeX(0.01);
+    // Whether the check and the whole label fit inside the padding of the segment. Otherwise only the label shows. The
+    // tolerance is one device pixel, because the widest segment of an unstretched control has exactly this width, but
+    // the snapped sizes are added up differently.
+    private boolean hasRoomForCheck(ToggleButton segment) {
+        return snapSizeX(segment.prefWidth(-1)) + getCheckRoom(segment) <= segment.getWidth() + snapSizeX(0.01);
     }
 
-    // a segment's room for the check, none with an icon whose place it takes
-    private double checkRoom(ToggleButton segment) {
-        return segment.getGraphic() != null && segment.getContentDisplay() != ContentDisplay.TEXT_ONLY ? 0 : checkRoom();
+    // the room for the check in a segment, or 0 if the check replaces an icon
+    private double getCheckRoom(ToggleButton segment) {
+        return segment.getGraphic() != null && segment.getContentDisplay() != ContentDisplay.TEXT_ONLY ? 0 : getCheckRoom();
     }
 
-    // The check and its gap before the label with Compose's schemes, which every segment leaves room for. None with the
-    // Views scheme, as in Views' MaterialButtonToggleGroup, and none without the check.
-    private double checkRoom() {
+    // The size of the check and the gap before the label. Every segment reserves this room with the Compose schemes. It
+    // is 0 with the Views scheme, as in MaterialButtonToggleGroup, and if the check is turned off.
+    private double getCheckRoom() {
         var segments = getSkinnable().getSegments();
-        if (getMotion() != Motion.Scheme.ANDROID || getMotionScheme() == MobileTheme.AndroidMotion.VIEWS || !checkShown.get()
+        if (!getMotion().isAndroid() || getMotionScheme() == MobileTheme.AndroidMotion.VIEWS || !checkShown.get()
                 || segments.isEmpty()) {
             return 0;
         }
@@ -395,17 +397,17 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         indicator.resizeRelocate(left, y, right - left, segmentHeight);
     }
 
-    private void pressed(MouseEvent event) {
+    private void onMousePressed(MouseEvent event) {
         tapped = true;
         grab = null;
         // the drag picks one, and a tap toggles each of several
-        if (getMotion() == Motion.Scheme.IOS && !isMultiple() && event.getButton() == MouseButton.PRIMARY
+        if (getMotion().isIos() && !isMultiple() && event.getButton() == MouseButton.PRIMARY
                 && !getSkinnable().getSegments().isEmpty()) {
             grab = new Point2D(event.getSceneX(), event.getSceneY());
         }
     }
 
-    private void dragged(MouseEvent event) {
+    private void onMouseDragged(MouseEvent event) {
         if (!dragging) {
             if (grab == null) {
                 return;
@@ -420,8 +422,9 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
                 grab = null;
                 return;
             }
-            // A scroller around it forgets the press. The pressed segment releases and fires nothing.
-            var pressed = getSkinnable().getSegments().get(segmentAt(grab.getX(), grab.getY()));
+            // The cancel event makes a scroller around the control forget the press. The pressed segment gets released
+            // without firing.
+            var pressed = getSkinnable().getSegments().get(findSegmentAt(grab.getX(), grab.getY()));
             Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
             pressed.disarm();
             dragging = true;
@@ -430,10 +433,10 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             under = following ? getSkinnable().getSelectedIndex() : -1;
         }
         event.consume();
-        int index = segmentAt(event);
+        int index = findSegmentAt(event);
         if (index != under) {
             under = index;
-            if (following && isReduced() && getMotion() == Motion.Scheme.IOS) {
+            if (following && isReduced() && getMotion().isIos()) {
                 // without the slide, as after a tap under Reduce Motion (a drag not measured)
                 position.set(index);
             } else if (following) {
@@ -444,15 +447,15 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         }
     }
 
-    // where the finger lifts, which may be the segment it started on
-    private void released(MouseEvent event) {
+    // selects the segment where the finger lifts, which may be the segment where it started
+    private void onMouseReleased(MouseEvent event) {
         grab = null;
         if (!dragging) {
             return;
         }
         dragging = false;
         event.consume();
-        int index = segmentAt(event);
+        int index = findSegmentAt(event);
         if (!following) {
             armOnly(-1);
         }
@@ -472,7 +475,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         tapped = false;
     }
 
-    private void canceled() {
+    private void onCanceled() {
         tapped = false;
         grab = null;
         if (dragging) {
@@ -497,11 +500,11 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         }
     }
 
-    private int segmentAt(MouseEvent event) {
-        return segmentAt(event.getSceneX(), event.getSceneY());
+    private int findSegmentAt(MouseEvent event) {
+        return findSegmentAt(event.getSceneX(), event.getSceneY());
     }
 
-    private int segmentAt(double sceneX, double sceneY) {
+    private int findSegmentAt(double sceneX, double sceneY) {
         int count = getSkinnable().getSegments().size();
         double local = getSkinnable().sceneToLocal(sceneX, sceneY).getX();
         int index = segmentWidth > 0 ? (int) Math.floor((local - x) / segmentWidth) : 0;
@@ -589,8 +592,8 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
 
     private final Region indicator = new Region();
     private final List<Region> separators = new ArrayList<>();
-    private final Value position = value(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, PRECISION, this::placeIndicator);
-    // the indicator's fade in at a new segment, in place of the slide under reduced motion on iOS
+    private final AnimatedValue position = createAnimatedValue(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, PRECISION, this::placeIndicator);
+    // fades the indicator in at a new segment, instead of the slide under reduced motion on iOS
     private final FadeTransition dissolve = new FadeTransition(Motion.SEGMENT_DISSOLVE, indicator);
     private final Region check = (Region) Icons.CHECK.create();
     private final Scale checkScale = new Scale(1, 1);
@@ -602,26 +605,25 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             getSkinnable().requestLayout();
         }
     };
-    // The check's growth and the selected label's move aside on FastSpatial. The check's fade on DefaultEffects, and
-    // the move back of the label that lost it.
-    private final Value checkedShift = value(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, Motion.Token.FAST_SPATIAL,
+    // FastSpatial moves the labels and grows the check. DefaultEffects fades the check.
+    private final AnimatedValue checkedShift = createAnimatedValue(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, Motion.Token.FAST_SPATIAL,
             PRECISION, shift -> placeCheck());
-    private final Value uncheckedShift = value(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, Motion.Token.FAST_SPATIAL,
+    private final AnimatedValue uncheckedShift = createAnimatedValue(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, Motion.Token.FAST_SPATIAL,
             PRECISION, shift -> placeCheck());
-    private final Value checkFade = value(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, Motion.Token.DEFAULT_EFFECTS,
+    private final AnimatedValue checkFade = createAnimatedValue(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, Motion.Token.DEFAULT_EFFECTS,
             PRECISION, opacity -> placeCheck());
-    // the icon's fade back on the one that lost the check
-    private final Value uncheckedFade = value(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, Motion.Token.DEFAULT_EFFECTS,
+    // fades the icon back in on the segment that lost the check
+    private final AnimatedValue uncheckedFade = createAnimatedValue(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, Motion.Token.DEFAULT_EFFECTS,
             PRECISION, opacity -> placeCheck());
     // each segment's text
     private final Map<ToggleButton, Node> labels = new HashMap<>();
     private int checked = -1;
     private int unchecked = -1;
-    private final EventHandler<MouseEvent> onPressed = this::pressed;
-    private final EventHandler<MouseEvent> onDragged = this::dragged;
-    private final EventHandler<MouseEvent> onReleased = this::released;
+    private final EventHandler<MouseEvent> onPressed = this::onMousePressed;
+    private final EventHandler<MouseEvent> onDragged = this::onMouseDragged;
+    private final EventHandler<MouseEvent> onReleased = this::onMouseReleased;
     private final EventHandler<MouseEvent> onReleaseHandled = event -> tapped = false;
-    private final EventHandler<Event> onCanceled = event -> canceled();
+    private final EventHandler<Event> onCanceled = event -> onCanceled();
     private final ChangeListener<Boolean> onSegmentSelected = (obs, old, selected) -> {
         updateStates(getSkinnable().getSelectedIndex());
         if (isMultiple()) {
@@ -651,7 +653,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     private static final PseudoClass BESIDE_SELECTED = PseudoClass.getPseudoClass("beside-selected");
     private static final PseudoClass DIMMED = PseudoClass.getPseudoClass("dimmed");
     private static final PseudoClass HAS_DIMMED = PseudoClass.getPseudoClass("has-dimmed");
-    private static final CssMetaData<SegmentedControl, Boolean> CHECK = Css.bool("-mobile-segment-checkmark", true,
+    private static final CssMetaData<SegmentedControl, Boolean> CHECK = Css.createBoolean("-mobile-segment-checkmark", true,
             control -> control.getSkin() instanceof SegmentedControlSkin skin ? skin.checkShown : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),
             CHECK);

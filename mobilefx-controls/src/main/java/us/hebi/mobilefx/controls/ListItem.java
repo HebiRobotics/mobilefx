@@ -146,7 +146,7 @@ public class ListItem extends HBox {
         getChildren().addAll(ripple, leading, text, trailing, accessory, divider);
         // the ripple follows the corners of a grouped row while they morph, which lays out nothing
         backgroundProperty().addListener(obs -> ripple.cover(getWidth(), getHeight(), getBackground()));
-        parentProperty().addListener((obs, old, parent) -> showsIn(old, parent));
+        parentProperty().addListener((obs, old, parent) -> moveCellMark(old, parent));
         addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
             pressX = event.getX();
             pressY = event.getY();
@@ -161,9 +161,9 @@ public class ListItem extends HBox {
         });
         getPseudoClassStates().addListener((SetChangeListener<PseudoClass>) change -> {
             if (change.getElementAdded() == Gestures.ACTIVE && ripple.isVisible()) {
-                ripple.press(pressX, pressY, Motion.isOn(this));
+                ripple.press(pressX, pressY, Motion.isAnimated(this));
             } else if (change.getElementRemoved() == Gestures.ACTIVE) {
-                ripple.release(Motion.isOn(this));
+                ripple.release(Motion.isAnimated(this));
             }
         });
     }
@@ -293,12 +293,12 @@ public class ListItem extends HBox {
     public static <T> ListItem choice(String title, List<T> values, Function<T, String> text, Property<T> value) {
         var row = new ListItem(title);
         row.valueProperty().bind(Bindings.createStringBinding(
-                () -> value.getValue() == null && indexOf(values, null) < 0 ? "" : text.apply(value.getValue()), value));
+                () -> value.getValue() == null && findIndex(values, null) < 0 ? "" : text.apply(value.getValue()), value));
         row.setOnAction(event -> {
-            int current = indexOf(values, value.getValue());
+            int current = findIndex(values, value.getValue());
             var root = MobileRoot.of(row);
-            boolean android = MobileTheme.getPlatform() == MobileOs.ANDROID;
-            if (android && (root == null || !inDialog(row))) {
+            boolean android = MobileTheme.getPlatform().isAndroid();
+            if (android && (root == null || !isInDialog(row))) {
                 SceneDialog.choose(row, title, values.stream().map(text).toList(), current,
                         index -> value.setValue(values.get(index)));
             } else if (root != null) {
@@ -319,8 +319,8 @@ public class ListItem extends HBox {
         return row;
     }
 
-    // the single-choice dialog would replace the dialog the row is in
-    private static boolean inDialog(Node node) {
+    // the single-choice dialog would replace the dialog that contains the row
+    private static boolean isInDialog(Node node) {
         for (Node at = node; at != null; at = at.getParent()) {
             if (at instanceof SceneDialog) {
                 return true;
@@ -329,8 +329,8 @@ public class ListItem extends HBox {
         return false;
     }
 
-    // a null value among List.of's values, whose indexOf throws for it
-    private static int indexOf(List<?> values, Object value) {
+    // supports null, because indexOf of a List.of throws for null
+    private static int findIndex(List<?> values, Object value) {
         return IntStream.range(0, values.size()).filter(i -> Objects.equals(values.get(i), value))
                 .findFirst().orElse(-1);
     }
@@ -338,7 +338,7 @@ public class ListItem extends HBox {
     /**
      * The row's taps, which keep it tappable without an onAction handler
      */
-    public Gestures gestures() {
+    public Gestures useGestures() {
         gesturesUsed = true;
         updateTappable();
         return gestures;
@@ -580,8 +580,8 @@ public class ListItem extends HBox {
     }
 
     /**
-     * Makes the row tappable while set and fires on its tap, after the tap of its {@link #gestures()}, and for a
-     * screen reader's FIRE
+     * Called on a tap and when a screen reader activates the row. The tap handler of {@link #useGestures()} runs first.
+     * The row is tappable while a handler is set.
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
         return onAction;
@@ -634,47 +634,48 @@ public class ListItem extends HBox {
             return super.computePrefHeight(width);
         }
         if (!trailing.isManaged()) {
-            return Math.max(super.computePrefHeight(width), wrappedHeight(room(width)));
+            return Math.max(super.computePrefHeight(width), computeWrappedHeight(computeSharedWidth(width)));
         }
         Insets insets = getInsets();
-        double room = room(width);
+        double room = computeSharedWidth(width);
         double height = 0;
         for (Node node : getManagedChildren()) {
             if (node != text && node != trailing) {
                 height = Math.max(height, node.prefHeight(-1));
             }
         }
-        if (stacks(width)) {
+        if (shouldStackTrailing(width)) {
             double column = room + snapSpaceX(getSpacing());
-            double block = text.prefHeight(column) + stackGap() + trailing.prefHeight(valueWidth(column));
+            double block = text.prefHeight(column) + computeStackGap() + trailing.prefHeight(computeValueWidth(column));
             // the row grows by the lines past the first, as UIKit's cell keeps the margins of a one-line row
             return Math.max(insets.getTop() + Math.max(height, block) + insets.getBottom(),
                     minHeight(width) + block - text.prefHeight(-1));
         }
-        double trailingWidth = trailingWidth(room);
+        double trailingWidth = computeTrailingWidth(room);
         height = Math.max(height, Math.max(text.prefHeight(room - trailingWidth), trailing.prefHeight(trailingWidth)));
-        return Math.max(insets.getTop() + height + insets.getBottom(), wrappedHeight(room - trailingWidth));
+        return Math.max(insets.getTop() + height + insets.getBottom(), computeWrappedHeight(room - trailingWidth));
     }
 
-    // The height of a row whose subtitle wraps, 0 without a subtitle or for one line. It is the three-line height plus
-    // each line past the second, as in Compose's ListItem. The pseudo-class three-line would style the row a pulse late
-    private double wrappedHeight(double textWidth) {
+    // The height of a row with a wrapped subtitle, or 0 without a subtitle or for a single line. It is the three-line
+    // height plus every line past the second, as in Compose's ListItem. The pseudo-class three-line would style the row
+    // a pulse late.
+    private double computeWrappedHeight(double textWidth) {
         if (isEmpty(subtitle.getText())) {
             return 0;
         }
-        double line = lineHeight(subtitle, subtitle.prefHeight(-1));
+        double line = computeLineHeight(subtitle, subtitle.prefHeight(-1));
         long lines = Math.round(subtitle.prefHeight(textWidth) / line);
         return lines < 2 ? 0 : threeLineHeight.get() + (lines - 2) * line;
     }
 
     @Override
     protected void layoutChildren() {
-        if (stacks(getWidth())) {
+        if (shouldStackTrailing(getWidth())) {
             layoutStacked();
         } else if (trailing.isManaged()) {
-            // HBox lays the trailing node out at the width it shares with the text, not at its even split. Moving the
-            // trailing node after HBox laid it out caused a layout of the row in every pulse
-            double trailingWidth = trailingWidth(room(getWidth()));
+            // HBox would split the width evenly, so the trailing node gets a fixed width while HBox does the layout.
+            // Moving the node after the layout caused a layout of the row in every pulse.
+            double trailingWidth = computeTrailingWidth(computeSharedWidth(getWidth()));
             trailing.setMinWidth(trailingWidth);
             trailing.setMaxWidth(trailingWidth);
             super.layoutChildren();
@@ -704,12 +705,12 @@ public class ListItem extends HBox {
 
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-        var toggle = onlyToggle();
+        var toggle = findOnlyToggle();
         if (attribute == AccessibleAttribute.TEXT && (gestures != null || toggle != null || isUnread()) && getAccessibleText() == null) {
             String text = subtitle.getText();
             String said = text == null || text.isEmpty() ? title.getText() : title.getText() + ", " + text;
             said = isEmpty(preview.getText()) ? said : said + ", " + preview.getText();
-            return isUnread() ? Strings.get("unread") + ", " + said : said;
+            return isUnread() ? Messages.get("unread") + ", " + said : said;
         }
         if (toggle != null && attribute == AccessibleAttribute.CHILDREN) {
             return FXCollections.emptyObservableList();
@@ -722,7 +723,7 @@ public class ListItem extends HBox {
 
     @Override
     public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
-        var toggle = onlyToggle();
+        var toggle = findOnlyToggle();
         if (toggle != null && action == AccessibleAction.FIRE) {
             toggle.executeAccessibleAction(action, parameters);
         } else {
@@ -734,10 +735,10 @@ public class ListItem extends HBox {
         }
     }
 
-    // The one switch or checkbox of a row that only shows state. A screen reader reads it as the row with its title,
-    // as a native settings row. Null for a tappable row other than a toggle row on Android, for none, and for a row
-    // with other buttons
-    private ButtonBase onlyToggle() {
+    // The switch or checkbox of a row that only shows state. A screen reader reads it as the row with the title, like a
+    // native settings row. Null if there is none, if the row has other buttons, or if the row is tappable. A toggle row
+    // on Android is tappable, but still returns its switch. For a checkable row this is the mark.
+    private ButtonBase findOnlyToggle() {
         if (isCheckable()) {
             return mark;
         }
@@ -760,7 +761,7 @@ public class ListItem extends HBox {
 
     // A switch or button in the row handles its own tap and its action bubbles up, as a control in a UITableViewCell
     private void updateAction() {
-        var handler = action();
+        var handler = getEffectiveAction();
         setEventHandler(ActionEvent.ACTION, handler == null ? null : event -> {
             if (event.getTarget() == this) {
                 handler.handle(event);
@@ -769,8 +770,9 @@ public class ListItem extends HBox {
         updateTappable();
     }
 
-    // a checkable row's toggle, else the app's handler, else a toggle row's flip where the theme has the whole row toggle
-    private EventHandler<ActionEvent> action() {
+    // The mark of a checkable row comes first, then the handler of the app, and then the switch of a toggle row if the
+    // theme lets the whole row toggle
+    private EventHandler<ActionEvent> getEffectiveAction() {
         if (isCheckable()) {
             return event -> mark.fire();
         }
@@ -779,12 +781,12 @@ public class ListItem extends HBox {
 
     // A row is tappable while it has a handler or its gestures are used: the press, the button role, and the tap
     private void updateTappable() {
-        boolean tappable = action() != null || gesturesUsed;
+        boolean tappable = getEffectiveAction() != null || gesturesUsed;
         if (tappable == (gestures != null)) {
             return;
         }
         if (tappable) {
-            gestures = Gestures.target(this).afterTap(() -> {
+            gestures = Gestures.install(this).onAfterTap(() -> {
                 if (!pressedButton) {
                     fireEvent(new ActionEvent());
                 }
@@ -817,14 +819,14 @@ public class ListItem extends HBox {
         double top = insets.getTop();
         double height = getHeight() - top - insets.getBottom();
         double spacing = snapSpaceX(getSpacing());
-        double column = room(getWidth()) + spacing;
+        double column = computeSharedWidth(getWidth()) + spacing;
         double x = insets.getLeft();
         for (Node node : getManagedChildren()) {
             if (node == text) {
                 double textHeight = snapSizeY(text.prefHeight(column));
-                double valueWidth = valueWidth(column);
+                double valueWidth = computeValueWidth(column);
                 double valueHeight = snapSizeY(trailing.prefHeight(valueWidth));
-                double gap = stackGap();
+                double gap = computeStackGap();
                 double y = snapPositionY(top + (height - textHeight - gap - valueHeight) / 2);
                 text.resizeRelocate(x, y, column, textHeight);
                 trailing.resizeRelocate(x, y + textHeight + gap, valueWidth, valueHeight);
@@ -839,35 +841,34 @@ public class ListItem extends HBox {
 
     // UIKit's valueCell: the value goes under the title from AX3 on, or where the two do not fit side by side in one
     // line each
-    private boolean stacks(double width) {
+    private boolean shouldStackTrailing(double width) {
         if (width < 0 || !trailing.isManaged()) {
             return false;
         }
         if (getPseudoClassStates().contains(VALUE)) {
-            return valueStacks.get() && (FontScaleTables.isAx3OrLarger(MobileTheme.fontScale())
-                    || text.prefWidth(-1) + trailing.prefWidth(-1) > room(width));
+            return valueStacks.get() && (FontScaleTables.isAx3OrLarger(MobileTheme.getFontScale())
+                    || text.prefWidth(-1) + trailing.prefWidth(-1) > computeSharedWidth(width));
         }
-        // the library's own fallback. Neither Compose nor UIKit moves a trailing control, both squeeze the title into
-        // broken words
-        double room = room(width);
-        return room - trailingWidth(room) < widestWord();
+        // This fallback has no native counterpart. Compose and UIKit never move a trailing control and squeeze the
+        // title into broken words instead.
+        double room = computeSharedWidth(width);
+        return room - computeTrailingWidth(room) < computeWidestWord();
     }
 
-    // a control under the text keeps the content gap from it, as in the content slot. A value sits right under the
-    // title
-    private double stackGap() {
+    // a control below the text has the same gap as the content slot. A value is right below the title.
+    private double computeStackGap() {
         return getPseudoClassStates().contains(VALUE) ? 0 : snapSpaceY(Math.max(contentGap.get(), text.getSpacing()));
     }
 
-    // the widest word of the title and the subtitle, each in its own font
-    private double widestWord() {
+    // the widest word of the title and the subtitle, each measured in the font of its label
+    private double computeWidestWord() {
         if (widestWord < 0) {
-            widestWord = Math.max(widestWord(title), widestWord(subtitle));
+            widestWord = Math.max(computeWidestWord(title), computeWidestWord(subtitle));
         }
         return widestWord;
     }
 
-    private static double widestWord(Label label) {
+    private static double computeWidestWord(Label label) {
         if (isEmpty(label.getText())) {
             return 0;
         }
@@ -878,13 +879,14 @@ public class ListItem extends HBox {
         return widest;
     }
 
-    // at its own width up to the text's, so it starts where the text starts
-    private double valueWidth(double column) {
+    // the preferred width, but at most the width of the text, so it starts where the text starts
+    private double computeValueWidth(double column) {
         return snapSizeX(Math.min(trailing.prefWidth(-1), column));
     }
 
-    // what the text and the trailing node share of a row this wide, beside the others at their own widths
-    private double room(double width) {
+    // the width that the text and the trailing node share in a row of this width, without the other nodes and the
+    // spacing
+    private double computeSharedWidth(double width) {
         var managed = getManagedChildren();
         double room = width - getInsets().getLeft() - getInsets().getRight() - snapSpaceX(getSpacing()) * (managed.size() - 1);
         for (Node node : managed) {
@@ -895,10 +897,10 @@ public class ListItem extends HBox {
         return room;
     }
 
-    // The trailing node keeps its own width within the room and the text wraps in the rest, as Compose's ListItem
-    // measures its trailing content. UIKit's cell measures its accessory view the same way. A value beside the text
-    // shares the room with it
-    private double trailingWidth(double room) {
+    // The trailing node gets its preferred width within the room, and the text wraps in the rest. The trailing content
+    // of a ListItem in Compose and the accessory view of a cell in UIKit are measured the same way. A value next to the
+    // text shares the room with it.
+    private double computeTrailingWidth(double room) {
         if (!getPseudoClassStates().contains(VALUE)) {
             return snapSizeX(Math.min(trailing.prefWidth(-1), room));
         }
@@ -906,14 +908,14 @@ public class ListItem extends HBox {
         return snapSizeX(Math.max(trailing.minWidth(-1), Math.min(trailing.prefWidth(-1), room - kept)));
     }
 
-    // the trailing node, else the value while it has a text and is not on the title line
-    private Node trailingShown() {
-        return getTrailing() != null ? getTrailing() : isEmpty(value.getText()) || valueOnTitleLine() ? null : value;
+    // the trailing node, otherwise the value if it has a text and is not on the title line
+    private Node getShownTrailing() {
+        return getTrailing() != null ? getTrailing() : isEmpty(value.getText()) || isValueOnTitleLine() ? null : value;
     }
 
-    // a row with content or a preview and no trailing node shows its value at the end of the title line, as a slider
-    // row's value and a message's time
-    private boolean valueOnTitleLine() {
+    // A row with content or a preview and no trailing node shows the value at the end of the title line. Examples are
+    // the value of a slider row and the time of a message.
+    private boolean isValueOnTitleLine() {
         return (getContent() != null || !isEmpty(preview.getText())) && getTrailing() == null && !isEmpty(value.getText());
     }
 
@@ -927,9 +929,9 @@ public class ListItem extends HBox {
     }
 
     private void updateTrailing() {
-        var shown = trailingShown();
+        var shown = getShownTrailing();
         trailing.getChildren().setAll(shown == null ? List.of() : List.of(shown));
-        if (valueOnTitleLine()) {
+        if (isValueOnTitleLine()) {
             (isEmpty(preview.getText()) ? TextRole.BODY : TextRole.SUBHEADLINE).apply(value);
             value.setMinWidth(Region.USE_PREF_SIZE);
             if (titleLine == null) {
@@ -968,13 +970,13 @@ public class ListItem extends HBox {
         pseudoClassStateChanged(TWO_LINE, lines == 2);
         pseudoClassStateChanged(THREE_LINE, lines == 3);
         // a title and a value beside it, UIKit's valueCell
-        pseudoClassStateChanged(VALUE, lines == 1 && trailingShown() instanceof Label label && !(label instanceof Tag));
+        pseudoClassStateChanged(VALUE, lines == 1 && getShownTrailing() instanceof Label label && !(label instanceof Tag));
     }
 
     // A ListView's cell that shows a row, as its graphic or in a SwipeRow, gets the pseudo-class list-item. With it
     // the cell uses the row's height and divider instead of its own. Set as the cell takes the row, before the flow
     // styles the cell.
-    static void showsIn(Node old, Node parent) {
+    static void moveCellMark(Node old, Node parent) {
         if (old instanceof ListCell<?>) {
             old.pseudoClassStateChanged(IN_CELL, false);
         }
@@ -995,14 +997,15 @@ public class ListItem extends HBox {
         // the title line is laid out after the row, but its title is needed in place now
         text.layout();
         var top = sceneToLocal(title.localToScene(0, title.getInsets().getTop()));
-        double line = top == null ? 0 : top.getY() + lineHeight(title, title.prefHeight(-1)) / 2;
+        double line = top == null ? 0 : top.getY() + computeLineHeight(title, title.prefHeight(-1)) / 2;
         unreadDot.resizeRelocate(snapPositionX((getInsets().getLeft() - width) / 2), snapPositionY(line - height / 2),
                 width, height);
     }
 
-    // One line of the label as its skin measures it, from its height without a width, one line per paragraph. A
-    // Text in the same font measures a little less, and a label as tall as that many Text lines shows one line fewer.
-    private static double lineHeight(Label label, double unwrapped) {
+    // The height of one line as the skin of the label measures it, computed from the height without wrapping, where
+    // each paragraph is one line. A Text in the same font measures a little less, so a label as tall as that many Text
+    // lines would show one line fewer.
+    private static double computeLineHeight(Label label, double unwrapped) {
         Insets insets = label.getInsets();
         long paragraphs = 1 + (label.getText() == null ? 0 : label.getText().chars().filter(c -> c == '\n').count());
         return (unwrapped - insets.getTop() - insets.getBottom()) / paragraphs;
@@ -1020,7 +1023,7 @@ public class ListItem extends HBox {
         // the skin ends text that does not fit with an ellipsis
         @Override
         protected double computePrefHeight(double width) {
-            double lines = lineHeight(this, super.computePrefHeight(-1)) * PREVIEW_LINES;
+            double lines = computeLineHeight(this, super.computePrefHeight(-1)) * PREVIEW_LINES;
             return Math.min(super.computePrefHeight(width), snappedTopInset() + lines + snappedBottomInset());
         }
     };
@@ -1167,9 +1170,9 @@ public class ListItem extends HBox {
     private static final PseudoClass PREVIEW = PseudoClass.getPseudoClass("preview");
     private static final PseudoClass UNREAD = PseudoClass.getPseudoClass("unread");
     private static final int PREVIEW_LINES = 2;
-    private static final CssMetaData<ListItem, Boolean> VALUE_STACKS = Css.bool("-mobile-value-stacks", false,
+    private static final CssMetaData<ListItem, Boolean> VALUE_STACKS = Css.createBoolean("-mobile-value-stacks", false,
             row -> row.valueStacks);
-    private static final CssMetaData<ListItem, Boolean> ROW_TOGGLES = Css.bool("-mobile-row-toggles", true,
+    private static final CssMetaData<ListItem, Boolean> ROW_TOGGLES = Css.createBoolean("-mobile-row-toggles", true,
             row -> row.rowToggles);
     private static final CssMetaData<ListItem, Number> CONTENT_GAP = new CssMetaData<>("-mobile-content-gap",
             StyleConverter.getSizeConverter(), 0) {
@@ -1183,7 +1186,7 @@ public class ListItem extends HBox {
             return row.contentGap;
         }
     };
-    private static final CssMetaData<ListItem, Number> THREE_LINE_HEIGHT = Css.size("-mobile-three-line-height", 0,
+    private static final CssMetaData<ListItem, Number> THREE_LINE_HEIGHT = Css.createSize("-mobile-three-line-height", 0,
             row -> row.threeLineHeight);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(HBox.getClassCssMetaData(),
             VALUE_STACKS, ROW_TOGGLES, CONTENT_GAP, THREE_LINE_HEIGHT);

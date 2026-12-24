@@ -136,7 +136,7 @@ public final class MobileBrowser {
             throw t;
         }
         if (shown == 0) {
-            authenticationDone(request, null, MobilePlatform.isMobile()
+            completeAuthentication(request, null, MobilePlatform.isMobile()
                     ? new MobileServiceException(MobileServiceException.Reason.UNAVAILABLE, "the sign-in is not available") : null);
         } else {
             result.whenComplete((redirect, error) -> {
@@ -270,7 +270,7 @@ public final class MobileBrowser {
     // Upcall on the host's main thread. An exception of the listener is logged, since there is no Java frame below
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
-    static void closed(IsolateThread thread) {
+    static void onClosed(IsolateThread thread) {
         Runnable listener = onClosed;
         if (listener == null) {
             return;
@@ -282,7 +282,7 @@ public final class MobileBrowser {
         }
     }
 
-    private static void authenticationDone(long request, String redirect, MobileServiceException error) {
+    private static void completeAuthentication(long request, String redirect, MobileServiceException error) {
         CompletableFuture<String> result = requests.remove(request);
         if (result == null) {
             return;
@@ -299,13 +299,13 @@ public final class MobileBrowser {
     // closed
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
-    static void authenticated(IsolateThread thread, long request, CCharPointer redirect, CCharPointer error) {
-        authenticated(request, redirect.isNull() ? null : CTypeConversion.toJavaString(redirect),
+    static void onAuthenticated(IsolateThread thread, long request, CCharPointer redirect, CCharPointer error) {
+        onAuthenticated(request, redirect.isNull() ? null : CTypeConversion.toJavaString(redirect),
                 error.isNull() ? null : CTypeConversion.toJavaString(error));
     }
 
-    static void authenticated(long request, String redirect, String error) {
-        authenticationDone(request, redirect, error == null ? null : new MobileServiceException(MobileServiceException.Reason.FAILED, error));
+    static void onAuthenticated(long request, String redirect, String error) {
+        completeAuthentication(request, redirect, error == null ? null : new MobileServiceException(MobileServiceException.Reason.FAILED, error));
     }
 
     private MobileBrowser() {
@@ -319,28 +319,28 @@ public final class MobileBrowser {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static void open0(CCharPointer url, int hasToolbarColor, int toolbarArgb, int showTitle, int readerMode,
                               int barCollapsing, int hasControlsColor, int controlsArgb, int dismissButton, int showShareButton) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void close0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // 0 when no sheet is shown. In that case authenticated is not called
     private static int authenticate0(CCharPointer url, CCharPointer callbackScheme, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // Closes the sheet of that request. authenticated then reports it closed
     private static void cancelAuthentication0(long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }

@@ -34,13 +34,20 @@ import java.util.function.BinaryOperator;
 import java.util.function.BooleanSupplier;
 
 /**
- * MobilePlatform's state as read-only properties that change on the FX thread, and the state of
- * the window JavaFX renders into, with the requests an app makes of it. Use it from the FX thread
- * once the toolkit runs. Earlier it throws. The first use starts the reports of the host. A desktop
- * has no safe area and no software keyboard, other than the preview of -Dmobilefx.keyboard. On the
- * desktop the app is always active, landscape follows the app's window, and the frame counter is a
- * plain property. The desktop follows the first Stage that shows, also a splash shown before the app's, and
- * compares its scene's size, since the Stage's own size includes the decorations.
+ * Provides the state of the phone and of the window as read-only properties that change on the FX thread, such as the
+ * dark mode, the safe area, and the software keyboard. It also has a few settings, such as the back handler.
+ * <p>
+ * This class is meant to be used on the FX thread once the toolkit runs. A first use from any other thread throws an
+ * IllegalStateException. Apps without JavaFX can use {@link MobilePlatform} instead.
+ * <p>
+ * On the desktop there are a few differences:
+ * <ul>
+ * <li>The app is always active</li>
+ * <li>There is no safe area, and no software keyboard other than the preview of -Dmobilefx.keyboard</li>
+ * <li>{@link #landscapeProperty()} follows the size of the first Stage that shows, which may also be a splash screen.
+ * Once this Stage has closed, it follows the next one</li>
+ * <li>{@link #frameCounterVisibleProperty()} has no effect</li>
+ * </ul>
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -72,24 +79,24 @@ public final class MobileFx {
      * A NativeView of a platform's view that has no node of its own (the camera's is CameraView), light or dark as the
      * app while shown. Closing the node closes the handle
      */
-    public static NativeView nativeView(NativeViewHandle view) {
-        return new NativeView(handleOf(view));
+    public static NativeView createNativeView(NativeViewHandle view) {
+        return new NativeView(createPeer(view));
     }
 
-    /** The handle a NativeView subclass passes to super, light or dark as the app while shown */
-    public static NativeView.Handle handleOf(NativeViewHandle view) {
+    /** Creates the handle that a NativeView subclass passes to super. The view follows the light or dark appearance. */
+    public static NativeView.Peer createPeer(NativeViewHandle view) {
         start();
         InvalidationListener appearance = ignored -> pushAppearance(view);
         pushAppearance(view);
-        return new NativeView.Handle() {
+        return new NativeView.Peer() {
             @Override
             public void setFrame(double x, double y, double width, double height) {
-                betweenRenders(() -> view.setFrame(x, y, width, height));
+                runBetweenRenders(() -> view.setFrame(x, y, width, height));
             }
 
             @Override
             public void setShown(boolean shown) {
-                betweenRenders(() -> view.setShown(shown));
+                runBetweenRenders(() -> view.setShown(shown));
                 MobileTheme.darkProperty().removeListener(appearance);
                 if (shown) {
                     MobileTheme.darkProperty().addListener(appearance);
@@ -99,7 +106,7 @@ public final class MobileFx {
 
             @Override
             public void setInteractive(boolean interactive) {
-                betweenRenders(() -> view.setInteractive(interactive));
+                runBetweenRenders(() -> view.setInteractive(interactive));
             }
 
             @Override
@@ -110,7 +117,7 @@ public final class MobileFx {
             @Override
             public void close() {
                 MobileTheme.darkProperty().removeListener(appearance);
-                betweenRenders(view::close);
+                runBetweenRenders(view::close);
             }
         };
     }
@@ -118,11 +125,11 @@ public final class MobileFx {
     // The app's appearance, which a shown view follows
     private static void pushAppearance(NativeViewHandle view) {
         var appearance = MobileTheme.isDark() ? MobilePlatform.Appearance.DARK : MobilePlatform.Appearance.LIGHT;
-        betweenRenders(() -> view.setAppearance(appearance));
+        runBetweenRenders(() -> view.setAppearance(appearance));
     }
 
     // On iOS between two renders, so the next present carries the change along with the frame that shows it
-    private static void betweenRenders(Runnable change) {
+    private static void runBetweenRenders(Runnable change) {
         if (MobilePlatform.isIos()) {
             QuantumToolkit.runWithRenderLock(() -> {
                 change.run();
@@ -213,9 +220,9 @@ public final class MobileFx {
      * @param duration the system's own animation, zero for a jump
      * @param curve    the system's timing curve
      */
-    public record Keyboard(double overlap, Duration duration, Interpolator curve) {
+    public record KeyboardOverlap(double overlap, Duration duration, Interpolator curve) {
 
-        public static final Keyboard HIDDEN = new Keyboard(0, Duration.ZERO, Interpolator.LINEAR);
+        public static final KeyboardOverlap HIDDEN = new KeyboardOverlap(0, Duration.ZERO, Interpolator.LINEAR);
 
     }
 
@@ -223,7 +230,7 @@ public final class MobileFx {
      * Changes when the keyboard starts to move, so the app can move along. Also changes with a zero duration in each
      * frame while a finger moves the keyboard ({@code KeyboardDismissMode.INTERACTIVE})
      */
-    public static ReadOnlyObjectProperty<Keyboard> keyboardOverlapProperty() {
+    public static ReadOnlyObjectProperty<KeyboardOverlap> keyboardOverlapProperty() {
         start();
         return keyboard.getReadOnlyProperty();
     }
@@ -241,7 +248,7 @@ public final class MobileFx {
             try {
                 Platform.runLater(() -> {
                     if (!handler.getAsBoolean()) {
-                        MobilePlatform.moveToBack();
+                        MobilePlatform.moveToBackground();
                     }
                 });
                 return true;
@@ -255,9 +262,9 @@ public final class MobileFx {
      * Shows the presented frames and JavaFX's pulses per second over the app, counted and drawn by the host
      * outside JavaFX. A debug aid, off unless -Dmobilefx.frameCounter=true was set before the first use
      */
-    public static BooleanProperty frameCounterProperty() {
+    public static BooleanProperty frameCounterVisibleProperty() {
         start();
-        return frameCounter;
+        return frameCounterVisible;
     }
 
     /**
@@ -295,7 +302,7 @@ public final class MobileFx {
         }
     }
 
-    static void checkReady() {
+    static void checkFxThread() {
         if (!Platform.isFxApplicationThread()) {
             throw new IllegalStateException("MobileFx is used from the FX thread once the toolkit runs, "
                     + "e.g. in Application.start, not from " + Thread.currentThread().getName());
@@ -308,7 +315,7 @@ public final class MobileFx {
 
     // Also for a test, since the desktop gets no display reports
     static void readDisplay() {
-        dark.set(MobilePlatform.isDark());
+        dark.set(MobilePlatform.isSystemDark());
         reducedMotion.set(MobilePlatform.isReducedMotion());
         crossFade.set(MobilePlatform.isCrossFade());
         if (isPhone()) {
@@ -320,28 +327,28 @@ public final class MobileFx {
 
     // Window.getWindows() adds a window each time it shows. JavaFX does not tell which stage is the primary, so the
     // first one that shows is taken for it, as in AndroidStageBounds, and the next one once it closed
-    private static void followWindow(List<? extends Window> windows) {
+    private static void useFirstStage(List<? extends Window> windows) {
         if (window != null && window.isShowing()) {
             return;
         }
         for (Window shown : windows) {
             if (shown instanceof Stage stage) {
-                followStage(stage);
+                setStage(stage);
                 return;
             }
         }
-        followStage(null);
+        setStage(null);
     }
 
     // Also for a test's own window, since earlier tests may leave theirs open
-    static void followStage(Stage stage) {
+    static void setStage(Stage stage) {
         if (window != null) {
             window.widthProperty().removeListener(windowResized);
             window.heightProperty().removeListener(windowResized);
             window.sceneProperty().removeListener(sceneChanged);
         }
         window = stage;
-        followScene(window == null ? null : window.getScene());
+        setScene(window == null ? null : window.getScene());
         if (window != null) {
             window.widthProperty().addListener(windowResized);
             window.heightProperty().addListener(windowResized);
@@ -350,7 +357,7 @@ public final class MobileFx {
         }
     }
 
-    private static void followScene(Scene now) {
+    private static void setScene(Scene now) {
         if (scene != null) {
             scene.widthProperty().removeListener(windowResized);
             scene.heightProperty().removeListener(windowResized);
@@ -366,7 +373,7 @@ public final class MobileFx {
     }
 
     private static final ReadOnlyObjectWrapper<AppState> appState = new ReadOnlyObjectWrapper<>(MobilePlatform.getAppState());
-    private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper(MobilePlatform.isDark());
+    private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper(MobilePlatform.isSystemDark());
     private static final ReadOnlyBooleanWrapper reducedMotion = new ReadOnlyBooleanWrapper(MobilePlatform.isReducedMotion());
     private static final ReadOnlyBooleanWrapper crossFade = new ReadOnlyBooleanWrapper(MobilePlatform.isCrossFade());
     private static final ReadOnlyBooleanWrapper showPasswords = new ReadOnlyBooleanWrapper(MobilePlatform.isShowPasswords());
@@ -374,8 +381,8 @@ public final class MobileFx {
     private static final ReadOnlyBooleanWrapper landscape = new ReadOnlyBooleanWrapper(MobilePlatform.isLandscape());
     // HostBridge's reports
     static final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(Insets.EMPTY);
-    static final ReadOnlyObjectWrapper<Keyboard> keyboard = new ReadOnlyObjectWrapper<>(Keyboard.HIDDEN);
-    private static final BooleanProperty frameCounter = new SimpleBooleanProperty(Boolean.getBoolean("mobilefx.frameCounter"));
+    static final ReadOnlyObjectWrapper<KeyboardOverlap> keyboard = new ReadOnlyObjectWrapper<>(KeyboardOverlap.HIDDEN);
+    private static final BooleanProperty frameCounterVisible = new SimpleBooleanProperty(Boolean.getBoolean("mobilefx.frameCounter"));
     static final String APPEARANCE_KEY = "mobilefx.appearance";
     private static boolean appearancePersisted;
     private static boolean tipsPersisted;
@@ -388,7 +395,7 @@ public final class MobileFx {
             ? scene.getWidth() > scene.getHeight()
             : window.getWidth() > window.getHeight());
     private static final ChangeListener<Scene> sceneChanged = (property, old, now) -> {
-        followScene(now);
+        setScene(now);
         windowResized.invalidated(property);
     };
 
@@ -398,7 +405,7 @@ public final class MobileFx {
         if (started) {
             return;
         }
-        checkReady();
+        checkFxThread();
         started = true;
         MobilePlatform.addAppStateListener(appState::set, Platform::runLater);
         MobilePlatform.addDisplayListener(MobileFx::readDisplay, Platform::runLater);
@@ -409,12 +416,12 @@ public final class MobileFx {
         appState.set(MobilePlatform.getAppState());
         readDisplay();
         if (!MobilePlatform.isAndroid() && !MobilePlatform.isIos()) {
-            Window.getWindows().addListener((ListChangeListener<Window>) change -> followWindow(change.getList()));
-            followWindow(Window.getWindows());
+            Window.getWindows().addListener((ListChangeListener<Window>) change -> useFirstStage(change.getList()));
+            useFirstStage(Window.getWindows());
         }
-        HostBridge.observe();
-        frameCounter.addListener((property, old, on) -> FrameCounter.show(on));
-        FrameCounter.show(frameCounter.get());
+        HostBridge.startReports();
+        frameCounterVisible.addListener((property, old, on) -> FrameCounter.setVisible(on));
+        FrameCounter.setVisible(frameCounterVisible.get());
     }
 
     // the package's own first use on the FX thread, such as a keyboard report, also starts it

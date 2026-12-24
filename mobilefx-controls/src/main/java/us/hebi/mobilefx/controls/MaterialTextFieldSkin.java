@@ -32,7 +32,7 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
     public MaterialTextFieldSkin(TextField control) {
         super(control);
         registerInvalidationListener(floating.label.textProperty(), obs -> floating.updateLabeled());
-        registerInvalidationListener(control.layoutXProperty(), obs -> floating.showLabel());
+        registerInvalidationListener(control.layoutXProperty(), obs -> floating.updateTransforms());
         registerInvalidationListener(control.focusedProperty(), obs -> floating.moveLabel());
         registerInvalidationListener(control.textProperty(), obs -> floating.moveLabel());
     }

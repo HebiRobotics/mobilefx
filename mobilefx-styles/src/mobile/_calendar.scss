@@ -318,8 +318,9 @@ $year-role: body !default;
   -fx-background-radius: $popup-radius;
 }
 
-// the popup shows a CalendarView, the box keeps its field's width where the theme does not say otherwise
+// The popup shows a CalendarView. The box keeps the width of the text field unless the theme sets a different
+// -mobile-sizing-strategy.
 .date-picker {
   -fx-skin: "us.hebi.mobilefx.controls.CalendarDatePickerSkin";
-  -mobile-width: widest;
+  -mobile-sizing-strategy: widest;
 }

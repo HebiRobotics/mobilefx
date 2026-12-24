@@ -13,7 +13,7 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
@@ -30,13 +30,13 @@ public class ShellTabBarFadeTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     // measured on iOS 27 as 1.00 until about 90 ms, 0.41 at 150, 0.12 at 230, 0.02 at 330 and 0 from about 400 ms
     @FxTest
     public void pushFadesItOutInPlaceOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, false);
             var tabBar = tabBar(shell);
             double y = tabBar.localToScene(0, 0).getY();
@@ -45,7 +45,7 @@ public class ShellTabBarFadeTest {
             layOut(shell);
             assertTrue(tabBar.isVisible());
             assertEquals(1, tabBar.getOpacity());
-            assertEquals(0, pushed.getContentInset(), "the pushed page goes to the end without the bar");
+            assertEquals(0, pushed.getBottomContentInset(), "the pushed page goes to the end without the bar");
 
             frames(5);
             assertEquals(1, tabBar.getOpacity(), 0.001, "at 83 ms");
@@ -67,10 +67,10 @@ public class ShellTabBarFadeTest {
 
     @FxTest
     public void pushHidesItAtOnceOnAndroidAndWithoutMotion() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (boolean withoutMotion : new boolean[]{false, true}) {
-                    if (platform == MobileOs.IOS && !withoutMotion) {
+                    if (platform.isIos() && !withoutMotion) {
                         continue;
                     }
                     String what = platform + (withoutMotion ? " without motion" : "");
@@ -85,7 +85,7 @@ public class ShellTabBarFadeTest {
     // back in place at full opacity at once, also half way through the fade
     @FxTest
     public void popShowsItAtOnce() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (boolean halfWay : new boolean[]{false, true}) {
                 var shell = shell(MobileOs.IOS, false);
                 var tabBar = tabBar(shell);
@@ -94,13 +94,13 @@ public class ShellTabBarFadeTest {
                     frames(9);
                     assertTrue(tabBar.getOpacity() < 1);
                 } else {
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                     assertFalse(tabBar.isVisible());
                 }
                 assertTrue(shell.back());
                 assertTrue(tabBar.isVisible(), "half way " + halfWay);
                 assertEquals(1, tabBar.getOpacity(), "half way " + halfWay);
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 assertTrue(tabBar.isVisible(), "half way " + halfWay);
                 assertEquals(1, tabBar.getOpacity(), "half way " + halfWay);
             }
@@ -112,14 +112,14 @@ public class ShellTabBarFadeTest {
     @FxTest
     public void swipeBackShowsItAtTheStart() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (boolean completes : new boolean[]{false, true}) {
                 String what = completes ? "completed" : "cancelled";
                 var shell = shell(MobileOs.IOS, false);
                 var tabBar = tabBar(shell);
                 var pushed = new FullScreenPage();
                 shell.push(pushed);
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 layOut(shell);
                 assertFalse(tabBar.isVisible());
 
@@ -142,13 +142,13 @@ public class ShellTabBarFadeTest {
                 fire(content, MouseEvent.MOUSE_RELEASED, end);
                 assertEquals(completes, shell.getCurrentPage() != pushed, what);
                 if (completes) {
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                     assertTrue(tabBar.isVisible(), what);
                     assertEquals(1, tabBar.getOpacity(), what);
                 } else {
                     frames(9);
                     assertEquals(0.41, tabBar.getOpacity(), 0.03, what + ", fades as after a push");
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                     assertFalse(tabBar.isVisible(), what);
                 }
             }
@@ -160,7 +160,7 @@ public class ShellTabBarFadeTest {
     @FxTest
     public void swipeBackKeepsThePagesInsets() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (boolean scrolls : new boolean[]{false, true}) {
                 for (boolean completes : new boolean[]{false, true}) {
                     String what = (scrolls ? "scrolls, " : "does not scroll, ") + (completes ? "completed" : "cancelled");
@@ -168,7 +168,7 @@ public class ShellTabBarFadeTest {
                     shell.setSafeArea(new Insets(59, 0, HOME, 0));
                     var below = row();
                     var root = shell.getCurrentPage();
-                    root.setContent(Page.scrollPane(below));
+                    root.setContent(Page.createScrollPane(below));
                     layOut(shell);
                     ((ScrollPane) root.getContent()).setVvalue(1);
                     layOut(shell);
@@ -178,7 +178,7 @@ public class ShellTabBarFadeTest {
                     var row = row();
                     var fixed = new StackPane();
                     fixed.getStyleClass().add(Styles.GROUPED);
-                    var content = scrolls ? Page.scrollPane(row) : fixed;
+                    var content = scrolls ? Page.createScrollPane(row) : fixed;
                     var last = scrolls ? row : fixed;
                     var pushed = new Page("Pushed", content);
                     pushed.setTabBarVisible(false);
@@ -189,7 +189,7 @@ public class ShellTabBarFadeTest {
                         layOut(shell);
                     }
                     assertEquals(700 - HOME, end(last), 0.5, what + ", as the tab bar fades out");
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                     layOut(shell);
                     assertEquals(700 - HOME, end(last), 0.5, what + ", at rest");
                     var safeArea = pushed.getSafeArea();
@@ -220,7 +220,7 @@ public class ShellTabBarFadeTest {
                     layOut(shell);
                     assertEquals(700 - HOME, end(last), 0.5, what + ", on its way");
                     assertEquals(belowEnd, end(below), 0.5, what + ", the page below on its way");
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                     layOut(shell);
                     assertEquals(completes ? belowEnd : 700 - HOME, end(completes ? below : last), 0.5, what + ", at the end");
                     assertEquals(completes, tabBar(shell).isVisible(), what);
@@ -232,7 +232,7 @@ public class ShellTabBarFadeTest {
     // frames of 1/60 s
     private static void frames(int count) {
         for (int i = 0; i < count; i++) {
-            FxTester.advance(Duration.millis(16));
+            FxTestToolkit.advance(Duration.millis(16));
         }
     }
 
@@ -257,7 +257,7 @@ public class ShellTabBarFadeTest {
     }
 
     private static double end(Node node) {
-        return Nodes.sceneBounds(node).getMaxY();
+        return Nodes.getSceneBounds(node).getMaxY();
     }
 
     private static Region tabBar(Shell shell) {

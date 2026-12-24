@@ -32,12 +32,12 @@ var picked = rows.stream().filter(ListItem::isChecked).toList();
 
 ## ListGroup
 
-Rows under an optional header, inset from the sides with rounded outer corners, like SwiftUI's `Section`. On iOS it is UITableView's inset grouped section. On Android it is Compose's segmented list items. `setFooter` adds a muted, wrapping text under the rows. A page of groups goes into `Page.groupedScrollPane` for the grouped background. A long list is a `ListView` of `ListItem`s with the style class `grouped`, which looks the same.
+Rows under an optional header, inset from the sides with rounded outer corners, like SwiftUI's `Section`. On iOS it is UITableView's inset grouped section. On Android it is Compose's segmented list items. `setFooter` adds a muted, wrapping text under the rows. A page of groups goes into `Page.createGroupedScrollPane` for the grouped background. A long list is a `ListView` of `ListItem`s with the style class `grouped`, which looks the same.
 
 ```java
 var robot = new ListGroup("Robot", ListItem.toggle("Connected", connected), new ListItem("Firmware", "1.4.2"));
 robot.setFooter("Changes apply on the next start.");
-page.setContent(Page.groupedScrollPane(new VBox(robot, about)));
+page.setContent(Page.createGroupedScrollPane(new VBox(robot, about)));
 ```
 
 ## ListSection
@@ -68,15 +68,32 @@ A row dragged to the left by a finger to uncover actions behind it, like the mai
 
 ![SwipeRow](../images/controls/lists--swipe-and-reorder.png)
 
-On iOS the row follows the finger past its actions. Released past about half of its width, it runs the first action, the one at the edge, like UIKit's full swipe. On iOS the row then moves into place with a spring that starts at the finger's speed. On Android it takes 200 ms on Material's standard curve. `ActionStyle.DESTRUCTIVE` draws an action red. A swipe action cannot be `DISABLED`. `setSwipeEnabled(false)` closes the row and ignores drags, for example while the list is in selection mode. `reset()` closes the row with its animation, `reset(false)` at once, for example in a list cell that gets another item.
+On iOS the row follows the finger past its actions. Released past about half of its width, it runs the first action, the one at the edge, like UIKit's full swipe. On iOS the row then moves into place with a spring that starts at the finger's speed. On Android it takes 200 ms on Material's standard curve. `ActionStyle.DESTRUCTIVE` draws an action red. A swipe action cannot be `DISABLED`. `setSwipeEnabled(false)` closes the row and ignores drags, for example while the list is in selection mode. `reset()` closes the row with its animation, `closeAtOnce()` without it, for example in a list cell that gets another item.
 
 ```java
 var swipe = new SwipeRow(row)
-        .action(Icons.REFRESH, "Again", this::repeat)
-        .action(Icons.CLOSE, "Delete", this::delete, ActionStyle.DESTRUCTIVE);
+        .addAction(Icons.REFRESH, "Again", this::repeat)
+        .addAction(Icons.CLOSE, "Delete", this::delete, ActionStyle.DESTRUCTIVE);
 ```
 
-The actions are the lists `getActions()` and `getLeadingActions()` of `Action`, ordered from the edge inwards. `action` and `leadingAction` add to them. A change closes the row, and the next swipe shows the new actions, as UIKit asks for a row's actions on each swipe. An action can therefore come and go with the state of what the row shows.
+![SwipeRow](../images/controls/lists--swipe-and-reorder.png)
+
+The two platforms work differently:
+
+- iOS: the row stays open if it is released past half of the actions or with a flick, so the user can tap on one of them. Otherwise it goes back. If the row is released past about half of its width, it runs the first action, like a full swipe in UIKit. A tap on the open row or a touch anywhere else only closes the row.
+- Android: each side only shows the first action, and the row never stays open, like SwipeToDismissBox in Compose. The action runs if the row is released with a flick, past 56 px while still moving out, or past half of its width. Otherwise the row goes back within 200 ms.
+
+The first action is therefore the most important one, since it is the only one that users can reach by swiping on Android. A button inside the row does not fire if the row starts to swipe.
+
+- `ActionStyle.DESTRUCTIVE` draws an action in red. `ActionStyle.DISABLED` is not allowed for swipe actions.
+- `setSwipeEnabled(false)` closes the row and ignores drags, for example while the list is in selection mode.
+- `reset()` closes the row with an animation. `closeAtOnce()` closes it immediately, for example when a list cell gets another item.
+
+### Changing the actions
+
+`addAction` adds to the list `getActions()`, and `addLeadingAction` adds to the list `getLeadingActions()` for the other side. Both lists start with the action at the edge.
+
+The lists can change at any time, for example if an action depends on the state of the row. A change closes the row, and the next swipe shows the new actions:
 
 ```java
 var remove = new Action(Icons.CLOSE, "Remove", this::remove, ActionStyle.DESTRUCTIVE);
@@ -110,7 +127,7 @@ pull.setRefreshing(false);
 
 A plain `ScrollPane` gets `ScrollingScrollPaneSkin` and a plain `ListView` gets `ScrollingListViewSkin`. A finger scrolls them once a drag passes the touch slop. After the release they keep moving as far and as long as the platform's fling. On iOS that is the fling of UIScrollView. On Android it is the fling of RecyclerView. They show a thin scroll bar only while they move. On iOS the bar is UIScrollView's indicator, a 3 pt thumb that stays 3 pt off the edge, with no track behind it. On Android the fling is AOSP's OverScroller. A vendor's own lists on the same phone may differ, for example One UI's go farther after a slow flick. A press during a fling stops it and does not count as a tap. A tap on a list cell selects it even when the finger moved a little.
 
-Past an edge, iOS has UIScrollView's rubber band and bounce, even for content shorter than the pane. Android has the stretching edge effect of Android 12, only when the content overflows. A `ScrollPane` scrolls sideways when only its horizontal bar may show, or when its content overflows only sideways, such as a plot in a page. It then leaves vertical drags to the page around it. A list inside a list of the same direction scrolls on its own while it overflows, and a drag that starts at its end goes to the outer list. A `TextArea` keeps its stock scrolling, since its drags select text. For a pane whose drags the app handles itself, such as plots it pages through, `Scrolling.ownsDrags(pane)` turns off finger scrolling. It can be called before or after the skin is created.
+Past an edge, iOS has UIScrollView's rubber band and bounce, even for content shorter than the pane. Android has the stretching edge effect of Android 12, only when the content overflows. A `ScrollPane` scrolls sideways when only its horizontal bar may show, or when its content overflows only sideways, such as a plot in a page. It then leaves vertical drags to the page around it. A list inside a list of the same direction scrolls on its own while it overflows, and a drag that starts at its end goes to the outer list. A `TextArea` keeps its stock scrolling, since its drags select text. For a pane whose drags the app handles itself, such as plots it pages through, `Scrolling.claimDrags(pane)` turns off finger scrolling. It can be called before or after the skin is created.
 
 On iOS a `ListView` looks like a plain UITableView, without a frame and with a line under each row that starts and ends at the text margins. On Android it keeps its outline and has no dividers. Its rows are as wide as the list, as in UITableView and LazyColumn, so a long line ends in an ellipsis instead of pushing trailing content out of view. A cell that shows a `ListItem`, as its graphic or in a `SwipeRow`, uses the row's height and divider instead of the list's row height and line.
 
@@ -153,7 +170,7 @@ An image that fills a region, like UIImageView and Compose's Image, for example 
 
 ```java
 var picture = new ImageRegion(product.picture());
-picture.setContentScale(ImageRegion.ContentScale.FIT);
+picture.setContentMode(ImageRegion.ContentMode.FIT);
 picture.setPrefHeight(160);
 ```
 

@@ -33,10 +33,10 @@ int mobile_pictures_is_available(void) {
 }
 
 // Called by MobilePictures.checkPermission and requestPermission
-int mobile_pictures_requests_camera(void) {
+int mobile_pictures_declares_camera_permission(void) {
     int attached;
     jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("requestsCamera", "(Landroid/content/Context;)Z", &id, &attached);
+    JNIEnv *dalvikEnv = findDalvik("declaresCameraPermission", "(Landroid/content/Context;)Z", &id, &attached);
     if (dalvikEnv == NULL) {
         return 0;
     }

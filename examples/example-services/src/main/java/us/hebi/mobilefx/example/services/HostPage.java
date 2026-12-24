@@ -18,7 +18,7 @@ import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.Appearance;
 import us.hebi.mobile.platform.MobilePlatform.OrientationLock;
 import us.hebi.mobilefx.controls.InputTraits;
-import us.hebi.mobilefx.controls.InputTraits.Keys;
+import us.hebi.mobilefx.controls.InputTraits.KeyboardType;
 import us.hebi.mobilefx.host.MobileFx;
 
 import java.io.IOException;
@@ -39,7 +39,7 @@ import java.util.List;
 class HostPage extends VBox {
 
     HostPage() {
-        Label runtime = new Label(runtime());
+        Label runtime = new Label(describeRuntime());
         runtime.setWrapText(true);
 
         Button button = new Button("Taps: 0");
@@ -50,7 +50,7 @@ class HostPage extends VBox {
 
         // iOS asks when the location is first used
         Button location = new Button("Ask for the location");
-        location.setOnAction(event -> MobilePermission.android(LOCATION).request().thenAcceptAsync(status -> {
+        location.setOnAction(event -> MobilePermission.ofAndroid(LOCATION).request().thenAcceptAsync(status -> {
             location.setText("Location: " + status);
             System.out.println("services: location " + status);
         }, Platform::runLater));
@@ -62,7 +62,7 @@ class HostPage extends VBox {
 
         Spinner<Integer> count = new Spinner<>(0, 100, 5);
         count.setEditable(true);
-        InputTraits.setKeyboard(count, Keys.NUMBER);
+        InputTraits.setKeyboardType(count, KeyboardType.NUMBER);
         count.valueProperty().addListener((property, old, value) -> System.out.println("services: count " + value));
 
         Label window = new Label();
@@ -70,7 +70,7 @@ class HostPage extends VBox {
 
         CheckBox landscape = new CheckBox("Landscape only");
         landscape.setOnAction(event -> MobilePlatform.setOrientationLock(
-                landscape.isSelected() ? OrientationLock.LANDSCAPE : OrientationLock.NONE));
+                landscape.isSelected() ? OrientationLock.LANDSCAPE : OrientationLock.ANY));
         CheckBox screenOn = new CheckBox("Keep the screen on");
         screenOn.setOnAction(event -> MobilePlatform.setKeepScreenOn(screenOn.isSelected()));
 
@@ -79,23 +79,23 @@ class HostPage extends VBox {
             Path file = MobilePlatform.getDocumentsDirectory().resolve("host.txt");
             try {
                 Files.writeString(file, "Written by the services example at " + Instant.now() + '\n');
-                say("documents wrote " + file + ", " + Files.size(file) + " bytes");
+                showResult("documents wrote " + file + ", " + Files.size(file) + " bytes");
             } catch (IOException e) {
-                say("documents failed " + e);
+                showResult("documents failed " + e);
             }
         });
         Button power = new Button("Power");
-        power.setOnAction(event -> say(power()));
+        power.setOnAction(event -> showResult(describePower()));
 
         Button tap = new Button("Tap haptic");
         tap.setOnAction(event -> {
-            MobilePlatform.haptic(MobilePlatform.Haptic.TAP);
-            say("tap haptic");
+            MobilePlatform.playHaptic(MobilePlatform.Haptic.TAP);
+            showResult("tap haptic");
         });
         Button vibrate = new Button("Vibrate");
         vibrate.setOnAction(event -> {
-            MobilePlatform.haptic(MobilePlatform.Haptic.VIBRATE);
-            say("vibrate");
+            MobilePlatform.playHaptic(MobilePlatform.Haptic.VIBRATE);
+            showResult("vibrate");
         });
 
         Button bars = new Button("Dark bars");
@@ -111,7 +111,7 @@ class HostPage extends VBox {
                 case DARK -> "-fx-base: #303030; -fx-background: #202020";
                 case LIGHT -> "-fx-background: white";
             });
-            say("appearance " + appearance);
+            showResult("appearance " + appearance);
         });
 
         additions = new FlowPane(12, 12, documents, power, tap, vibrate, bars);
@@ -124,12 +124,12 @@ class HostPage extends VBox {
 
     // What the app prints from its start: the runtime, then the window, the power, the files other apps open, and the
     // app state as they change
-    static void listen() {
-        System.out.println(runtime()); // what devicectl --console shows of a phone
+    static void addListeners() {
+        System.out.println(describeRuntime()); // also visible with devicectl --console for a phone
         System.out.println("services: " + WINDOW.get().replace('\n', ','));
         WINDOW.addListener((binding, old, text) -> System.out.println("services: " + text.replace('\n', ',')));
-        MobilePlatform.addPowerListener(() -> System.out.println("services: changed " + power()), Platform::runLater);
-        // No button: another app opens or shares text files with this one
+        MobilePlatform.addPowerListener(() -> System.out.println("services: changed " + describePower()), Platform::runLater);
+        // There is no button for this. Another app has to open or share text files with this app.
         MobilePlatform.addFileOpenListener(files -> {
             System.out.println("services: opened together " + files.size());
             for (Path file : files) {
@@ -151,13 +151,13 @@ class HostPage extends VBox {
                 .forEach(Button::fire);
     }
 
-    private static String runtime() {
+    private static String describeRuntime() {
         return "Hello from JavaFX " + System.getProperty("javafx.runtime.version")
                 + "\nos " + System.getProperty("os.name") + ' ' + System.getProperty("os.arch")
                 + "\nruntime " + Runtime.version();
     }
 
-    private static String window() {
+    private static String describeWindow() {
         Insets safeArea = MobileFx.safeAreaProperty().get();
         return "safe area " + safeArea.getTop() + ' ' + safeArea.getRight() + ' ' + safeArea.getBottom() + ' ' + safeArea.getLeft()
                 + "\nkeyboard " + MobileFx.keyboardOverlapProperty().get().overlap()
@@ -166,12 +166,12 @@ class HostPage extends VBox {
                 + ", app state " + MobileFx.appStateProperty().get();
     }
 
-    private static String power() {
+    private static String describePower() {
         return "battery " + MobilePlatform.getBatteryLevel() + " % " + MobilePlatform.getBatteryState() + ", thermal state "
                 + MobilePlatform.getThermalState();
     }
 
-    private void say(String text) {
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }
@@ -181,7 +181,7 @@ class HostPage extends VBox {
     private final FlowPane additions;
     private final Label said = new Label();
 
-    private static final StringBinding WINDOW = Bindings.createStringBinding(HostPage::window, MobileFx.safeAreaProperty(),
+    private static final StringBinding WINDOW = Bindings.createStringBinding(HostPage::describeWindow, MobileFx.safeAreaProperty(),
             MobileFx.keyboardOverlapProperty(), MobileFx.systemDarkProperty(), MobileFx.landscapeProperty(), MobileFx.appStateProperty());
     private static final String LOCATION = "android.permission.ACCESS_COARSE_LOCATION";
 

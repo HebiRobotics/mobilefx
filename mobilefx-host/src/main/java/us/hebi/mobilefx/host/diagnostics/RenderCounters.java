@@ -9,8 +9,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Paint;
 import javafx.scene.paint.RadialGradient;
-import us.hebi.mobilefx.host.internal.diagnostics.RenderCounts;
-import us.hebi.mobilefx.host.internal.diagnostics.RenderCounts.Kind;
+import us.hebi.mobilefx.host.internal.diagnostics.RenderCountCollector;
+import us.hebi.mobilefx.host.internal.diagnostics.RenderCountCollector.Kind;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,9 +36,9 @@ public final class RenderCounters {
         return false;
     }
 
-    /** Takes and clears the counts, one line per node and kind, per frame unless frames is not positive */
-    public static String report(Parent root, String label, int frames) {
-        var taken = RenderCounts.take();
+    /** Returns and clears the counts, one line per node and kind. The values are per frame if frames is positive. */
+    public static String getAndClearCounts(Parent root, String label, int frames) {
+        var taken = RenderCountCollector.getAndClear();
 
         var nodes = new IdentityHashMap<NGNode, Node>();
         collectPeers(root, nodes);
@@ -57,7 +57,7 @@ public final class RenderCounters {
                     unmatched[2 * kind.ordinal() + 1] += values[2 * kind.ordinal() + 1];
                 } else {
                     lines.add(new Line(kind, count / divisor, values[2 * kind.ordinal() + 1] / 1000.0 / divisor,
-                            path(node), flags(node)));
+                            describePath(node), describeFlags(node)));
                 }
             }
         });
@@ -86,27 +86,27 @@ public final class RenderCounters {
 
     // Called by jfx-static-feature's render hooks, which find them by name
     private static void enter(NGNode node) {
-        RenderCounts.enter(node);
+        RenderCountCollector.enter(node);
     }
 
     private static void exit() {
-        RenderCounts.exit();
+        RenderCountCollector.exit();
     }
 
     private static void mask(boolean stroke, boolean dashed, int w, int h) {
-        RenderCounts.mask(stroke, dashed, w, h);
+        RenderCountCollector.recordMask(stroke, dashed, w, h);
     }
 
     private static void offscreen(int w, int h) {
-        RenderCounts.offscreen(w, h);
+        RenderCountCollector.recordOffscreen(w, h);
     }
 
     private static void nodeOffscreen(int w, int h) {
-        RenderCounts.nodeOffscreen(w, h);
+        RenderCountCollector.recordNodeOffscreen(w, h);
     }
 
     private static void cacheRebuild(NGNode node, boolean full, int w, int h) {
-        RenderCounts.cacheRebuild(node, full, w, h);
+        RenderCountCollector.cacheRebuild(node, full, w, h);
     }
 
     private static void collectPeers(Node node, Map<NGNode, Node> nodes) {
@@ -122,11 +122,11 @@ public final class RenderCounters {
     }
 
     // The node up to its nearest styled ancestor, plus three levels above that
-    private static String path(Node node) {
+    private static String describePath(Node node) {
         var segments = new ArrayList<String>();
         int above = -1;
         for (Node at = node; at != null && above < 3; at = at.getParent()) {
-            segments.add(segment(at));
+            segments.add(describeSegment(at));
             if (above >= 0 || at.getId() != null || !at.getStyleClass().isEmpty()) {
                 above++;
             }
@@ -138,7 +138,7 @@ public final class RenderCounters {
         return path.toString();
     }
 
-    private static String segment(Node node) {
+    private static String describeSegment(Node node) {
         Class<?> type = node.getClass();
         while (type.getSimpleName().isEmpty()) {
             type = type.getSuperclass();
@@ -153,7 +153,7 @@ public final class RenderCounters {
         return segment.toString();
     }
 
-    private static String flags(Node node) {
+    private static String describeFlags(Node node) {
         var flags = new StringJoiner(" ");
         if (node.getOpacity() < 1) {
             flags.add(String.format(Locale.ROOT, "opacity=%.2f", node.getOpacity()));
@@ -172,7 +172,7 @@ public final class RenderCounters {
         }
         if (node instanceof Region region && region.getBackground() != null) {
             for (BackgroundFill fill : region.getBackground().getFills()) {
-                int stops = stops(fill.getFill());
+                int stops = getStopCount(fill.getFill());
                 if (stops > 12) {
                     flags.add("gradient=" + stops);
                 }
@@ -181,7 +181,7 @@ public final class RenderCounters {
         return flags.length() == 0 ? "-" : flags.toString();
     }
 
-    private static int stops(Paint paint) {
+    private static int getStopCount(Paint paint) {
         if (paint instanceof LinearGradient linear) {
             return linear.getStops().size();
         } else if (paint instanceof RadialGradient radial) {

@@ -35,8 +35,11 @@ public final class MobileNativeViews {
 
         void close(View view);
 
-        /** The view went away with its activity, on the UI thread. The id stays and the factory runs again in the next activity */
-        default void lost(View view) {
+        /**
+         * Called on the UI thread if the view went away with its activity. The id stays valid, and the factory runs
+         * again in the next activity.
+         */
+        default void onLost(View view) {
         }
 
     }
@@ -61,7 +64,7 @@ public final class MobileNativeViews {
      */
     public static int add(final Factory factory, final Closer closer) {
         final int id = lastId.incrementAndGet();
-        onUi(new Runnable() {
+        runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 Entry entry = new Entry();
@@ -81,7 +84,7 @@ public final class MobileNativeViews {
     }
 
     /** Whether the frame of a shown interactive view holds a point, in dp of the content frame. On the UI thread */
-    public static boolean isShownAt(double x, double y) {
+    public static boolean isInteractiveAt(double x, double y) {
         for (Entry entry : entries.values()) {
             double[] frame = entry.frame;
             if (entry.view != null && entry.shown && entry.interactive && frame != null && x >= frame[0]
@@ -94,7 +97,7 @@ public final class MobileNativeViews {
 
     // Called by NativeViewHandle.setFrame in the image, on any of its threads
     static void setFrame(final int id, final double x, final double y, final double width, final double height) {
-        afterAdd(id, new Runnable() {
+        runAfterAdd(id, new Runnable() {
             @Override
             public void run() {
                 Entry entry = entries.get(id);
@@ -108,7 +111,7 @@ public final class MobileNativeViews {
 
     // Called by NativeViewHandle.setShown in the image, on any of its threads
     static void setShown(final int id, final boolean shown) {
-        afterAdd(id, new Runnable() {
+        runAfterAdd(id, new Runnable() {
             @Override
             public void run() {
                 Entry entry = entries.get(id);
@@ -122,7 +125,7 @@ public final class MobileNativeViews {
 
     // Called by NativeViewHandle.setInteractive in the image, on any of its threads. Only the touches read it
     static void setInteractive(final int id, final boolean interactive) {
-        afterAdd(id, new Runnable() {
+        runAfterAdd(id, new Runnable() {
             @Override
             public void run() {
                 Entry entry = entries.get(id);
@@ -135,7 +138,7 @@ public final class MobileNativeViews {
 
     // Called by NativeViewHandle.close in the image, on any of its threads
     static void close(final int id) {
-        afterAdd(id, new Runnable() {
+        runAfterAdd(id, new Runnable() {
             @Override
             public void run() {
                 Entry entry = entries.remove(id);
@@ -152,8 +155,8 @@ public final class MobileNativeViews {
         });
     }
 
-    // MobileHost's current activity resumed: creates the views waiting for one
-    static void activityResumed() {
+    // Called when the current activity of MobileHost resumed. Creates the views that wait for an activity
+    static void onActivityResumed() {
         for (int id : new ArrayList<>(entries.keySet())) { // a factory may add or close views
             Entry entry = entries.get(id);
             if (entry != null && entry.view == null) {
@@ -165,7 +168,7 @@ public final class MobileNativeViews {
     // Creates the view when there is an activity for it, then applies the frame and shown
     private static void update(final int id, Entry entry) {
         if (entry.view == null) {
-            Activity activity = MobileHost.current();
+            Activity activity = MobileHost.getCurrentActivity();
             if (activity == null) {
                 return; // waits for a later call
             }
@@ -184,7 +187,7 @@ public final class MobileNativeViews {
                         return;
                     }
                     if (gone.closer != null) {
-                        gone.closer.lost(view);
+                        gone.closer.onLost(view);
                     }
                     gone.view = null;
                     update(id, gone); // at once when another activity resumed before this one went, else on the next
@@ -198,12 +201,12 @@ public final class MobileNativeViews {
         // invisible keeps a surface
         entry.view.setVisibility(entry.shown && entry.frame != null ? View.VISIBLE : View.INVISIBLE);
         if (entry.frame != null) {
-            layout(entry.view, entry.frame);
+            applyFrame(entry.view, entry.frame);
         }
     }
 
-    // Rounds origin and size apart, so a move never resizes the view
-    private static void layout(View view, double[] frame) {
+    // Rounds the origin and the size separately, so a move never resizes the view
+    private static void applyFrame(View view, double[] frame) {
         float density = view.getResources().getDisplayMetrics().density;
         int left = (int) Math.round(frame[0] * density);
         int top = (int) Math.round(frame[1] * density);
@@ -219,8 +222,9 @@ public final class MobileNativeViews {
         }
     }
 
-    // An add from another thread is posted before its id is known, so a call that misses here is posted after it
-    private static void afterAdd(int id, Runnable task) {
+    // On other threads, add() posts the new entry before it returns the id. A call for an id without an entry is
+    // therefore posted as well, so it runs after the entry was added
+    private static void runAfterAdd(int id, Runnable task) {
         if (Looper.myLooper() == Looper.getMainLooper() && entries.containsKey(id)) {
             task.run();
         } else {
@@ -228,7 +232,7 @@ public final class MobileNativeViews {
         }
     }
 
-    private static void onUi(Runnable task) {
+    private static void runOnUiThread(Runnable task) {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             task.run();
         } else {

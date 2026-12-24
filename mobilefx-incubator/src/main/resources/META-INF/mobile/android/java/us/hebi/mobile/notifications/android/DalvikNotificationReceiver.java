@@ -21,7 +21,7 @@ public final class DalvikNotificationReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         String action = intent.getAction();
         if (ALARM.equals(action)) {
-            String id = DalvikNotifications.idOf(intent);
+            String id = DalvikNotifications.getId(intent);
             if (id != null) {
                 DalvikNotifications.show(context, id);
             }

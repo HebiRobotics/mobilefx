@@ -4,7 +4,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -21,12 +21,12 @@ public class InputMasksTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void separatorsComeWithTheNextCharacter() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var field = masked(InputMasks.card());
             for (char digit : "4111".toCharArray()) {
                 field.replaceSelection(String.valueOf(digit));
@@ -42,7 +42,7 @@ public class InputMasksTest {
 
     @FxTest
     public void pasteFillsTheSlots() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var field = masked(InputMasks.card());
             field.replaceSelection("4111-1111 1111.1111");
             assertEquals("4111 1111 1111 1111", field.getText());
@@ -54,14 +54,14 @@ public class InputMasksTest {
 
     @FxTest
     public void amexInItsOwnGroups() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var field = masked(InputMasks.card());
             field.replaceSelection("378282246310005999");
             assertEquals("3782 822463 10005", field.getText(), "4-6-5, cut after 15 digits");
             assertEquals(field.getLength(), field.getCaretPosition());
             var form = new FormField("Card", "371449635398431");
             var mask = InputMasks.card();
-            InputMasks.install(form.getField(), mask);
+            InputMasks.install(form.getEditor(), mask);
             assertEquals("3714 496353 98431", form.getText());
             assertEquals("371449635398431", mask.getValue());
         });
@@ -69,7 +69,7 @@ public class InputMasksTest {
 
     @FxTest
     public void groupsChangeWithThePrefix() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var field = masked(InputMasks.card());
             field.replaceSelection("3412345");
             assertEquals("3412 345", field.getText());
@@ -88,7 +88,7 @@ public class InputMasksTest {
 
     @FxTest
     public void caretStaysAfterTheSameCharacter() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var field = masked(InputMasks.card());
             field.replaceSelection("41111111");
             field.positionCaret(2);
@@ -104,7 +104,7 @@ public class InputMasksTest {
 
     @FxTest
     public void backspaceOverASeparatorTakesTheCharacterBefore() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var field = masked(InputMasks.card());
             field.replaceSelection("41112");
             assertEquals("4111 2", field.getText());
@@ -123,7 +123,7 @@ public class InputMasksTest {
 
     @FxTest
     public void ibanTakesLettersAndDigitsWhereTheyFit() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var field = masked(InputMasks.iban());
             field.replaceSelection("de89 3704 0044 0532 0130 00");
             assertEquals("DE89 3704 0044 0532 0130 00", field.getText());
@@ -138,7 +138,7 @@ public class InputMasksTest {
 
     @FxTest
     public void patternWithDigitsInItsSeparators() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var field = masked(InputMasks.pattern("+1 (###) ###-####"));
             field.replaceSelection("5551234567");
             assertEquals("+1 (555) 123-4567", field.getText());
@@ -151,21 +151,21 @@ public class InputMasksTest {
 
     @FxTest
     public void valueWithoutSeparators() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var form = new FormField("Card", "4111111111111111");
             var mask = InputMasks.card();
-            InputMasks.install(form.getField(), mask);
+            InputMasks.install(form.getEditor(), mask);
             assertEquals("4111 1111 1111 1111", form.getText(), "the text there in the mask's form");
             assertEquals("4111111111111111", mask.getValue());
-            form.getField().deletePreviousChar();
-            form.getField().commitValue();
+            form.getEditor().deletePreviousChar();
+            form.getEditor().commitValue();
             assertEquals("411111111111111", mask.getValue());
         });
     }
 
     @FxTest
     public void phoneTakesWhatThePhonePadTypes() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var field = masked(InputMasks.phone());
             for (char c : "+41 (79) 123-45.67".toCharArray()) {
                 field.replaceSelection(String.valueOf(c));
@@ -188,8 +188,8 @@ public class InputMasksTest {
     }
 
     @FxTest
-    public void phonePasteLandsUnchanged() {
-        FxTester.runAndWait(() -> {
+    public void phonePasteStaysUnchanged() {
+        FxTestToolkit.runAndWait(() -> {
             var field = masked(InputMasks.phone());
             field.replaceSelection("+41 79 123 45 67");
             assertEquals("+41 79 123 45 67", field.getText(), "as from the contact card");
@@ -205,7 +205,7 @@ public class InputMasksTest {
 
     @FxTest
     public void phoneCutAfterFifteenDigits() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var field = masked(InputMasks.phone());
             field.replaceSelection("+41 79 123 45 67 890 1 234");
             assertEquals("+41 79 123 45 67 890 1", field.getText(), "E.164's 15 digits, not the space after them");
@@ -216,34 +216,34 @@ public class InputMasksTest {
 
     @FxTest
     public void phoneValueIsThePlusAndTheDigits() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var form = new FormField("Phone", "+41 79 123 45 67");
             var phone = InputMasks.phone();
-            InputMasks.install(form.getField(), phone);
+            InputMasks.install(form.getEditor(), phone);
             assertEquals("+41 79 123 45 67", form.getText(), "the text as it was");
             assertEquals("+41791234567", phone.getValue());
-            form.getField().selectAll();
-            form.getField().replaceSelection("(555) 123-4567");
-            form.getField().commitValue();
+            form.getEditor().selectAll();
+            form.getEditor().replaceSelection("(555) 123-4567");
+            form.getEditor().commitValue();
             assertEquals("5551234567", phone.getValue());
             assertEquals("(555) 123-4567", form.getText());
-            form.getField().cancelEdit();
+            form.getEditor().cancelEdit();
             assertEquals("(555) 123-4567", form.getText(), "a cancel keeps the form as typed");
         });
     }
 
     @FxTest
     public void keyboardForTheSlots() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var card = new TextField();
             InputMasks.install(card, InputMasks.card());
             var iban = new TextField();
             InputMasks.install(iban, InputMasks.iban());
-            assertEquals(InputTraits.Keys.NUMBER, InputTraits.getKeyboard(card));
-            assertEquals(InputTraits.Keys.CHARACTERS, InputTraits.getKeyboard(iban), "letters and digits without corrections");
+            assertEquals(InputTraits.KeyboardType.NUMBER, InputTraits.getKeyboardType(card));
+            assertEquals(InputTraits.KeyboardType.CHARACTERS, InputTraits.getKeyboardType(iban), "letters and digits without corrections");
             var phone = new TextField();
             InputMasks.install(phone, InputMasks.phone());
-            assertEquals(InputTraits.Keys.PHONE, InputTraits.getKeyboard(phone));
+            assertEquals(InputTraits.KeyboardType.PHONE, InputTraits.getKeyboardType(phone));
         });
     }
 

@@ -26,13 +26,13 @@ import java.util.stream.IntStream;
  * @since 12 Oct 2026
  */
 @Reachable(condition = WheelDatePicker.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-class WheelDatePickerSkin extends WheelsSkin<WheelDatePicker> {
+class WheelDatePickerSkin extends WheelGroupSkin<WheelDatePicker> {
 
     public WheelDatePickerSkin(WheelDatePicker control) {
         super(control);
-        months.setAccessibleText(Strings.get("picker.month"));
-        days.setAccessibleText(Strings.get("picker.day"));
-        years.setAccessibleText(Strings.get("picker.year"));
+        months.setAccessibleText(Messages.get("picker.month"));
+        days.setAccessibleText(Messages.get("picker.day"));
+        years.setAccessibleText(Messages.get("picker.year"));
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         months.setConverter(new StringConverter<>() {
             @Override
@@ -46,24 +46,24 @@ class WheelDatePickerSkin extends WheelsSkin<WheelDatePicker> {
             }
         });
         // such as "MMM d, y" in English, "dd.MM.y" in German
-        var pattern = TimePicker.localizedPattern(FormatStyle.MEDIUM, null);
-        var positions = Map.of(months, position(pattern, "ML"), days, position(pattern, "d"), years, position(pattern, "y"));
+        var pattern = TimePicker.getPatternWithoutQuotes(FormatStyle.MEDIUM, null);
+        var positions = Map.of(months, findPosition(pattern, "ML"), days, findPosition(pattern, "d"), years, findPosition(pattern, "y"));
         var wheels = new ArrayList<WheelPicker<?>>(List.of(months, days, years));
         wheels.sort(Comparator.comparing(positions::get));
         setWheels(wheels);
-        show();
-        registerChangeListener(control.valueProperty(), obs -> show());
-        registerChangeListener(control.minProperty(), obs -> show());
-        registerChangeListener(control.maxProperty(), obs -> show());
-        registerChangeListener(months.selectedIndexProperty(), obs -> pick());
-        registerChangeListener(days.selectedIndexProperty(), obs -> pick());
-        registerChangeListener(years.selectedIndexProperty(), obs -> pick());
+        updateWheels();
+        registerChangeListener(control.valueProperty(), obs -> updateWheels());
+        registerChangeListener(control.minProperty(), obs -> updateWheels());
+        registerChangeListener(control.maxProperty(), obs -> updateWheels());
+        registerChangeListener(months.selectedIndexProperty(), obs -> updateValue());
+        registerChangeListener(days.selectedIndexProperty(), obs -> updateValue());
+        registerChangeListener(years.selectedIndexProperty(), obs -> updateValue());
     }
 
     // the wheels list the months and days of the date at rest that lie in the range
-    private void show() {
-        var first = first();
-        var last = last();
+    private void updateWheels() {
+        var first = getFirstDate();
+        var last = getLastDate();
         var value = getSkinnable().getValue();
         var date = clamp(value == null ? LocalDate.now() : value);
         var month = YearMonth.from(date);
@@ -85,29 +85,29 @@ class WheelDatePickerSkin extends WheelsSkin<WheelDatePicker> {
     }
 
     // a day past the end of the month moves to its last day
-    private void pick() {
+    private void updateValue() {
         if (syncing || years.getSelectedItem() == null || months.getSelectedItem() == null || days.getSelectedItem() == null) {
             return;
         }
         var month = YearMonth.of(years.getSelectedItem(), months.getSelectedItem());
         getSkinnable().setValue(clamp(month.atDay(Math.min(days.getSelectedItem(), month.lengthOfMonth()))));
         // The value may not have changed, and the wheels still turn back onto it.
-        show();
+        updateWheels();
     }
 
     private LocalDate clamp(LocalDate date) {
-        return date.isBefore(first()) ? first() : date.isAfter(last()) ? last() : date;
+        return date.isBefore(getFirstDate()) ? getFirstDate() : date.isAfter(getLastDate()) ? getLastDate() : date;
     }
 
-    private LocalDate first() {
+    private LocalDate getFirstDate() {
         var min = getSkinnable().getMin();
         return min == null ? WheelDatePicker.DEFAULT_MIN : min;
     }
 
-    private LocalDate last() {
+    private LocalDate getLastDate() {
         var max = getSkinnable().getMax();
         var last = max == null ? WheelDatePicker.DEFAULT_MAX : max;
-        return last.isBefore(first()) ? first() : last;
+        return last.isBefore(getFirstDate()) ? getFirstDate() : last;
     }
 
     private static <T> void setItems(WheelPicker<T> wheel, List<T> items) {
@@ -116,7 +116,7 @@ class WheelDatePickerSkin extends WheelsSkin<WheelDatePicker> {
         }
     }
 
-    private static int position(String pattern, String letters) {
+    private static int findPosition(String pattern, String letters) {
         int position = Integer.MAX_VALUE;
         for (char letter : letters.toCharArray()) {
             int index = pattern.indexOf(letter);

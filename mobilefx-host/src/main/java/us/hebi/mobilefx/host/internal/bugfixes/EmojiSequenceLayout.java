@@ -27,7 +27,7 @@ abstract class EmojiSequenceLayout extends GlyphLayout {
 
     @Override
     public int breakRuns(PrismTextLayout layout, char[] chars, int flags) {
-        List<int[]> sequences = emojiSequences(chars);
+        List<int[]> sequences = findEmojiSequences(chars);
         if (sequences.isEmpty()) {
             return super.breakRuns(layout, chars, flags);
         }
@@ -42,10 +42,10 @@ abstract class EmojiSequenceLayout extends GlyphLayout {
             while (next < sequences.size() && sequences.get(next)[0] < end) {
                 int[] sequence = sequences.get(next);
                 if (sequence[0] > at) {
-                    layout.addTextRun(part(run, at, sequence[0], run.isComplex()));
+                    layout.addTextRun(createPart(run, at, sequence[0], run.isComplex()));
                 }
                 if (sequence[0] >= start) {
-                    layout.addTextRun(part(run, sequence[0], sequence[1], true));
+                    layout.addTextRun(createPart(run, sequence[0], sequence[1], true));
                     flags |= TextLayout.FLAGS_HAS_COMPLEX;
                 }
                 at = Math.max(at, sequence[1]);
@@ -57,14 +57,15 @@ abstract class EmojiSequenceLayout extends GlyphLayout {
             if (at == start) {
                 layout.addTextRun(run);
             } else if (at < end) {
-                layout.addTextRun(part(run, at, end, run.isComplex()));
+                layout.addTextRun(createPart(run, at, end, run.isComplex()));
             }
         }
         return flags;
     }
 
-    // Start and end of each grapheme of several code points with an emoji, a regional indicator or a keycap
-    private static List<int[]> emojiSequences(char[] chars) {
+    // Start and end of each grapheme that has several code points and contains an emoji, a regional indicator, or a
+    // keycap
+    private static List<int[]> findEmojiSequences(char[] chars) {
         List<int[]> sequences = new ArrayList<>();
         if (!hasEmoji(chars, 0, chars.length)) {
             return sequences;
@@ -107,7 +108,7 @@ abstract class EmojiSequenceLayout extends GlyphLayout {
         return true;
     }
 
-    private static TextRun part(TextRun run, int start, int end, boolean complex) {
+    private static TextRun createPart(TextRun run, int start, int end, boolean complex) {
         return new TextRun(start, end - start, run.getLevel(), complex, 0, run.getTextSpan(), 0, false);
     }
 

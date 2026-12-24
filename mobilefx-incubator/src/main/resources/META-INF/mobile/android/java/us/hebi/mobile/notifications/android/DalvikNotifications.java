@@ -54,7 +54,7 @@ public final class DalvikNotifications {
             return;
         }
         Intent settings = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + context.getPackageName()));
-        Activity activity = MobileHost.current();
+        Activity activity = MobileHost.getCurrentActivity();
         try {
             if (activity != null) {
                 activity.startActivity(settings);
@@ -76,8 +76,8 @@ public final class DalvikNotifications {
 
     // One of the image's records. Null when it is scheduled, otherwise the reason why not
     static String schedule(Context context, String record) {
-        arm(context);
-        String[] fields = fields(record);
+        restoreAlarmsOnce(context);
+        String[] fields = splitFields(record);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) {
             return "Android has no notification manager";
@@ -90,8 +90,8 @@ public final class DalvikNotifications {
         } else if (manager.getNotificationChannel(channel) == null) {
             return "the app has no notification channel " + channel;
         }
-        // Stored before the alarm, which goes off at once for a time in the past, and kept only with the alarm
-        SharedPreferences store = store(context);
+        // stored before the alarm, since an alarm in the past goes off immediately. Undone if there is no alarm
+        SharedPreferences store = getStore(context);
         String before = store.getString(fields[ID], null);
         if (!store.edit().putString(fields[ID], record).commit()) {
             return "the notification could not be stored";
@@ -107,20 +107,20 @@ public final class DalvikNotifications {
         return error;
     }
 
-    // The image's records of the notifications that have not shown
-    static String pending(Context context) {
-        arm(context);
+    // The records of the notifications that have not been shown yet
+    static String getPendingRecords(Context context) {
+        restoreAlarmsOnce(context);
         StringBuilder records = new StringBuilder();
-        for (Object record : store(context).getAll().values()) {
+        for (Object record : getStore(context).getAll().values()) {
             records.append(record);
         }
         return records.toString();
     }
 
     static void cancel(Context context, String id) {
-        arm(context);
+        restoreAlarmsOnce(context);
         cancelAlarm(context, id);
-        store(context).edit().remove(id).commit();
+        getStore(context).edit().remove(id).commit();
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager != null) {
             manager.cancel(id, NOTIFICATION);
@@ -128,8 +128,8 @@ public final class DalvikNotifications {
     }
 
     static void cancelAll(Context context) {
-        arm(context);
-        SharedPreferences store = store(context);
+        restoreAlarmsOnce(context);
+        SharedPreferences store = getStore(context);
         for (String id : store.getAll().keySet()) {
             cancelAlarm(context, id);
         }
@@ -146,10 +146,10 @@ public final class DalvikNotifications {
 
     // Kept for the process. MobileHost passes each tap to the image
     static void listenForTaps(Context context) {
-        arm(context);
-        MobileHost.takeNotificationTaps(new MobileHost.NotificationTaps() {
+        restoreAlarmsOnce(context);
+        MobileHost.setNotificationTapListener(new MobileHost.NotificationTapListener() {
             @Override
-            public void tapped(Bundle extras) {
+            public void onTap(Bundle extras) {
                 nativeTapped(extras.getString(MobileHost.NOTIFICATION_ID), extras.getString(MobileHost.NOTIFICATION_PAYLOAD));
             }
         });
@@ -158,27 +158,27 @@ public final class DalvikNotifications {
     // Called by DalvikNotificationReceiver on the main thread: shows the notification of an alarm and drops it from the
     // store
     static void show(Context context, String id) {
-        SharedPreferences store = store(context);
+        SharedPreferences store = getStore(context);
         String record = store.getString(id, null);
         if (record == null) {
             return;
         }
         store.edit().remove(id).apply();
-        String[] fields = fields(record);
+        String[] fields = splitFields(record);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) {
             return;
         }
         String channel = fields[CHANNEL] != null ? fields[CHANNEL] : DEFAULT_CHANNEL;
         Notification.Builder builder = new Notification.Builder(context, channel)
-                .setSmallIcon(smallIcon(context))
+                .setSmallIcon(findSmallIcon(context))
                 .setContentTitle(fields[TITLE])
                 .setContentText(fields[BODY])
                 .setStyle(new Notification.BigTextStyle().bigText(fields[BODY]))
                 .setWhen(Long.parseLong(fields[TIME]))
                 .setShowWhen(true)
                 .setAutoCancel(true);
-        PendingIntent tap = tapIntent(context, id, fields[PAYLOAD]);
+        PendingIntent tap = createTapIntent(context, id, fields[PAYLOAD]);
         if (tap != null) {
             builder.setContentIntent(tap);
         }
@@ -188,9 +188,9 @@ public final class DalvikNotifications {
     // Called by DalvikNotificationReceiver on the main thread after a restart, an update, or a changed clock. Alarms
     // whose time passed meanwhile go off at once
     static void rescheduleAll(Context context) {
-        for (Map.Entry<String, ?> record : store(context).getAll().entrySet()) {
+        for (Map.Entry<String, ?> record : getStore(context).getAll().entrySet()) {
             try {
-                String error = setAlarm(context, fields((String) record.getValue()));
+                String error = setAlarm(context, splitFields((String) record.getValue()));
                 if (error != null) {
                     Log.e(TAG, "could not schedule notification " + record.getKey() + " again: " + error);
                 }
@@ -201,7 +201,7 @@ public final class DalvikNotifications {
     }
 
     // A force stop and a revoked exact permission drop the alarms and leave the store
-    private static void arm(Context context) {
+    private static void restoreAlarmsOnce(Context context) {
         synchronized (DalvikNotifications.class) {
             if (armed) {
                 return;
@@ -218,7 +218,7 @@ public final class DalvikNotifications {
             return "Android has no alarm manager";
         }
         long time = Long.parseLong(fields[TIME]);
-        PendingIntent alarm = PendingIntent.getBroadcast(context, 0, alarmIntent(context, fields[ID]),
+        PendingIntent alarm = PendingIntent.getBroadcast(context, 0, createAlarmIntent(context, fields[ID]),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         if ("1".equals(fields[EXACT]) && canScheduleExact(context)) {
             try {
@@ -239,7 +239,7 @@ public final class DalvikNotifications {
     }
 
     private static void cancelAlarm(Context context, String id) {
-        PendingIntent alarm = PendingIntent.getBroadcast(context, 0, alarmIntent(context, id),
+        PendingIntent alarm = PendingIntent.getBroadcast(context, 0, createAlarmIntent(context, id),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_NO_CREATE);
         AlarmManager alarms = context.getSystemService(AlarmManager.class);
         if (alarm != null && alarms != null) {
@@ -248,22 +248,23 @@ public final class DalvikNotifications {
         }
     }
 
-    // One per id through its data
-    private static Intent alarmIntent(Context context, String id) {
+    // The id is part of the data, so every notification has a separate alarm
+    private static Intent createAlarmIntent(Context context, String id) {
         return new Intent(context, DalvikNotificationReceiver.class)
                 .setAction(DalvikNotificationReceiver.ALARM)
                 .setData(Uri.fromParts(SCHEME, id, null));
     }
 
-    static String idOf(Intent alarm) {
+    static String getId(Intent alarm) {
         Uri data = alarm.getData();
         return data != null && SCHEME.equals(data.getScheme()) ? data.getSchemeSpecificPart() : null;
     }
 
-    // The app's launch activity directly, since Android 12 starts no activity from a receiver in between. CLEAR_TOP
-    // with SINGLE_TOP passes the intent to a running activity in onNewIntent. A launch intent alone would only bring it
-    // to the front. One per id through its data, as for the alarms, and the explicit component still resolves it
-    private static PendingIntent tapIntent(Context context, String id, String payload) {
+    // Opens the launch activity of the app directly, since Android 12 and later don't start an activity from a
+    // receiver. CLEAR_TOP with SINGLE_TOP passes the intent to a running activity in onNewIntent. A plain launch intent
+    // would only bring it to the front. The id is part of the data like for the alarms, and the explicit component
+    // still resolves it
+    private static PendingIntent createTapIntent(Context context, String id, String payload) {
         Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (launch == null) {
             return null;
@@ -277,7 +278,7 @@ public final class DalvikNotifications {
         return PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    private static int smallIcon(Context context) {
+    private static int findSmallIcon(Context context) {
         int icon = context.getResources().getIdentifier(ICON, "drawable", context.getPackageName());
         if (icon != 0) {
             return icon;
@@ -289,12 +290,12 @@ public final class DalvikNotifications {
         return context.getApplicationInfo().icon;
     }
 
-    private static SharedPreferences store(Context context) {
+    private static SharedPreferences getStore(Context context) {
         return context.getSharedPreferences(STORE, Context.MODE_PRIVATE);
     }
 
-    // The fields of the one notification of a record of MobileNotifications.encode in the image
-    private static String[] fields(String record) {
+    // Splits the record of a single notification, see MobileNotifications.encode in the image
+    private static String[] splitFields(String record) {
         String[] fields = new String[FIELDS];
         int at = 0;
         for (int i = 0; i < FIELDS; i++) {

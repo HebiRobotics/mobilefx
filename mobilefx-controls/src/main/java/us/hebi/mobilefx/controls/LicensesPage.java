@@ -35,17 +35,17 @@ public class LicensesPage extends ListDetailPage {
      * After Flutter's showLicensePage. The version and legalese may be null
      */
     public LicensesPage(String appName, String version, String legalese) {
-        super(new Page(Strings.get("licenses.title")), new Page(null));
-        var header = new VBox(centered(TextRole.TITLE_LARGE.label(appName)));
-        for (String line : new String[]{version, legalese, Strings.format("licenses.powered-by", "MobileFX")}) {
+        super(new Page(Messages.get("licenses.title")), new Page(null));
+        var header = new VBox(centerText(TextRole.TITLE_LARGE.createLabel(appName)));
+        for (String line : new String[]{version, legalese, Messages.format("licenses.powered-by", "MobileFX")}) {
             if (line != null) {
-                header.getChildren().add(centered(TextRole.SUBHEADLINE.label(line)));
+                header.getChildren().add(centerText(TextRole.SUBHEADLINE.createLabel(line)));
             }
         }
         header.setAlignment(Pos.TOP_CENTER);
         header.setPadding(new Insets(16));
-        getList().setContent(Page.groupedScrollPane(new VBox(header, group)));
-        licenses.addListener((Observable observable) -> showRows());
+        getList().setContent(Page.createGroupedScrollPane(new VBox(header, group)));
+        licenses.addListener((Observable observable) -> updateRows());
         licenses.setAll(
                 License.fromResource("MobileFX", "Apache License 2.0", "Copyright 2026 HEBI Robotics", LicensesPage.class, "licenses/apache-2.0.txt"),
                 License.fromResource("OpenJFX", "GPLv2 with Classpath Exception", ORACLE, LicensesPage.class, "licenses/gpl-2.0-classpath-exception.txt"),
@@ -53,14 +53,15 @@ public class LicensesPage extends ListDetailPage {
                 License.fromResource("AtlantaFX", "MIT License", "Copyright (c) 2022 mkpaz", LicensesPage.class, "licenses/mit-atlantafx.txt"),
                 License.fromResource("Roboto", "SIL Open Font License 1.1", null, LicensesPage.class, "theme/fonts/OFL.txt"),
                 License.fromResource("Material Color Utilities", "Apache License 2.0", "Copyright 2021 Google LLC", LicensesPage.class, "licenses/apache-2.0.txt"));
-        License graalVm = graalVm(System.getProperty("java.vendor.version", ""));
+        License graalVm = createGraalVmLicense(System.getProperty("java.vendor.version", ""));
         if (graalVm != null) {
             licenses.add(3, graalVm);
         }
     }
 
-    // the GraalVM that built the image, which keeps its java.vendor.version: Oracle GraalVM or the Community Edition
-    static License graalVm(String vendorVersion) {
+    // Creates the license of the GraalVM that built the native image, which is Oracle GraalVM or the Community Edition.
+    // The image still has the java.vendor.version of that GraalVM. Returns null for any other JDK.
+    static License createGraalVmLicense(String vendorVersion) {
         if (vendorVersion.startsWith("Oracle GraalVM")) {
             return License.fromResource("Oracle GraalVM", "GraalVM Free Terms and Conditions", ORACLE, LicensesPage.class, "licenses/graalvm-free-terms.txt");
         } else if (vendorVersion.contains("GraalVM")) {
@@ -84,27 +85,27 @@ public class LicensesPage extends ListDetailPage {
         }
     }
 
-    private void showRows() {
+    private void updateRows() {
         group.getRows().clear();
         for (License license : licenses) {
             group.getRows().add(ListItem.disclosure(license.getName(), license.getLicenseName(), () -> {
                 if (!isShown(license)) {
-                    showDetail(detail(license));
+                    showDetail(createDetailPage(license));
                 }
             }));
         }
     }
 
-    private static Page detail(License license) {
+    private static Page createDetailPage(License license) {
         var column = new VBox(16);
         if (license.getNotice() != null) {
-            column.getChildren().add(wrapped(TextRole.BODY.label(license.getNotice())));
+            column.getChildren().add(wrapText(TextRole.BODY.createLabel(license.getNotice())));
         }
         if (license.getText() != null) {
-            column.getChildren().add(wrapped(TextRole.SUBHEADLINE.label(reflow(license.getText()))));
+            column.getChildren().add(wrapText(TextRole.SUBHEADLINE.createLabel(reflow(license.getText()))));
         }
         column.setPadding(new Insets(16));
-        var scroller = Page.scrollPane(column);
+        var scroller = Page.createScrollPane(column);
         scroller.getProperties().put(License.class, license);
         return new Page(license.getName(), scroller);
     }
@@ -144,12 +145,12 @@ public class LicensesPage extends ListDetailPage {
         return String.join("\n\n", paragraphs);
     }
 
-    private static Label centered(Label label) {
+    private static Label centerText(Label label) {
         label.setTextAlignment(TextAlignment.CENTER);
-        return wrapped(label);
+        return wrapText(label);
     }
 
-    private static Label wrapped(Label label) {
+    private static Label wrapText(Label label) {
         label.setWrapText(true);
         return label;
     }

@@ -18,7 +18,7 @@ final class SquareGrid extends Pane {
     }
 
     int getColumns() {
-        return columns(getWidth());
+        return computeColumnCount(getWidth());
     }
 
     @Override
@@ -34,9 +34,9 @@ final class SquareGrid extends Pane {
     @Override
     protected double computePrefHeight(double width) {
         double w = width < 0 ? computePrefWidth(-1) : width;
-        int columns = columns(w);
+        int columns = computeColumnCount(w);
         int rows = (getChildren().size() + columns - 1) / columns;
-        return rows == 0 ? 0 : rows * (size(w, columns) + GAP) - GAP;
+        return rows == 0 ? 0 : rows * (computeTileSize(w, columns) + GAP) - GAP;
     }
 
     @Override
@@ -46,19 +46,19 @@ final class SquareGrid extends Pane {
 
     @Override
     protected void layoutChildren() {
-        int columns = columns(getWidth());
-        double size = size(getWidth(), columns);
+        int columns = computeColumnCount(getWidth());
+        double size = computeTileSize(getWidth(), columns);
         var tiles = getManagedChildren();
         for (int i = 0; i < tiles.size(); i++) {
             tiles.get(i).resizeRelocate((i % columns) * (size + GAP), (i / columns) * (size + GAP), size, size);
         }
     }
 
-    private static int columns(double width) {
+    private static int computeColumnCount(double width) {
         return Math.max(MIN_COLUMNS, (int) ((width + GAP) / (MIN_TILE + GAP)));
     }
 
-    private static double size(double width, int columns) {
+    private static double computeTileSize(double width, int columns) {
         return Math.floor((width - GAP * (columns - 1)) / columns);
     }
 

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,12 +33,12 @@ public class ScopedSchemeTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @FxTest
@@ -48,20 +48,20 @@ public class ScopedSchemeTest {
         dark.getStyleClass().add("dark-scheme");
         var light = controls();
         light.getStyleClass().add("light-scheme");
-        FxTester.showScene(() -> new Scene(new VBox(plain, dark, light)), 300, 600);
+        FxTestToolkit.showScene(() -> new Scene(new VBox(plain, dark, light)), 300, 600);
         try {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT);
                 });
-                FxTester.settle(plain.getScene());
+                FxTestToolkit.waitForIdle(plain.getScene());
                 var lightColors = colors(plain);
                 var darkInLight = colors(dark);
                 assertEquals(lightColors, colors(light), platform + " light in light");
 
-                FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
-                FxTester.settle(plain.getScene());
+                FxTestToolkit.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+                FxTestToolkit.waitForIdle(plain.getScene());
                 var darkColors = colors(plain);
                 assertNotEquals(lightColors, darkColors, platform + " the schemes differ");
                 assertEquals(darkColors, darkInLight, platform + " dark in light");
@@ -69,7 +69,7 @@ public class ScopedSchemeTest {
                 assertEquals(lightColors, colors(light), platform + " light in dark");
             }
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
@@ -85,30 +85,30 @@ public class ScopedSchemeTest {
         dark.getStyleClass().add("dark-scheme");
         var light = controls();
         light.getStyleClass().add("light-scheme");
-        FxTester.showScene(() -> new Scene(new VBox(plain, dark, light)), 300, 600);
+        FxTestToolkit.showScene(() -> new Scene(new VBox(plain, dark, light)), 300, 600);
         var lightSeed = Color.web("#E96E38");
         var darkSeed = Color.web("#3a7bd5");
         try {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     MobileTheme.setAccent(lightSeed, darkSeed);
                     MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT);
                 });
-                FxTester.settle(plain.getScene());
+                FxTestToolkit.waitForIdle(plain.getScene());
                 assertEquals(primary(platform, false, lightSeed), activeTrack(plain), platform + " light");
                 assertEquals(primary(platform, true, darkSeed), activeTrack(dark), platform + " dark in light");
                 assertEquals(primary(platform, false, lightSeed), activeTrack(light), platform + " light in light");
 
-                FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
-                FxTester.settle(plain.getScene());
+                FxTestToolkit.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+                FxTestToolkit.waitForIdle(plain.getScene());
                 assertEquals(primary(platform, true, darkSeed), activeTrack(plain), platform + " dark");
                 assertEquals(primary(platform, true, darkSeed), activeTrack(dark), platform + " dark in dark");
                 assertEquals(primary(platform, false, lightSeed), activeTrack(light), platform + " light in dark");
             }
         } finally {
-            FxTester.runAndWait(() -> {
-                MobileTheme.setAccent(null, null);
+            FxTestToolkit.runAndWait(() -> {
+                MobileTheme.clearAccent();
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
@@ -127,19 +127,19 @@ public class ScopedSchemeTest {
         var shown = controls();
         var lightSeed = Color.web("#C4501B");
         var darkSeed = Color.web("#E96E38");
-        FxTester.showScene(() -> new Scene(new MobileRoot(new VBox(plain, part))), 300, 800);
+        FxTestToolkit.showScene(() -> new Scene(new MobileRoot(new VBox(plain, part))), 300, 800);
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 MobileTheme.setAccent(part, lightSeed, darkSeed);
-                new BottomSheet("Sheet").scrollArea(shown).show(part);
+                new BottomSheet("Sheet").addScrollArea(shown).show(part);
             });
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 for (boolean inDark : List.of(false, true)) {
-                    FxTester.runAndWait(() -> {
+                    FxTestToolkit.runAndWait(() -> {
                         MobileTheme.setPlatform(platform);
                         MobileTheme.appearanceProperty().set(inDark ? MobileTheme.Appearance.DARK : MobileTheme.Appearance.LIGHT);
                     });
-                    FxTester.settle(plain.getScene());
+                    FxTestToolkit.waitForIdle(plain.getScene());
                     String what = platform + (inDark ? " dark" : " light");
                     var seed = inDark ? darkSeed : lightSeed;
                     assertEquals(primary(platform, inDark, seed), activeTrack(part), what);
@@ -148,7 +148,7 @@ public class ScopedSchemeTest {
                     assertNotEquals(primary(platform, inDark, seed), activeTrack(plain), what + " beside it");
                 }
             }
-            long copies = FxTester.runAndWait(() -> {
+            long copies = FxTestToolkit.runAndWait(() -> {
                 Node sheet = shown;
                 while (!sheet.getStyleClass().contains("scoped-accent")) {
                     sheet = sheet.getParent();
@@ -156,11 +156,11 @@ public class ScopedSchemeTest {
                 return ((Parent) sheet).getStylesheets().stream().filter(part.getStylesheets().getFirst()::equals).count();
             });
             assertEquals(1, copies, "the accent's sheet once in its sheet");
-            FxTester.runAndWait(() -> MobileTheme.setAccent(part, null, null));
-            FxTester.settle(plain.getScene());
+            FxTestToolkit.runAndWait(() -> MobileTheme.setAccent(part, null, null));
+            FxTestToolkit.waitForIdle(plain.getScene());
             assertEquals(activeTrack(plain), activeTrack(part), "the app's again");
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
@@ -170,12 +170,12 @@ public class ScopedSchemeTest {
     private static Color primary(MobileOs platform, boolean dark, Color seed) {
         int argb = 0xff000000 | (int) Math.round(seed.getRed() * 255) << 16 | (int) Math.round(seed.getGreen() * 255) << 8
                 | (int) Math.round(seed.getBlue() * 255);
-        return Color.web(AccentSheet.tokens(platform, dark, argb).get("primary"));
+        return Color.web(AccentStylesheet.createTokens(platform, dark, argb).get("primary"));
     }
 
     // the slider's track up to the thumb, in the primary on both platforms
     private static Paint activeTrack(VBox controls) {
-        return FxTester.runAndWait(() -> ((Region) controls.lookup(".active-track")).getBackground().getFills().get(0).getFill());
+        return FxTestToolkit.runAndWait(() -> ((Region) controls.lookup(".active-track")).getBackground().getFills().get(0).getFill());
     }
 
     // past the switches' color transitions
@@ -190,7 +190,7 @@ public class ScopedSchemeTest {
 
     // the fills of the switches' tracks, of the slider's tracks as the skin of the platform names them and of the tag
     private static List<Paint> colors(VBox controls) {
-        return FxTester.runAndWait(() -> {
+        return FxTestToolkit.runAndWait(() -> {
             var paints = new ArrayList<Paint>();
             for (var node : controls.getChildren()) {
                 for (String selector : List.of(".track", ".active-track", ".inactive-track", ".tag")) {

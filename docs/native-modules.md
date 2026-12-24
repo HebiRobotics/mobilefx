@@ -18,7 +18,23 @@ The Java node extends _NativeView_ and passes the id to it with `super(MobileFx.
 
 Some views have content of their own for a screen reader, such as a web page or a map. A node for such a view sets `nativeAccessibility` so that VoiceOver and TalkBack enter it. A node whose view is a single element, such as a video, leaves it off, and the reader reads its accessibleText. On Android, a view with its own accessibility delegate keeps that delegate, and the node's accessibleText is not read.
 
-The node's owner calls `close()` on the node when done with it, usually when the node's page leaves the scene. Nothing else closes the node, and a view that is never closed stays alive with everything it runs. The sampler's map, `MapView` in `example-sampler`, is a complete example on both systems.
+The Java node extends _NativeView_ and passes the id to it. `create0` is the downcall of the module that returns the id:
+
+```java
+super(MobileFx.createPeer(NativeViewHandle.of(create0())));
+```
+
+Other downcalls of the node take the id from `getNativeId()`. The id is 0 on the desktop and after the view has been closed, and the downcalls should do nothing in this case.
+
+The code that creates the node has to call `close()` when the node is no longer needed, usually when the page leaves the scene. Nothing else closes the node, so a forgotten view stays alive and keeps running.
+
+_MapView_ in `mobilefx-host` is a complete example for both systems.
+
+### Screen readers
+
+Some views have content for a screen reader, such as a web page or a map. A node for such a view calls `setNativeAccessibility(true)`, so that VoiceOver and TalkBack enter the view. For a view that is a single element, such as a video, the property stays off and the reader reads the `accessibleText` of the node.
+
+On Android 10 and later, a view that already has an accessibility delegate keeps it. In this case the `accessibleText` of the node is not read.
 
 ## What else a module brings
 
@@ -32,7 +48,7 @@ Besides its native code, a module keeps what each OS needs in one folder, `META-
 - `META-INF/mobile/ios/Partial-Info.plist` with keys for the app's `Info.plist`. They go into `target/mobile/ios/Info.plist.sample`. When several modules set the same key, the value from the jar whose name comes last in alphabetical order is taken.
 - `META-INF/mobile/native/include/*.h`, headers for the host, copied into the framework and its module, as the base's `mobile_platform.h` does.
 
-Permissions that Android grants at run time, such as location or the camera, are listed in the module's `manifest.xml` like the others. They are requested with the module's own `requestPermission`. It covers iOS as well. A `<uses-permission>` keeps its other `android:` attributes, such as `android:maxSdkVersion` or `android:usesPermissionFlags`. If another module declares the same permission with different attributes, the permission keeps none of them, and the build logs a line about it. Attributes of other namespaces, such as `tools:`, are left out. The services build their checks and requests on `MobilePermission`. An app that needs a plain Android runtime permission uses `MobilePermission.android`, which returns `GRANTED` on iOS and on the desktop, since neither has such a permission.
+Permissions that Android grants at run time, such as location or the camera, are listed in the module's `manifest.xml` like the others. They are requested with the module's own `requestPermission`. It covers iOS as well. A `<uses-permission>` keeps its other `android:` attributes, such as `android:maxSdkVersion` or `android:usesPermissionFlags`. If another module declares the same permission with different attributes, the permission keeps none of them, and the build logs a line about it. Attributes of other namespaces, such as `tools:`, are left out. The services build their checks and requests on `MobilePermission`. An app that needs a plain Android runtime permission uses `MobilePermission.ofAndroid`, which returns `GRANTED` on iOS and on the desktop, since neither has such a permission.
 
 The base brings one activity for all of these requests, `RequestActivity`, declared by the manifest of the generated library. It has no window, so the system's permission dialog shows over whatever activity the app has in front, and the answer completes the future returned by the call. The app's own activities need no code for it. The same activity can also run an intent for a result, for example a document picker. For that, a module's Android class calls `MobileHost.startForResult` with the intent and a listener. On iOS the module's request shows the system's permission dialog, with the wording from the `Info.plist`.
 
@@ -44,7 +60,48 @@ The base jar brings its own native-image arguments, so an app passes none for _M
 
 The apps that build an image have one profile per target. The three JavaFX apps (`example-hellofx`, `example-services`, and `example-sampler`) take theirs from their parent `examples/pom.xml`, and `example-hello` has its own in its pom. A profile adds `jdk-mobile-libs` (and for JavaFX also `jfx-static-feature` and `jfx-mobile-libs`) and passes the settings a jar cannot know. Every profile passes the target platform. On Android it also passes the NDK's compiler, its API level as the library's `minSdk`, the SDK, and the builder's FFM calling convention. On iOS it passes the lowest iOS version, and for the simulator its target triple. `examples/pom.xml` also has the `desktop` profile. It links JavaFX from `jfx-static-libs` into an executable for the build host, `target/<app.name>`.
 
-An app's own pom sets its main class and one CamelCase name, `app.name`. That name is used for the image on every target, and every file used by the host projects is named after it, so there is nothing to keep in sync by hand. For `Services` these files are:
+A module that needs more than this in the manifest can publish an Android library with a separate manifest and list it in `dependencies.txt`.
+
+### Android libraries
+
+`dependencies.txt` lists the Android libraries that the Dalvik classes use, for example ARCore or Google Maps. It has one `group:artifact:version` per line and `#` for comments. The generated module declares them as `implementation` dependencies, so Gradle downloads them from the repositories of the app, and the app does not need to declare them.
+
+### Info.plist
+
+The keys in `Partial-Info.plist` go into `target/mobile/ios/Info.plist.sample`. When several modules set the same key, the value comes from the jar whose name is last in alphabetical order.
+
+## Permissions at run time
+
+Permissions that Android grants at run time, such as location or the camera, also have to be in the `manifest.xml` of the module.
+
+A module that needs such a permission has a `checkPermission` and a `requestPermission` method, which work on both systems. The services implement them with `MobilePermission`. An app that only needs an Android runtime permission can use `MobilePermission.ofAndroid`, which returns `GRANTED` on iOS and on the desktop because neither of them has such permissions.
+
+Every check and request returns a `PermissionStatus`:
+
+- `GRANTED`: the app has the permission.
+- `DENIED`: the app does not have the permission, and a request asks the user.
+- `BLOCKED`: the permission can only be changed on the page of the app in the system settings. `MobilePlatform.openAppSettings` opens that page. iOS asks only once, so the status is `BLOCKED` as soon as the user has said no.
+
+On Android, the requests of all modules go through `RequestActivity`, which the manifest of the generated library declares. This activity has no window, so the permission dialog of the system appears on top of the current activity. The answer completes the future returned by the request, so the activities of the app need no code for it. On iOS, the request shows the permission dialog of the system with the wording from the `Info.plist`.
+
+`RequestActivity` can also run an intent for a result, for example a document picker. For this, an Android class of the module calls `MobileHost.startForResult` with the intent and a listener.
+
+## The pom of an app
+
+The jars are plain dependencies without target profiles. `mobilefx-platform` already contains the native-image arguments for _MobileLinkFeature_ and _MobilePackageFeature_, so an app does not pass any.
+
+An app that builds an image has one profile per target. `example-hellofx` and `example-hello` have the profiles in the pom, and `example-services` and `example-sampler` inherit them from `examples/pom.xml`. Each profile adds the libraries of the target and passes the settings that a jar can't know:
+
+| Profile | Libraries | Settings |
+|---|---|---|
+| `android` | `jdk-mobile-libs`, and for JavaFX also `jfx-static-feature` and `jfx-mobile-libs` | the target platform, the compiler of the NDK, the Android SDK, and the calling convention of the phone for the Foreign Function & Memory API (FFM), because the default is the one of the build machine. The API level of the compiler becomes the `minSdk` of the generated module |
+| `ios` | the same as `android` | the target platform and the lowest iOS version |
+| `ios-simulator` | the same as `android` | the target platform and the target triple of the simulator with the lowest iOS version |
+| `desktop` | `jfx-static-feature` and `jfx-static-libs` | none for the target. The result is an executable for the build host, `target/<app.name>` |
+
+### Names
+
+The pom of an app sets the main class and one CamelCase name, `app.name`. The image and all files used by the host projects are named after it, so there is nothing to keep in sync by hand. For `Services` these files are:
 
 | Target | Image in `target/` | For the host project |
 |---|---|---|

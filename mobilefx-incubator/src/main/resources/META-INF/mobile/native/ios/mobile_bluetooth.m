@@ -76,16 +76,17 @@ static OnResult onResult;
 @implementation MobileBluetoothConnection
 @end
 
-// What a scan received from one device so far. iOS reports the advertisement and the scan response one after the
-// other, each with its own keys, and a result carries both. The latest name and data, and all services
-@interface MobileBluetoothSeen : NSObject
-@property(nonatomic) long long nanos; // of the last result, 0 for none yet
+// Everything that a scan has received from a device so far. iOS reports the advertisement and the scan response one
+// after the other with different keys, and a result combines both. This keeps the latest name and data, and all
+// services
+@interface MobileBluetoothDevice : NSObject
+@property(nonatomic) long long nanos; // time of the last result, 0 if there is none yet
 @property(nonatomic, copy) NSString *name;
 @property(nonatomic, strong) NSMutableOrderedSet<NSString *> *services;
 @property(nonatomic, copy) NSData *data;
 @end
 
-@implementation MobileBluetoothSeen
+@implementation MobileBluetoothDevice
 @end
 
 static CBCentralManager *central;
@@ -93,7 +94,7 @@ static MobileBluetoothDelegate *delegate;
 static BOOL watching; // a listener of the adapter's state
 static BOOL scanning; // the image wants a scan, which runs while the central is on
 static NSArray<CBUUID *> *scanServices; // nil for all
-static NSMutableDictionary<NSUUID *, MobileBluetoothSeen *> *seen;
+static NSMutableDictionary<NSUUID *, MobileBluetoothDevice *> *seen;
 static NSMutableArray<NSNumber *> *pendingRequests;
 static NSMutableDictionary<NSNumber *, MobileBluetoothConnection *> *connections; // by the image's number
 
@@ -109,12 +110,12 @@ static dispatch_queue_t queue(void) {
     return created;
 }
 
-static BOOL onQueue(void) {
+static BOOL isOnQueue(void) {
     return dispatch_get_specific(queueKey) == queueKey;
 }
 
-// The class property, from any thread
-static BOOL authorized(void) {
+// From any thread, because it only reads a class property
+static BOOL isAuthorized(void) {
     return CBManager.authorization == CBManagerAuthorizationAllowedAlways;
 }
 
@@ -167,7 +168,7 @@ static void answerRequests(void) {
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
         for (NSNumber *request in pendingRequests) {
-            mobile_platform_permission_result(thread, request.longLongValue, authorized());
+            mobile_platform_permission_result(thread, request.longLongValue, isAuthorized());
         }
     }
     [pendingRequests removeAllObjects];
@@ -213,8 +214,8 @@ static int codeOf(CBManagerState state) {
     }
 }
 
-// Without a report, frees the peripheral, and with the last connection the central
-static void forget(MobileBluetoothConnection *connection) {
+// Frees the peripheral without a report. The central is released afterwards if nothing else uses it
+static void removeConnection(MobileBluetoothConnection *connection) {
     [connections removeObjectForKey:@(connection.number)];
     CBPeripheral *peripheral = connection.peripheral;
     if (peripheral != nil) {
@@ -232,7 +233,7 @@ static void forget(MobileBluetoothConnection *connection) {
 
 // With a report, after which the image fails the connection's requests
 static void endConnection(MobileBluetoothConnection *connection, int code, NSString *reason) {
-    forget(connection);
+    removeConnection(connection);
     reportConnection(connection.number, code, reason);
 }
 
@@ -337,8 +338,8 @@ static MobileBluetoothRequest *takeRequest(MobileBluetoothConnection *connection
     return nil;
 }
 
-// "service:characteristic/bits,...;..." with BleCharacteristic's bits
-static NSData *servicesOf(CBPeripheral *peripheral) {
+// "service:characteristic/bits,...;..." with the bits of BleCharacteristic
+static NSData *encodeServices(CBPeripheral *peripheral) {
     NSMutableString *text = [NSMutableString string];
     for (CBService *service in peripheral.services) {
         [text appendFormat:@"%@%@:", text.length == 0 ? @"" : @";", service.UUID.UUIDString];
@@ -357,10 +358,10 @@ static NSData *servicesOf(CBPeripheral *peripheral) {
     return [text dataUsingEncoding:NSUTF8StringEncoding];
 }
 
-// Every waiting discovery
-static void discovered(MobileBluetoothConnection *connection, NSError *error) {
+// Answers every waiting discovery
+static void answerDiscoveries(MobileBluetoothConnection *connection, NSError *error) {
     connection.discovering = NO;
-    NSData *services = error == nil ? servicesOf(connection.peripheral) : nil;
+    NSData *services = error == nil ? encodeServices(connection.peripheral) : nil;
     MobileBluetoothRequest *request;
     while ((request = takeRequest(connection, DISCOVER, nil)) != nil) {
         answer(connection.number, request.number, error == nil ? DONE : CODE_FAILED, services,
@@ -430,7 +431,7 @@ static void sendUnsent(MobileBluetoothConnection *connection) {
     }
     connection.servicesLeft = error != nil ? 0 : (int) peripheral.services.count;
     if (connection.servicesLeft == 0) {
-        discovered(connection, error);
+        answerDiscoveries(connection, error);
         return;
     }
     for (CBService *service in peripheral.services) {
@@ -443,7 +444,7 @@ static void sendUnsent(MobileBluetoothConnection *connection) {
              error:(NSError *)error {
     MobileBluetoothConnection *connection = connectionOf(peripheral);
     if (connection != nil && connection.servicesLeft > 0 && --connection.servicesLeft == 0) {
-        discovered(connection, nil);
+        answerDiscoveries(connection, nil);
     }
 }
 
@@ -512,17 +513,17 @@ static void sendUnsent(MobileBluetoothConnection *connection) {
         [data appendBytes:header length:sizeof(header)];
         [data appendBytes:(const unsigned char *) manufacturer.bytes + 2 length:length];
     }
-    MobileBluetoothSeen *device = seen[peripheral.identifier];
+    MobileBluetoothDevice *device = seen[peripheral.identifier];
     if (device == nil) {
         // addresses nearby change every few minutes, so an open scan keeps finding new devices
         if (seen.count >= MAX_SEEN) {
-            NSSet<NSUUID *> *old = [seen keysOfEntriesPassingTest:^BOOL(NSUUID *key, MobileBluetoothSeen *before,
+            NSSet<NSUUID *> *old = [seen keysOfEntriesPassingTest:^BOOL(NSUUID *key, MobileBluetoothDevice *before,
                     BOOL *stop) {
                 return nanos - before.nanos >= MIN_GAP_NS;
             }];
             [seen removeObjectsForKeys:old.allObjects];
         }
-        device = [[MobileBluetoothSeen alloc] init];
+        device = [[MobileBluetoothDevice alloc] init];
         device.services = [NSMutableOrderedSet orderedSet];
         seen[peripheral.identifier] = device;
     }
@@ -564,10 +565,10 @@ int mobile_bluetooth_is_available(void) {
 // and creating one would ask. Otherwise the central's state, UNKNOWN without a central, which exists only while a
 // listener watches or a scan runs
 int mobile_bluetooth_state(void) {
-    if (!authorized()) {
+    if (!isAuthorized()) {
         return UNAUTHORIZED;
     }
-    if (onQueue()) {
+    if (isOnQueue()) {
         return central == nil ? UNKNOWN : stateOf(central.state);
     }
     __block int state;
@@ -580,14 +581,14 @@ int mobile_bluetooth_state(void) {
 // The ordinal of PermissionStatus: not determined is DENIED, restricted and denied are BLOCKED
 int mobile_bluetooth_permission(void) {
     CBManagerAuthorization authorization = CBManager.authorization;
-    return authorization == CBManagerAuthorizationNotDetermined ? 1 : authorized() ? 0 : 2;
+    return authorization == CBManagerAuthorizationNotDetermined ? 1 : isAuthorized() ? 0 : 2;
 }
 
-// The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on the queue.
-// iOS ends an app that creates a central without the usage description, so then the user is not asked
-int mobile_bluetooth_request(long long request) {
+// Returns the answer if the user has already decided. Otherwise this returns -1, and mobile_platform_permission_result
+// follows on the queue. Without the usage description the user is not asked, because iOS would terminate the app
+int mobile_bluetooth_request_permission(long long request) {
     if (CBManager.authorization != CBManagerAuthorizationNotDetermined) {
-        return authorized();
+        return isAuthorized();
     }
     if ([NSBundle.mainBundle objectForInfoDictionaryKey:@"NSBluetoothAlwaysUsageDescription"] == nil) {
         NSLog(@"mobile-bluetooth: no NSBluetoothAlwaysUsageDescription in the Info.plist");
@@ -613,7 +614,7 @@ void mobile_bluetooth_watch(OnAdapterState stateUpcall) {
     dispatch_async(queue(), ^{
         onAdapterState = stateUpcall;
         watching = YES;
-        if (!authorized()) {
+        if (!isAuthorized()) {
             reportState(UNAUTHORIZED);
         } else if (central == nil) {
             createCentral();
@@ -644,7 +645,7 @@ void mobile_bluetooth_scan_start(OnAdapterState stateUpcall, OnScanResult result
         onAdapterState = stateUpcall;
         onScanResult = resultUpcall;
         onScanFailed = failedUpcall;
-        if (!authorized()) {
+        if (!isAuthorized()) {
             void *thread = mobile_platform_thread();
             if (thread != NULL) {
                 onScanFailed(thread, CODE_UNAUTHORIZED, NULL);
@@ -685,7 +686,7 @@ void mobile_bluetooth_connect(OnConnection connectionUpcall, OnResult resultUpca
     dispatch_async(queue(), ^{
         onConnection = connectionUpcall;
         onResult = resultUpcall;
-        if (!authorized()) {
+        if (!isAuthorized()) {
             reportConnection(connection, CODE_UNAUTHORIZED, nil);
             return;
         }
@@ -719,7 +720,7 @@ void mobile_bluetooth_disconnect(int connection) {
     dispatch_async(queue(), ^{
         MobileBluetoothConnection *closed = connections[@(connection)];
         if (closed != nil) {
-            forget(closed);
+            removeConnection(closed);
         }
     });
 }
@@ -813,7 +814,7 @@ int mobile_bluetooth_max_write_length(int connection, int withResponse) {
                     ? CBCharacteristicWriteWithResponse : CBCharacteristicWriteWithoutResponse];
         }
     };
-    if (onQueue()) {
+    if (isOnQueue()) {
         ask();
     } else {
         dispatch_sync(queue(), ask);

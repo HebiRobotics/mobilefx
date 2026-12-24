@@ -15,7 +15,7 @@ public class MapPolyline extends MapShape {
 
     public MapPolyline() {
         super(MapView.SHAPE_POLYLINE, "map-polyline");
-        points.addListener((InvalidationListener) observable -> changed(true));
+        points.addListener((InvalidationListener) observable -> notifyGeometryChanged());
     }
 
     /** The points the line runs through in order, as JavaFX Polyline's. Adding null throws NullPointerException */

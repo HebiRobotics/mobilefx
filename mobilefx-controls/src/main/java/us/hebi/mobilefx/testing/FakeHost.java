@@ -12,8 +12,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.MobileTheme.Haptic;
-import us.hebi.mobilefx.controls.MobileTheme.Host;
-import us.hebi.mobilefx.controls.ScreenOrientation;
+import us.hebi.mobilefx.controls.OrientationLock;
+import us.hebi.mobilefx.controls.SystemServices;
 import us.hebi.mobilefx.controls.TouchSamples;
 
 import java.util.ArrayList;
@@ -33,25 +33,25 @@ public final class FakeHost implements AutoCloseable {
     }
 
     private FakeHost() {
-        Host.setSystemHaptics(haptics::add);
-        Host.setSystemShowKeyboard(node -> {
-            shownKeyboards.add(node);
+        SystemServices.setOnPlayHaptic(haptics::add);
+        SystemServices.setOnShowKeyboard(node -> {
+            showKeyboardRequests.add(node);
             node.requestFocus();
         });
-        Host.setSystemHideKeyboard(hiddenKeyboards::add);
-        Host.setSystemOrientationLock(orientationLocks::add);
-        Host.setSystemKeepScreenOn(keepScreenOnStates::add);
-        Host.setSystemAppearance(systemAppearances::add);
-        Host.setSystemStatusBarHidden(statusBarHiddenStates::add);
-        Host.setSystemHole(() -> add(holes, new Rectangle()), (hole, root) -> add(cuts, new Rectangle()));
+        SystemServices.setOnHideKeyboard(hideKeyboardRequests::add);
+        SystemServices.setOnOrientationLockChanged(orientationLocks::add);
+        SystemServices.setOnKeepScreenOnChanged(keepScreenOnStates::add);
+        SystemServices.setOnAppearanceChanged(systemAppearances::add);
+        SystemServices.setOnStatusBarHiddenChanged(statusBarHiddenStates::add);
+        SystemServices.setNativeViewHoleFactories(() -> add(holes, new Rectangle()), (hole, root) -> add(outerHoles, new Rectangle()));
     }
 
     /**
      * The finger behind the release being handled, as the system sampled it
      */
-    public void setTouch(TouchSamples samples) {
+    public void setTouchSamples(TouchSamples samples) {
         if (!touchSet) {
-            Host.setSystemTouch(() -> touch);
+            SystemServices.setSystemTouchSamples(() -> touch);
             touchSet = true;
         }
         touch = samples;
@@ -63,7 +63,7 @@ public final class FakeHost implements AutoCloseable {
     public void setSafeArea(Insets insets) {
         if (safeArea == null) {
             safeArea = new SimpleObjectProperty<>(insets);
-            Host.setSystemSafeArea(safeArea);
+            SystemServices.setSystemSafeArea(safeArea);
         }
         safeArea.set(insets);
     }
@@ -75,7 +75,7 @@ public final class FakeHost implements AutoCloseable {
     public void setKeyboardOwner(Node owner) {
         if (keyboardOwner == null) {
             keyboardOwner = new SimpleObjectProperty<>(owner);
-            Host.setSystemKeyboardOwner(keyboardOwner);
+            SystemServices.setSystemKeyboardOwner(keyboardOwner);
         }
         keyboardOwner.set(owner);
     }
@@ -83,7 +83,7 @@ public final class FakeHost implements AutoCloseable {
     public void setDark(boolean dark) {
         if (this.dark == null) {
             this.dark = new SimpleBooleanProperty(dark);
-            Host.setSystemDark(this.dark);
+            SystemServices.setSystemDark(this.dark);
         }
         this.dark.set(dark);
     }
@@ -91,7 +91,7 @@ public final class FakeHost implements AutoCloseable {
     public void setReducedMotion(boolean reduced) {
         if (reducedMotion == null) {
             reducedMotion = new SimpleBooleanProperty(reduced);
-            Host.setSystemReducedMotion(reducedMotion);
+            SystemServices.setSystemReducedMotion(reducedMotion);
         }
         reducedMotion.set(reduced);
     }
@@ -99,7 +99,7 @@ public final class FakeHost implements AutoCloseable {
     public void setShowPasswords(boolean show) {
         if (showPasswords == null) {
             showPasswords = new SimpleBooleanProperty(show);
-            Host.setSystemShowPasswords(showPasswords);
+            SystemServices.setSystemShowPasswords(showPasswords);
         }
         showPasswords.set(show);
     }
@@ -113,7 +113,7 @@ public final class FakeHost implements AutoCloseable {
         }
         if (fontScale == null) {
             fontScale = new SimpleDoubleProperty(scale);
-            Host.setSystemFontScale(fontScale);
+            SystemServices.setSystemFontScale(fontScale);
         }
         fontScale.set(scale);
     }
@@ -125,18 +125,18 @@ public final class FakeHost implements AutoCloseable {
     /**
      * The nodes the controls asked to show the keyboard for, each given the focus as on the phones
      */
-    public List<Node> getShownKeyboards() {
-        return shownKeyboards;
+    public List<Node> getShowKeyboardRequests() {
+        return showKeyboardRequests;
     }
 
-    public List<Node> getHiddenKeyboards() {
-        return hiddenKeyboards;
+    public List<Node> getHideKeyboardRequests() {
+        return hideKeyboardRequests;
     }
 
     /**
      * The locks applied to the phone, starting with the one at install
      */
-    public List<ScreenOrientation> getOrientationLocks() {
+    public List<OrientationLock> getOrientationLocks() {
         return orientationLocks;
     }
 
@@ -169,42 +169,42 @@ public final class FakeHost implements AutoCloseable {
     }
 
     /**
-     * The cuts made for the holes, plain transparent rectangles
+     * The outer holes made for the holes, plain transparent rectangles
      */
-    public List<Rectangle> getCuts() {
-        return cuts;
+    public List<Rectangle> getOuterHoles() {
+        return outerHoles;
     }
 
     @Override
     public void close() {
-        Host.setSystemHaptics(null);
-        Host.setSystemShowKeyboard(null);
-        Host.setSystemHideKeyboard(null);
-        Host.setSystemOrientationLock(null);
-        Host.setSystemKeepScreenOn(null);
-        Host.setSystemAppearance(null);
-        Host.setSystemStatusBarHidden(null);
-        Host.setSystemHole(null, null);
+        SystemServices.setOnPlayHaptic(null);
+        SystemServices.setOnShowKeyboard(null);
+        SystemServices.setOnHideKeyboard(null);
+        SystemServices.setOnOrientationLockChanged(null);
+        SystemServices.setOnKeepScreenOnChanged(null);
+        SystemServices.setOnAppearanceChanged(null);
+        SystemServices.setOnStatusBarHiddenChanged(null);
+        SystemServices.setNativeViewHoleFactories(null, null);
         if (touchSet) {
-            Host.setSystemTouch(null);
+            SystemServices.setSystemTouchSamples(null);
         }
         if (safeArea != null) {
-            Host.setSystemSafeArea(null);
+            SystemServices.setSystemSafeArea(null);
         }
         if (keyboardOwner != null) {
-            Host.setSystemKeyboardOwner(null);
+            SystemServices.setSystemKeyboardOwner(null);
         }
         if (dark != null) {
-            Host.setSystemDark(null);
+            SystemServices.setSystemDark(null);
         }
         if (reducedMotion != null) {
-            Host.setSystemReducedMotion(null);
+            SystemServices.setSystemReducedMotion(null);
         }
         if (showPasswords != null) {
-            Host.setSystemShowPasswords(null);
+            SystemServices.setSystemShowPasswords(null);
         }
         if (fontScale != null) {
-            Host.setSystemFontScale(null);
+            SystemServices.setSystemFontScale(null);
         }
     }
 
@@ -217,14 +217,14 @@ public final class FakeHost implements AutoCloseable {
 
     // the recorded lists stay mutable, so a test can clear one to start over
     private final List<Haptic> haptics = new ArrayList<>();
-    private final List<Node> shownKeyboards = new ArrayList<>();
-    private final List<Node> hiddenKeyboards = new ArrayList<>();
-    private final List<ScreenOrientation> orientationLocks = new ArrayList<>();
+    private final List<Node> showKeyboardRequests = new ArrayList<>();
+    private final List<Node> hideKeyboardRequests = new ArrayList<>();
+    private final List<OrientationLock> orientationLocks = new ArrayList<>();
     private final List<Boolean> keepScreenOnStates = new ArrayList<>();
     private final List<Appearance> systemAppearances = new ArrayList<>();
     private final List<Boolean> statusBarHiddenStates = new ArrayList<>();
     private final List<Rectangle> holes = new ArrayList<>();
-    private final List<Rectangle> cuts = new ArrayList<>();
+    private final List<Rectangle> outerHoles = new ArrayList<>();
     private TouchSamples touch;
     private boolean touchSet;
     private ObjectProperty<Insets> safeArea;

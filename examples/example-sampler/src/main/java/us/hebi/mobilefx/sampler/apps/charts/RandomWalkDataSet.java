@@ -49,7 +49,7 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
         workerY = lastY;
         workerRng = rng;
         running = true;
-        var thread = new Thread(this::workerLoop, "mobilefx-random-walk");
+        var thread = new Thread(this::runWorker, "mobilefx-random-walk");
         thread.setDaemon(true);
         worker = thread;
         thread.start();
@@ -96,7 +96,7 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
             double bMin = Double.POSITIVE_INFINITY;
             double bMax = Double.NEGATIVE_INFINITY;
             for (int i = start; i < end; i++) {
-                y += nextStep(true);
+                y += computeNextStep(true);
                 values[i] = y;
                 if (y < bMin) bMin = y;
                 if (y > bMax) bMax = y;
@@ -127,7 +127,7 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
         int h = head;
         int lastBlock = h / BLOCK_SIZE;
         for (int i = 0; i < count; i++) {
-            y += nextStep(true);
+            y += computeNextStep(true);
             values[h] = y;
             int b = h / BLOCK_SIZE;
             if (b != lastBlock) {
@@ -146,7 +146,7 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
         publishRanges();
     }
 
-    private void workerLoop() {
+    private void runWorker() {
         long lastNanos = System.nanoTime();
         while (running && !Thread.currentThread().isInterrupted()) {
             LockSupport.parkNanos(WORKER_PERIOD_NANOS);
@@ -165,14 +165,14 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
                 if (worker != Thread.currentThread()) {
                     break;
                 }
-                Batch active = staging.active();
+                Batch active = staging.getActive();
                 int room = BATCH_CAPACITY - active.count;
                 int toWrite = Math.min(n, room);
                 double y = workerY;
                 int dst = active.count;
                 double[] buf = active.values;
                 for (int i = 0; i < toWrite; i++) {
-                    y += nextStep(false);
+                    y += computeNextStep(false);
                     buf[dst + i] = y;
                 }
                 active.count = dst + toWrite;
@@ -231,7 +231,7 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
     }
 
     private void publishRanges() {
-        getAxisDescription(DIM_X).set(xAtLogical(0), 0.0);
+        getAxisDescription(DIM_X).set(getXAtLogical(0), 0.0);
         getAxisDescription(DIM_Y).set(globalYMin, globalYMax);
         fireInvalidated(ChartBits.DataSetData);
     }
@@ -243,7 +243,7 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
         return this;
     }
 
-    private double nextStep(boolean fxThread) {
+    private double computeNextStep(boolean fxThread) {
         long x = fxThread ? rng : workerRng;
         x ^= x >>> 12;
         x ^= x << 25;
@@ -257,12 +257,12 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
         return (bits * 0x1.0p-53) * 2.0 - 1.0;
     }
 
-    /** X in samples before the newest, which is at 0 */
-    static double xAtLogical(double index) {
+    /** X in samples before the newest sample, which is at 0 */
+    static double getXAtLogical(double index) {
         return index - (CAPACITY - 1);
     }
 
-    double valueAtLogical(int index) {
+    double getValueAtLogical(int index) {
         int phys = head + index;
         if (phys >= CAPACITY) {
             phys -= CAPACITY;
@@ -271,7 +271,7 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
     }
 
     /** Fast min/max over logical range [from, to) using mipmap blocks for interior full blocks. */
-    void minMaxRange(int from, int to, double[] outMinMax) {
+    void computeMinMax(int from, int to, double[] outMinMax) {
         double min = Double.POSITIVE_INFINITY;
         double max = Double.NEGATIVE_INFINITY;
         int i = from;
@@ -298,7 +298,7 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
 
     @Override
     public double get(int dimIndex, int index) {
-        return dimIndex == DIM_X ? xAtLogical(index) : valueAtLogical(index);
+        return dimIndex == DIM_X ? getXAtLogical(index) : getValueAtLogical(index);
     }
 
     @Override
@@ -356,11 +356,11 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
             style.applyLineStrokeStyle(gc);
 
             if (count <= (int) (plotWidth * 2.0)) {
-                double prevX = xAxis.getDisplayPosition(xAtLogical(indexMin));
-                double prevY = yAxis.getDisplayPosition(walk.valueAtLogical(indexMin));
+                double prevX = xAxis.getDisplayPosition(getXAtLogical(indexMin));
+                double prevY = yAxis.getDisplayPosition(walk.getValueAtLogical(indexMin));
                 for (int i = indexMin + 1; i < indexMax; i++) {
-                    double px = xAxis.getDisplayPosition(xAtLogical(i));
-                    double py = yAxis.getDisplayPosition(walk.valueAtLogical(i));
+                    double px = xAxis.getDisplayPosition(getXAtLogical(i));
+                    double py = yAxis.getDisplayPosition(walk.getValueAtLogical(i));
                     gc.strokeLine(prevX, prevY, px, py);
                     prevX = px;
                     prevY = py;
@@ -380,8 +380,8 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
                 if (from >= to) {
                     continue;
                 }
-                walk.minMaxRange(from, to, minMaxScratch);
-                double px = xAxis.getDisplayPosition(xAtLogical((from + to) * 0.5));
+                walk.computeMinMax(from, to, minMaxScratch);
+                double px = xAxis.getDisplayPosition(getXAtLogical((from + to) * 0.5));
                 double yTop = yAxis.getDisplayPosition(minMaxScratch[1]);
                 double yBot = yAxis.getDisplayPosition(minMaxScratch[0]);
                 double midY = (yTop + yBot) * 0.5;

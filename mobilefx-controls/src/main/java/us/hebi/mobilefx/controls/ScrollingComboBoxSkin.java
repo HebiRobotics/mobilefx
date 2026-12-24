@@ -23,14 +23,18 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * ComboBox's own skin, whose list a finger can scroll and then pick from. The stock skin hides the list on every
- * release, so the end of a drag that scrolled it closed it. The row under a finger that has not moved is
- * {@link Gestures#ACTIVE}, as in {@link MenuRows}, since a touch leaves :hover on the row it lifted from. The list
- * opens on the selected item, and also closes on a screen reader's choice. With a {@link MobileRoot} above the box it
- * shows in the scene ({@link SceneMenu}). There it drops like {@link DropDownChoiceBoxSkin}'s menu, and for
- * -mobile-motion ios lies over the box as UIMenu over its button. Otherwise it shows in the stock popup's window where
- * the stock skin puts it. The closed box is as wide as -mobile-width says ({@link BoxWidth}). Public for the
- * stylesheet, not API.
+ * The skin of a ComboBox with a list that a finger can scroll and then pick from. The stock skin hides the list on
+ * every release, so it would also close at the end of a scroll.
+ * <p>
+ * The list opens at the selected item. It also closes when a screen reader selects a row. The row under a finger that
+ * has not moved is {@link Gestures#ACTIVE}, as in {@link MenuRows}, because :hover stays on the row where a touch
+ * lifted.
+ * <p>
+ * With a {@link MobileRoot} above the box, the list shows in the scene ({@link SceneMenu}). It drops down like the menu
+ * of {@link DropDownChoiceBoxSkin}. With -mobile-motion ios, it lies over the box like a UIMenu over the button.
+ * Without a MobileRoot, the list shows in the popup window of the stock skin.
+ * <p>
+ * The width of the closed box depends on -mobile-sizing-strategy ({@link SizingStrategy}). Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -47,8 +51,8 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getPopupContent().addEventHandler(ActionEvent.ACTION, onChosen);
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onBoxPressed);
         control.addEventFilter(MouseEvent.MOUSE_RELEASED, onBoxReleased);
-        registerChangeListener(control.showingProperty(), obs -> activate(null));
-        arrowButton = Skins.part(this, "arrow-button");
+        registerChangeListener(control.showingProperty(), obs -> highlight(null));
+        arrowButton = Skins.findPart(this, "arrow-button");
         registerChangeListener(control.itemsProperty(), obs -> widest.setItems(control.getItems()));
         registerChangeListener(control.converterProperty(), obs -> control.requestLayout());
         widest.setItems(control.getItems());
@@ -86,12 +90,12 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         var arrow = arrowButton.getChildrenUnmodifiable().get(0);
         double around = leftInset + arrowButton.snappedLeftInset() + snapSizeX(arrow.prefWidth(-1)) + arrowButton.snappedRightInset() + rightInset;
         double box = around + (display == null ? 0 : display.prefWidth(height));
-        if (width.get() == BoxWidth.SELECTED) {
+        if (width.get() == SizingStrategy.SELECTED) {
             return box;
         }
         // the stock cells show the converter's text, and an app's own may show anything
         double longestBox = display instanceof ListCell<?> cell && control.getButtonCell() == null && control.getCellFactory() == null
-                ? around + cell.snappedLeftInset() + widest.textWidth(cell.getFont(), control.getConverter()) + cell.snappedRightInset()
+                ? around + cell.snappedLeftInset() + widest.getWidestTextWidth(cell.getFont(), control.getConverter()) + cell.snappedRightInset()
                 : 0;
         return Math.max(closed ? stock : Math.max(box, closedListWidth), longestBox);
     }
@@ -105,9 +109,9 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onBoxPressed);
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_RELEASED, onBoxReleased);
         if (sceneMenu != null) {
-            sceneMenu.dismiss();
+            sceneMenu.close();
         }
-        activate(null);
+        highlight(null);
         widest.dispose();
         super.dispose();
     }
@@ -146,7 +150,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     @Override
     public void hide() {
         if (sceneMenu != null) {
-            sceneMenu.dismiss();
+            sceneMenu.close();
         }
         super.hide();
     }
@@ -168,17 +172,17 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         list.setManaged(true);
         list.setMinHeight(Region.USE_COMPUTED_SIZE);
         list.setPrefHeight(Region.USE_COMPUTED_SIZE);
-        sceneMenu.show(root, list, motion.get() == Motion.Scheme.IOS);
+        sceneMenu.show(root, list, motion.get().isIos());
         revealSelected(list);
     }
 
-    private void boxPressed(MouseEvent event) {
+    private void onBoxPressed(MouseEvent event) {
         openAtPress = sceneMenu != null && sceneMenu.isShowing();
     }
 
-    // The stock behavior opens the list at any release that finds it closed, and leaves an open one open. In a window
-    // the press beside it has closed it before the box sees the touch (JDK-8118434).
-    private void boxReleased(MouseEvent event) {
+    // The stock behavior opens a closed list at any release, but it does not close an open list. With the popup window,
+    // a press outside of the window closes the list before the box sees the touch (JDK-8118434).
+    private void onBoxReleased(MouseEvent event) {
         if (openAtPress) {
             openAtPress = false;
             getSkinnable().disarm();
@@ -203,37 +207,38 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         }
     }
 
-    // a handler, so not a press taken by Scrolling's filter to stop a fling
-    private void pressed(MouseEvent event) {
+    // a handler, so it does not see a press that the filter of FingerScroller consumed to stop a fling
+    private void onMousePressed(MouseEvent event) {
         start = new Point2D(event.getSceneX(), event.getSceneY());
-        activate(cellAt(event));
+        highlight(findCellAt(event));
     }
 
-    private void dragged(MouseEvent event) {
+    private void onMouseDragged(MouseEvent event) {
         if (start != null && start.distance(event.getSceneX(), event.getSceneY()) > Gestures.TOUCH_SLOP) {
             start = null;
-            activate(null);
+            highlight(null);
         }
     }
 
-    // a handler, after the cell has selected a tap, and after Scrolling's filter has seen the drag
-    private void released(MouseEvent event) {
+    // a handler, so it runs after a tap has selected the cell and after the filter of FingerScroller has seen the drag
+    private void onMouseReleased(MouseEvent event) {
         start = null;
-        activate(null);
+        highlight(null);
         var list = (ListView<?>) getPopupContent();
-        if (list.getSkin() instanceof ScrollingListViewSkin<?> skin && skin.scrolling().scrolledSincePress() || isOnScrollBar(event)) {
+        if (list.getSkin() instanceof ScrollingListViewSkin<?> skin && skin.getScroller().hasScrolledSincePress() || isOnScrollBar(event)) {
             return;
         }
         getSkinnable().hide();
-        // The caret after the picked text, as in Android's AutoCompleteTextView. The editor's setText left it in front.
-        if (cellAt(event) instanceof ListCell<?> cell && !cell.isEmpty()
+        // Put the caret after the selected text, like AutoCompleteTextView on Android. setText of the editor leaves it
+        // in front.
+        if (findCellAt(event) instanceof ListCell<?> cell && !cell.isEmpty()
                 && getSkinnable() instanceof ComboBox<?> combo && combo.isEditable()) {
             combo.getEditor().end();
         }
     }
 
-    // a screen reader's choice of a row (ScrollingListViewSkin), which comes without a release
-    private void chosen(ActionEvent event) {
+    // a screen reader selected a row (ScrollingListViewSkin), which comes without a release
+    private void onChosen(ActionEvent event) {
         event.consume();
         getSkinnable().hide();
         if (getSkinnable() instanceof ComboBox<?> combo && combo.isEditable()) {
@@ -251,7 +256,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         return false;
     }
 
-    private void activate(Node cell) {
+    private void highlight(Node cell) {
         if (activeCell != null) {
             activeCell.pseudoClassStateChanged(Gestures.ACTIVE, false);
         }
@@ -261,7 +266,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         }
     }
 
-    private Node cellAt(MouseEvent event) {
+    private Node findCellAt(MouseEvent event) {
         for (var node = event.getTarget() instanceof Node target ? target : null; node != null && node != getPopupContent(); node = node.getParent()) {
             if (node instanceof ListCell<?>) {
                 return node;
@@ -270,17 +275,17 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         return null;
     }
 
-    private final EventHandler<MouseEvent> onPressed = this::pressed;
-    private final EventHandler<MouseEvent> onDragged = this::dragged;
-    private final EventHandler<MouseEvent> onReleased = this::released;
-    private final EventHandler<ActionEvent> onChosen = this::chosen;
-    private final EventHandler<MouseEvent> onBoxPressed = this::boxPressed;
-    private final EventHandler<MouseEvent> onBoxReleased = this::boxReleased;
+    private final EventHandler<MouseEvent> onPressed = this::onMousePressed;
+    private final EventHandler<MouseEvent> onDragged = this::onMouseDragged;
+    private final EventHandler<MouseEvent> onReleased = this::onMouseReleased;
+    private final EventHandler<ActionEvent> onChosen = this::onChosen;
+    private final EventHandler<MouseEvent> onBoxPressed = this::onBoxPressed;
+    private final EventHandler<MouseEvent> onBoxReleased = this::onBoxReleased;
     private final Region arrowButton;
-    private final WidestItem<T> widest = new WidestItem<>(() -> getSkinnable().requestLayout());
-    private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
-    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
-    // [px] the list's pref width while it was still in the box's scene
+    private final WidestItemWidth<T> widest = new WidestItemWidth<>(() -> getSkinnable().requestLayout());
+    private final StyleableObjectProperty<SizingStrategy> width = SizingStrategy.createProperty(this, getSkinnable(), WIDTH);
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.createStyleProperty(this, MOTION);
+    // [px] the pref width of the list while it was still in the scene of the box
     private double closedListWidth;
     // the root of the stock popup, once the list showed in its window
     private Pane bridge;
@@ -292,10 +297,10 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     private Point2D start;
     private Node activeCell;
 
-    // the property is the skin's, and only the current skin of a control has it
-    private static final CssMetaData<ComboBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(
+    // the property belongs to the skin, and only the current skin of a control has it
+    private static final CssMetaData<ComboBox<?>, SizingStrategy> WIDTH = SizingStrategy.createMetaData(
             control -> control.getSkin() instanceof ScrollingComboBoxSkin<?> skin ? skin.width : null);
-    private static final CssMetaData<ComboBox<?>, Motion.Scheme> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<ComboBox<?>, Motion.Style> MOTION = Motion.createStyleMetaData(
             control -> control.getSkin() instanceof ScrollingComboBoxSkin<?> skin ? skin.motion : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(ComboBoxListViewSkin.getClassCssMetaData(),
             WIDTH, MOTION);

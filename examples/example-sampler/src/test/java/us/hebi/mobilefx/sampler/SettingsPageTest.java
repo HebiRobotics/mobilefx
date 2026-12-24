@@ -26,7 +26,7 @@ import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.SystemBarsPreview;
 import us.hebi.mobilefx.controls.SystemBarsPreview.NavigationMode;
 import us.hebi.mobilefx.host.MobileFx;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,52 +45,52 @@ public class SettingsPageTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> MobileFx.frameCounterProperty().set(false));
-        FxTester.resetTheme();
+        FxTestToolkit.runAndWait(() -> MobileFx.frameCounterVisibleProperty().set(false));
+        FxTestToolkit.resetTheme();
     }
 
     @Test
     public void choosesEachSettingAndFollowsTheProperties() throws Exception {
         for (MobileOs start : PLATFORMS) {
-            MobileOs other = start == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS;
+            MobileOs other = start.isIos() ? MobileOs.ANDROID : MobileOs.IOS;
             var root = startOnSettings(start, Animations.SYSTEM);
             // the system's reduced motion, so a menu or a dialog is there and gone at once
-            FxTester.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
-            FxTester.waitForEvents();
+            FxTestToolkit.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
+            FxTestToolkit.waitForEvents();
             var rows = rows(root);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(List.of("# Appearance", "Platform", "Theme", "Accent", "Material navigation", "# Motion", "Animations", "Material motion",
                         "# Developer", "Frame counter", "Outline slow paths", "Test pages", "# About", "Version", "About", "Open source licenses", "Export pages..."), lines(rows), start.name());
                 assertEquals(List.of(text(start), "System", "Default", "Gestures", "System", "Standard"), values(rows), start.name());
             });
             choose(root, rows, "Platform", List.of("iOS", "Material"), text(start), text(other));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(other, MobileTheme.getPlatform(), start + " applied at once");
                 assertEquals(MobileTheme.getStylesheet(other), Application.getUserAgentStylesheet(), start.name());
             });
             choose(root, rows, "Theme", List.of("System", "Light", "Dark"), "System", "Dark");
-            assertEquals(Appearance.DARK, FxTester.runAndWait(() -> MobileTheme.appearanceProperty().get()), start.name());
+            assertEquals(Appearance.DARK, FxTestToolkit.runAndWait(() -> MobileTheme.appearanceProperty().get()), start.name());
             choose(root, rows, "Accent", List.of("Default", "Orange"), "Default", "Orange");
-            assertEquals(SettingsPage.FIELD_ORANGE, FxTester.runAndWait(() -> MobileTheme.getAccent()), start.name());
-            var bars = FxTester.runAndWait(() -> (SystemBarsPreview) root.lookup(".system-bars-preview"));
+            assertEquals(SettingsPage.FIELD_ORANGE, FxTestToolkit.runAndWait(() -> MobileTheme.getAccent()), start.name());
+            var bars = FxTestToolkit.runAndWait(() -> (SystemBarsPreview) root.lookup(".system-bars-preview"));
             choose(root, rows, "Material navigation", List.of("3-button", "Gestures"), "Gestures", "3-button");
-            assertEquals(NavigationMode.THREE_BUTTON, FxTester.runAndWait(() -> bars.getNavigationMode()), start.name());
+            assertEquals(NavigationMode.THREE_BUTTON, FxTestToolkit.runAndWait(() -> bars.getNavigationMode()), start.name());
             choose(root, rows, "Animations", List.of("System", "Full", "Reduced", "Cross-fade", "Off"), "System", "Off");
-            assertEquals(Animations.OFF, FxTester.runAndWait(() -> MobileTheme.animationsProperty().get()), start.name());
+            assertEquals(Animations.OFF, FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().get()), start.name());
             choose(root, rows, "Material motion", List.of("Standard", "Expressive", "Classic (Views)"), "Standard", "Expressive");
-            assertEquals(AndroidMotion.EXPRESSIVE, FxTester.runAndWait(() -> MobileTheme.androidMotionProperty().get()), start.name());
-            FxTester.runAndWait(() -> {
+            assertEquals(AndroidMotion.EXPRESSIVE, FxTestToolkit.runAndWait(() -> MobileTheme.androidMotionProperty().get()), start.name());
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(List.of(text(other), "Dark", "Orange", "3-button", "Off", "Expressive"), values(rows), start + " the values moved");
                 var frameCounter = (Switch) row(rows, "Frame counter").getTrailing();
                 frameCounter.fire();
-                assertTrue(MobileFx.frameCounterProperty().get(), start.name());
+                assertTrue(MobileFx.frameCounterVisibleProperty().get(), start.name());
                 // from elsewhere, e.g. the smoke hook or the bars' look menu
-                MobileFx.frameCounterProperty().set(false);
+                MobileFx.frameCounterVisibleProperty().set(false);
                 MobileTheme.appearanceProperty().set(Appearance.LIGHT);
                 MobileTheme.animationsProperty().set(Animations.FULL);
                 MobileTheme.androidMotionProperty().set(AndroidMotion.STANDARD);
@@ -108,7 +108,7 @@ public class SettingsPageTest {
     public void showsTheNavigationWhereItsBarIsDrawn() throws Exception {
         var root = startOnSettings(MobileOs.IOS, Animations.OFF);
         var rows = rows(root);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var bars = (SystemBarsPreview) root.lookup(".system-bars-preview");
             assertTrue(lines(rows).contains("Material navigation"));
             bars.setNavigationBarVisible(false);
@@ -124,7 +124,7 @@ public class SettingsPageTest {
     public void offersQuitInKioskMode() throws Exception {
         var plain = startOnSettings(MobileOs.IOS, Animations.OFF);
         var plainRows = rows(plain);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertFalse(lines(plainRows).contains("Quit"));
             plain.getScene().getWindow().hide();
         });
@@ -132,7 +132,7 @@ public class SettingsPageTest {
         try {
             var root = startOnSettings(MobileOs.IOS, Animations.OFF);
             var rows = rows(root);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals("Quit", lines(rows).getLast());
                 root.getScene().getWindow().hide();
             });
@@ -146,15 +146,15 @@ public class SettingsPageTest {
     public void saysWhatTheTestPagesAndTheAppAre() throws Exception {
         var root = startOnSettings(MobileOs.IOS, Animations.OFF);
         var rows = rows(root);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var developer = (ListGroup) row(rows, "Test pages").getParent().getParent();
             assertEquals("Tools for checking how the app draws and behaves.",
                     ((Label) developer.getChildren().getLast()).getText());
             assertFalse(row(rows, "Version").getValue().isEmpty());
             row(rows, "About").fireEvent(new ActionEvent());
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var sheet = root.lookup(".bottom-sheet");
             assertTrue(sheet.lookupAll(".label").stream().anyMatch(label -> Sampler.ABOUT.equals(((Label) label).getText())));
             // the versions the test runs on, as numbers without their builds
@@ -164,8 +164,8 @@ public class SettingsPageTest {
             assertTrue(versions.getFirst().matches("JavaFX \\d[^+\\s]*\nJava " + Runtime.version().feature() + "\\.\\d+\\.\\d+"), versions.getFirst());
             row(rows, "Open source licenses").fireEvent(new ActionEvent());
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var licenses = (LicensesPage) ((Shell) root.getContent()).getCurrentPage();
             assertTrue(licenses.getLicenses().stream().noneMatch(license -> license.getName().equals("Android robot")));
             var names = licenses.getLicenses().stream().map(LicensesPage.License::getName).toList();
@@ -187,16 +187,16 @@ public class SettingsPageTest {
     @Test
     public void switchesThePlatformWithMotionOn() throws Exception {
         var errors = new CopyOnWriteArrayList<Throwable>();
-        var handler = FxTester.runAndWait(() -> Thread.currentThread().getUncaughtExceptionHandler());
-        FxTester.runAndWait(() -> Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> errors.add(error)));
+        var handler = FxTestToolkit.runAndWait(() -> Thread.currentThread().getUncaughtExceptionHandler());
+        FxTestToolkit.runAndWait(() -> Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> errors.add(error)));
         try {
             for (MobileOs start : PLATFORMS) {
-                MobileOs other = start == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS;
+                MobileOs other = start.isIos() ? MobileOs.ANDROID : MobileOs.IOS;
                 var root = startOnSettings(start, Animations.FULL);
                 var rows = rows(root);
                 choose(root, rows, "Platform", List.of("iOS", "Material"), text(start), text(other));
-                FxTester.waitForEvents();
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.waitForEvents();
+                FxTestToolkit.runAndWait(() -> {
                     assertEquals(other, MobileTheme.getPlatform(), start.name());
                     assertEquals(MobileTheme.getStylesheet(other), Application.getUserAgentStylesheet(), start.name());
                     assertEquals(List.of(text(other), "System", "Default", "Gestures", "Full", "Standard"), values(rows), start + " in " + other);
@@ -204,39 +204,39 @@ public class SettingsPageTest {
                 });
             }
         } finally {
-            FxTester.runAndWait(() -> Thread.currentThread().setUncaughtExceptionHandler(handler));
+            FxTestToolkit.runAndWait(() -> Thread.currentThread().setUncaughtExceptionHandler(handler));
         }
         assertEquals(List.of(), errors);
     }
 
     // the sampler as it starts, on its second tab after a tap on it
     private static MobileRoot startOnSettings(MobileOs platform, Animations animations) throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
             MobileTheme.appearanceProperty().set(Appearance.SYSTEM);
             MobileTheme.animationsProperty().set(animations);
             MobileTheme.androidMotionProperty().set(AndroidMotion.STANDARD);
             MobileTheme.setAccent(null);
         });
-        var root = CatalogTest.startSampler(393, 852);
-        FxTester.runAndWait(() -> {
+        var root = CatalogPageTest.startSampler(393, 852);
+        FxTestToolkit.runAndWait(() -> {
             var tab = root.lookup("#tab-settings");
             assertEquals("Settings", tab.getAccessibleText(), platform.name());
             tab.executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertInstanceOf(SettingsPage.class, ((Shell) root.getContent()).getCurrentPage(), platform.name()));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> assertInstanceOf(SettingsPage.class, ((Shell) root.getContent()).getCurrentPage(), platform.name()));
         return root;
     }
 
     // A tap on the row opens the platform's choice with a check at the current value, the menu at the value on iOS
     // and the dialog with its title on Android, and a tap on a choice sets the value and closes the menu or dialog
     private static void choose(MobileRoot root, VBox rows, String title, List<String> choices, String checked, String choice) throws Exception {
-        boolean ios = FxTester.runAndWait(() -> MobileTheme.getPlatform() == MobileOs.IOS);
+        boolean ios = FxTestToolkit.runAndWait(() -> MobileTheme.getPlatform().isIos());
         String form = ios ? ".scene-menu" : ".scene-dialog";
-        FxTester.runAndWait(() -> row(rows, title).fireEvent(new ActionEvent()));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> row(rows, title).fireEvent(new ActionEvent()));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var shown = root.lookup(form);
             if (!ios) {
                 assertEquals(title, ((SceneDialog) shown).getDialogPane().getHeaderText());
@@ -255,12 +255,12 @@ public class SettingsPageTest {
                     .filter(row -> choice.equals(row.queryAccessibleAttribute(AccessibleAttribute.TEXT))).findFirst().orElseThrow()
                     .executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> root.lookup(form) == null));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> root.lookup(form) == null));
     }
 
     private static VBox rows(MobileRoot root) {
         // in the scroll pane, below the large title that the app bar puts above them
-        return FxTester.runAndWait(() -> (VBox) ((Shell) root.getContent()).getCurrentPage().getContent().lookup(".list-group").getParent());
+        return FxTestToolkit.runAndWait(() -> (VBox) ((Shell) root.getContent()).getCurrentPage().getContent().lookup(".list-group").getParent());
     }
 
     private static ListItem row(VBox rows, String title) {
@@ -290,7 +290,7 @@ public class SettingsPageTest {
 
     // the Platform row's value
     private static String text(MobileOs platform) {
-        return platform == MobileOs.IOS ? "iOS" : "Material";
+        return platform.isIos() ? "iOS" : "Material";
     }
 
     // the value at the end of each row that opens a choice

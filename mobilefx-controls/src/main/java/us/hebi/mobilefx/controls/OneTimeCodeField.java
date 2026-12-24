@@ -29,7 +29,7 @@ import java.util.List;
  * OneTimeCodeField: a box per digit ("box", :filled once it has one, :current where the next goes) of a code sent by
  * message, as the six boxes of Apple's two-factor sign-in. Neither UIKit nor Compose ships one. The boxes show one
  * text field over them, so typing, pasting, and the system keyboard work as in any field. The keyboard is the number
- * pad with the one-time code that iOS and Android offer from a message ({@link InputTraits.Keys#ONE_TIME_CODE}). A
+ * pad with the one-time code that iOS and Android offer from a message ({@link InputTraits.KeyboardType#ONE_TIME_CODE}). A
  * digit goes after the last one, and backspace removes the last one. A whole code pasted or filled in replaces the
  * digits. A filled field calls {@link #onCompleteProperty}. :invalid marks a wrong code until the next edit, with the
  * {@link #problemProperty} under the boxes to say what is wrong.
@@ -68,11 +68,11 @@ public class OneTimeCodeField extends Region {
             }
         });
         field.focusedProperty().addListener(obs -> update());
-        field.skinProperty().addListener(obs -> blinkWithTheField());
-        InputTraits.setKeyboard(field, InputTraits.Keys.ONE_TIME_CODE);
+        field.skinProperty().addListener(obs -> bindCaretBlink());
+        InputTraits.setKeyboardType(field, InputTraits.KeyboardType.ONE_TIME_CODE);
         InputTraits.setContentType(field, InputTraits.ContentType.ONE_TIME_CODE);
         getChildren().addAll(boxes, caret, field, problem);
-        layoutBoxes();
+        createBoxes();
     }
 
     public OneTimeCodeField(int length) {
@@ -83,7 +83,7 @@ public class OneTimeCodeField extends Region {
     /**
      * The field the boxes show, for its focus and listeners
      */
-    public TextField getField() {
+    public TextField getEditor() {
         return field;
     }
 
@@ -210,8 +210,8 @@ public class OneTimeCodeField extends Region {
         int next = getCode().length();
         if (next < boxes.getChildren().size()) {
             var box = boxes.getChildren().get(next);
-            double caretWidth = Skins.width(caret);
-            double caretHeight = Skins.height(caret);
+            double caretWidth = Skins.computeWidth(caret);
+            double caretHeight = Skins.computeHeight(caret);
             caret.resizeRelocate(snapPositionX(boxes.getLayoutX() + box.getLayoutX() + (box.getLayoutBounds().getWidth() - caretWidth) / 2),
                     snapPositionY(boxes.getLayoutY() + box.getLayoutY() + (box.getLayoutBounds().getHeight() - caretHeight) / 2),
                     snapSizeX(caretWidth), snapSizeY(caretHeight));
@@ -250,7 +250,7 @@ public class OneTimeCodeField extends Region {
         return change;
     }
 
-    private void layoutBoxes() {
+    private void createBoxes() {
         int count = Math.max(1, getLength());
         var created = new ArrayList<Label>(count);
         for (int i = 0; i < count; i++) {
@@ -278,8 +278,8 @@ public class OneTimeCodeField extends Region {
         requestLayout();
     }
 
-    // The theme's skin blinks the field's own caret, which the stylesheet hides, like this one in the box.
-    private void blinkWithTheField() {
+    // The stylesheet hides the caret of the field, but the skin still blinks it. The caret in the box blinks with it.
+    private void bindCaretBlink() {
         caret.opacityProperty().unbind();
         if (field.getProperties().get(Caret.class) instanceof Path path) {
             caret.opacityProperty().bind(path.opacityProperty());
@@ -295,7 +295,7 @@ public class OneTimeCodeField extends Region {
     private final IntegerProperty length = new SimpleIntegerProperty(this, "length", DEFAULT_LENGTH) {
         @Override
         protected void invalidated() {
-            layoutBoxes();
+            createBoxes();
         }
     };
     private final ObjectProperty<EventHandler<ActionEvent>> onComplete = new SimpleObjectProperty<>(this, "onComplete");

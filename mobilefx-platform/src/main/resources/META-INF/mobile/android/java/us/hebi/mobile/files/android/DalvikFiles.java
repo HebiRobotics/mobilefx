@@ -56,7 +56,7 @@ public final class DalvikFiles extends ContentProvider {
 
     // Without an activity the app is in the background, where Android 10 lets it start no activity
     static void share(String[] paths, String subject) {
-        Activity activity = MobileHost.current();
+        Activity activity = MobileHost.getCurrentActivity();
         if (activity == null) {
             Log.e(TAG, "no activity to share from");
             return;
@@ -65,7 +65,7 @@ public final class DalvikFiles extends ContentProvider {
         String type = null;
         for (String path : paths) {
             uris.add(new Uri.Builder().scheme("content").authority(activity.getPackageName() + AUTHORITY_SUFFIX).path(path).build());
-            String fileType = typeOf(path);
+            String fileType = getMimeType(path);
             type = type == null || type.equals(fileType) ? fileType : "*/*";
         }
         Intent send = new Intent(uris.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE);
@@ -94,7 +94,7 @@ public final class DalvikFiles extends ContentProvider {
     }
 
     static void shareText(String text, String subject) {
-        Activity activity = MobileHost.current();
+        Activity activity = MobileHost.getCurrentActivity();
         if (activity == null) {
             Log.e(TAG, "no activity to share from");
             return;
@@ -152,7 +152,7 @@ public final class DalvikFiles extends ContentProvider {
 
     private static boolean startPick(final Context context, Intent pick, final File target, final Set<String> wanted,
                                      final int maxCount, final long request) {
-        return MobileHost.startForResult(pick, new MobileHost.ActivityResult() {
+        return MobileHost.startForResult(pick, new MobileHost.ActivityResultListener() {
             @Override
             public void onResult(int resultCode, Intent data) {
                 final List<Uri> uris = new ArrayList<>();
@@ -214,7 +214,7 @@ public final class DalvikFiles extends ContentProvider {
 
     // Staged under a dot name in the directory, then moved over a file of the document's name
     private static File copy(ContentResolver resolver, Uri uri, File directory, Set<String> wanted, int index, Set<String> names) {
-        String original = nameOf(resolver, uri, index);
+        String original = getFileName(resolver, uri, index);
         int dot = original.lastIndexOf('.');
         if (!wanted.isEmpty() && !wanted.contains(dot < 0 ? "" : original.substring(dot + 1).toLowerCase(Locale.ROOT))) {
             Log.i(TAG, "skipped " + original + ", not one of " + wanted);
@@ -246,8 +246,8 @@ public final class DalvikFiles extends ContentProvider {
         return copy;
     }
 
-    // The provider's name for the document. A content URI's path does not have to end with it
-    private static String nameOf(ContentResolver resolver, Uri uri, int index) {
+    // The name of the document from the provider. The path of a content URI does not have to end with this name
+    private static String getFileName(ContentResolver resolver, Uri uri, int index) {
         String name = null;
         try (Cursor cursor = resolver.query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) {
@@ -259,15 +259,15 @@ public final class DalvikFiles extends ContentProvider {
         return name == null || name.isEmpty() ? "picked-" + index : name.replace('/', '_');
     }
 
-    private static String typeOf(String path) {
+    private static String getMimeType(String path) {
         int dot = path.lastIndexOf('.');
         String extension = dot < 0 ? "" : path.substring(dot + 1).toLowerCase(Locale.ROOT);
         String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
         return type == null ? "application/octet-stream" : type;
     }
 
-    // Only the app's data directory. A grant for anything else is a bug
-    private File fileOf(Uri uri) throws FileNotFoundException {
+    // Only files in the data directory of the app. A grant for anything else is a bug
+    private File toFile(Uri uri) throws FileNotFoundException {
         try {
             File file = new File(uri.getPath()).getCanonicalFile();
             String root = getContext().getFilesDir().getParentFile().getCanonicalPath() + File.separator;
@@ -290,7 +290,7 @@ public final class DalvikFiles extends ContentProvider {
         if (!"r".equals(mode)) {
             throw new SecurityException("read only: " + uri);
         }
-        return ParcelFileDescriptor.open(fileOf(uri), ParcelFileDescriptor.MODE_READ_ONLY);
+        return ParcelFileDescriptor.open(toFile(uri), ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
     // The name and size that mail and the like show
@@ -298,7 +298,7 @@ public final class DalvikFiles extends ContentProvider {
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
         File file;
         try {
-            file = fileOf(uri);
+            file = toFile(uri);
         } catch (FileNotFoundException e) {
             return null;
         }
@@ -323,7 +323,7 @@ public final class DalvikFiles extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
-        return typeOf(uri.getPath());
+        return getMimeType(uri.getPath());
     }
 
     @Override

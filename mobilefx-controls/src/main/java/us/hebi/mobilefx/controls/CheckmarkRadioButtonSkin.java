@@ -21,7 +21,7 @@ public class CheckmarkRadioButtonSkin extends RadioButtonSkin {
 
     public CheckmarkRadioButtonSkin(RadioButton control) {
         super(control);
-        radio = Skins.part(this, "radio");
+        radio = Skins.findPart(this, "radio");
     }
 
     // RadioButtonSkin's with the sides swapped. The text takes what the mark leaves

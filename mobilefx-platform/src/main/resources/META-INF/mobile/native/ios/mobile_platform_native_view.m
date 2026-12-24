@@ -50,9 +50,9 @@ static void onMain(dispatch_block_t block) {
     }
 }
 
-// Origin and size snapped to the device's pixels separately, and hidden while not shown or empty. Nested in a caller's
-// transaction, the change commits with that transaction
-static void apply(MobilePlatformNativeView *entry) {
+// Snaps the origin and the size to the pixels of the device separately, and hides the view while it is not shown or
+// empty. If the caller has an open transaction, the change commits with that transaction
+static void updateView(MobilePlatformNativeView *entry) {
     UIView *view = entry.view;
     if (view == nil) {
         return;
@@ -81,7 +81,7 @@ static void apply(MobilePlatformNativeView *entry) {
     [CATransaction commit];
 }
 
-static void place(UIView *view) {
+static void insertIntoParent(UIView *view) {
     if (view == nil) {
         return;
     }
@@ -106,8 +106,8 @@ int mobile_platform_native_view_add(UIView *(^create)(void), void (^close)(UIVie
             views = [NSMutableDictionary dictionary];
         }
         views[@(viewId)] = entry;
-        place(entry.view);
-        apply(entry);
+        insertIntoParent(entry.view);
+        updateView(entry);
     });
     return viewId;
 }
@@ -115,7 +115,7 @@ int mobile_platform_native_view_add(UIView *(^create)(void), void (^close)(UIVie
 void mobile_platform_native_view_set_parent(void (^insert)(UIView *view)) {
     insertView = insert;
     for (NSNumber *viewId in [views.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
-        place(views[viewId].view);
+        insertIntoParent(views[viewId].view);
     }
 }
 
@@ -162,7 +162,7 @@ void mobile_platform_native_view_apply(id taken) {
         if (change.hasInteractive) {
             entry.interactive = change.interactive;
         }
-        apply(entry);
+        updateView(entry);
     }
 }
 
@@ -216,7 +216,7 @@ void mobile_platform_native_view_set_frame(int viewId, double x, double y, doubl
     withEntry(viewId, ^(MobilePlatformNativeView *entry) {
         entry.frame = CGRectMake(x, y, width, height);
         entry.hasFrame = YES;
-        apply(entry);
+        updateView(entry);
     });
 }
 
@@ -231,7 +231,7 @@ void mobile_platform_native_view_set_shown(int viewId, int shown) {
     }
     withEntry(viewId, ^(MobilePlatformNativeView *entry) {
         entry.shown = shown != 0;
-        apply(entry);
+        updateView(entry);
     });
 }
 

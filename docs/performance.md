@@ -6,7 +6,7 @@ The library's own styles follow the list below, and an app's own CSS and control
 
 The sampler's `SlowPathsTest` walks every sampler page on iOS and Android. It also covers the pressed, selected, focused, and disabled states and the dialogs, sheets, and menus opened by the pages. The test fails when a node takes one of these paths and is not in its list of accepted nodes, so a style change that adds a slow path shows up in the build.
 
-An app's own test can do the same on its scene with `SlowPaths.assertNone(root)` from `us.hebi.mobilefx.testing`. Called after CSS and layout, it fails and lists each node and rule it finds. `SlowPaths.find` lists them instead of failing. On a phone, `SlowPathsOverlay.install(root)` outlines them on the screen once its `showingProperty()` is set, for example from a switch in the developer settings. The outlines are redrawn after a tap and when a new page or overlay stops moving. They cost nothing while the app is at rest.
+An app's own test can do the same on its scene with `SlowPaths.assertNone(root)` from `us.hebi.mobilefx.testing`. Called after CSS and layout, it fails and lists each node and rule it finds. `SlowPaths.find` lists them instead of failing. On a phone, `SlowPathOutlines.install(root)` outlines them on the screen once its `showingProperty()` is set, for example from a switch in the developer settings. The outlines are redrawn after a tap and when a new page or overlay stops moving. They cost nothing while the app is at rest.
 
 ## What to avoid
 
@@ -81,4 +81,8 @@ Measure an image built at the default optimization level (`-O2`). `-Dnative.opti
 
 ## Measuring
 
-`SlowPathsTest` counts slow paths on the JVM, but it does not measure frame rates. The desktop JVM keeps some slow paths avoided by the phone images, and the test counts them the way the phones draw. We measure frame rates on the phones with the sampler's frame counter (Settings, Developer) while a page scrolls. A still page should show 0 fps. Any app can turn on the same counter with `-Dmobilefx.frameCounter=true` as a start parameter or with `MobileFx.frameCounterProperty()`. A screen at 120 Hz cannot show a gain on a page that already reaches 118 to 120 frames per second, so compare on a page that is below that.
+`SlowPathsTest` counts slow paths on the JVM, but it does not measure frame rates. It counts them the way the phones draw, because the desktop JVM still has some slow paths that the phone images avoid.
+
+Frame rates have to be measured on a phone with the frame counter while a page scrolls. The sampler has a switch for the counter in the developer settings. Other apps can turn it on with the start parameter `-Dmobilefx.frameCounter=true` or with `MobileFx.frameCounterVisibleProperty()`.
+
+A still page should show 0 fps. A 120 Hz screen cannot show a gain on a page that already reaches 118 to 120 frames per second, so compare on a slower page.

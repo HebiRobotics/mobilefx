@@ -20,9 +20,9 @@ final class DonePage extends Page {
         var welcome = new EmptyState(Icons.CHECK_CIRCLE, "You are signed in", "Welcome, " + email + ".");
         welcome.setAction(startOver);
         VBox.setVgrow(welcome, Priority.ALWAYS);
-        var content = new VBox(SignInApp.step(3), welcome);
+        var content = new VBox(SignInSteps.createProgress(3), welcome);
         content.getStyleClass().add("sign-in");
-        content.getStylesheets().add(SignInApp.STYLESHEET);
+        content.getStylesheets().add(SignInSteps.STYLESHEET);
         setContent(content);
         setTabBarVisible(false);
     }

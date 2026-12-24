@@ -96,7 +96,7 @@ public final class BleConnection implements AutoCloseable {
      * Discovering again returns what the device has now
      */
     public CompletableFuture<List<BleService>> discoverServices() {
-        return request(BleService::services, request -> discover0(id, request));
+        return sendRequest(BleService::parseServices, request -> discover0(id, request));
     }
 
     /**
@@ -106,7 +106,7 @@ public final class BleConnection implements AutoCloseable {
     public CompletableFuture<byte[]> read(UUID service, UUID characteristic) {
         String serviceUuid = service.toString();
         String characteristicUuid = characteristic.toString();
-        return request(value -> value, request -> read0(id, request, serviceUuid, characteristicUuid));
+        return sendRequest(value -> value, request -> read0(id, request, serviceUuid, characteristicUuid));
     }
 
     /**
@@ -125,7 +125,7 @@ public final class BleConnection implements AutoCloseable {
             throw new IllegalArgumentException(value.length + " bytes, at most " + max + " go in one write "
                     + (withResponse ? "with" : "without") + " response");
         }
-        return request(none -> null, request -> write0(id, request, serviceUuid, characteristicUuid, value, withResponse));
+        return sendRequest(none -> null, request -> write0(id, request, serviceUuid, characteristicUuid, value, withResponse));
     }
 
     /**
@@ -152,7 +152,7 @@ public final class BleConnection implements AutoCloseable {
         if (packetId < 0 || packetId > 0xFFFF) {
             throw new IllegalArgumentException("packet id " + packetId + ", 0 to 65535");
         }
-        return request(none -> null,
+        return sendRequest(none -> null,
                 request -> subscribe0(id, request, serviceUuid, characteristicUuid, packetId, true));
     }
 
@@ -162,7 +162,7 @@ public final class BleConnection implements AutoCloseable {
     public CompletableFuture<Void> unsubscribe(UUID service, UUID characteristic) {
         String serviceUuid = service.toString();
         String characteristicUuid = characteristic.toString();
-        return request(none -> null, request -> subscribe0(id, request, serviceUuid, characteristicUuid, 0, false));
+        return sendRequest(none -> null, request -> subscribe0(id, request, serviceUuid, characteristicUuid, 0, false));
     }
 
     /**
@@ -277,12 +277,12 @@ public final class BleConnection implements AutoCloseable {
         ringOpen0(connection.id, RING_BYTES);
         connect0(connection.id, deviceId);
         // after connect0, so a short timeout closes what the natives opened
-        CompletableFuture.delayedExecutor(timeout.toNanos(), TimeUnit.NANOSECONDS).execute(() -> connection.timedOut(timeout));
+        CompletableFuture.delayedExecutor(timeout.toNanos(), TimeUnit.NANOSECONDS).execute(() -> connection.closeIfConnecting(timeout));
         return connection.opened;
     }
 
     // Ends a connect that is still under way
-    void timedOut(Duration timeout) {
+    void closeIfConnecting(Duration timeout) {
         String within = timeout.getNano() == 0 ? timeout.getSeconds() + " s"
                 : timeout.toMillis() + (timeout.getNano() % 1_000_000 == 0 ? 0 : 1) + " ms";
         close(new TimeoutException("not connected within " + within), true);
@@ -293,14 +293,14 @@ public final class BleConnection implements AutoCloseable {
         return connections.get(id);
     }
 
-    static void connected(int connection, int code, String reason) {
+    static void deliverConnection(int connection, int code, String reason) {
         BleConnection open = find(connection);
         if (open != null) {
             open.onConnection(code, reason);
         }
     }
 
-    static void answered(int connection, long request, int code, byte[] value, String reason) {
+    static void deliverResult(int connection, long request, int code, byte[] value, String reason) {
         BleConnection open = find(connection);
         if (open == null) {
             return;
@@ -315,12 +315,12 @@ public final class BleConnection implements AutoCloseable {
         if (code == DONE) {
             answered.complete(value);
         } else {
-            answered.future.completeExceptionally(failure(code, reason));
+            answered.future.completeExceptionally(createException(code, reason));
         }
     }
 
     // The requests waiting for an answer, for the tests
-    List<Long> waiting() {
+    List<Long> getWaitingRequests() {
         synchronized (lock) {
             return new ArrayList<>(requests.keySet());
         }
@@ -335,9 +335,9 @@ public final class BleConnection implements AutoCloseable {
         this.deviceId = deviceId;
     }
 
-    // The natives' reason, a word where they gave none
-    private static MobileServiceException failure(int code, String reason) {
-        return MobileBluetooth.failure(code, reason != null ? reason : "the system failed");
+    // With the reason from the native code, or a generic text if there is none
+    private static MobileServiceException createException(int code, String reason) {
+        return MobileBluetooth.createException(code, reason != null ? reason : "the system failed");
     }
 
     // Closes first and then fails the waiting requests, so a handler that connects again finds the device free. With
@@ -398,7 +398,7 @@ public final class BleConnection implements AutoCloseable {
             }
             return;
         }
-        MobileServiceException failure = failure(code, reason);
+        MobileServiceException failure = createException(code, reason);
         boolean wasOpen;
         List<Request<?>> failed;
         synchronized (lock) {
@@ -423,8 +423,9 @@ public final class BleConnection implements AutoCloseable {
         }
     }
 
-    // Registers the request, then start passes its number to the natives outside the lock
-    private <T> CompletableFuture<T> request(Function<byte[], T> result, LongConsumer start) {
+    // Registers the request and then calls start outside of the lock, which passes the request number to the native
+    // code
+    private <T> CompletableFuture<T> sendRequest(Function<byte[], T> result, LongConsumer start) {
         Request<T> request = new Request<>(result);
         long number = 0;
         MobileServiceException failure = null;
@@ -464,17 +465,17 @@ public final class BleConnection implements AutoCloseable {
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onConnection(IsolateThread thread, int connection, int code, CCharPointer reason) {
-        connected(connection, code, reason.isNull() ? null : CTypeConversion.toJavaString(reason));
+        deliverConnection(connection, code, reason.isNull() ? null : CTypeConversion.toJavaString(reason));
     }
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onResult(IsolateThread thread, int connection, long request, int code, CCharPointer bytes, int length,
                          CCharPointer reason) {
-        answered(connection, request, code, bytes(bytes, length), reason.isNull() ? null : CTypeConversion.toJavaString(reason));
+        deliverResult(connection, request, code, copyBytes(bytes, length), reason.isNull() ? null : CTypeConversion.toJavaString(reason));
     }
 
-    private static byte[] bytes(CCharPointer bytes, int length) {
+    private static byte[] copyBytes(CCharPointer bytes, int length) {
         byte[] copy = new byte[length];
         for (int i = 0; i < length; i++) {
             copy[i] = bytes.read(i);
@@ -512,60 +513,60 @@ public final class BleConnection implements AutoCloseable {
     // ================== NATIVE SECTION ==================
 
     private static void connect0(int connection, String deviceId) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void disconnect0(int connection) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void discover0(int connection, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void read0(int connection, long request, String service, String characteristic) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void write0(int connection, long request, String service, String characteristic, byte[] value,
                                boolean withResponse) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // Off with packetId 0
     private static void subscribe0(int connection, long request, String service, String characteristic,
                                    int packetId, boolean on) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static int maxWriteLength0(int connection, int withResponse) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return withResponse != 0 ? 512 : 20;
     }
 
     // see META-INF/mobile/native/common/mobile_bluetooth_ring.h
     private static void ringOpen0(int connection, int capacity) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // The packets moved into dst
     private static int ringRead0(int connection, CCharPointer dst, int room) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static long ringDropped0(int connection) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static void ringClose0(int connection) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // The memory of a direct buffer, freed with the buffer
     private static long address0(ByteBuffer direct) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 

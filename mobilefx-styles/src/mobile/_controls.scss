@@ -956,7 +956,7 @@ $tab-badge-offset-y: null !default;
   // UIDatePicker's compact style: the date in a gray rounded rect as wide as its text, without an arrow and
   // without text entry (CalendarDatePickerSkin), the text in the tint while the calendar shows.
   .combo-box-base.date-picker {
-    -mobile-width: selected;
+    -mobile-sizing-strategy: selected;
 
     &, &:focused, &:hover, &:showing {
       -fx-background-color: -color-secondary-container;
@@ -2209,7 +2209,7 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
-  // the title in a row below the tab bar's, as high as the bar's (TopAppBar.setTitleBelow)
+  // the title in a row below the tab bar's, as high as the bar's (TopAppBar.setTabBarInRow)
   .top-app-bar:title-below {
     -fx-padding: list.nth($top-app-bar-padding, 1) list.nth($top-app-bar-padding, 2) $bar-height list.nth($top-app-bar-padding, 2);
   }
@@ -2297,7 +2297,7 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 // short screens (phones in landscape) give the list more room
-.shell:compact {
+.shell:compact-height {
   // Compose's short navigation bar keeps its 64 dp at a compact height (ShortNavigationBar.kt)
   @if $ios {
     .tab-bar .tab {
@@ -2565,7 +2565,8 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// Shell's back button and Icons.backArrow() have UIKit's chevron and Material's arrow
+// the back button of Shell and Icons.createBackArrow() contain both icons, the chevron of UIKit and the arrow of Material,
+// and the theme hides one
 .back-button .icon-#{if($ios, "arrow_back", "back")}, .back-arrow .icon-#{if($ios, "arrow_back", "back")} {
   visibility: hidden;
 }
@@ -2743,7 +2744,7 @@ $ios-safe-area-bottom: 34px !default;
 
 /* Lists */
 
-// a finger scrolls them like a Shell page, see Scrolling
+// a finger scrolls them like a Shell page, see FingerScroller
 .scroll-pane {
   -fx-skin: "us.hebi.mobilefx.controls.ScrollingScrollPaneSkin";
 }
@@ -2807,7 +2808,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// The stock bar of a scroller, which Scrolling shows while the content moves. The padding keeps the thumb off
+// The stock bar of a scroller, which FingerScroller shows while the content moves. The padding keeps the thumb off
 // the edge and the ends, AtlantaFX's radius rounds its ends.
 .scroll-bar {
   -fx-background-color: $scroll-bar-track;
@@ -3303,12 +3304,14 @@ $ios-safe-area-bottom: 34px !default;
     @include type(title-large);
   }
 
-  // the title with closeAction's button at its trailing end, on iOS UIKit's X on tertiarySystemFill, not measured
+  // The title with the button of setCloseAction at the trailing end. On iOS the button is the X of UIKit on
+  // tertiarySystemFill, not measured.
   > .header {
     -fx-alignment: center-left;
     -fx-padding: 0 8px 0 0;
 
-    // closeAction's button leading beside headerAction's, the title after it at the bar's inset
+    // If there is also an action from setHeaderAction, the button of setCloseAction is at the leading end. The title is
+    // after the button with the inset of the title in the bar.
     &.leading-close {
       -fx-padding: 0 8px;
 
@@ -3467,7 +3470,7 @@ $ios-safe-area-bottom: 34px !default;
   -fx-padding: $top if($ios, $scroll-bar-margin, 0) $bottom 0;
 }
 
-// What stays while the content scrolls or is pulled past the end (SheetFrame), as in UIKit and Compose
+// What stays while the content scrolls or is pulled past the end (SheetChrome), as in UIKit and Compose
 .bottom-sheet-scroll {
   > .surface {
     -fx-background-color: if($ios, -color-list-cell, -color-surface-container-low);
@@ -3516,7 +3519,7 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     // The pinned header's fill, with the surface's round corners. One radius, whose bottom corners reach below the
-    // header, where a clip cuts them off (SheetFrame).
+    // header, where a clip cuts them off (SheetChrome).
     > .header-surface {
       -fx-background-color: -color-list-cell;
       -fx-background-insets: 0 0 (-2 * $bottom-sheet-radius) 0;
@@ -3631,7 +3634,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   // UIKit's on an iPhone, at large() with its end above the display's round corner (measured, iOS 27)
-  .bottom-sheet-scroll:compact > .scroll-bar:vertical {
+  .bottom-sheet-scroll:compact-width > .scroll-bar:vertical {
     @include sheet-scroll-bar(41px, $scroll-bar-end-margin);
   }
 
@@ -3690,18 +3693,18 @@ $ios-safe-area-bottom: 34px !default;
 
   // iOS's only, Android's covers the window
   @if $ios {
-    &:bottom > .sheet-card {
+    &:full-width > .sheet-card {
       -fx-background-radius: $bottom-sheet-radius;
     }
 
     // Only the page and its top app bar draw the corners. What is under them starts below as a plain rectangle, since each
     // round surface of this size costs an iPhone fill rate.
-    &:bottom:resting > .sheet-card, &:bottom:resting > .sheet-card > .shell > .frame {
+    &:full-width:resting > .sheet-card, &:full-width:resting > .sheet-card > .shell > .frame {
       -fx-background-radius: 0;
       -fx-background-insets: $bottom-sheet-radius 0 0 0;
     }
 
-    &:bottom:resting > .sheet-card > .shell > .frame > * > .pages > .page {
+    &:full-width:resting > .sheet-card > .shell > .frame > * > .pages > .page {
       &, > .top-app-bar {
         -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius 0 0;
       }
@@ -3721,7 +3724,7 @@ $ios-safe-area-bottom: 34px !default;
 // not on its card, since JavaFX 27 asks only a simple selector for its @media (SimpleSelector.applies).
 @if $ios {
   @media (prefers-color-scheme: dark) {
-    .page-sheet:bottom, .page-sheet:centered {
+    .page-sheet:full-width, .page-sheet:centered {
       @each $name, $value in $elevated-dark {
         -color-#{$name}: $value;
       }
@@ -3786,7 +3789,7 @@ $ios-safe-area-bottom: 34px !default;
     transition: -fx-min-width $motion-medium ease-out, -fx-max-width $motion-medium ease-out;
   }
 
-  // UIButton takes its highlighted colors in one frame and fades back after the release (:released, LiftBand), at
+  // UIButton takes its highlighted colors in one frame and fades back after the release (:released, ButtonTouch), at
   // once for a long press that lifts it. Colors set by code, a selection or isEnabled, change at once.
   .button, .toggle-button, .menu-button, .split-menu-button, .hyperlink {
     &:released {
@@ -3834,11 +3837,11 @@ $ios-safe-area-bottom: 34px !default;
     transition: all 0ms;
   }
 
-  .shell:compact .tab-bar .tab .pill {
+  .shell:compact-height .tab-bar .tab .pill {
     transition: -fx-background-color $motion-medium ease-out;
   }
 
-  .shell:compact .tab-bar .tab:active .pill {
+  .shell:compact-height .tab-bar .tab:active .pill {
     transition: all 0ms;
   }
 } @else {

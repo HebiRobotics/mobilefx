@@ -37,7 +37,7 @@ public final class MobileSettings {
     public static String getString(String key, String defaultValue) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            return desktop().getString(key, defaultValue);
+            return getDesktop().getString(key, defaultValue);
         }
         byte[] value;
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
@@ -49,7 +49,7 @@ public final class MobileSettings {
     public static boolean getBoolean(String key, boolean defaultValue) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            return desktop().getBoolean(key, defaultValue);
+            return getDesktop().getBoolean(key, defaultValue);
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
             return kind0(keyChars.get()) == BOOLEAN ? getBoolean0(keyChars.get()) != 0 : defaultValue;
@@ -67,7 +67,7 @@ public final class MobileSettings {
     public static long getLong(String key, long defaultValue) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            return desktop().getLong(key, defaultValue);
+            return getDesktop().getLong(key, defaultValue);
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
             return kind0(keyChars.get()) == LONG ? getLong0(keyChars.get()) : defaultValue;
@@ -80,7 +80,7 @@ public final class MobileSettings {
     public static double getDouble(String key, double defaultValue) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            return desktop().getDouble(key, defaultValue);
+            return getDesktop().getDouble(key, defaultValue);
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
             int kind = kind0(keyChars.get());
@@ -98,7 +98,7 @@ public final class MobileSettings {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(value, "value");
         if (isDesktop()) {
-            desktop().put(key, value);
+            getDesktop().put(key, value);
             return;
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key);
@@ -110,7 +110,7 @@ public final class MobileSettings {
     public static void putBoolean(String key, boolean value) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            desktop().put(key, value);
+            getDesktop().put(key, value);
             return;
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
@@ -125,7 +125,7 @@ public final class MobileSettings {
     public static void putLong(String key, long value) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            desktop().put(key, value);
+            getDesktop().put(key, value);
             return;
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
@@ -136,7 +136,7 @@ public final class MobileSettings {
     public static void putDouble(String key, double value) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            desktop().put(key, value);
+            getDesktop().put(key, value);
             return;
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
@@ -150,7 +150,7 @@ public final class MobileSettings {
     public static boolean contains(String key) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            return desktop().contains(key);
+            return getDesktop().contains(key);
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
             return kind0(keyChars.get()) != NONE;
@@ -160,7 +160,7 @@ public final class MobileSettings {
     public static void remove(String key) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            desktop().remove(key);
+            getDesktop().remove(key);
             return;
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
@@ -173,7 +173,7 @@ public final class MobileSettings {
      */
     public static void clear() {
         if (isDesktop()) {
-            desktop().clear();
+            getDesktop().clear();
             return;
         }
         clear0();
@@ -184,7 +184,7 @@ public final class MobileSettings {
      */
     public static void flush() {
         if (isDesktop()) {
-            desktop().flush();
+            getDesktop().flush();
             return;
         }
         flush0();
@@ -195,7 +195,7 @@ public final class MobileSettings {
      */
     public static Set<String> getKeys() {
         if (isDesktop()) {
-            return desktop().getKeys();
+            return getDesktop().getKeys();
         }
         byte[] keys = MobileNatives.toJavaBytes(1024, MobileSettings::keys0);
         Set<String> result = new LinkedHashSet<>();
@@ -224,7 +224,7 @@ public final class MobileSettings {
         return !MobilePlatform.isAndroid() && !MobilePlatform.isIos();
     }
 
-    private static synchronized DesktopSettings desktop() {
+    private static synchronized DesktopSettings getDesktop() {
         if (desktop == null) {
             desktop = new DesktopSettings(MobilePlatform.getSupportDirectory().resolve(DESKTOP_FILE));
         }
@@ -247,62 +247,62 @@ public final class MobileSettings {
     private static final int DOUBLE = 4;
 
     private static int kind0(CCharPointer key) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return NONE;
     }
 
     // The UTF-8 length, -1 if the key holds no string
     private static int getString0(CCharPointer key, CCharPointer chars, int capacity) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return -1;
     }
 
     private static int getBoolean0(CCharPointer key) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static long getLong0(CCharPointer key) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static double getDouble0(CCharPointer key) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static void putString0(CCharPointer key, CCharPointer value) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void putBoolean0(CCharPointer key, int value) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void putLong0(CCharPointer key, long value) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void putDouble0(CCharPointer key, double value) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void remove0(CCharPointer key) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void clear0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void flush0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // The keys in UTF-8, each ended by a 0, and their whole length
     private static int keys0(CCharPointer chars, int capacity) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return -1;
     }
 

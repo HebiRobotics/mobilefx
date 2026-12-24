@@ -41,6 +41,7 @@ import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SegmentedControl;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
 
 import java.util.List;
@@ -63,7 +64,13 @@ import java.util.concurrent.atomic.AtomicReference;
  * The controls are the platform's, so iOS and Android differ in the stylesheets only.
  */
 @Reachable(resources = {"viewer3d.css", "t8-actuator.mesh"})
-final class ViewerPage extends Page {
+public final class ViewerPage extends Page {
+
+    public static Shell create() {
+        var shell = new Shell();
+        shell.addTab("3D Viewer", Icons.VISIBILITY, new ViewerPage());
+        return shell;
+    }
 
     ViewerPage() {
         super("3D Viewer");
@@ -75,14 +82,14 @@ final class ViewerPage extends Page {
                 (bounds.getMinZ() + bounds.getMaxZ()) / 2);
         orbit = new OrbitCamera(center, HOME_AZIMUTH, HOME_ELEVATION, HOME_DISTANCE);
 
-        // no lights, so that JavaFX's default light at the camera shades it
-        var world = new Group(model, grid(center));
+        // no lights, so the model is shaded by the default light that JavaFX puts at the camera
+        var world = new Group(model, createGrid(center));
         view = new ViewerScene(world);
         view.setFill(Color.TRANSPARENT);
         view.setCamera(orbit.getCamera());
         view.setManaged(false);
 
-        InvalidationListener colors = obs -> takeGridColor();
+        InvalidationListener colors = obs -> updateGridColor();
         view.gridColorProperty().addListener(colors);
         view.surfaceColorProperty().addListener(colors);
 
@@ -121,7 +128,7 @@ final class ViewerPage extends Page {
                 MobileSensors.start(Sensor.ORIENTATION, TILT_HZ, this::onTilt);
             } else {
                 MobileSensors.stop(Sensor.ORIENTATION);
-                orbit.level();
+                orbit.returnToUpright();
             }
         });
         var spacer = new Region();
@@ -129,7 +136,7 @@ final class ViewerPage extends Page {
         var controls = MobileSensors.isAvailable(Sensor.ORIENTATION) ? new FloatingToolbar(presets, spacer, tilt, turntable)
                 : new FloatingToolbar(presets, spacer, turntable);
 
-        specs = specs(bounds);
+        specs = createSpecs(bounds);
         summary.setIcon(Icons.INFO);
         summary.setText("T8 actuator · A-2475-08 · 575 g");
         summary.getStyleClass().add(Styles.ELEVATED);
@@ -139,18 +146,18 @@ final class ViewerPage extends Page {
         // the model under the home indicator, the summary out of the system bars
         safeAreaProperty().addListener((obs, old, insets) -> StackPane.setMargin(summary, new Insets(16 + insets.getTop(),
                 16 + insets.getRight(), 16, 16 + insets.getLeft())));
-        keepTouches(controls);
-        keepTouches(summary);
+        consumeInputEvents(controls);
+        consumeInputEvents(summary);
 
         content.getStyleClass().add("viewer3d");
         content.getStylesheets().add(STYLESHEET);
         content.getChildren().setAll(view, summary);
-        content.addEventHandler(MouseEvent.MOUSE_PRESSED, this::pressed);
-        content.addEventHandler(MouseEvent.MOUSE_DRAGGED, this::dragged);
-        content.addEventHandler(MouseEvent.MOUSE_RELEASED, this::released);
-        content.addEventHandler(TouchEvent.ANY, this::touched);
-        content.addEventHandler(ScrollEvent.SCROLL, this::scrolled);
-        content.addEventHandler(ZoomEvent.ZOOM, this::zoomed);
+        content.addEventHandler(MouseEvent.MOUSE_PRESSED, this::onMousePressed);
+        content.addEventHandler(MouseEvent.MOUSE_DRAGGED, this::onMouseDragged);
+        content.addEventHandler(MouseEvent.MOUSE_RELEASED, this::onMouseReleased);
+        content.addEventHandler(TouchEvent.ANY, this::onTouch);
+        content.addEventHandler(ScrollEvent.SCROLL, this::onScroll);
+        content.addEventHandler(ZoomEvent.ZOOM, this::onZoom);
         content.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
                 tilt.setSelected(false);
@@ -212,15 +219,15 @@ final class ViewerPage extends Page {
         if (!(norm > 0 && Double.isFinite(norm))) {
             return;
         }
-        // the screen's axes are the phone's turned back by the rotation about z
-        var screen = Orientation.about(-rotation, 0, 0, 1);
-        var camera = SENSORS_TO_SCENE.times(new Orientation(w, x, y, z)).times(screen).times(CAMERA_TO_SCREEN);
+        // the axes of the screen are the axes of the phone, turned back around z by the rotation of the interface
+        var screen = Quaternion.createRotation(-rotation, 0, 0, 1);
+        var camera = SENSORS_TO_SCENE.multiply(new Quaternion(w, x, y, z)).multiply(screen).multiply(CAMERA_TO_SCREEN);
         if (tiltTurn == null) {
-            tiltTurn = Orientation.about(orbit.getAzimuth() - OrbitCamera.headingOf(camera), 0, 1, 0);
+            tiltTurn = Quaternion.createRotation(orbit.getAzimuth() - OrbitCamera.computeHeading(camera), 0, 1, 0);
             tiltView = tiltShown = orbit.getOrientation();
         }
-        tiltView = tiltView.toward(tiltTurn.times(camera), TILT_SMOOTHING);
-        if (tiltView.degreesTo(tiltShown) >= TILT_REST) {
+        tiltView = tiltView.interpolate(tiltTurn.multiply(camera), TILT_SMOOTHING);
+        if (tiltView.computeAngleDegrees(tiltShown) >= TILT_REST) {
             tiltShown = tiltView;
             orbit.lookAlong(tiltView);
         }
@@ -245,7 +252,7 @@ final class ViewerPage extends Page {
         presets.setSelectedIndex(HOME_PRESET);
     }
 
-    private void pressed(MouseEvent event) {
+    private void onMousePressed(MouseEvent event) {
         tilt.setSelected(false);
         pressX = lastX = event.getSceneX();
         pressY = lastY = event.getSceneY();
@@ -253,7 +260,7 @@ final class ViewerPage extends Page {
     }
 
     // a finger that stays within the slop is a tap, and two fingers leave the mouse's drags alone until all lift
-    private void dragged(MouseEvent event) {
+    private void onMouseDragged(MouseEvent event) {
         double dx = event.getSceneX() - lastX;
         double dy = event.getSceneY() - lastY;
         lastX = event.getSceneX();
@@ -263,18 +270,18 @@ final class ViewerPage extends Page {
             return;
         }
         if (event.isSecondaryButtonDown() || event.isMiddleButtonDown() || event.isShiftDown()) {
-            orbit.pan(dx, dy, shorterSide());
+            orbit.pan(dx, dy, getShorterSide());
         } else {
             orbit.orbit(dx, dy);
             presets.setSelectedIndex(-1);
         }
     }
 
-    private double shorterSide() {
+    private double getShorterSide() {
         return Math.min(content.getWidth(), content.getHeight());
     }
 
-    private void released(MouseEvent event) {
+    private void onMouseReleased(MouseEvent event) {
         if (event.getClickCount() == 2 && !moved && !twoFingers) {
             reset();
         }
@@ -282,7 +289,7 @@ final class ViewerPage extends Page {
 
     // The fingers' middle moves the pivot and their spread zooms at once. A finger more or less starts from where
     // they are, a first one starts anew.
-    private void touched(TouchEvent event) {
+    private void onTouch(TouchEvent event) {
         if (event.getEventType() == TouchEvent.TOUCH_PRESSED && event.getTouchCount() == 1) {
             twoFingers = false;
             fingers = 0;
@@ -307,7 +314,7 @@ final class ViewerPage extends Page {
                 }
             }
             if (count == fingers && spread > 0 && fingerSpread > 0) {
-                orbit.pan(x - fingerX, y - fingerY, shorterSide());
+                orbit.pan(x - fingerX, y - fingerY, getShorterSide());
                 orbit.zoom(spread / fingerSpread);
             }
             twoFingers = true;
@@ -319,50 +326,50 @@ final class ViewerPage extends Page {
     }
 
     // the wheel or a trackpad, a touch screen's scrolls and zooms come from the touches
-    private void scrolled(ScrollEvent event) {
+    private void onScroll(ScrollEvent event) {
         if (!event.isDirect() && !event.isInertia() && event.getDeltaY() != 0) {
             orbit.zoom(Math.exp(event.getDeltaY() * ZOOM_PER_PIXEL));
             event.consume();
         }
     }
 
-    private void zoomed(ZoomEvent event) {
+    private void onZoom(ZoomEvent event) {
         if (!event.isDirect() && !event.isInertia()) {
             orbit.zoom(event.getZoomFactor());
             event.consume();
         }
     }
 
-    // HEBI's T-Series catalog for the variants and the mass, the size of the model as it stands
-    private static BottomSheet specs(Bounds bounds) {
+    // The variants and the mass are from the T-Series catalog of HEBI. The size is computed from the model.
+    private static BottomSheet createSpecs(Bounds bounds) {
         var size = String.format(Locale.ROOT, "%.0f × %.0f × %.0f mm", bounds.getWidth(), bounds.getDepth(), bounds.getHeight());
         var actuator = new ListGroup(null,
-                row("Part number", "A-2475-08"),
-                row("Mass", "575 g"),
-                row("Size", size),
-                row("Current at 24 V", "1.5 A, 3.8 A peak"));
+                createRow("Part number", "A-2475-08"),
+                createRow("Mass", "575 g"),
+                createRow("Size", size),
+                createRow("Current at 24 V", "1.5 A, 3.8 A peak"));
         var variants = new ListGroup("Variants",
-                variant("T8-3+", "8 N·m peak, 4 N·m continuous", "110 RPM"),
-                variant("T8-9+", "23 N·m peak, 10 N·m continuous", "39 RPM"),
-                variant("T8-16+", "44 N·m peak, 20 N·m continuous", "20 RPM"));
-        return new BottomSheet("T8 actuator").detents(BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
-                .content(actuator).content(variants);
+                createVariantRow("T8-3+", "8 N·m peak, 4 N·m continuous", "110 RPM"),
+                createVariantRow("T8-9+", "23 N·m peak, 10 N·m continuous", "39 RPM"),
+                createVariantRow("T8-16+", "44 N·m peak, 20 N·m continuous", "20 RPM"));
+        return new BottomSheet("T8 actuator").setDetents(BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
+                .add(actuator).add(variants);
     }
 
-    private static ListItem row(String title, String value) {
+    private static ListItem createRow(String title, String value) {
         var row = new ListItem(title);
         row.setValue(value);
         return row;
     }
 
-    private static ListItem variant(String title, String torque, String speed) {
+    private static ListItem createVariantRow(String title, String torque, String speed) {
         var row = new ListItem(title, torque);
         row.setValue(speed);
         return row;
     }
 
     // touches on the controls stay off the view
-    private static void keepTouches(Node node) {
+    private static void consumeInputEvents(Node node) {
         node.addEventHandler(MouseEvent.ANY, Event::consume);
         node.addEventHandler(TouchEvent.ANY, Event::consume);
         node.addEventHandler(ScrollEvent.ANY, Event::consume);
@@ -370,7 +377,7 @@ final class ViewerPage extends Page {
     }
 
     // an unlit color, so that the floor shows as the theme's at any angle, a translucent one over the surface
-    private void takeGridColor() {
+    private void updateGridColor() {
         var line = view.gridColorProperty().get();
         var pixel = new WritableImage(1, 1);
         var opaque = Color.color(line.getRed(), line.getGreen(), line.getBlue());
@@ -378,15 +385,16 @@ final class ViewerPage extends Page {
         gridMaterial.setSelfIlluminationMap(pixel);
     }
 
-    // thin quads on the floor around the model's middle, just below it so that its base does not fight them
-    private MeshView grid(Point3D center) {
+    // Thin quads on the floor around the center of the model. The floor is just below the base, because surfaces at the
+    // same height would flicker.
+    private MeshView createGrid(Point3D center) {
         var mesh = new TriangleMesh();
         mesh.getTexCoords().addAll(0, 0);
         double half = CELLS * CELL / 2;
         for (int i = 0; i <= CELLS; i++) {
             double at = -half + i * CELL;
-            line(mesh, center.getX() + at, center.getZ() - half, center.getX() + at, center.getZ() + half);
-            line(mesh, center.getX() - half, center.getZ() + at, center.getX() + half, center.getZ() + at);
+            addLine(mesh, center.getX() + at, center.getZ() - half, center.getX() + at, center.getZ() + half);
+            addLine(mesh, center.getX() - half, center.getZ() + at, center.getX() + half, center.getZ() + at);
         }
         var grid = new MeshView(mesh);
         grid.setCullFace(CullFace.NONE);
@@ -395,7 +403,7 @@ final class ViewerPage extends Page {
         return grid;
     }
 
-    private static void line(TriangleMesh mesh, double x0, double z0, double x1, double z1) {
+    private static void addLine(TriangleMesh mesh, double x0, double z0, double x1, double z1) {
         double length = Math.hypot(x1 - x0, z1 - z0);
         float nx = (float) (-(z1 - z0) / length * LINE / 2);
         float nz = (float) ((x1 - x0) / length * LINE / 2);
@@ -444,12 +452,13 @@ final class ViewerPage extends Page {
     private static final double TILT_SMOOTHING = 0.25;
     // [deg] a change too small to show
     private static final double TILT_REST = 0.05;
-    // the sensors' frame, z up, into the scene's, y down
-    private static final Orientation SENSORS_TO_SCENE = Orientation.about(90, 1, 0, 0);
-    // the screen's axes, x right, y up and z out of it, into the camera's, x right, y down and z where it looks
-    private static final Orientation CAMERA_TO_SCREEN = Orientation.about(180, 1, 0, 0);
+    // from the frame of the sensors (z up) to the scene (y down)
+    private static final Quaternion SENSORS_TO_SCENE = Quaternion.createRotation(90, 1, 0, 0);
+    // from the axes of the screen (x right, y up, z out of it) to the axes of the camera (x right, y down, z in the
+    // view direction)
+    private static final Quaternion CAMERA_TO_SCREEN = Quaternion.createRotation(180, 1, 0, 0);
 
-    private final List<MeshView> parts = MeshFile.load(ViewerPage.class, "t8-actuator.mesh");
+    private final List<MeshView> parts = MeshLoader.load(ViewerPage.class, "t8-actuator.mesh");
     private final PhongMaterial gridMaterial = new PhongMaterial(Color.BLACK);
     private final SegmentedControl presets = new SegmentedControl();
     private final IconButton turntable = new IconButton(TURNTABLE, () -> {});
@@ -457,11 +466,11 @@ final class ViewerPage extends Page {
     // the sensors' latest quaternion as a whole, w first, null once taken
     private final AtomicReference<double[]> sample = new AtomicReference<>();
     // the turn about the vertical that keeps the azimuth where the tilt started, null before its first sample
-    private Orientation tiltTurn;
+    private Quaternion tiltTurn;
     // the smoothed view
-    private Orientation tiltView;
+    private Quaternion tiltView;
     // the view last shown
-    private Orientation tiltShown;
+    private Quaternion tiltShown;
     private final AssistChip summary = new AssistChip();
     private final BottomSheet specs;
     private final OrbitCamera orbit;

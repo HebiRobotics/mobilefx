@@ -109,7 +109,7 @@ public class Card extends VBox {
             return;
         }
         if (value) {
-            gestures = Gestures.target(this).afterTap(() -> fireEvent(new ActionEvent()));
+            gestures = Gestures.install(this).onAfterTap(() -> fireEvent(new ActionEvent()));
             setAccessibleRole(AccessibleRole.BUTTON);
         } else {
             gestures.uninstall();
@@ -118,9 +118,9 @@ public class Card extends VBox {
         }
     }
 
-    // off while held (CacheHolds)
+    // off while held (CacheSuspension)
     void cacheShadow(Effect effect) {
-        boolean cache = effect != null && !CacheHolds.isHeld(this);
+        boolean cache = effect != null && !CacheSuspension.isSuspended(this);
         if (cache && !isCache()) {
             setCache(true);
             cachedShadow = true;

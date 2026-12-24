@@ -21,15 +21,15 @@ public class OpenedFilesTest {
     public void oneCallPerShare() {
         List<Path> first = List.of(Path.of("b.txt"), Path.of("a.txt"));
         List<Path> second = List.of(Path.of("c.txt"));
-        MobilePlatform.opened(first);
-        MobilePlatform.opened(second);
+        MobilePlatform.deliverFiles(first);
+        MobilePlatform.deliverFiles(second);
 
         List<List<Path>> calls = new ArrayList<>();
         Consumer<List<Path>> listener = calls::add;
         MobilePlatform.addFileOpenListener(listener, Runnable::run);
         try {
             assertEquals(List.of(first, second), calls, "before the first listener");
-            MobilePlatform.opened(first);
+            MobilePlatform.deliverFiles(first);
             assertEquals(List.of(first, second, first), calls);
         } finally {
             MobilePlatform.removeFileOpenListener(listener);

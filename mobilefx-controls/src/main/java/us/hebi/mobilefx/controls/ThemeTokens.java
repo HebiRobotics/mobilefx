@@ -89,7 +89,7 @@ public final class ThemeTokens {
     public static final List<String> PROPERTIES = List.of(
             "-mobile-motion",
             "-mobile-motion-scheme",
-            "-mobile-width",
+            "-mobile-sizing-strategy",
             "-mobile-tab-mode",
             "-mobile-tab-indicator",
             "-mobile-weekday-style",
@@ -101,17 +101,18 @@ public final class ThemeTokens {
             "-mobile-group-titles",
             "-mobile-color-by-name",
             "-mobile-segment-checkmark",
-            "-mobile-side");
+            "-mobile-snackbar-side");
 
     // what each of PROPERTIES does, one line for docs/css-reference.md
     static final Map<String, String> PROPERTY_DESCRIPTIONS = Map.ofEntries(
-            Map.entry("-mobile-motion", "How the skins and the shell move, UIKit's springs or Material 3's durations and curves"),
-            Map.entry("-mobile-motion-scheme", "Which of Compose Material3's motion schemes Android's motion follows, "
-                    + "from `MobileTheme.androidMotionProperty()`. iOS ignores it"),
-            Map.entry("-mobile-width", "Sizes the closed box to its selected value, as UIKit's pop-up button does, "
-                    + "or to its widest item, as Android's Spinner does"),
-            Map.entry("-mobile-tab-mode", "Whether the tabs share the header's width, as Material's fixed tabs do, "
-                    + "or each is as wide as its label in a scrolling row"),
+            Map.entry("-mobile-motion", "How the controls and the shell move: with the springs of UIKit, or like Material 3"),
+            Map.entry("-mobile-motion-scheme", "The motion scheme on Android. `standard` and `expressive` are the schemes of "
+                    + "Compose Material 3, and `views` has the durations and curves of the older Material Components. "
+                    + "The theme sets it from `MobileTheme.androidMotionProperty()`, and iOS ignores it"),
+            Map.entry("-mobile-sizing-strategy", "Whether the closed box is as wide as the selected value, like the pop-up button in UIKit, "
+                    + "or as wide as the widest item, like Spinner on Android"),
+            Map.entry("-mobile-tab-mode", "Whether the tabs share the width of the header, like fixed tabs in Material, "
+                    + "or are in a scrolling row where each tab is as wide as the label"),
             Map.entry("-mobile-tab-indicator", "What the indicator covers: the label (Material 3 primary tabs), "
                     + "the whole tab (iOS segmented control), or a line under the whole tab (Material 3 secondary tabs)"),
             Map.entry("-mobile-weekday-style", "How the days of the week are labeled, UICalendarView's \"MON\" "
@@ -125,13 +126,13 @@ public final class ThemeTokens {
             Map.entry("-mobile-reveal-last-typed", "Whether a password field shows its last typed character for 1.5 s "
                     + "while the system's Show passwords is on, as Android's and iOS's fields do"),
             Map.entry("-mobile-reveal-over-selection", "Whether a password field also shows a character typed over a selection. "
-                    + "False shows only dots, as iOS's fields do"),
-            Map.entry("-mobile-group-titles", "Whether the menu shows the groups' titles. "
-                    + "False hides the titles and only a line separates the groups, as in Material's menu"),
-            Map.entry("-mobile-segment-checkmark", "Whether Android's segmented control shows a checkmark before the selected label. "
-                    + "False leaves out the checkmark and its space with any motion scheme, like a Compose SegmentedButton with an empty icon"),
-            Map.entry("-mobile-side", "The edge a snackbar shows at, Material's at the bottom or the iOS banner at the top. "
-                    + "`top` keeps it clear of an app's own controls at the bottom, such as a game's"));
+                    + "False shows only dots, like on iOS"),
+            Map.entry("-mobile-group-titles", "Whether the menu shows the titles of the groups. "
+                    + "False hides the titles and only separates the groups with a line, like menus in Material"),
+            Map.entry("-mobile-segment-checkmark", "Whether the segmented control on Android shows a checkmark before the selected label. "
+                    + "False leaves out the checkmark and its space with any motion scheme, like a SegmentedButton with an empty icon in Compose"),
+            Map.entry("-mobile-snackbar-side", "The edge where a snackbar shows up: the bottom like in Material, or the top like a banner on iOS. "
+                    + "`top` keeps the bottom free for other controls, such as the ones of a game"));
 
     // the root's other tokens and the other properties, so that CssReferenceTest can tell a new one apart
     static final Set<String> INTERNAL_ROOT_COLORS = Set.of(

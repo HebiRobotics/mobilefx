@@ -93,13 +93,13 @@ public final class MobilePush {
      */
     public static CompletableFuture<PushToken> register() {
         if (!isAvailable()) {
-            return failed(MobileServiceException.Reason.UNAVAILABLE, "push messages are unavailable");
+            return createFailedFuture(MobileServiceException.Reason.UNAVAILABLE, "push messages are unavailable");
         }
         String[] firebase = null;
         if (MobilePlatform.isAndroid()) {
-            firebase = firebaseOptions();
+            firebase = getFirebaseOptions();
             if (firebase == null) {
-                return failed(MobileServiceException.Reason.FAILED, "the image has no " + FIREBASE_APPLICATION_ID
+                return createFailedFuture(MobileServiceException.Reason.FAILED, "the image has no " + FIREBASE_APPLICATION_ID
                         + ", " + FIREBASE_API_KEY + ", " + FIREBASE_PROJECT_ID + " and " + FIREBASE_SENDER_ID);
             }
         }
@@ -155,9 +155,9 @@ public final class MobilePush {
     }
 
     /**
-     * @param listener called with each message that reaches the app. Messages that arrived before the first
-     *                 listener and were not taken by getLaunchMessage go to that listener when it is added. This
-     *                 includes the ones Android kept while the image was not running
+     * @param listener called with each message that reaches the app. The first listener also gets the earlier messages
+     *                 that were not taken by getAndClearLaunchMessage, as soon as it is added. This includes messages that
+     *                 Android kept while the app was not running
      * @param executor runs the listener, also for the messages that arrived before. Platform::runLater for the JavaFX
      *                 thread or Runnable::run for the system's thread
      */
@@ -181,13 +181,13 @@ public final class MobilePush {
     }
 
     /**
-     * Takes the latest tapped message that started or resumed the app, once, as MobileNotifications.getLaunchTap
-     * does for a tap. This message and the earlier tapped ones that no listener got are no longer passed to the
-     * message listeners. Data messages that arrived before stay for the first listener.
+     * Returns the latest tapped message that opened the app, and removes it, like MobileNotifications.getAndClearLaunchTap.
+     * The message listeners then get neither this message nor any earlier tapped messages that are still waiting for a
+     * listener. Data messages stay for the first listener.
      *
      * @return the message whose notification the user tapped, null for none
      */
-    public static PushMessage getLaunchMessage() {
+    public static PushMessage getAndClearLaunchMessage() {
         listen();
         synchronized (lock) {
             PushMessage launch = null;
@@ -213,8 +213,8 @@ public final class MobilePush {
         listen0();
     }
 
-    // The four build properties, null when one is missing
-    static String[] firebaseOptions() {
+    // The four build properties, or null if one is missing
+    static String[] getFirebaseOptions() {
         String[] options = {System.getProperty(FIREBASE_APPLICATION_ID), System.getProperty(FIREBASE_API_KEY),
                 System.getProperty(FIREBASE_PROJECT_ID), System.getProperty(FIREBASE_SENDER_ID)};
         for (String option : options) {
@@ -235,7 +235,7 @@ public final class MobilePush {
     }
 
     // A token completes the waiting registrations, or goes to the listeners when it is new and none is waiting
-    static void token(String token, String error) {
+    static void deliverToken(String token, String error) {
         PushToken pushToken = token == null ? null
                 : new PushToken(MobilePlatform.isIos() ? PushToken.APNS : PushToken.FCM, token);
         List<CompletableFuture<PushToken>> waiting;
@@ -261,7 +261,7 @@ public final class MobilePush {
         }
     }
 
-    static void arrived(PushMessage message) {
+    static void deliverMessage(PushMessage message) {
         synchronized (lock) {
             if (messageListeners.isEmpty()) {
                 if (messagesBefore.size() >= KEPT) {
@@ -276,21 +276,21 @@ public final class MobilePush {
         messageListeners.deliver(listener -> listener.onMessage(message));
     }
 
-    // A message as passed by the natives: its title and body, then its keys and values, in the fields of Records
+    // A message as passed by the natives: its title and body, then its keys and values, in the fields of FieldCodec
     static PushMessage decode(String record, boolean foreground, boolean tapped) {
         int[] at = {0};
-        String title = Records.field(record, at);
-        String body = Records.field(record, at);
+        String title = FieldCodec.readField(record, at);
+        String body = FieldCodec.readField(record, at);
         Map<String, String> data = new LinkedHashMap<>();
         while (at[0] < record.length()) {
-            String key = Records.field(record, at);
-            String value = Records.field(record, at);
+            String key = FieldCodec.readField(record, at);
+            String value = FieldCodec.readField(record, at);
             data.put(key, value == null ? "" : value);
         }
         return new PushMessage(data, title, body, foreground, tapped);
     }
 
-    private static <T> CompletableFuture<T> failed(MobileServiceException.Reason reason, String message) {
+    private static <T> CompletableFuture<T> createFailedFuture(MobileServiceException.Reason reason, String message) {
         return CompletableFuture.failedFuture(new MobileServiceException(reason, message));
     }
 
@@ -298,7 +298,7 @@ public final class MobilePush {
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onToken(IsolateThread thread, CCharPointer token, CCharPointer error) {
-        token(token.isNull() ? null : CTypeConversion.toJavaString(token),
+        deliverToken(token.isNull() ? null : CTypeConversion.toJavaString(token),
                 error.isNull() ? null : CTypeConversion.toJavaString(error));
     }
 
@@ -307,10 +307,10 @@ public final class MobilePush {
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onMessage(IsolateThread thread, CCharPointer record, int tapped, int foreground) {
-        received(CTypeConversion.toJavaString(record), tapped != 0, foreground != 0);
+        deliverRecord(CTypeConversion.toJavaString(record), tapped != 0, foreground != 0);
     }
 
-    static void received(String record, boolean tapped, boolean foreground) {
+    static void deliverRecord(String record, boolean tapped, boolean foreground) {
         PushMessage message;
         try {
             message = decode(record, foreground && !tapped, tapped);
@@ -318,7 +318,7 @@ public final class MobilePush {
             System.getLogger("mobile-push").log(System.Logger.Level.ERROR, "a push message could not be read", e);
             return;
         }
-        arrived(message);
+        deliverMessage(message);
     }
 
     private MobilePush() {
@@ -335,27 +335,27 @@ public final class MobilePush {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static void unregister0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void listen0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // Android only: onToken follows
     private static void registerFirebase0(CCharPointer applicationId, CCharPointer apiKey, CCharPointer projectId,
                                           CCharPointer senderId) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // iOS only: onToken follows
     private static void registerApns0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }

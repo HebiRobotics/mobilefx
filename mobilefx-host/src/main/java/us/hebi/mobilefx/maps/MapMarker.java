@@ -140,10 +140,10 @@ public class MapMarker {
         return visible;
     }
 
-    // the map's change of a property while the marker is on it
-    private void changed(int property) {
+    // tells the map about a changed property while the marker is on a map
+    private void notifyMap(int property) {
         if (map != null) {
-            map.markerChanged(this, property);
+            map.handleMarkerChanged(this, property);
         }
     }
 
@@ -151,50 +151,50 @@ public class MapMarker {
         @Override
         protected void invalidated() {
             if (get() != null) {
-                changed(MapView.MARKER_COORDINATE);
+                notifyMap(MapView.MARKER_COORDINATE);
             }
         }
     };
     private final StringProperty title = new SimpleStringProperty(this, "title") {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_TITLE);
+            notifyMap(MapView.MARKER_TITLE);
         }
     };
     private final StringProperty snippet = new SimpleStringProperty(this, "snippet") {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_SNIPPET);
+            notifyMap(MapView.MARKER_SNIPPET);
         }
     };
     private final ObjectProperty<Image> icon = new SimpleObjectProperty<>(this, "icon") {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_ICON);
+            notifyMap(MapView.MARKER_ICON);
         }
     };
     private final DoubleProperty iconScale = new SimpleDoubleProperty(this, "iconScale", 1) {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_ICON);
+            notifyMap(MapView.MARKER_ICON);
         }
     };
     private final ObjectProperty<Point2D> anchor = new SimpleObjectProperty<>(this, "anchor", BOTTOM_CENTER) {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_ANCHOR);
+            notifyMap(MapView.MARKER_ANCHOR);
         }
     };
     private final BooleanProperty draggable = new SimpleBooleanProperty(this, "draggable") {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_DRAGGABLE);
+            notifyMap(MapView.MARKER_DRAGGABLE);
         }
     };
     private final BooleanProperty visible = new SimpleBooleanProperty(this, "visible", true) {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_VISIBLE);
+            notifyMap(MapView.MARKER_VISIBLE);
         }
     };
 

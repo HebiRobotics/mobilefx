@@ -17,7 +17,7 @@ public final class RedirectActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        DalvikBrowser.redirected(this, getIntent().getData());
+        DalvikBrowser.onRedirect(this, getIntent().getData());
         finish();
     }
 

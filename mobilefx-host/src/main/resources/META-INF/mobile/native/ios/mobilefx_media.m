@@ -83,7 +83,7 @@ static int errorType(NSError *error) {
 }
 
 // Main thread only: an AVPlayer and its observers, which close removes
-@interface MobilefxMediaPlayer : NSObject
+@interface MobileFxMediaPlayer : NSObject
 @property (nonatomic, readonly) void *handle;
 @property (nonatomic, readonly) AVPlayer *player;
 @property (nonatomic) int viewId;
@@ -93,19 +93,20 @@ static int errorType(NSError *error) {
 - (void)close;
 @end
 
-// Main thread only: a view whose AVPlayerViewController shows a player fitted, cropped or stretched to its frame,
-// with the bars around a fitted video in its background color, and the platform's controls while they are on or
-// fullscreen. One controller for the view's life, as expo-video and react-native-video switch its controls
-@interface MobilefxMediaView : UIView <AVPlayerViewControllerDelegate>
+// Main thread only: a view with an AVPlayerViewController that shows a player. The video is fitted, cropped, or
+// stretched to the frame, and the bars around a fitted video have the background color. The controls of the platform
+// show if they are turned on or while fullscreen. The view keeps one controller and switches the controls, like
+// expo-video and react-native-video.
+@interface MobileFxMediaView : UIView <AVPlayerViewControllerDelegate>
 @property (nonatomic) int playerId;
 @property (nonatomic) void *handle; // the image's, passed by every upcall, NULL once closed
 @end
 
-// Main thread only: the view whose fullscreen shows, and the one that enters once that fullscreen has ended
-static __weak MobilefxMediaView *fullscreenView;
-static __weak MobilefxMediaView *enterAfterEnd;
+// Main thread only: the view that is in fullscreen, and the view that enters once that fullscreen has ended
+static __weak MobileFxMediaView *fullscreenView;
+static __weak MobileFxMediaView *enterAfterEnd;
 
-@implementation MobilefxMediaView {
+@implementation MobileFxMediaView {
     AVPlayer *_player;
     AVPlayerViewController *_controller; // nil once closed
     BOOL _controlsShown;
@@ -135,7 +136,7 @@ static __weak MobilefxMediaView *enterAfterEnd;
 
 // A new player drops an enter that waits for the old one's frame
 - (void)setPlayer:(AVPlayer *)player playerId:(int)playerId {
-    [self endFullscreenPending];
+    [self cancelPendingFullscreen];
     _player = player;
     _playerId = playerId;
     _controller.player = player;
@@ -158,7 +159,7 @@ static __weak MobilefxMediaView *enterAfterEnd;
 
 // Ends a fullscreen at once, as the controller's presentation outlives its removal, and releases the controller
 - (void)removeController {
-    [self endFullscreenPending];
+    [self cancelPendingFullscreen];
     AVPlayerViewController *controller = _controller;
     if (controller == nil) {
         return;
@@ -187,7 +188,7 @@ static __weak MobilefxMediaView *enterAfterEnd;
         return;
     }
     if (!fullscreen) {
-        [self endFullscreenPending];
+        [self cancelPendingFullscreen];
         if (!_fullscreen) {
             return;
         }
@@ -212,7 +213,7 @@ static __weak MobilefxMediaView *enterAfterEnd;
     ((void (*)(id, SEL, BOOL, id)) [_controller methodForSelector:selector])(_controller, selector, YES, nil);
 }
 
-- (void)endFullscreenPending {
+- (void)cancelPendingFullscreen {
     if (enterAfterEnd == self) {
         enterAfterEnd = nil;
     }
@@ -230,7 +231,7 @@ static __weak MobilefxMediaView *enterAfterEnd;
     }
     dispatch_async(dispatch_get_main_queue(), ^{
         if (self->_fullscreenPending && self->_controller == object && self->_controller.readyForDisplay) {
-            [self endFullscreenPending];
+            [self cancelPendingFullscreen];
             [self setFullscreen:YES];
         }
     });
@@ -263,7 +264,7 @@ static __weak MobilefxMediaView *enterAfterEnd;
         fullscreenView = self;
     } else if (fullscreenView == self) {
         fullscreenView = nil;
-        MobilefxMediaView *next = enterAfterEnd;
+        MobileFxMediaView *next = enterAfterEnd;
         enterAfterEnd = nil;
         dispatch_async(dispatch_get_main_queue(), ^{
             [next setFullscreen:YES];
@@ -276,9 +277,10 @@ static __weak MobilefxMediaView *enterAfterEnd;
     }
 }
 
-// The controller is a child of the nearest view controller that owns this view, else of the window's root, and of
-// none once removed. The views table may move this view to another parent after it is created
-- (void)adoptController {
+// Adds the controller to the nearest view controller that owns this view, or to the root view controller of the window
+// if there is none. A removed view has no parent controller. The table of native views may move this view to another
+// parent after it is created, so this runs again on every move.
+- (void)updateParentController {
     if (_controller == nil) {
         return;
     }
@@ -307,24 +309,24 @@ static __weak MobilefxMediaView *enterAfterEnd;
 
 - (void)didMoveToSuperview {
     [super didMoveToSuperview];
-    [self adoptController];
+    [self updateParentController];
 }
 
 - (void)didMoveToWindow {
     [super didMoveToWindow];
-    [self adoptController];
+    [self updateParentController];
 }
 
 @end
 
-// The media view of an id, nil for none, another kind and once closed
-static MobilefxMediaView *viewOf(int viewId) {
+// The media view of an id, nil for no view, a view of another kind, or once closed
+static MobileFxMediaView *viewOf(int viewId) {
     UIView *view = viewId == 0 ? nil : mobile_platform_native_view_get(viewId);
-    return [view isKindOfClass:MobilefxMediaView.class] ? (MobilefxMediaView *) view : nil;
+    return [view isKindOfClass:MobileFxMediaView.class] ? (MobileFxMediaView *) view : nil;
 }
 
 // Main thread only, by player id
-static NSMutableDictionary<NSNumber *, MobilefxMediaPlayer *> *players;
+static NSMutableDictionary<NSNumber *, MobileFxMediaPlayer *> *players;
 
 // Main thread only, by player id: the handle of each player until it closes, one whose URL failed too
 static NSMutableDictionary<NSNumber *, NSValue *> *handles;
@@ -336,14 +338,15 @@ static int playbackMix = -1;
 static atomic_int lastPlayer;
 
 // The player of an id, nil for none and once closed
-static MobilefxMediaPlayer *playerOf(int playerId) {
+static MobileFxMediaPlayer *playerOf(int playerId) {
     return players[@(playerId)];
 }
 
-// Main thread only: the session is app-wide, so it mixes only while every playing player does, the starting one too
-static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
+// Main thread only: the session is shared by the whole app, so it only mixes if every playing player does, including
+// the player that is about to start
+static void updatePlaybackCategory(MobileFxMediaPlayer *starting) {
     int mix = 1;
-    for (MobilefxMediaPlayer *mediaPlayer in players.allValues) {
+    for (MobileFxMediaPlayer *mediaPlayer in players.allValues) {
         if ((mediaPlayer == starting || mediaPlayer.player.rate != 0) && !mediaPlayer.mixWithOthers) {
             mix = 0;
             break;
@@ -357,7 +360,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
     [AVAudioSession.sharedInstance setCategory:AVAudioSessionCategoryPlayback withOptions:options error:nil];
 }
 
-@implementation MobilefxMediaPlayer {
+@implementation MobileFxMediaPlayer {
     AVPlayerItem *_item;
     id _timeObserver;
     id _endObserver;
@@ -390,21 +393,21 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
         [_item addObserver:self forKeyPath:@"presentationSize" options:0 context:OBSERVED];
         [_item addObserver:self forKeyPath:@"loadedTimeRanges" options:0 context:OBSERVED];
         [_player addObserver:self forKeyPath:@"timeControlStatus" options:0 context:OBSERVED];
-        __weak MobilefxMediaPlayer *weakSelf = self;
+        __weak MobileFxMediaPlayer *weakSelf = self;
         NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
         _endObserver = [center addObserverForName:AVPlayerItemDidPlayToEndTimeNotification object:_item
                 queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
-            [weakSelf ended];
+            [weakSelf handleEnd];
         }];
         _failObserver = [center addObserverForName:AVPlayerItemFailedToPlayToEndTimeNotification object:_item
                 queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
-            [weakSelf fail:notification.userInfo[AVPlayerItemFailedToPlayToEndTimeErrorKey]];
+            [weakSelf sendError:notification.userInfo[AVPlayerItemFailedToPlayToEndTimeErrorKey]];
         }];
         // The layer drops its picture in the background and comes back at the keyframe before a paused time. The seek
         // sends the time once done, which the image may have last seen before the pause took effect
         _foregroundObserver = [center addObserverForName:UIApplicationWillEnterForegroundNotification object:nil
                 queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
-            MobilefxMediaPlayer *player = weakSelf;
+            MobileFxMediaPlayer *player = weakSelf;
             if (player == nil || player->_item.status != AVPlayerItemStatusReadyToPlay || player->_player.rate != 0) {
                 return;
             }
@@ -449,14 +452,14 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
     }
     if (!NSThread.isMainThread) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            [self changed:keyPath];
+            [self sendChange:keyPath];
         });
         return;
     }
-    [self changed:keyPath];
+    [self sendChange:keyPath];
 }
 
-- (void)changed:(NSString *)keyPath {
+- (void)sendChange:(NSString *)keyPath {
     void *thread = mobile_platform_thread();
     if (_closed || thread == NULL) {
         return;
@@ -468,7 +471,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
             CMTime duration = _item.duration;
             playerUpcalls.ready(thread, _handle, CMTIME_IS_INDEFINITE(duration) ? -2 : millisOf(duration));
         } else if (_item.status == AVPlayerItemStatusFailed) {
-            [self fail:_item.error];
+            [self sendError:_item.error];
         }
     } else if ([keyPath isEqualToString:@"presentationSize"]) {
         [self sendVideoSize:thread];
@@ -518,7 +521,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
         [self removeTimeObserver];
         [self sendTime:thread];
     } else if (_timeObserver == nil) {
-        __weak MobilefxMediaPlayer *weakSelf = self;
+        __weak MobileFxMediaPlayer *weakSelf = self;
         _timeObserver = [_player addPeriodicTimeObserverForInterval:CMTimeMakeWithSeconds(TIME_INTERVAL_SECONDS,
                 NSEC_PER_SEC) queue:dispatch_get_main_queue() usingBlock:^(CMTime time) {
             [weakSelf timeChanged];
@@ -549,18 +552,18 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
         [_player seekToTime:time toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero];
         return;
     }
-    __weak MobilefxMediaPlayer *weakSelf = self;
+    __weak MobileFxMediaPlayer *weakSelf = self;
     [_player seekToTime:time toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero
             completionHandler:^(BOOL finished) {
         if (finished) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                [weakSelf timeSought];
+                [weakSelf sendTimeAfterSeek];
             });
         }
     }];
 }
 
-- (void)timeSought {
+- (void)sendTimeAfterSeek {
     void *thread = mobile_platform_thread();
     if (!_closed && thread != NULL) {
         [self sendTime:thread];
@@ -573,7 +576,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
     _player.actionAtItemEnd = looping ? AVPlayerActionAtItemEndNone : AVPlayerActionAtItemEndPause;
 }
 
-- (void)ended {
+- (void)handleEnd {
     void *thread = mobile_platform_thread();
     if (_closed || thread == NULL) {
         return;
@@ -587,7 +590,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
 }
 
 // Every error is fatal in the image, so only the first is sent
-- (void)fail:(NSError *)error {
+- (void)sendError:(NSError *)error {
     void *thread = mobile_platform_thread();
     if (_closed || _failed || thread == NULL) {
         return;
@@ -623,7 +626,7 @@ int mobilefx_media_player_create(void *handle, const char *url, const char *head
         if (players == nil) {
             players = [NSMutableDictionary dictionary];
         }
-        players[@(playerId)] = [[MobilefxMediaPlayer alloc] initWithHandle:handle url:parsed headers:headerFields];
+        players[@(playerId)] = [[MobileFxMediaPlayer alloc] initWithHandle:handle url:parsed headers:headerFields];
     });
     return playerId;
 }
@@ -632,7 +635,7 @@ int mobilefx_media_player_create(void *handle, const char *url, const char *head
 // Playback category, as the ring switch silences the default one
 void mobilefx_media_player_play(int player) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMediaPlayer *mediaPlayer = playerOf(player);
+        MobileFxMediaPlayer *mediaPlayer = playerOf(player);
         if (mediaPlayer == nil) {
             return;
         }
@@ -684,7 +687,7 @@ void mobilefx_media_player_set_looping(int player, int looping) {
 // Called by MediaPlayer's mixWithOthers from any thread, applied to the session at once while playing
 void mobilefx_media_player_set_mix_with_others(int player, int mix) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMediaPlayer *mediaPlayer = playerOf(player);
+        MobileFxMediaPlayer *mediaPlayer = playerOf(player);
         mediaPlayer.mixWithOthers = mix != 0;
         if (mediaPlayer.player.rate != 0) {
             updatePlaybackCategory(nil);
@@ -713,11 +716,11 @@ int mobilefx_media_view_create(void *handle, OnFullscreen fullscreenUpcall, OnUn
     onViewFullscreen = fullscreenUpcall;
     onViewUnregister = unregisterUpcall;
     return mobile_platform_native_view_add(^UIView *{
-        MobilefxMediaView *mediaView = [[MobilefxMediaView alloc] initWithFrame:CGRectZero];
+        MobileFxMediaView *mediaView = [[MobileFxMediaView alloc] initWithFrame:CGRectZero];
         mediaView.handle = handle;
         return mediaView;
     }, ^(UIView *view) {
-        MobilefxMediaView *mediaView = (MobilefxMediaView *) view;
+        MobileFxMediaView *mediaView = (MobileFxMediaView *) view;
         mediaView.handle = NULL;
         playerOf(mediaView.playerId).viewId = 0;
         [mediaView setPlayer:nil playerId:0];
@@ -733,13 +736,13 @@ int mobilefx_media_view_create(void *handle, OnFullscreen fullscreenUpcall, OnUn
 // another view shows moves here
 void mobilefx_media_view_set_player(int view, int player) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMediaView *mediaView = viewOf(view);
+        MobileFxMediaView *mediaView = viewOf(view);
         if (mediaView == nil) {
             return;
         }
         playerOf(mediaView.playerId).viewId = 0;
         [mediaView setPlayer:nil playerId:0];
-        MobilefxMediaPlayer *mediaPlayer = playerOf(player);
+        MobileFxMediaPlayer *mediaPlayer = playerOf(player);
         if (mediaPlayer != nil) {
             [viewOf(mediaPlayer.viewId) setPlayer:nil playerId:0];
             mediaPlayer.viewId = view;
@@ -778,7 +781,7 @@ void mobilefx_media_view_set_bar_color(int view, int argb) {
     });
 }
 
-// MediaView's enterFullscreen and exitFullscreen in the image call this from the FX thread: 1 enters, 0 leaves
+// Called by MediaView.enterFullScreen and exitFullScreen from the FX thread: 1 enters, 0 leaves
 void mobilefx_media_view_set_fullscreen(int view, int fullscreen) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [viewOf(view) setFullscreen:fullscreen != 0];

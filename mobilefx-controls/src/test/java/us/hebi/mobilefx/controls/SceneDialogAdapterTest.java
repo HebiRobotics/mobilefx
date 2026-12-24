@@ -17,7 +17,7 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -38,13 +38,13 @@ public class SceneDialogAdapterTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     // the windows of the dialogs that were shown the stock way
     @AfterEach
     public void hideDialogs() {
-        FxTester.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
+        FxTestToolkit.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
                 .filter(window -> window instanceof PopupWindow
                         || window instanceof Stage stage && (stage.getOwner() != null || stage.getModality() != Modality.NONE))
                 .forEach(Window::hide));
@@ -52,7 +52,7 @@ public class SceneDialogAdapterTest {
 
     @FxTest
     public void buttonsGiveTheConvertedResult() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);
             var results = new ArrayList<String>();
             var hidden = new ArrayList<DialogEvent>();
@@ -86,7 +86,7 @@ public class SceneDialogAdapterTest {
     // the app's handlers run before and after the show, as with a stock Dialog
     @FxTest
     public void showingAndShownHandlersRun() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);
             var events = new ArrayList<String>();
             var dialog = new Dialog<ButtonType>();
@@ -105,7 +105,7 @@ public class SceneDialogAdapterTest {
 
     @FxTest
     public void noShowingOrShownWithoutARoot() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var events = new ArrayList<String>();
             var dialog = new Dialog<ButtonType>();
             dialog.getDialogPane().getButtonTypes().add(ButtonType.OK);
@@ -120,7 +120,7 @@ public class SceneDialogAdapterTest {
     @FxTest
     public void backAndScrimTakeTheCancelButton() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(platform);
                 var results = new ArrayList<ButtonType>();
                 var dialog = dialog(ButtonType.OK, ButtonType.CANCEL);
@@ -133,12 +133,12 @@ public class SceneDialogAdapterTest {
 
                 shown = SceneDialog.show(shell, dialog, results::add);
                 tapScrim(shell, shown);
-                assertEquals(platform == MobileOs.ANDROID, shown.getParent() == null, platform.name());
-                assertEquals(platform == MobileOs.ANDROID ? 2 : 1, results.size(), platform.name());
+                assertEquals(platform.isAndroid(), shown.getParent() == null, platform.name());
+                assertEquals(platform.isAndroid() ? 2 : 1, results.size(), platform.name());
                 assertEquals(ButtonType.CANCEL, results.get(results.size() - 1));
             });
         }
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);
             var results = new ArrayList<ButtonType>();
             // JavaFX counts No as a cancel button
@@ -150,7 +150,7 @@ public class SceneDialogAdapterTest {
 
     @FxTest
     public void backAfterAnEarlierResult() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);
             var results = new ArrayList<ButtonType>();
             var dialog = dialog(ButtonType.OK, ButtonType.CANCEL);
@@ -174,7 +174,7 @@ public class SceneDialogAdapterTest {
 
     @FxTest
     public void staysWithoutCancelButton() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);
             var results = new ArrayList<ButtonType>();
             var dialog = dialog(ButtonType.YES, ButtonType.APPLY);
@@ -212,7 +212,7 @@ public class SceneDialogAdapterTest {
 
     @FxTest
     public void staysWhereTheAppRefuses() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);
             var results = new ArrayList<ButtonType>();
             var hidden = new ArrayList<DialogEvent>();
@@ -252,7 +252,7 @@ public class SceneDialogAdapterTest {
 
     @FxTest
     public void givesThePaneBack() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);
             var results = new ArrayList<ButtonType>();
             var dialog = dialog(ButtonType.OK, ButtonType.CANCEL);
@@ -290,17 +290,17 @@ public class SceneDialogAdapterTest {
 
     @FxTest
     public void givesThePaneBackAfterTheFade() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell());
-        FxTester.showScene(() -> {
+        var shell = FxTestToolkit.runAndWait(() -> new Shell());
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return scene;
         }, 393, 700);
         var results = new ArrayList<ButtonType>();
-        var dialog = FxTester.runAndWait(() -> dialog(ButtonType.OK, ButtonType.CANCEL));
-        var pane = FxTester.runAndWait(dialog::getDialogPane);
-        FxTester.runAndWait(() -> {
-            assertTrue(Motion.isOn(shell));
+        var dialog = FxTestToolkit.runAndWait(() -> dialog(ButtonType.OK, ButtonType.CANCEL));
+        var pane = FxTestToolkit.runAndWait(dialog::getDialogPane);
+        FxTestToolkit.runAndWait(() -> {
+            assertTrue(Motion.isAnimated(shell));
             var shown = SceneDialog.show(shell, dialog, results::add);
             fire(dialog, ButtonType.OK);
             assertNotNull(shown.getParent(), "fades out");
@@ -309,8 +309,8 @@ public class SceneDialogAdapterTest {
             assertEquals(List.of(), results);
             assertTrue(shell.back(), "back still reaches it");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> !results.isEmpty()));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !results.isEmpty()));
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(List.of(ButtonType.OK), results);
             assertNull(pane.getParent());
             assertEquals(1, pane.getOpacity(), "as it came");
@@ -320,7 +320,7 @@ public class SceneDialogAdapterTest {
 
     @FxTest
     public void nodeInNoSceneGivesThePaneBack() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var results = new ArrayList<ButtonType>();
             var dialog = dialog(ButtonType.OK, ButtonType.CANCEL);
             var pane = dialog.getDialogPane();
@@ -333,7 +333,7 @@ public class SceneDialogAdapterTest {
 
     @FxTest
     public void anotherDialogReplacesIt() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);
             var results = new ArrayList<ButtonType>();
             var hidden = new ArrayList<DialogEvent>();

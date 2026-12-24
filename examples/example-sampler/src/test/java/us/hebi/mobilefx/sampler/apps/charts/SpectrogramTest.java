@@ -11,7 +11,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.lang.management.ManagementFactory;
 import java.nio.ByteBuffer;
@@ -33,7 +33,7 @@ public class SpectrogramTest {
     @Test
     public void aSineLandsInItsRow() {
         for (double hz : new double[]{100, 1_000, 8_000}) {
-            var analysis = new SpectrogramAnalysis(RATE, SpectrogramView.COLORS, HOP, ROWS);
+            var analysis = new SpectrogramAnalysis(RATE, Spectrogram.COLORS, HOP, ROWS);
             // -60 dBFS, below the top of the color range, over a full frame of hops
             for (int i = 0; i < FRAME_HOPS; i++) {
                 analysis.append(sine(hz, 0.001, i * HOP, HOP), HOP);
@@ -68,7 +68,7 @@ public class SpectrogramTest {
     @Test
     public void rowsAboveNyquistStayDark() {
         // a 16 kHz headset microphone, noise fills every bin up to 8 kHz
-        var analysis = new SpectrogramAnalysis(16_000, SpectrogramView.COLORS, HOP, ROWS);
+        var analysis = new SpectrogramAnalysis(16_000, Spectrogram.COLORS, HOP, ROWS);
         var random = new Random(1);
         float[] noise = new float[HOP];
         for (int i = 0; i < 4; i++) {
@@ -100,7 +100,7 @@ public class SpectrogramTest {
     }
 
     private static int[] previewLevels(float[] samples, boolean prime) {
-        var analysis = new SpectrogramAnalysis(RATE, SpectrogramView.COLORS, HOP, ROWS);
+        var analysis = new SpectrogramAnalysis(RATE, Spectrogram.COLORS, HOP, ROWS);
         if (prime) {
             analysis.prime(samples);
         }
@@ -132,10 +132,10 @@ public class SpectrogramTest {
 
     @Test
     public void theLevelTableMatchesTheLogOfThePower() {
-        var analysis = new SpectrogramAnalysis(RATE, SpectrogramView.COLORS, HOP, ROWS);
+        var analysis = new SpectrogramAnalysis(RATE, Spectrogram.COLORS, HOP, ROWS);
         double toFullScale = 16.0 / ((double) SpectrogramAnalysis.FFT_SIZE * SpectrogramAnalysis.FFT_SIZE);
         double range = SpectrogramAnalysis.MAX_DB - SpectrogramAnalysis.MIN_DB;
-        double scale = (SpectrogramView.COLORS.length - 1) / range;
+        double scale = (Spectrogram.COLORS.length - 1) / range;
         var random = new Random(1);
         int checked = 0;
         for (int i = 0; i < 200_000; i++) {
@@ -147,27 +147,27 @@ public class SpectrogramTest {
                 // on a level's edge, where the log's rounding decides
                 continue;
             }
-            int expected = Math.clamp((int) position, 0, SpectrogramView.COLORS.length - 1);
-            assertEquals(expected, analysis.levelOf(power), db + " dB");
+            int expected = Math.clamp((int) position, 0, Spectrogram.COLORS.length - 1);
+            assertEquals(expected, analysis.getLevel(power), db + " dB");
             checked++;
         }
         assertTrue(checked > 199_000, checked + " checked");
-        assertEquals(0, analysis.levelOf(0));
+        assertEquals(0, analysis.getLevel(0));
     }
 
     // an infinite power's level was one past the color table
     @Test
     public void anInfiniteOrNanPowerHasAColor() {
-        var analysis = new SpectrogramAnalysis(RATE, SpectrogramView.COLORS, HOP, ROWS);
-        assertEquals(0, analysis.levelOf(Float.NaN), "the floor");
-        assertEquals(SpectrogramView.COLORS.length - 1, analysis.levelOf(Float.POSITIVE_INFINITY), "the top");
-        assertEquals(SpectrogramView.COLORS.length - 1, analysis.levelOf(Float.MAX_VALUE), "the top");
+        var analysis = new SpectrogramAnalysis(RATE, Spectrogram.COLORS, HOP, ROWS);
+        assertEquals(0, analysis.getLevel(Float.NaN), "the floor");
+        assertEquals(Spectrogram.COLORS.length - 1, analysis.getLevel(Float.POSITIVE_INFINITY), "the top");
+        assertEquals(Spectrogram.COLORS.length - 1, analysis.getLevel(Float.MAX_VALUE), "the top");
     }
 
     @Test
     public void aColumnAllocatesNothing() {
         var threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
-        var analysis = new SpectrogramAnalysis(RATE, SpectrogramView.COLORS, HOP, ROWS);
+        var analysis = new SpectrogramAnalysis(RATE, Spectrogram.COLORS, HOP, ROWS);
         var image = IntBuffer.allocate(COLUMNS * ROWS);
         float[] hop = sine(440, 0.1, 0, HOP);
         int x = 0;
@@ -188,14 +188,14 @@ public class SpectrogramTest {
 
     @Test
     public void theAnalysisThreadParksWhileIdleAndEndsOnStop() throws Exception {
-        var analysis = new SpectrogramAnalysis(RATE, SpectrogramView.COLORS, HOP, ROWS);
+        var analysis = new SpectrogramAnalysis(RATE, Spectrogram.COLORS, HOP, ROWS);
         analysis.start();
         var worker = analysis.getWorker();
         var image = IntBuffer.allocate(COLUMNS * ROWS);
         analysis.append(sine(440, 0.1, 0, 8 * HOP), 8 * HOP);
         awaitColumns(analysis, 8);
         assertEquals(8, analysis.drainColumns(image, COLUMNS, 0));
-        FxTester.waitFor(() -> worker.getState() == Thread.State.WAITING);
+        FxTestToolkit.waitFor(() -> worker.getState() == Thread.State.WAITING);
         assertEquals(0, analysis.getAvailableSamples(), "all hops read");
 
         analysis.stop();
@@ -205,7 +205,7 @@ public class SpectrogramTest {
 
     @Test
     public void aFullColumnRingHoldsTheInputBack() throws Exception {
-        var analysis = new SpectrogramAnalysis(RATE, SpectrogramView.COLORS, HOP, ROWS);
+        var analysis = new SpectrogramAnalysis(RATE, Spectrogram.COLORS, HOP, ROWS);
         analysis.start();
         try {
             // the input ring holds 32 hops, the column ring 64 columns
@@ -216,7 +216,7 @@ public class SpectrogramTest {
             analysis.append(samples, 32 * HOP);
             awaitColumns(analysis, 64);
             analysis.append(samples, 32 * HOP);
-            FxTester.waitFor(() -> analysis.getWorker().getState() == Thread.State.WAITING);
+            FxTestToolkit.waitFor(() -> analysis.getWorker().getState() == Thread.State.WAITING);
             assertEquals(64, analysis.getWrittenColumns(), "no slot written before it is drained");
             assertEquals(32 * HOP, analysis.getAvailableSamples(), "the input waits");
 
@@ -230,7 +230,7 @@ public class SpectrogramTest {
 
     @Test
     public void aWrapFramesColumnsStopAtTheRightEdge() {
-        var analysis = new SpectrogramAnalysis(RATE, SpectrogramView.COLORS, HOP, ROWS);
+        var analysis = new SpectrogramAnalysis(RATE, Spectrogram.COLORS, HOP, ROWS);
         float[] hop = sine(440, 0.1, 0, HOP);
         for (int i = 0; i < 5; i++) {
             analysis.append(hop, hop.length);
@@ -246,7 +246,7 @@ public class SpectrogramTest {
     public void aColorBarBesideThePlotReadsInDbfs() throws Exception {
         var page = show();
         var spectrogram = page.getSpectrogram();
-        FxTester.settle(page.getContent().getScene());
+        FxTestToolkit.waitForIdle(page.getContent().getScene());
         var chart = page.getSpectrogramChart();
         var bar = chart.lookup(".color-bar");
         assertNotNull(bar, "a color bar");
@@ -259,7 +259,7 @@ public class SpectrogramTest {
     public void thePreviewShowsBeforeARunWithoutAThread() throws Exception {
         var page = show();
         var spectrogram = page.getSpectrogram();
-        FxTester.settle(page.getContent().getScene());
+        FxTestToolkit.waitForIdle(page.getContent().getScene());
         assertFalse(spectrogram.isRunning(), "no analysis thread");
         // the preview wave's 196 Hz fundamental in the newest column
         int row = (int) (Math.log(196 / SpectrogramAnalysis.MAX_HZ)
@@ -273,7 +273,7 @@ public class SpectrogramTest {
     public void aStartClearsThePreview() throws Exception {
         var page = show();
         var spectrogram = page.getSpectrogram();
-        FxTester.settle(page.getContent().getScene());
+        FxTestToolkit.waitForIdle(page.getContent().getScene());
         spectrogram.start(RATE);
         try {
             assertEquals(0, spectrogram.getHead(), "the first column");
@@ -282,7 +282,7 @@ public class SpectrogramTest {
                 int column = x;
                 for (int y = 0; y < ROWS; y++) {
                     int row = y;
-                    assertEquals(SpectrogramView.COLORS[0], reader.getArgb(x, y),
+                    assertEquals(Spectrogram.COLORS[0], reader.getArgb(x, y),
                             () -> "the floor at " + column + ", " + row);
                 }
             }
@@ -296,7 +296,7 @@ public class SpectrogramTest {
     public void aStartAfterAPauseKeepsTheCapturedColumns() throws Exception {
         var page = show();
         var spectrogram = page.getSpectrogram();
-        FxTester.settle(page.getContent().getScene());
+        FxTestToolkit.waitForIdle(page.getContent().getScene());
         spectrogram.start(RATE);
         try {
             float[] samples = sine(1_000, 0.01, 0, 3 * HOP);
@@ -307,7 +307,7 @@ public class SpectrogramTest {
             spectrogram.start(RATE);
             assertEquals(3, spectrogram.getHead(), "the captured columns");
             // 1 kHz sits half way up the log axis
-            assertNotEquals(SpectrogramView.COLORS[0], spectrogram.getImage().getPixelReader().getArgb(2, ROWS / 2));
+            assertNotEquals(Spectrogram.COLORS[0], spectrogram.getImage().getPixelReader().getArgb(2, ROWS / 2));
         } finally {
             spectrogram.stop();
         }
@@ -319,7 +319,7 @@ public class SpectrogramTest {
         var scene = page.getContent().getScene();
         var spectrogram = page.getSpectrogram();
         var plot = page.getSpectrogramChart().getPlotArea();
-        FxTester.settle(scene);
+        FxTestToolkit.waitForIdle(scene);
         var image = spectrogram.getImage();
         assertEquals(COLUMNS, (int) image.getWidth());
         assertEquals(ROWS, (int) image.getHeight());
@@ -335,12 +335,12 @@ public class SpectrogramTest {
             spectrogram.update();
             double width = plot.getWidth();
             // a rotation's new width
-            FxTester.runAndWait(() -> scene.getWindow().setWidth(scene.getWindow().getWidth() + 200));
-            FxTester.settle(scene);
+            FxTestToolkit.runAndWait(() -> scene.getWindow().setWidth(scene.getWindow().getWidth() + 200));
+            FxTestToolkit.waitForIdle(scene);
             assertNotEquals(width, plot.getWidth(), "resized");
             assertSame(image, spectrogram.getImage(), "the same image");
             assertEquals((before + 3) % COLUMNS, spectrogram.getHead(), "its columns kept");
-            assertNotEquals(SpectrogramView.COLORS[0], image.getPixelReader().getArgb((before + 2) % COLUMNS, ROWS / 2));
+            assertNotEquals(Spectrogram.COLORS[0], image.getPixelReader().getArgb((before + 2) % COLUMNS, ROWS / 2));
         } finally {
             spectrogram.stop();
         }
@@ -351,8 +351,8 @@ public class SpectrogramTest {
         var page = show();
         var scene = page.getContent().getScene();
         var spectrogram = page.getSpectrogram();
-        FxTester.settle(scene);
-        assertTrue(FxTester.isAtRest(scene), "at rest before a run");
+        FxTestToolkit.waitForIdle(scene);
+        assertTrue(FxTestToolkit.isIdle(scene), "at rest before a run");
         assertSame(scene, page.getSpectrogramChart().getScene(), "shown under the waveform");
 
         spectrogram.start(RATE);
@@ -370,7 +370,7 @@ public class SpectrogramTest {
             assertFalse(scene.getRoot().isNeedsLayout(), "scrolling needs no layout");
             // 1 kHz sits half way up the log axis
             var image = spectrogram.getImage();
-            assertNotEquals(SpectrogramView.COLORS[0], image.getPixelReader().getArgb((before + 2) % COLUMNS, ROWS / 2));
+            assertNotEquals(Spectrogram.COLORS[0], image.getPixelReader().getArgb((before + 2) % COLUMNS, ROWS / 2));
         } finally {
             spectrogram.stop();
         }
@@ -382,7 +382,7 @@ public class SpectrogramTest {
     @FxTest
     @EnabledIfSystemProperty(named = "mobilefx.benchmarks", matches = "true")
     public void logsCostPerColumnAndPerFrame() throws Exception {
-        var analysis = new SpectrogramAnalysis(RATE, SpectrogramView.COLORS, HOP, ROWS);
+        var analysis = new SpectrogramAnalysis(RATE, Spectrogram.COLORS, HOP, ROWS);
         // the view's direct buffer
         var image = ByteBuffer.allocateDirect(COLUMNS * ROWS * 4).order(ByteOrder.nativeOrder()).asIntBuffer();
         float[] hop = sine(440, 0.1, 0, HOP);
@@ -412,8 +412,8 @@ public class SpectrogramTest {
         var page = show();
         var scene = page.getContent().getScene();
         var spectrogram = page.getSpectrogram();
-        FxTester.settle(scene);
-        float[] preview = sine(440, 0.1, 0, SpectrogramView.WINDOW);
+        FxTestToolkit.waitForIdle(scene);
+        float[] preview = sine(440, 0.1, 0, Spectrogram.WINDOW);
         long previewNanos = 0;
         for (int round = 0; round < 5; round++) {
             long start = System.nanoTime();
@@ -435,7 +435,7 @@ public class SpectrogramTest {
                 spectrogram.update();
                 long mid = System.nanoTime();
                 bytes = threads.getCurrentThreadAllocatedBytes() - bytes;
-                FxTester.advance(Duration.millis(1000.0 / 60));
+                FxTestToolkit.advance(Duration.millis(1000.0 / 60));
                 long end = System.nanoTime();
                 if (i >= frames / 2) {
                     updateNanos += mid - start;
@@ -453,11 +453,11 @@ public class SpectrogramTest {
 
     @Test
     public void axesReadInHertzAndSeconds() {
-        assertEquals("100", SpectrogramView.formatHz(100.00000001));
-        assertEquals("1k", SpectrogramView.formatHz(999.9999));
-        assertEquals("10k", SpectrogramView.formatHz(10_000));
-        assertEquals("-2.5", SpectrogramView.formatSeconds(-2.5));
-        assertEquals("0", SpectrogramView.formatSeconds(-0.0));
+        assertEquals("100", Spectrogram.formatHz(100.00000001));
+        assertEquals("1k", Spectrogram.formatHz(999.9999));
+        assertEquals("10k", Spectrogram.formatHz(10_000));
+        assertEquals("-2.5", Spectrogram.formatSeconds(-2.5));
+        assertEquals("0", Spectrogram.formatSeconds(-0.0));
     }
 
     // the analysis thread runs in real time, also under a @FxTest's stepped frames
@@ -469,8 +469,8 @@ public class SpectrogramTest {
 
     // the color level of a pixel, its index in the color table
     private static int level(int argb) {
-        for (int i = 0; i < SpectrogramView.COLORS.length; i++) {
-            if (SpectrogramView.COLORS[i] == argb) {
+        for (int i = 0; i < Spectrogram.COLORS.length; i++) {
+            if (Spectrogram.COLORS[i] == argb) {
                 return i;
             }
         }
@@ -487,16 +487,16 @@ public class SpectrogramTest {
 
     // the Live Charts on Audio with a granted microphone, as on a phone
     private static ChartsPage show() throws Exception {
-        Shell shell = FxTester.runAndWait(() -> ChartsPage.create(new ChartsDemoTest.FakeMicrophone(PermissionStatus.GRANTED)));
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
-        FxTester.waitForEvents();
+        Shell shell = FxTestToolkit.runAndWait(() -> ChartsPage.create(new ChartsDemoTest.FakeMicrophone(PermissionStatus.GRANTED)));
+        FxTestToolkit.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
+        FxTestToolkit.waitForEvents();
         return (ChartsPage) shell.getCurrentPage();
     }
 
     private static final int RATE = 48_000;
-    private static final int HOP = SpectrogramView.HOP;
-    private static final int ROWS = SpectrogramView.ROWS;
-    private static final int COLUMNS = SpectrogramView.COLUMNS;
+    private static final int HOP = Spectrogram.HOP;
+    private static final int ROWS = Spectrogram.ROWS;
+    private static final int COLUMNS = Spectrogram.COLUMNS;
     private static final int FRAME_HOPS = SpectrogramAnalysis.FFT_SIZE / HOP;
 
 }

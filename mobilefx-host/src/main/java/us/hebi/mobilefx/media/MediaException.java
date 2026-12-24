@@ -42,8 +42,8 @@ public class MediaException extends RuntimeException {
         return "MediaException: " + type + " : " + getMessage();
     }
 
-    // the type of a native's code, UNKNOWN for one out of range
-    static Type type(int code) {
+    // the type of a native code, UNKNOWN if the code is out of range
+    static Type toType(int code) {
         Type[] types = Type.values();
         return code >= 0 && code < types.length ? types[code] : Type.UNKNOWN;
     }

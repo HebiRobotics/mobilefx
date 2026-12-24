@@ -31,20 +31,30 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * DatePicker's own skin with a {@link CalendarView} in its popup instead of the stock calendar. A pick closes the popup
- * as the stock calendar's does. With a {@link MobileRoot} above the field the calendar shows in the scene
- * ({@link SceneMenu}): below the field where it fits, else above the field where it fits, else on the side with more
- * room. In the Android theme it shows Compose's phone picker instead, a {@link DatePickerDialog} that takes the date on
- * OK. Without a root the calendar shows in the stock popup's window, where the stock skin puts its own calendar. A
- * DatePicker with a day cell factory or another chronology keeps the stock calendar in its window, since only the stock
- * calendar supports those. The calendar has no week numbers. The field asks for the keys of a date
- * ({@link InputTraits#setKeyboard}). In the Android theme the dialog hides the keyboard
- * ({@link MobileTheme.Host#setSystemHideKeyboard}). In the iOS theme the skin makes the DatePicker not editable, as
- * UIDatePicker's compact style takes no text, and editable again when the skin is disposed. A DatePicker made not
- * editable by the app stays so. A tap on the text of a DatePicker that is not editable opens the calendar. One that is
- * not editable is as wide as set by -mobile-width ({@link BoxWidth}), and SELECTED sizes it to its text. Its text is
- * the system's medium date, as in UIKit ({@link MobileTheme.Host#setSystemDateTimePatterns}), unless the app set a
- * converter. Public for the stylesheet, not API.
+ * Skin for a DatePicker that shows a {@link CalendarView} instead of the stock calendar. A picked day closes the
+ * calendar, the same as in the stock popup. Where the calendar shows depends on the theme:
+ * <ul>
+ * <li>iOS theme with a {@link MobileRoot} above the field: in the scene ({@link SceneMenu}). It is below the field if
+ * it fits there, otherwise above it, or on the side with more room if it fits on neither.</li>
+ * <li>Android theme with a MobileRoot above the field: in a {@link DatePickerDialog} like the phone picker in Compose.
+ * The field takes the date on OK.</li>
+ * <li>Without a MobileRoot: in the window of the stock popup</li>
+ * </ul>
+ * A DatePicker with a day cell factory or another chronology keeps the stock calendar in a window, because only the
+ * stock calendar supports those. The calendar has no week numbers.
+ * <p>
+ * The field asks for the keyboard for dates ({@link InputTraits#setKeyboardType}), and in the Android theme the dialog
+ * hides the keyboard ({@link SystemServices#setOnHideKeyboard}).
+ * <p>
+ * In the iOS theme the skin makes the DatePicker not editable, because the compact style of UIDatePicker takes no text.
+ * A tap on the text opens the calendar. The text is the medium date of the system like in UIKit
+ * ({@link SystemServices#setSystemDateTimePatterns}), unless the app set a converter. The DatePicker is editable again
+ * after the skin is disposed, unless the app made it not editable.
+ * <p>
+ * -mobile-sizing-strategy sets the width of a DatePicker that is not editable ({@link SizingStrategy}), and SELECTED sizes it to the
+ * text.
+ * <p>
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -54,8 +64,8 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
 
     public CalendarDatePickerSkin(DatePicker control) {
         super(control);
-        InputTraits.setKeyboard(control, InputTraits.Keys.DATE);
-        compact = MobileTheme.getPlatform() == MobileOs.IOS;
+        InputTraits.setKeyboardType(control, InputTraits.KeyboardType.DATE);
+        compact = MobileTheme.getPlatform().isIos();
         madeReadOnly = compact && control.isEditable();
         if (madeReadOnly) {
             control.setEditable(false);
@@ -64,9 +74,9 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         if (compact) {
             control.getEditor().mouseTransparentProperty().bind(control.editableProperty().not());
         }
-        if (compact && isStock(control)) {
+        if (compact && hasStockConverter(control)) {
             replaced = control.getConverter();
-            mediumConverter = mediumConverter(control.getChronology());
+            mediumConverter = createMediumDateConverter(control.getChronology());
             control.setConverter(mediumConverter);
             control.getEditor().setText(mediumConverter.toString(control.getValue()));
         }
@@ -94,7 +104,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double stock = super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
         var control = (DatePicker) getSkinnable();
-        if (control.isEditable() || width.get() != BoxWidth.SELECTED) {
+        if (control.isEditable() || width.get() != SizingStrategy.SELECTED) {
             return stock;
         }
         var editor = control.getEditor();
@@ -108,7 +118,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     @Override
     public void dispose() {
         if (sceneMenu != null) {
-            sceneMenu.dismiss();
+            sceneMenu.close();
         }
         if (dialog != null) {
             dialog.close(null);
@@ -130,20 +140,20 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     }
 
     // the stock converter of a DatePicker formats the short date
-    private static boolean isStock(DatePicker control) {
+    private static boolean hasStockConverter(DatePicker control) {
         var converter = control.getConverter();
         var stock = new LocalDateStringConverter(FormatStyle.SHORT, null, control.getChronology());
         var date = LocalDate.of(2000, 1, 2);
         return converter instanceof LocalDateStringConverter && converter.toString(date).equals(stock.toString(date));
     }
 
-    // The medium date of the system's pattern, with the digits and the lenient parser of the JDK's converter, which
-    // supports another chronology
-    private static LocalDateStringConverter mediumConverter(Chronology chronology) {
+    // The medium date in the pattern of the system, with the digits and the lenient parser of the JDK converter. Other
+    // chronologies use the JDK converter directly.
+    private static LocalDateStringConverter createMediumDateConverter(Chronology chronology) {
         if (!(chronology instanceof IsoChronology)) {
             return new LocalDateStringConverter(FormatStyle.MEDIUM, null, chronology);
         }
-        var pattern = TimePicker.pattern(FormatStyle.MEDIUM, null);
+        var pattern = TimePicker.getDateTimePattern(FormatStyle.MEDIUM, null);
         var digits = DecimalStyle.of(Locale.getDefault(Locale.Category.FORMAT));
         return new LocalDateStringConverter(DateTimeFormatter.ofPattern(pattern).withDecimalStyle(digits),
                 new DateTimeFormatterBuilder().parseLenient().appendPattern(pattern).toFormatter().withDecimalStyle(digits));
@@ -202,7 +212,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     @Override
     public void hide() {
         if (sceneMenu != null) {
-            sceneMenu.dismiss();
+            sceneMenu.close();
         }
         if (dialog != null) {
             dialog.close(null);
@@ -252,8 +262,8 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         }
     }
 
-    private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
-    // UIDatePicker's compact style, in the iOS theme
+    private final StyleableObjectProperty<SizingStrategy> width = SizingStrategy.createProperty(this, getSkinnable(), WIDTH);
+    // whether to use the compact style of UIDatePicker, which is the case in the iOS theme
     private final boolean compact;
     // made not editable by this skin
     private final boolean madeReadOnly;
@@ -269,7 +279,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     private Pane bridge;
 
     // the property belongs to the skin, and only the current skin of a control has it
-    private static final CssMetaData<DatePicker, BoxWidth> WIDTH = BoxWidth.metaData(
+    private static final CssMetaData<DatePicker, SizingStrategy> WIDTH = SizingStrategy.createMetaData(
             control -> control.getSkin() instanceof CalendarDatePickerSkin skin ? skin.width : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(SkinBase.getClassCssMetaData(),
             WIDTH);

@@ -54,7 +54,7 @@ public final class MobileMetadataSelection {
             List<MobileMetadata.Entry> heldEntries = new ArrayList<>();
             List<Object> entryReports = new ArrayList<>();
             for (MobileMetadata.Entry entry : metadata.entries) {
-                for (String path : paths(entry)) {
+                for (String path : getPaths(entry)) {
                     if (!classPathEntry.files.contains(path)) {
                         throw new IllegalStateException(metadata.source + ": entry " + entry.name + " names " + path + ", which " + source + " does not contain");
                     }
@@ -75,7 +75,7 @@ public final class MobileMetadataSelection {
                 (held ? includedEntries : excludedEntries).add(label + " (" + reason + ")");
                 if (held) {
                     heldEntries.add(entry);
-                    included.addAll(paths(entry));
+                    included.addAll(getPaths(entry));
                     androidPermissions.addAll(entry.android.permissions);
                     androidExports.addAll(entry.android.exports);
                     iosExports.addAll(entry.ios.exports);
@@ -87,9 +87,9 @@ public final class MobileMetadataSelection {
                         }
                     });
                 } else {
-                    excluded.addAll(paths(entry));
+                    excluded.addAll(getPaths(entry));
                 }
-                entryReports.add(entryReport(entry, held));
+                entryReports.add(createEntryReport(entry, held));
             }
             excluded.removeAll(included);
             excludedFiles.put(source, Collections.unmodifiableSet(excluded));
@@ -111,55 +111,55 @@ public final class MobileMetadataSelection {
     /**
      * @return the files under META-INF/mobile/ of a class path entry that only excluded entries list
      */
-    public Set<String> excludedFiles(String source) {
+    public Set<String> getExcludedFiles(String source) {
         return excludedFiles.getOrDefault(source, Set.of());
     }
 
     /** The included entries of a class path entry, in file order */
-    public List<MobileMetadata.Entry> included(String source) {
+    public List<MobileMetadata.Entry> getIncludedEntries(String source) {
         return entries.getOrDefault(source, List.of());
     }
 
-    public Set<String> androidPermissions() {
+    public Set<String> getAndroidPermissions() {
         return Collections.unmodifiableSet(androidPermissions);
     }
 
     /** C functions that an Android image exports for its host, in class path then file order */
-    public Set<String> androidExports() {
+    public Set<String> getAndroidExports() {
         return Collections.unmodifiableSet(androidExports);
     }
 
     /** C functions that an iOS image exports for its host, in class path then file order */
-    public Set<String> iosExports() {
+    public Set<String> getIosExports() {
         return Collections.unmodifiableSet(iosExports);
     }
 
-    public Map<String, String> iosUsageDescriptions() {
+    public Map<String, String> getIosUsageDescriptions() {
         return Collections.unmodifiableMap(iosUsageDescriptions);
     }
 
-    /** Each included entry as the source's name and why, in class path then file order */
-    public List<String> includedEntries() {
+    /** The included entries with the name of the source and the reason, in class path then file order */
+    public List<String> describeIncludedEntries() {
         return Collections.unmodifiableList(includedEntries);
     }
 
-    public List<String> excludedEntries() {
+    public List<String> describeExcludedEntries() {
         return Collections.unmodifiableList(excludedEntries);
     }
 
     /** The first included entry that asks for a usage key, by key */
-    public Map<String, String> iosUsageEntries() {
+    public Map<String, String> getIosUsageEntries() {
         return Collections.unmodifiableMap(iosUsageEntries);
     }
 
     /**
      * @return every metadata entry with its condition, whether it held, and what it contributed, in class path then file order
      */
-    public String report() {
+    public String getReport() {
         return report;
     }
 
-    private static List<String> paths(MobileMetadata.Entry entry) {
+    private static List<String> getPaths(MobileMetadata.Entry entry) {
         List<String> paths = new ArrayList<>();
         paths.addAll(entry.android.sources);
         paths.addAll(entry.android.natives);
@@ -173,7 +173,7 @@ public final class MobileMetadataSelection {
         return paths;
     }
 
-    private static Map<String, Object> entryReport(MobileMetadata.Entry entry, boolean held) {
+    private static Map<String, Object> createEntryReport(MobileMetadata.Entry entry, boolean held) {
         Map<String, Object> report = new LinkedHashMap<>();
         report.put("name", entry.name);
         report.put("condition", entry.typeReached != null ? Map.of("typeReached", entry.typeReached)

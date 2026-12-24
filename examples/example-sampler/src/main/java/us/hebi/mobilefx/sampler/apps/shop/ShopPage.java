@@ -16,16 +16,16 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.ChipGroup;
+import us.hebi.mobilefx.controls.FingerScroller;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.Page;
-import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
-import us.hebi.mobilefx.sampler.apps.shop.Products.Collection;
+import us.hebi.mobilefx.sampler.apps.shop.Products.Category;
 import us.hebi.mobilefx.sampler.apps.shop.Products.Product;
 
 import java.util.ArrayList;
@@ -56,8 +56,8 @@ public final class ShopPage extends Page {
             grid.getColumnConstraints().add(column);
         }
         grid.getStyleClass().add("shop-grid");
-        for (Product product : Products.all()) {
-            cards.put(product, card(product));
+        for (Product product : Products.getAll()) {
+            cards.put(product, createCard(product));
         }
         collections.valueProperty().addListener(obs -> fill());
         fill();
@@ -69,14 +69,14 @@ public final class ShopPage extends Page {
         strip.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         strip.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         strip.setFitToHeight(true);
-        Scrolling.installHorizontal(strip);
+        FingerScroller.installHorizontal(strip);
         var content = new VBox(strip, grid);
         content.getStyleClass().add("shop-content");
         content.getStylesheets().add(STYLESHEET);
-        setContent(Page.scrollPane(content));
+        setContent(Page.createScrollPane(content));
     }
 
-    ChipGroup<Collection> getCollections() {
+    ChipGroup<Category> getCollections() {
         return collections;
     }
 
@@ -97,19 +97,19 @@ public final class ShopPage extends Page {
         grid.getChildren().clear();
         int i = 0;
         for (var entry : cards.entrySet()) {
-            if (collections.getValue() == null || entry.getKey().collection() == collections.getValue()) {
+            if (collections.getValue() == null || entry.getKey().category() == collections.getValue()) {
                 grid.add(entry.getValue(), i % 2, i / 2);
                 i++;
             }
         }
     }
 
-    private Card card(Product product) {
-        var name = TextRole.HEADLINE.label(product.name());
+    private Card createCard(Product product) {
+        var name = TextRole.HEADLINE.createLabel(product.name());
         name.setWrapText(true);
-        var collection = TextRole.FOOTNOTE.label(product.collection().text());
+        var collection = TextRole.FOOTNOTE.createLabel(product.category().getText());
         collection.getStyleClass().add(Styles.TEXT_MUTED);
-        var card = new Card(picture(product), name, collection);
+        var card = new Card(createPicture(product), name, collection);
         card.setOnAction(event -> open(product, card));
         return card;
     }
@@ -124,15 +124,15 @@ public final class ShopPage extends Page {
         });
         save.setToggleable(true);
         save.setSelected(saved.contains(product));
-        var collection = TextRole.CAPTION_1.label(product.collection().text());
+        var collection = TextRole.CAPTION_1.createLabel(product.category().getText());
         collection.getStyleClass().add(Styles.TEXT_MUTED);
         collection.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(collection, Priority.ALWAYS);
-        var text = TextRole.BODY.label(product.text());
+        var text = TextRole.BODY.createLabel(product.text());
         text.setWrapText(true);
         var heading = new HBox(collection, save);
         heading.setAlignment(Pos.CENTER_LEFT);
-        var details = new VBox(picture(product), heading, text);
+        var details = new VBox(createPicture(product), heading, text);
         details.getStyleClass().add("shop-details");
 
         var variants = new ChipGroup<>(product.variants(), variant -> variant);
@@ -141,7 +141,7 @@ public final class ShopPage extends Page {
             details.getChildren().add(new FlowPane(8, 8, variants.getChips().toArray(Node[]::new)));
         }
         var quantity = new Spinner<Integer>(1, 99, 1);
-        var label = TextRole.BODY.label("Quantity");
+        var label = TextRole.BODY.createLabel("Quantity");
         label.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(label, Priority.ALWAYS);
         var row = new HBox(label, quantity);
@@ -152,23 +152,23 @@ public final class ShopPage extends Page {
         request.getStyleClass().add(Styles.ACCENT);
         request.textProperty().bind(quantity.valueProperty().map(count -> "Request a quote for " + count));
         sheet = new BottomSheet(product.name())
-                .detents(BottomSheet.Detent.LARGE)
-                .content(details)
-                .buttons(request);
-        // over the shell on the root's layer, where the page's stylesheet does not reach
+                .setDetents(BottomSheet.Detent.LARGE)
+                .add(details)
+                .addButtons(request);
+        // the sheet is in a layer above the shell, where the stylesheet of the page does not apply
         sheet.getStylesheets().add(STYLESHEET);
         request.setOnAction(event -> {
             String quote = quantity.getValue() + " x " + (variants.getValue() != null ? variants.getValue() : product.name());
             quotes.add(quote);
             sheet.hide();
-            new Snackbar("Quote requested for " + quote).action("Undo", () -> quotes.remove(quote)).show(getShell());
+            new Snackbar("Quote requested for " + quote).setAction("Undo", () -> quotes.remove(quote)).show(getShell());
         });
         sheet.show(from);
     }
 
-    private static ImageRegion picture(Product product) {
+    private static ImageRegion createPicture(Product product) {
         var picture = new ImageRegion(product.picture());
-        picture.setContentScale(ImageRegion.ContentScale.FIT);
+        picture.setContentMode(ImageRegion.ContentMode.FIT);
         picture.getStyleClass().add("shop-picture");
         picture.setAccessibleText(product.name());
         return picture;
@@ -178,9 +178,9 @@ public final class ShopPage extends Page {
     private static final Icon BOOKMARK = Icon.ofPath("bookmark", "Save", "M6 4h12v16l-6-4-6 4z");
 
     // null for all, as the shop's own "All products"
-    private final ChipGroup<Collection> collections = new ChipGroup<>(
-            Stream.concat(Stream.of((Collection) null), Arrays.stream(Collection.values())).toList(),
-            value -> value == null ? "All" : value.text());
+    private final ChipGroup<Category> collections = new ChipGroup<>(
+            Stream.concat(Stream.of((Category) null), Arrays.stream(Category.values())).toList(),
+            value -> value == null ? "All" : value.getText());
     private final GridPane grid = new GridPane();
     private final Map<Product, Card> cards = new LinkedHashMap<>();
     private final Set<Product> saved = new HashSet<>();

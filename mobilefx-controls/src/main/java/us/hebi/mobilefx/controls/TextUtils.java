@@ -24,7 +24,7 @@ final class TextUtils {
      * @return [px] of the widest line of the text in the font. Null counts as empty
      */
     static double getWidth(Font font, String text) {
-        return FAST ? JfxUtils.width(font, text) : textWidth(font, text);
+        return FAST ? JfxUtils.computeTextWidth(font, text) : computeTextWidth(font, text);
     }
 
     /**
@@ -35,20 +35,20 @@ final class TextUtils {
     static double getHeight(Font font, String text, double lineSpacing, TextBoundsType boundsType) {
         // the skin utilities cannot measure visual bounds
         return FAST && boundsType != TextBoundsType.VISUAL
-                ? JfxUtils.height(font, text, lineSpacing, boundsType)
-                : textHeight(font, text, lineSpacing, boundsType);
+                ? JfxUtils.computeTextHeight(font, text, lineSpacing, boundsType)
+                : computeTextHeight(font, text, lineSpacing, boundsType);
     }
 
-    static double textWidth(Font font, String text) {
-        return bounds(font, text, 0, TextBoundsType.LOGICAL).getWidth();
+    static double computeTextWidth(Font font, String text) {
+        return computeTextBounds(font, text, 0, TextBoundsType.LOGICAL).getWidth();
     }
 
-    static double textHeight(Font font, String text, double lineSpacing, TextBoundsType boundsType) {
-        return bounds(font, text, lineSpacing, boundsType).getHeight();
+    static double computeTextHeight(Font font, String text, double lineSpacing, TextBoundsType boundsType) {
+        return computeTextBounds(font, text, lineSpacing, boundsType).getHeight();
     }
 
-    // a reentrant or concurrent call uses a new Text, like the helper in jfx's Utils
-    private static Bounds bounds(Font font, String text, double lineSpacing, TextBoundsType boundsType) {
+    // a reentrant or concurrent call uses a new Text, like the helper in the Utils of JavaFX
+    private static Bounds computeTextBounds(Font font, String text, double lineSpacing, TextBoundsType boundsType) {
         Text measure = inUse.compareAndSet(false, true) ? Shared.TEXT : new Text();
         try {
             return measure(measure, font, text, lineSpacing, boundsType);
@@ -70,11 +70,11 @@ final class TextUtils {
     // the only use of the internal package, loaded only where JavaFX exports it
     static final class JfxUtils {
 
-        static double width(Font font, String text) {
+        static double computeTextWidth(Font font, String text) {
             return com.sun.javafx.scene.control.skin.Utils.computeTextWidth(font, text, 0);
         }
 
-        static double height(Font font, String text, double lineSpacing, TextBoundsType boundsType) {
+        static double computeTextHeight(Font font, String text, double lineSpacing, TextBoundsType boundsType) {
             return com.sun.javafx.scene.control.skin.Utils.computeTextHeight(font, text, 0, lineSpacing, boundsType);
         }
 

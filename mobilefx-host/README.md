@@ -35,7 +35,17 @@ public class MyApp implements MobileApplication {
 
 On Android the host is the activity `FxActivity`, declared by the jar's manifest as the launcher activity of the generated library. The library's manifest also sets the main class (the native plugin's `mainClass`) in the application meta-data `us.hebi.mobile.main`, and `FxActivity` launches that class. The app's own manifest needs neither.
 
-On iOS the host is the Swift package `MobileFxHost` in the `ios/` directory of this module. The jar includes it, and every iOS build copies it to `target/mobile/ios/MobileFxHost`. The generated Xcode project adds it from there as a local package. The sampler and services example projects use the relative path `../../../mobilefx-host/ios` instead. The project's `main.swift` has two lines:
+On the phones the host connects the theme to the dark mode and the reduced motion setting of the system, and it handles the keyboard, the back action, and the app state. On the desktop the app only gets the theme and a window with the size of `getDesktopSize()`.
+
+## Android
+
+The host is the activity `FxActivity`. The generated library declares it as the launcher activity in its manifest, together with the name of the main class (`us.hebi.mobile.main` in the application meta-data). The app does not need to add either of them to its manifest.
+
+## iOS
+
+The host is the Swift package `MobileFxHost` in the `ios/` directory of this module. It is included in the jar, and every iOS build copies it to `target/mobile/ios/MobileFxHost`. The generated Xcode project uses it from there as a local package. The Xcode projects of `example-sampler` and `example-services` use the relative path `../../../mobilefx-host/ios` instead.
+
+The `main.swift` of the Xcode project has two lines:
 
 ```swift
 import MobileFxHost

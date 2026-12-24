@@ -3,7 +3,7 @@ package us.hebi.mobilefx.controls;
 /**
  * A finger as the system sampled it: when and where it went down and moved, and when it lifted. JavaFX's mouse events
  * have no time, have whole pixels on Android, and have one place where the system took several. An app on the phones
- * passes the platform's samples to {@link MobileTheme.Host#setSystemTouch}. The controls take the speed a finger lifts
+ * passes the platform's samples to {@link SystemServices#setSystemTouchSamples}. The controls take the speed a finger lifts
  * with from them.
  *
  * @author Florian Enner

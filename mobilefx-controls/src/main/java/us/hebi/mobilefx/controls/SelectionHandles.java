@@ -60,18 +60,18 @@ final class SelectionHandles {
      * The handles of the text under the skin's nodes, or null while there is none yet. TextAreaSkin's text comes with
      * the skin of its scroll pane.
      */
-    static SelectionHandles find(TextInputControl control, List<Node> skinNodes, ObservableValue<Motion.Scheme> motion) {
+    static SelectionHandles create(TextInputControl control, List<Node> skinNodes, ObservableValue<Motion.Style> motion) {
         Text text = findText(skinNodes);
         return text == null ? null : new SelectionHandles(control, text, motion);
     }
 
-    private SelectionHandles(TextInputControl control, Text text, ObservableValue<Motion.Scheme> motion) {
+    private SelectionHandles(TextInputControl control, Text text, ObservableValue<Motion.Style> motion) {
         this.control = control;
         this.text = text;
         this.motion = motion;
-        this.displayed = Caret.displayCaret(control);
-        this.moving = moving(text, control);
-        highlight = highlight(text, control);
+        this.displayed = Caret.findDisplayCaretProperty(control);
+        this.moving = getScrolledNodes(text, control);
+        highlight = findHighlight(text, control);
         if (highlight != null) {
             highlight.getStyleClass().add("selection-highlight");
         }
@@ -144,25 +144,26 @@ final class SelectionHandles {
         var selection = control.getSelection();
         boolean shown = control.getScene() != null && control.isFocused() && !control.isDisabled() && (displayed == null || displayed.get());
         boolean ranged = shown && !held && selection.getLength() > 0;
-        boolean material = motion.getValue() == Motion.Scheme.ANDROID;
-        host(shown ? MobileRoot.of(control) : null);
-        // read, or the property tells of no further move
+        boolean material = motion.getValue().isAndroid();
+        setRoot(shown ? MobileRoot.of(control) : null);
+        // the transforms have to be read, otherwise their properties do not report the next change
         control.getLocalToSceneTransform();
         text.getLocalToSceneTransform();
-        Bounds visible = shown ? visibleBox(text) : null;
-        // UIKit cuts a handle flat at the edge of the scroll view around its field. Android's is a window of its own.
-        cut = shown && !material && panes != null ? visibleBox(control) : null;
+        Bounds visible = shown ? computeVisibleBox(text) : null;
+        // UIKit cuts off a handle at the edge of the scroll view around the field. On Android a handle is a separate
+        // window, so it is not cut.
+        cut = shown && !material && panes != null ? computeVisibleBox(control) : null;
         // the leading edge of the first character and the trailing edge of the last, on their lines
-        start.place(ranged ? lineBounds(text.caretShape(selection.getStart(), true)) : null, material, visible);
-        end.place(ranged ? lineBounds(text.caretShape(selection.getEnd() - 1, false)) : null, material, visible);
-        // no caret to move in a text that cannot be typed, such as a spinner's value
+        start.place(ranged ? toLineBounds(text.caretShape(selection.getStart(), true)) : null, material, visible);
+        end.place(ranged ? toLineBounds(text.caretShape(selection.getEnd() - 1, false)) : null, material, visible);
+        // a text that can't be edited has no caret to move, such as the value of a spinner
         insertion.place(shown && !held && material && insertionShown && control.isEditable() && selection.getLength() == 0
-                ? lineBounds(caretShape(control.getCaretPosition())) : null, material, visible);
+                ? toLineBounds(getCaretShape(control.getCaretPosition())) : null, material, visible);
     }
 
-    // the root's panes while they show, taken from another control that still has them
-    private void host(MobileRoot root) {
-        var to = root == null ? null : root.textHandles();
+    // takes the panes of the root while the handles show, also from another control that still has them
+    private void setRoot(MobileRoot root) {
+        var to = root == null ? null : root.getTextHandles();
         if (to == panes) {
             return;
         }
@@ -238,7 +239,7 @@ final class SelectionHandles {
      * @param index the insertion index under the finger
      */
     boolean isOnText(Point2D local, int index) {
-        Bounds line = line(index);
+        Bounds line = getLineBounds(index);
         if (line == null) {
             return false;
         }
@@ -247,7 +248,7 @@ final class SelectionHandles {
         double minX = line.getMinX();
         double maxX = line.getMinX();
         for (int beside : new int[]{index - 1, index + 1}) {
-            Bounds other = beside < 0 || beside > length ? null : line(beside);
+            Bounds other = beside < 0 || beside > length ? null : getLineBounds(beside);
             if (other != null && other.getMinY() == line.getMinY()) {
                 minX = Math.min(minX, other.getMinX());
                 maxX = Math.max(maxX, other.getMinX());
@@ -262,7 +263,7 @@ final class SelectionHandles {
      * That is the same finger on the other side of a selection whose ends crossed.
      */
     void setDragged(Kind kind) {
-        Handle handle = kind == null ? null : handle(kind);
+        Handle handle = kind == null ? null : getHandle(kind);
         if (handle == dragged) {
             return;
         }
@@ -273,10 +274,10 @@ final class SelectionHandles {
             handle.grown.set(before.grown.get());
             before.grown.set(0);
         } else if (before != null) {
-            before.grow(false);
+            before.shrinkKnob();
         }
         if (handle != null) {
-            handle.grow(true);
+            handle.growKnob();
         }
     }
 
@@ -285,7 +286,7 @@ final class SelectionHandles {
      *
      * @param local the finger in the control's coordinates
      */
-    Kind handleAt(Node picked, Point2D local) {
+    Kind findHandleAt(Node picked, Point2D local) {
         if (panes == null || !isWithin(picked, panes.layer)) {
             return null;
         }
@@ -294,7 +295,7 @@ final class SelectionHandles {
         for (Handle handle : handles) {
             // the scene picks only the topmost of the targets over the finger
             if (handle.isShown() && (isWithin(picked, handle.parts.pane) || handle.isOnTarget(local))
-                    && (nearest == null || handle.knobCenter().distance(local) < nearest.knobCenter().distance(local))) {
+                    && (nearest == null || handle.getKnobCenter().distance(local) < nearest.getKnobCenter().distance(local))) {
                 nearest = handle;
             }
         }
@@ -304,32 +305,32 @@ final class SelectionHandles {
     /**
      * The skin's text, with the control's as it shows
      */
-    Text text() {
+    Text getTextNode() {
         return text;
     }
 
     /**
      * The line of the caret at the index in the control's coordinates, null without one
      */
-    Bounds line(int index) {
-        return lineBounds(caretShape(index));
+    Bounds getLineBounds(int index) {
+        return toLineBounds(getCaretShape(index));
     }
 
     /**
      * The line at the handle's end, in the control's coordinates
      */
-    Bounds line(Kind kind) {
+    Bounds getLineBounds(Kind kind) {
         placeIfDirty();
-        Handle handle = handle(kind);
+        Handle handle = getHandle(kind);
         return new BoundingBox(handle.origin.getX(), handle.origin.getY(), 0, handle.lineHeight);
     }
 
     /**
      * The middle of the line at the handle's end, in the control's coordinates
      */
-    Point2D point(Kind kind) {
+    Point2D getLineCenter(Kind kind) {
         placeIfDirty();
-        Handle handle = handle(kind);
+        Handle handle = getHandle(kind);
         return handle.origin.add(0, handle.lineHeight / 2);
     }
 
@@ -340,42 +341,42 @@ final class SelectionHandles {
      */
     boolean isOnDrawn(Kind kind, Point2D local) {
         placeIfDirty();
-        Handle handle = handle(kind);
+        Handle handle = getHandle(kind);
         return handle.parts != null && handle.isOnDrawn(local);
     }
 
-    private Handle handle(Kind kind) {
+    private Handle getHandle(Kind kind) {
         return kind == Kind.START ? start : kind == Kind.END ? end : insertion;
     }
 
     /**
      * The lines of the selection's ends or of the caret in the control's coordinates, null with none of them in view
      */
-    Bounds lines() {
+    Bounds getSelectionBounds() {
         var selection = control.getSelection();
-        Bounds visible = visibleBox(text);
+        Bounds visible = computeVisibleBox(text);
         if (selection.getLength() > 0 && control instanceof TextArea) {
-            // An area's lines in between count too. UIKit's menu (the iPhone, iOS 27) and AOSP's FloatingActionMode
-            // use the part of the selection in the viewport, also with its ends scrolled out.
-            return cut(union(lineBounds(text.caretShape(selection.getStart(), true)),
-                    lineBounds(text.caretShape(selection.getEnd() - 1, false))), visible);
+            // In a text area the lines between the ends count too. The menu of UIKit (iPhone, iOS 27) and
+            // FloatingActionMode in AOSP use the visible part of the selection, even if both ends are scrolled out.
+            return clipToBox(unite(toLineBounds(text.caretShape(selection.getStart(), true)),
+                    toLineBounds(text.caretShape(selection.getEnd() - 1, false))), visible);
         }
         return selection.getLength() > 0
-                ? union(inView(lineBounds(text.caretShape(selection.getStart(), true)), visible),
-                inView(lineBounds(text.caretShape(selection.getEnd() - 1, false)), visible))
-                : inView(lineBounds(caretShape(control.getCaretPosition())), visible);
+                ? unite(getVisibleSpan(toLineBounds(text.caretShape(selection.getStart(), true)), visible),
+                getVisibleSpan(toLineBounds(text.caretShape(selection.getEnd() - 1, false)), visible))
+                : getVisibleSpan(toLineBounds(getCaretShape(control.getCaretPosition())), visible);
     }
 
     /**
      * The selection's ends or the caret with the handles on them, in the control's coordinates, for a menu
      * above or below them, or null with none of them in view
      */
-    Bounds anchor() {
+    Bounds getMenuBounds() {
         placeIfDirty();
-        Bounds bounds = lines();
+        Bounds bounds = getSelectionBounds();
         for (Handle handle : handles) {
             if (handle.isShown()) {
-                bounds = union(bounds, handle.bounds());
+                bounds = unite(bounds, handle.getBounds());
             }
         }
         return bounds;
@@ -385,7 +386,7 @@ final class SelectionHandles {
 
         Handle(Kind kind) {
             this.kind = kind;
-            grown.addListener(obs -> scale());
+            grown.addListener(obs -> updateScale());
         }
 
         void place(Bounds line, boolean material, Bounds visible) {
@@ -404,9 +405,9 @@ final class SelectionHandles {
             var stem = parts.stem;
             var knob = parts.knob;
             var target = parts.target;
-            double stemWidth = Skins.width(stem);
-            double knobWidth = Skins.width(knob);
-            double knobHeight = Skins.height(knob);
+            double stemWidth = Skins.computeWidth(stem);
+            double knobWidth = Skins.computeWidth(knob);
+            double knobHeight = Skins.computeHeight(knob);
             stem.resizeRelocate(-stemWidth / 2, 0, stemWidth, kind == Kind.INSERTION ? 0 : lineHeight);
             // UIKit's dot on the end of its bar, Material's drop under the line with its point on the end, and the
             // insertion handle's point turned up to the caret
@@ -414,8 +415,8 @@ final class SelectionHandles {
             double knobY = kind == Kind.INSERTION ? lineHeight + (Math.sqrt(2) - 1) * knobHeight / 2
                     : kind == Kind.START && !material ? -knobHeight : lineHeight;
             knob.resizeRelocate(knobX, knobY, knobWidth, knobHeight);
-            double targetWidth = Skins.width(target);
-            double targetHeight = Skins.height(target);
+            double targetWidth = Skins.computeWidth(target);
+            double targetHeight = Skins.computeHeight(target);
             target.resizeRelocate(knobX + (knobWidth - targetWidth) / 2, knobY + (knobHeight - targetHeight) / 2, targetWidth, targetHeight);
             // the layer's pixels are not the control's
             var layer = panes.layer;
@@ -433,37 +434,44 @@ final class SelectionHandles {
             // drawn whole also with only its knob in view, as the knob hangs above or below its line
             double top = origin.getY() + Math.min(0, knobY);
             double bottom = origin.getY() + Math.max(lineHeight, knobY + knobHeight);
-            pane.setVisible(inView(new BoundingBox(origin.getX(), top, 0, bottom - top), visible) != null);
-            scale();
+            pane.setVisible(getVisibleSpan(new BoundingBox(origin.getX(), top, 0, bottom - top), visible) != null);
+            updateScale();
         }
 
         boolean isShown() {
             return parts != null && parts.pane.isVisible();
         }
 
-        // to the knob's maximum size and back, at once without motion
-        void grow(boolean on) {
+        // to the knob's maximum size
+        void growKnob() {
+            animateKnob(parts != null && parts.knob.getMaxWidth() > 0 ? 1 : 0, Motion.TEXT_HANDLE_GROW);
+        }
+
+        void shrinkKnob() {
+            animateKnob(0, Motion.TEXT_HANDLE_SHRINK);
+        }
+
+        // Jumps to the size when motion is off
+        private void animateKnob(double to, Duration duration) {
             growth.stop();
-            double to = on && parts != null && parts.knob.getMaxWidth() > 0 ? 1 : 0;
             if (grown.get() == to) {
                 return;
             }
-            if (!Motion.isOn(control)) {
+            if (!Motion.isAnimated(control)) {
                 grown.set(to);
                 return;
             }
-            growth.getKeyFrames().setAll(new KeyFrame(on ? Motion.TEXT_HANDLE_GROW : Motion.TEXT_HANDLE_SHRINK,
-                    new KeyValue(grown, to, Interpolator.EASE_OUT)));
+            growth.getKeyFrames().setAll(new KeyFrame(duration, new KeyValue(grown, to, Interpolator.EASE_OUT)));
             growth.play();
         }
 
-        // about its point on the end of the line, which stays there
-        void scale() {
+        // scales the knob around the point at the end of the line, which stays in place
+        void updateScale() {
             if (parts == null) {
                 return;
             }
             var knob = parts.knob;
-            double size = Skins.width(knob);
+            double size = Skins.computeWidth(knob);
             double factor = 1 + grown.get() * Math.max(0, knob.getMaxWidth() / size - 1);
             double out = (factor - 1) * size / 2;
             knob.setScaleX(factor);
@@ -472,7 +480,7 @@ final class SelectionHandles {
             knob.setTranslateY(kind == Kind.INSERTION ? out * Math.sqrt(2) : out);
         }
 
-        Point2D knobCenter() {
+        Point2D getKnobCenter() {
             var knobBounds = parts.knob.getBoundsInParent();
             return origin.add(knobBounds.getCenterX(), knobBounds.getCenterY());
         }
@@ -486,8 +494,8 @@ final class SelectionHandles {
             return parts.target.getBoundsInParent().contains(local.subtract(origin));
         }
 
-        // in the control's coordinates, also on the layer
-        Bounds bounds() {
+        // in the coordinates of the control, even though the pane is on the layer
+        Bounds getBounds() {
             var drawn = parts.pane.getBoundsInLocal();
             return new BoundingBox(origin.getX() + drawn.getMinX(), origin.getY() + drawn.getMinY(), drawn.getWidth(), drawn.getHeight());
         }
@@ -516,8 +524,9 @@ final class SelectionHandles {
                 parts.pane.addEventFilter(MouseEvent.ANY, onHandle);
                 parts.pane.addEventFilter(TouchEvent.TOUCH_RELEASED, onHandle);
                 parts.pane.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, onHandle);
-                layer.children().add(parts.pane);
-                // Styled as they join. The first control places them in the post-layout, after this pulse's CSS pass.
+                layer.getNodes().add(parts.pane);
+                // The first control places the handles after the layout, when the CSS pass of this pulse is already
+                // over.
                 parts.pane.applyCss();
             }
             // also after the control left the scene, such as with its page
@@ -556,8 +565,8 @@ final class SelectionHandles {
             stem.setMouseTransparent(true);
             knob.setMouseTransparent(true);
             pane.setPickOnBounds(false);
-            // the edge swipe back leaves a touch on a handle alone
-            Drag.mark(target);
+            // the edge swipe to go back ignores touches on a handle
+            Drag.markDraggable(target);
             pane.getChildren().addAll(stem, knob, target);
             pane.setManaged(false);
             pane.setVisible(false);
@@ -571,17 +580,17 @@ final class SelectionHandles {
 
     }
 
-    // The caret at the end of the text is the trailing edge of the last character. After a line break it is on the
-    // empty line.
-    private PathElement[] caretShape(int index) {
+    // At the end of the text the caret is at the trailing edge of the last character. If the text ends with a line
+    // break, the caret is on the empty line after it.
+    private PathElement[] getCaretShape(int index) {
         String string = text.getText();
         int length = string == null ? 0 : string.length();
         return index >= length && length > 0 && string.charAt(length - 1) != '\n'
                 ? text.caretShape(length - 1, false) : text.caretShape(index, true);
     }
 
-    // a line of the caret in the control's coordinates
-    private Bounds lineBounds(PathElement[] caret) {
+    // converts the line of a caret shape to the coordinates of the control
+    private Bounds toLineBounds(PathElement[] caret) {
         if (caret == null || caret.length < 2 || !(caret[0] instanceof MoveTo top) || !(caret[1] instanceof LineTo bottom)) {
             return null;
         }
@@ -590,7 +599,7 @@ final class SelectionHandles {
         return new BoundingBox(from.getX(), from.getY(), 0, to.getY() - from.getY());
     }
 
-    private static Bounds union(Bounds a, Bounds b) {
+    private static Bounds unite(Bounds a, Bounds b) {
         if (a == null || b == null) {
             return a == null ? b : a;
         }
@@ -608,9 +617,10 @@ final class SelectionHandles {
         return false;
     }
 
-    // [scene px] what the clips above the node leave of it, up to the root or the scene's. Above the text those are
-    // TextFieldSkin's text group and TextAreaSkin's viewport. Above the control it is a page's scroll pane.
-    private Bounds visibleBox(Node from) {
+    // [scene px] the part of the node that is not cut off by the clips above it, up to the root or the scene. For the
+    // text these are the text group of TextFieldSkin and the viewport of TextAreaSkin. For the control it is the scroll
+    // pane of a page.
+    private Bounds computeVisibleBox(Node from) {
         double minX = Double.NEGATIVE_INFINITY, minY = Double.NEGATIVE_INFINITY;
         double maxX = Double.POSITIVE_INFINITY, maxY = Double.POSITIVE_INFINITY;
         for (Node node = from; node != null; node = node.getParent()) {
@@ -630,9 +640,9 @@ final class SelectionHandles {
         return new BoundingBox(minX - SLOP, minY, maxX - minX + 2 * SLOP, maxY - minY);
     }
 
-    // the upright span in the control's coordinates when it is inside the box sideways and reaches into it, otherwise
-    // null
-    private Bounds inView(Bounds span, Bounds visible) {
+    // Returns the vertical span if its x is inside the box and at least a part of its height is in view, otherwise
+    // null. The span is in the coordinates of the control.
+    private Bounds getVisibleSpan(Bounds span, Bounds visible) {
         if (span == null) {
             return null;
         }
@@ -642,8 +652,9 @@ final class SelectionHandles {
                 && bottom.getY() >= visible.getMinY() && top.getY() <= visible.getMaxY() ? span : null;
     }
 
-    // the span in the control's coordinates cut to the box from top to bottom, null outside it
-    private Bounds cut(Bounds span, Bounds visible) {
+    // Limits the span to the top and bottom of the box, or returns null if it is outside. The span is in the
+    // coordinates of the control.
+    private Bounds clipToBox(Bounds span, Bounds visible) {
         if (span == null) {
             return null;
         }
@@ -658,9 +669,9 @@ final class SelectionHandles {
         return new BoundingBox(span.getMinX(), top.getY(), span.getWidth(), bottom.getY() - top.getY());
     }
 
-    // The text and its parents inside the control. TextFieldSkin moves the text as it scrolls, and ScrollPaneSkin
-    // moves TextAreaSkin's content.
-    private static List<Node> moving(Text text, TextInputControl control) {
+    // The text and its parents inside the control. TextFieldSkin scrolls by moving the text, and in a TextAreaSkin the
+    // ScrollPaneSkin moves the content.
+    private static List<Node> getScrolledNodes(Text text, TextInputControl control) {
         var nodes = new ArrayList<Node>();
         for (Node node = text; node != null && node != control; node = node.getParent()) {
             nodes.add(node);
@@ -686,9 +697,9 @@ final class SelectionHandles {
         return null;
     }
 
-    // Drawn right before the text. TextFieldSkin's path is next to it, TextAreaSkin's group of paths next to its
-    // parent.
-    private static Node highlight(Text text, TextInputControl control) {
+    // The highlight is drawn right before the text. In TextFieldSkin it is a path next to the text, and in TextAreaSkin
+    // it is a group of paths next to the parent of the text.
+    private static Node findHighlight(Text text, TextInputControl control) {
         for (Node node = text; node.getParent() != null && node.getParent() != control; node = node.getParent()) {
             var siblings = node.getParent().getChildrenUnmodifiable();
             int index = siblings.indexOf(node);
@@ -701,7 +712,7 @@ final class SelectionHandles {
 
     private final TextInputControl control;
     private final Text text;
-    private final ObservableValue<Motion.Scheme> motion;
+    private final ObservableValue<Motion.Style> motion;
     private final ObservableBooleanValue displayed;
     private final List<Node> moving;
     private final Node highlight;

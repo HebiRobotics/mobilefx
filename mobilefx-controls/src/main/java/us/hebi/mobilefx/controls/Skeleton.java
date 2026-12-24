@@ -76,7 +76,7 @@ public class Skeleton extends Region {
         BooleanBinding shimmering = Bindings.createBooleanBinding(() -> isLoading() && isShimmer() && !reducedMotion.getValue(),
                 loading, shimmer, reducedMotion);
         loop = new ProgressLoop(this, shimmering, Motion.SHIMMER_CYCLE, this::onFrame);
-        LayoutHooks.install(this, this::beforeCss, this::afterLayout);
+        LayoutHooks.install(this, this::onBeforeCss, this::onAfterLayout);
     }
 
     public Skeleton(Node content) {
@@ -171,20 +171,20 @@ public class Skeleton extends Region {
         dirty = true;
     }
 
-    // The content's text and images fade before this pulse's CSS pass. Those of a skin created in that pass fade in
-    // the pass after.
-    private void beforeCss() {
+    // Hides the text and images of the content before the CSS pass of this pulse. Nodes that a skin creates in that
+    // pass are hidden after the layout.
+    private void onBeforeCss() {
         if (marking || isLoading() && getContent() instanceof Parent parent && parent.isNeedsLayout()) {
             marking = false;
             redact(collect(null, null));
         }
     }
 
-    private void afterLayout() {
+    private void onAfterLayout() {
         if (dirty) {
             dirty = false;
             redraw = true;
-            place();
+            updatePlaceholders();
         }
         // scrolling moves the skeleton without laying it out
         if (isLoading() && measureVisible()) {
@@ -200,7 +200,7 @@ public class Skeleton extends Region {
     // and the size it can grow to within those clips. Returns whether the part changed.
     private boolean measureVisible() {
         var scene = getScene();
-        var bounds = Nodes.sceneBounds(this);
+        var bounds = Nodes.getSceneBounds(this);
         double minX = 0, minY = 0, maxX = scene.getWidth(), maxY = scene.getHeight();
         for (Node node = this; node != null; node = node.getParent()) {
             if (node.getClip() != null) {
@@ -232,7 +232,7 @@ public class Skeleton extends Region {
         return true;
     }
 
-    private void place() {
+    private void updatePlaceholders() {
         var lines = new ArrayList<Bounds>();
         var images = new ArrayList<Bounds>();
         var before = redacted;
@@ -299,7 +299,7 @@ public class Skeleton extends Region {
             // from before the start to past the end in the first part of the cycle, then out of sight until the next
             // one
             double width = snapSizeX(shimmerWidth.get());
-            double sweep = Math.min(1, loop.fraction() / SWEEP_FRACTION);
+            double sweep = Math.min(1, loop.getFraction() / SWEEP_FRACTION);
             double x = -width + sweep * (getWidth() + width);
             graphics.save();
             graphics.setGlobalAlpha(shimmerOpacity.get());
@@ -335,7 +335,7 @@ public class Skeleton extends Region {
             String value = text.getText();
             if (value != null && !value.isBlank()) {
                 if (lines != null) {
-                    for (Bounds line : lines(text.rangeShape(0, value.length()))) {
+                    for (Bounds line : computeLineBounds(text.rangeShape(0, value.length()))) {
                         lines.add(sceneToLocal(text.localToScene(line)));
                     }
                 }
@@ -343,7 +343,7 @@ public class Skeleton extends Region {
             }
         } else if (node instanceof ImageView || node.getStyleClass().contains("icon")) {
             if (images != null) {
-                images.add(sceneToLocal(Nodes.sceneBounds(node)));
+                images.add(sceneToLocal(Nodes.getSceneBounds(node)));
             }
             redacting.put(node, Boolean.TRUE);
         } else if (node instanceof Parent parent) {
@@ -353,8 +353,8 @@ public class Skeleton extends Region {
         }
     }
 
-    // the box of each line in a text's range, which starts with a move
-    private static List<Bounds> lines(PathElement[] range) {
+    // the bounds of each line in the shape of a text range, where each line starts with a move
+    private static List<Bounds> computeLineBounds(PathElement[] range) {
         var lines = new ArrayList<Bounds>();
         double minX = 0, minY = 0, maxX = 0, maxY = 0;
         boolean open = false;
@@ -394,18 +394,18 @@ public class Skeleton extends Region {
         }
     }
 
-    // a style that changes the drawing, after the pass that set it
-    private void restyled() {
+    // a style that affects the drawing has changed, so redraw after the pass that set it
+    private void requestRedraw() {
         dirty = true;
         requestLayout();
     }
 
-    // the fills as drawn, lines first, for tests
-    List<Bounds> placeholders() {
+    // the shapes as drawn, text lines first, for tests
+    List<Bounds> getPlaceholders() {
         return isLoading() ? placeholders : List.of();
     }
 
-    int lineCount() {
+    int getLineCount() {
         return isLoading() ? lineCount : 0;
     }
 
@@ -433,7 +433,7 @@ public class Skeleton extends Region {
             canvas.setVisible(get());
             pseudoClassStateChanged(LOADING, get());
             marking = true;
-            restyled();
+            requestRedraw();
         }
     };
     private final StyleableBooleanProperty shimmer = new SimpleStyleableBooleanProperty(SHIMMER, this, "shimmer");
@@ -441,19 +441,19 @@ public class Skeleton extends Region {
             "placeholderFill", Color.GRAY) {
         @Override
         protected void invalidated() {
-            restyled();
+            requestRedraw();
         }
     };
-    private final StyleableDoubleProperty lineInset = new Drawn(LINE_INSET, "lineInset");
-    private final StyleableDoubleProperty lineRadius = new Drawn(LINE_RADIUS, "lineRadius");
-    private final StyleableDoubleProperty imageRadius = new Drawn(IMAGE_RADIUS, "imageRadius");
-    private final StyleableDoubleProperty shimmerWidth = new Drawn(SHIMMER_WIDTH, "shimmerWidth");
-    private final StyleableDoubleProperty shimmerOpacity = new Drawn(SHIMMER_OPACITY, "shimmerOpacity");
+    private final StyleableDoubleProperty lineInset = new DrawingProperty(LINE_INSET, "lineInset");
+    private final StyleableDoubleProperty lineRadius = new DrawingProperty(LINE_RADIUS, "lineRadius");
+    private final StyleableDoubleProperty imageRadius = new DrawingProperty(IMAGE_RADIUS, "imageRadius");
+    private final StyleableDoubleProperty shimmerWidth = new DrawingProperty(SHIMMER_WIDTH, "shimmerWidth");
+    private final StyleableDoubleProperty shimmerOpacity = new DrawingProperty(SHIMMER_OPACITY, "shimmerOpacity");
     private final StyleableObjectProperty<Color> shimmerColor = new SimpleStyleableObjectProperty<>(SHIMMER_COLOR, this,
             "shimmerColor", Color.WHITE) {
         @Override
         protected void invalidated() {
-            restyled();
+            requestRedraw();
         }
     };
     private final Canvas canvas = new Canvas();
@@ -468,16 +468,16 @@ public class Skeleton extends Region {
     private boolean sweeping;
     private Map<Node, Boolean> redacted = Collections.emptyMap();
 
-    // a size or opacity the drawing takes from the theme
-    private final class Drawn extends SimpleStyleableDoubleProperty {
+    // a size or opacity from the theme that affects the drawing
+    private final class DrawingProperty extends SimpleStyleableDoubleProperty {
 
-        Drawn(CssMetaData<Skeleton, Number> metaData, String name) {
+        DrawingProperty(CssMetaData<Skeleton, Number> metaData, String name) {
             super(metaData, Skeleton.this, name, metaData.getInitialValue(Skeleton.this).doubleValue());
         }
 
         @Override
         protected void invalidated() {
-            restyled();
+            requestRedraw();
         }
 
     }
@@ -488,7 +488,7 @@ public class Skeleton extends Region {
     private static final PseudoClass LOADING = PseudoClass.getPseudoClass("loading");
     private static final PseudoClass REDACTED = PseudoClass.getPseudoClass("redacted");
 
-    private static final CssMetaData<Skeleton, Boolean> SHIMMER = Css.bool("-mobile-shimmer", false,
+    private static final CssMetaData<Skeleton, Boolean> SHIMMER = Css.createBoolean("-mobile-shimmer", false,
             skeleton -> skeleton.shimmer);
     private static final CssMetaData<Skeleton, Paint> PLACEHOLDER_FILL = new CssMetaData<>("-mobile-placeholder-fill",
             StyleConverter.getPaintConverter(), Color.GRAY) {
@@ -502,12 +502,12 @@ public class Skeleton extends Region {
             return skeleton.placeholderFill;
         }
     };
-    private static final CssMetaData<Skeleton, Number> LINE_INSET = Css.size("-mobile-line-inset", 3, skeleton -> skeleton.lineInset);
-    private static final CssMetaData<Skeleton, Number> LINE_RADIUS = Css.size("-mobile-line-radius", 4, skeleton -> skeleton.lineRadius);
-    private static final CssMetaData<Skeleton, Number> IMAGE_RADIUS = Css.size("-mobile-image-radius", 4, skeleton -> skeleton.imageRadius);
-    private static final CssMetaData<Skeleton, Number> SHIMMER_WIDTH = Css.size("-mobile-shimmer-width", 160,
+    private static final CssMetaData<Skeleton, Number> LINE_INSET = Css.createSize("-mobile-line-inset", 3, skeleton -> skeleton.lineInset);
+    private static final CssMetaData<Skeleton, Number> LINE_RADIUS = Css.createSize("-mobile-line-radius", 4, skeleton -> skeleton.lineRadius);
+    private static final CssMetaData<Skeleton, Number> IMAGE_RADIUS = Css.createSize("-mobile-image-radius", 4, skeleton -> skeleton.imageRadius);
+    private static final CssMetaData<Skeleton, Number> SHIMMER_WIDTH = Css.createSize("-mobile-shimmer-width", 160,
             skeleton -> skeleton.shimmerWidth);
-    private static final CssMetaData<Skeleton, Number> SHIMMER_OPACITY = Css.size("-mobile-shimmer-opacity", 0.75,
+    private static final CssMetaData<Skeleton, Number> SHIMMER_OPACITY = Css.createSize("-mobile-shimmer-opacity", 0.75,
             skeleton -> skeleton.shimmerOpacity);
     private static final CssMetaData<Skeleton, Color> SHIMMER_COLOR = new CssMetaData<>("-mobile-shimmer-color",
             StyleConverter.getColorConverter(), Color.WHITE) {

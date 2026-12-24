@@ -16,8 +16,11 @@ public final class FxThread {
         }
     }
 
-    /** Runs inline on the FX thread, reporting a throw to its uncaught handler, else posts with runLater */
-    public static void onFx(Runnable deliver) {
+    /**
+     * Runs the callback immediately on the FX thread, otherwise with runLater. An exception goes to the uncaught
+     * exception handler of the thread.
+     */
+    public static void runOnFx(Runnable deliver) {
         if (Platform.isFxApplicationThread()) {
             try {
                 deliver.run();

@@ -27,7 +27,7 @@ import us.hebi.mobilefx.controls.PageIndicator;
 import us.hebi.mobilefx.controls.Pager;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
-import us.hebi.mobilefx.sampler.SamplerPages;
+import us.hebi.mobilefx.sampler.Samples;
 
 import java.util.List;
 
@@ -120,18 +120,12 @@ public final class LottiePage extends Page {
         for (int i = 0; i < scenes.size(); i++) {
             var player = scenes.get(i);
             player.setBackgroundColor(Color.TRANSPARENT);
-            player.seekToFrame(lastFrame(player));
+            player.seekToFrame(getLastFrame(player));
             var page = new StackPane(player);
             page.setAccessibleText(CAPTIONS.get(i));
             pager.getPages().add(page);
         }
-        pager.selectedIndexProperty().addListener((obs, old, index) -> {
-            var previous = scenes.get(old.intValue());
-            previous.stop();
-            previous.seekToFrame(lastFrame(previous));
-            caption.setText(CAPTIONS.get(index.intValue()));
-            update();
-        });
+        pager.selectedIndexProperty().addListener((obs, old, index) -> onSceneChanged(old.intValue(), index.intValue()));
         caption.setText(CAPTIONS.get(0));
         caption.setWrapText(true);
         caption.setTextAlignment(TextAlignment.CENTER);
@@ -140,10 +134,10 @@ public final class LottiePage extends Page {
         VBox.setMargin(caption, new Insets(8, 16, 4, 16));
         VBox.setVgrow(sceneStage, Priority.ALWAYS);
 
-        var markRow = new HBox(MARK_SPACING, mark(marks.get(0), "Success"), mark(marks.get(1), "Error"));
+        var markRow = new HBox(MARK_SPACING, createMark(marks.get(0), "Success"), createMark(marks.get(1), "Error"));
         markRow.setAlignment(Pos.CENTER);
         markRow.setPadding(new Insets(8, 16, 8, 16));
-        var hint = TextRole.FOOTNOTE.label("Touch a mark to play");
+        var hint = TextRole.FOOTNOTE.createLabel("Touch a mark to play");
         hint.getStyleClass().add(Styles.TEXT_MUTED);
         hint.setMaxWidth(Double.MAX_VALUE);
         hint.setAlignment(Pos.CENTER);
@@ -175,43 +169,61 @@ public final class LottiePage extends Page {
 
         // also stops on a closed window, which would keep the animation timer running
         showing = content.sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
-        showing.addListener(obs -> update());
+        showing.addListener(obs -> {
+            if (showing.getValue()) {
+                startIfNeeded();
+            } else {
+                stop();
+            }
+        });
     }
 
     // a page under a pushed page or another tab stays in the scene, so the window alone would keep it drawing
     @Override
     public void onShow() {
         shown = true;
-        update();
+        startIfNeeded();
     }
 
     @Override
     public void onHide() {
         shown = false;
-        update();
+        stop();
     }
 
-    private void update() {
-        var current = scenes.get(pager.getSelectedIndex());
+    private void onSceneChanged(int old, int index) {
+        var previous = scenes.get(old);
+        previous.stop();
+        previous.seekToFrame(getLastFrame(previous));
+        caption.setText(CAPTIONS.get(index));
         if (shown && showing.getValue()) {
-            if (!current.isPlaying()) {
-                loop(current);
-            }
+            startIfNeeded();
         } else {
-            scenes.forEach(LottiePlayer::stop);
-            for (var mark : marks) {
-                if (mark.isPlaying()) {
-                    mark.stop();
-                    mark.seekToFrame(lastFrame(mark));
-                }
+            stop();
+        }
+    }
+
+    private void startIfNeeded() {
+        var current = scenes.get(pager.getSelectedIndex());
+        if (shown && showing.getValue() && !current.isPlaying()) {
+            playInLoop(current);
+        }
+    }
+
+    private void stop() {
+        scenes.forEach(LottiePlayer::stop);
+        for (var mark : marks) {
+            if (mark.isPlaying()) {
+                mark.stop();
+                mark.seekToFrame(getLastFrame(mark));
             }
         }
     }
 
     // plays on the press, since a tap fires on the release
-    private static StackPane mark(LottiePlayer player, String name) {
+    private static StackPane createMark(LottiePlayer player, String name) {
         player.setBackgroundColor(Color.TRANSPARENT);
-        player.seekToFrame(lastFrame(player));
+        player.seekToFrame(getLastFrame(player));
         var target = new StackPane(player);
         target.setAccessibleText(name);
         target.setOnMousePressed(event -> play(player));
@@ -221,39 +233,40 @@ public final class LottiePage extends Page {
     private static void play(LottiePlayer player) {
         if (MobileTheme.getAnimations() == Animations.OFF) {
             player.stop();
-            player.seekToFrame(lastFrame(player));
+            player.seekToFrame(getLastFrame(player));
             return;
         }
         player.playOnceFromStart();
     }
 
-    private static void loop(LottiePlayer player) {
+    private static void playInLoop(LottiePlayer player) {
         player.stop();
         if (MobileTheme.getAnimations() == Animations.OFF) {
-            player.seekToFrame(lastFrame(player));
+            player.seekToFrame(getLastFrame(player));
         } else {
             player.seekToFrame(0);
             player.play();
         }
     }
 
-    // the scenes' loops end where they start, so the last frame shows the whole picture
-    private static int lastFrame(LottiePlayer player) {
+    // the scenes end where they start, so the last frame shows the whole picture
+    private static int getLastFrame(LottiePlayer player) {
         return FrameTiming.getLastRenderableFrame(player.getAnimation());
     }
 
-    private static LottiePlayer player(String resource, int size) {
+    private static LottiePlayer loadPlayer(String resource, int size) {
         try {
-            var animation = LottieFileLoader.loadJson(SamplerPages.readText(LottiePage.class, resource));
+            var animation = LottieFileLoader.loadJson(Samples.readText(LottiePage.class, resource));
             return new LottiePlayer(animation, size, size);
         } catch (LottieFileException e) {
             throw new IllegalStateException(resource, e);
         }
     }
 
-    // a square viewport keeps lottie4j's clip on whole pixels at any whole size, else each Canvas op goes through a
-    // temporary buffer (jfx NGCanvas.java:687); the cloud's art leaves its outer 35 columns empty
-    private static LottiePlayer square(LottiePlayer player, int sideCrop) {
+    // A square viewport keeps the clip of lottie4j on whole pixels at any whole size. Otherwise, each Canvas operation
+    // goes through a temporary buffer (jfx NGCanvas.java:687). The outer 35 columns of the cloud are empty, so they can
+    // be cropped.
+    private static LottiePlayer cropSides(LottiePlayer player, int sideCrop) {
         player.crop(0, sideCrop, 0, sideCrop);
         return player;
     }
@@ -271,9 +284,9 @@ public final class LottiePage extends Page {
             "Space Boy Developer by yogesh nandal");
 
     private final List<LottiePlayer> scenes = List.of(
-            square(player("cloud-robotics-abstract.json", MIN_SCENE_SIZE), 35),
-            player("earth-hour.json", MIN_SCENE_SIZE),
-            player("space-boy-developer.json", MIN_SCENE_SIZE));
+            cropSides(loadPlayer("cloud-robotics-abstract.json", MIN_SCENE_SIZE), 35),
+            loadPlayer("earth-hour.json", MIN_SCENE_SIZE),
+            loadPlayer("space-boy-developer.json", MIN_SCENE_SIZE));
     private final Pager pager = new Pager();
     // sizes the scenes before the pager lays them out, as the pager only asks its pages for their pref height
     private final StackPane sceneStage = new StackPane(pager) {
@@ -294,8 +307,8 @@ public final class LottiePage extends Page {
             super.layoutChildren();
         }
     };
-    private final Label caption = TextRole.SUBHEADLINE.label(null);
-    private final List<LottiePlayer> marks = List.of(player("success.json", MARK_SIZE), player("error.json", MARK_SIZE));
+    private final Label caption = TextRole.SUBHEADLINE.createLabel(null);
+    private final List<LottiePlayer> marks = List.of(loadPlayer("success.json", MARK_SIZE), loadPlayer("error.json", MARK_SIZE));
     private final ObservableValue<Boolean> showing;
     private boolean shown;
 

@@ -13,7 +13,7 @@ import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
-import us.hebi.mobilefx.controls.InputTraits.Keys;
+import us.hebi.mobilefx.controls.InputTraits.KeyboardType;
 import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
 
 import java.util.Locale;
@@ -41,8 +41,8 @@ public class OnScreenKeyboard extends Control {
         getStyleClass().add("on-screen-keyboard");
         setFocusTraversable(false);
         setPickOnBounds(false);
-        keys.addListener((obs, previous, now) -> {
-            capsLock.set(now == Keys.CHARACTERS);
+        keyboardType.addListener((obs, previous, now) -> {
+            capsLock.set(now == KeyboardType.CHARACTERS);
             if (capsLock.get()) {
                 setShifted(true);
             }
@@ -58,16 +58,16 @@ public class OnScreenKeyboard extends Control {
      * The keys it shows, as the phone shows them for a node with these InputTraits keys. NONE or null, the default,
      * shows none and has no height. CHARACTERS starts caps locked.
      */
-    public final ObjectProperty<Keys> keysProperty() {
-        return keys;
+    public final ObjectProperty<KeyboardType> keyboardTypeProperty() {
+        return keyboardType;
     }
 
-    public final Keys getKeys() {
-        return keys.get();
+    public final KeyboardType getKeyboardType() {
+        return keyboardType.get();
     }
 
-    public final void setKeys(Keys value) {
-        keys.set(value);
+    public final void setKeyboardType(KeyboardType value) {
+        keyboardType.set(value);
     }
 
     /**
@@ -110,19 +110,20 @@ public class OnScreenKeyboard extends Control {
     }
 
     /**
-     * Whether iOS's accessory with Done sits over the keys, a strip that adds to the height. The host sets it as
-     * {@link InputTraits#setKeyboardAccessory} says. Off by default, Gboard has none.
+     * Whether a strip with a Done button shows above the keys, like the input accessory on iOS. The strip adds to the
+     * height. The host sets this value according to {@link InputTraits#setKeyboardDoneBar}. The default is false. The
+     * Material skin ignores it, because Gboard has no such strip.
      */
-    public final BooleanProperty accessoryProperty() {
-        return accessory;
+    public final BooleanProperty doneBarShowingProperty() {
+        return doneBarShowing;
     }
 
-    public final boolean isAccessory() {
-        return accessory.get();
+    public final boolean isDoneBarShowing() {
+        return doneBarShowing.get();
     }
 
-    public final void setAccessory(boolean value) {
-        accessory.set(value);
+    public final void setDoneBarShowing(boolean value) {
+        doneBarShowing.set(value);
     }
 
     /**
@@ -147,16 +148,16 @@ public class OnScreenKeyboard extends Control {
      * its keys and scene. It stays true while the popover shrinks into its arrow's tip once the owner node is null. The
      * popover covers no room at the bottom, so the pref height is then 0. A tap outside it calls onDone.
      */
-    public final ReadOnlyBooleanProperty popupShowingProperty() {
-        return popupShowing.getReadOnlyProperty();
+    public final ReadOnlyBooleanProperty popoverShowingProperty() {
+        return popoverShowing.getReadOnlyProperty();
     }
 
-    public final boolean isPopupShowing() {
-        return popupShowing.get();
+    public final boolean isPopoverShowing() {
+        return popoverShowing.get();
     }
 
-    void setPopupShowing(boolean value) {
-        popupShowing.set(value);
+    void setPopoverShowing(boolean value) {
+        popoverShowing.set(value);
     }
 
     /**
@@ -173,7 +174,7 @@ public class OnScreenKeyboard extends Control {
 
     public final void setShifted(boolean value) {
         shifted.set(value);
-        if (value && getKeys() == Keys.CHARACTERS) {
+        if (value && getKeyboardType() == KeyboardType.CHARACTERS) {
             capsLock.set(true);
         }
     }
@@ -246,7 +247,7 @@ public class OnScreenKeyboard extends Control {
     // a letter key's text, AZERTY's ' among them
     void type(String text, boolean letter) {
         var locale = getLocale() != null ? getLocale() : Locale.getDefault();
-        String typed = letter && isShifted() ? shifted(text, locale) : text;
+        String typed = letter && isShifted() ? toUpperCase(text, locale) : text;
         if (letter && !capsLock.get()) {
             setShifted(false);
         }
@@ -255,9 +256,9 @@ public class OnScreenKeyboard extends Control {
         }
     }
 
-    // The letter in the locale's upper case. The letter itself where that is more than one letter, as ß's SS.
-    // AZERTY's ' becomes ?, as in LatinIME's rowkeys_azerty3.
-    static String shifted(String letter, Locale locale) {
+    // The letter in upper case for the locale. A letter with more than one upper case letter stays as it is, such as ß
+    // with SS. The ' of AZERTY becomes ?, like in rowkeys_azerty3 of LatinIME.
+    static String toUpperCase(String letter, Locale locale) {
         if (letter.equals("'")) {
             return "?";
         }
@@ -265,8 +266,8 @@ public class OnScreenKeyboard extends Control {
         return upper.codePointCount(0, upper.length()) == 1 ? upper : letter;
     }
 
-    // a tap toggles the shift, and the second of a double tap locks it
-    void shift(int clickCount) {
+    // a tap toggles the shift, and the second tap of a double tap turns on caps lock
+    void updateShift(int clickCount) {
         if (clickCount >= 2) {
             setShifted(true);
             capsLock.set(true);
@@ -284,26 +285,27 @@ public class OnScreenKeyboard extends Control {
         return capsLock.get();
     }
 
-    // the globe's: the locale after the shown one, or the first for one not among them
-    void nextLocale() {
+    // Called by the globe key. Switches to the locale after the current one, or to the first if the current one is not
+    // in the list.
+    void selectNextLocale() {
         if (locales.size() > 1) {
             setLocale(locales.get((locales.indexOf(getLocale()) + 1) % locales.size()));
         }
     }
 
-    void delete() {
+    void fireDelete() {
         if (getOnDelete() != null) {
             getOnDelete().run();
         }
     }
 
-    void enter() {
+    void fireReturn() {
         if (getOnReturn() != null) {
             getOnReturn().run();
         }
     }
 
-    void done() {
+    void fireDone() {
         if (getOnDone() != null) {
             getOnDone().run();
         }
@@ -312,18 +314,18 @@ public class OnScreenKeyboard extends Control {
     // for a scene without the theme's stylesheet
     @Override
     protected Skin<?> createDefaultSkin() {
-        return MobileTheme.getPlatform() == MobileOs.IOS
+        return MobileTheme.getPlatform().isIos()
                 ? new CupertinoOnScreenKeyboardSkin(this)
                 : new MaterialOnScreenKeyboardSkin(this);
     }
 
-    private final ObjectProperty<Keys> keys = new SimpleObjectProperty<>(this, "keys");
+    private final ObjectProperty<KeyboardType> keyboardType = new SimpleObjectProperty<>(this, "keyboardType");
     private final ObjectProperty<ReturnKey> returnKey = new SimpleObjectProperty<>(this, "returnKey", ReturnKey.DEFAULT);
     private final ObjectProperty<Locale> locale = new SimpleObjectProperty<>(this, "locale", Locale.getDefault());
     private final ObservableList<Locale> locales = FXCollections.observableArrayList();
-    private final BooleanProperty accessory = new SimpleBooleanProperty(this, "accessory");
+    private final BooleanProperty doneBarShowing = new SimpleBooleanProperty(this, "doneBarShowing");
     private final ObjectProperty<Node> ownerNode = new SimpleObjectProperty<>(this, "ownerNode");
-    private final ReadOnlyBooleanWrapper popupShowing = new ReadOnlyBooleanWrapper(this, "popupShowing");
+    private final ReadOnlyBooleanWrapper popoverShowing = new ReadOnlyBooleanWrapper(this, "popoverShowing");
     private final BooleanProperty shifted = new SimpleBooleanProperty(this, "shifted");
     private final ObjectProperty<Consumer<String>> onType = new SimpleObjectProperty<>(this, "onType");
     private final ObjectProperty<Runnable> onDelete = new SimpleObjectProperty<>(this, "onDelete");

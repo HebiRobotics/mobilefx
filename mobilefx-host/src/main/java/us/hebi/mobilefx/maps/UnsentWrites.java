@@ -28,7 +28,7 @@ final class UnsentWrites {
         this.sender = sender;
     }
 
-    void markerChanged(MapMarker marker, int property) {
+    void addMarkerChange(MapMarker marker, int property) {
         if (marker.unsent == 0) {
             markers.add(marker);
             schedule();
@@ -36,7 +36,7 @@ final class UnsentWrites {
         marker.unsent |= 1 << property;
     }
 
-    void shapeChanged(MapShape shape, boolean geometry) {
+    void addShapeChange(MapShape shape, boolean geometry) {
         if (shape.unsent == 0) {
             shapes.add(shape);
             schedule();

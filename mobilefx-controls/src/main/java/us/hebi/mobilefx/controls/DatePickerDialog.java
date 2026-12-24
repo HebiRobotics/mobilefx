@@ -67,7 +67,7 @@ public class DatePickerDialog extends SceneDialog {
         getStyleClass().add("date-picker-dialog");
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         headlineFormat = DateTimeFormatter.ofLocalizedPattern("yMMMd").withLocale(locale);
-        inputPattern = inputPattern(TimePicker.localizedPattern(FormatStyle.SHORT, null));
+        inputPattern = toInputPattern(TimePicker.getPatternWithoutQuotes(FormatStyle.SHORT, null));
         inputFormat = DateTimeFormatter.ofPattern(inputPattern, locale);
         // one or two digits of the day and month as typed, and four of the year
         inputParser = DateTimeFormatter.ofPattern(inputPattern.replace("dd", "d").replace("MM", "M").replace("yyyy", "uuuu"), locale)
@@ -75,7 +75,7 @@ public class DatePickerDialog extends SceneDialog {
         var delimiter = DELIMITER.matcher(inputPattern);
         var allowed = Pattern.compile("[0-9" + (delimiter.find() ? Pattern.quote(delimiter.group()) : "") + "]*");
 
-        title.setText(Strings.get("date.title"));
+        title.setText(Messages.get("date.title"));
         title.getStyleClass().addAll("title", TextRole.LABEL_LARGE.getStyleClass());
         headline.getStyleClass().addAll("headline", TextRole.TITLE_1.getStyleClass());
         headline.setMaxWidth(Double.MAX_VALUE);
@@ -95,14 +95,14 @@ public class DatePickerDialog extends SceneDialog {
         top.getStyleClass().add("date-header");
 
         calendar.valueProperty().bindBidirectional(this.value);
-        input.setLabel(Strings.get("date.input-label"));
+        input.setLabel(Messages.get("date.input-label"));
         input.setSupportingText(inputPattern.toUpperCase(Locale.ROOT));
         input.getStyleClass().add("input");
-        var field = input.getField();
-        InputTraits.setKeyboard(field, InputTraits.Keys.DATE);
+        var field = input.getEditor();
+        InputTraits.setKeyboardType(field, InputTraits.KeyboardType.DATE);
         field.setTextFormatter(new TextFormatter<String>(change -> change.getControlNewText().length() <= inputPattern.length()
                 && allowed.matcher(change.getControlNewText()).matches() ? change : null));
-        field.textProperty().addListener((obs, old, text) -> parse(text));
+        field.textProperty().addListener((obs, old, text) -> updateValue(text));
         body.getStyleClass().add("date-body");
 
         var pane = getDialogPane();
@@ -110,7 +110,7 @@ public class DatePickerDialog extends SceneDialog {
         // the pane's title for a screen reader, while the header node shows in its place
         pane.setHeaderText(title.getText());
         pane.setContent(body);
-        pane.getButtonTypes().addAll(new ButtonType(Strings.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE), ButtonType.OK);
+        pane.getButtonTypes().addAll(new ButtonType(Messages.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE), ButtonType.OK);
         pane.lookupButton(ButtonType.OK).disableProperty().bind(this.value.isNull());
         this.value.addListener(obs -> updateHeadline());
         setValue(value);
@@ -189,7 +189,7 @@ public class DatePickerDialog extends SceneDialog {
         calendar.setDisplayedMonth(getValue() == null ? YearMonth.now() : YearMonth.from(getValue()));
         super.show(from, onResult);
         if (getDisplayMode() == DisplayMode.INPUT) {
-            MobileTheme.showKeyboard(input.getField());
+            MobileTheme.showKeyboard(input.getEditor());
         }
     }
 
@@ -197,9 +197,9 @@ public class DatePickerDialog extends SceneDialog {
     private void updateMode() {
         boolean picker = getDisplayMode() != DisplayMode.INPUT;
         mode.setIcon(picker ? Icons.EDIT : Icons.CALENDAR);
-        mode.setAccessibleText(Strings.get(picker ? "date.to-input" : "date.to-calendar"));
+        mode.setAccessibleText(Messages.get(picker ? "date.to-input" : "date.to-calendar"));
         if (picker) {
-            boolean typing = input.getField().isFocused();
+            boolean typing = input.getEditor().isFocused();
             body.getChildren().setAll(calendar);
             // the keyboard goes with the field
             if (typing) {
@@ -213,7 +213,7 @@ public class DatePickerDialog extends SceneDialog {
             input.setText(date == null ? "" : inputFormat.format(date));
             body.getChildren().setAll(input);
             if (getParent() != null) {
-                MobileTheme.showKeyboard(input.getField());
+                MobileTheme.showKeyboard(input.getEditor());
             }
         }
         updateHeadline();
@@ -222,11 +222,11 @@ public class DatePickerDialog extends SceneDialog {
     private void updateHeadline() {
         var date = getValue();
         boolean picker = getDisplayMode() != DisplayMode.INPUT;
-        headline.setText(date != null ? headlineFormat.format(date) : Strings.get(picker ? "date.headline" : "date.input-headline"));
+        headline.setText(date != null ? headlineFormat.format(date) : Messages.get(picker ? "date.headline" : "date.input-headline"));
     }
 
     // Compose's DateInputValidator: a date that does not parse is wrong once it is as long as the pattern
-    private void parse(String text) {
+    private void updateValue(String text) {
         LocalDate date = null;
         String problem = null;
         if (text != null && !text.isEmpty()) {
@@ -234,11 +234,11 @@ public class DatePickerDialog extends SceneDialog {
                 date = LocalDate.parse(text, inputParser);
             } catch (DateTimeParseException e) {
                 if (text.length() >= inputPattern.length()) {
-                    problem = Strings.format("date.invalid-pattern", inputPattern.toUpperCase(Locale.ROOT));
+                    problem = Messages.format("date.invalid-pattern", inputPattern.toUpperCase(Locale.ROOT));
                 }
             }
             if (date != null && !isAllowed(date)) {
-                problem = Strings.format("date.not-allowed", headlineFormat.format(date));
+                problem = Messages.format("date.not-allowed", headlineFormat.format(date));
                 date = null;
             }
         }
@@ -257,7 +257,7 @@ public class DatePickerDialog extends SceneDialog {
      * Compose's datePatternAsInputFormat: the numeric letters of the locale's short date with two digits of the
      * day and month and four of the year, such as "MM/dd/yyyy" or "dd.MM.yyyy"
      */
-    static String inputPattern(String shortDate) {
+    static String toInputPattern(String shortDate) {
         var pattern = shortDate.replaceAll("[^dMy/\\-.]", "")
                 .replaceAll("d{1,2}", "dd")
                 .replaceAll("M{1,2}", "MM")

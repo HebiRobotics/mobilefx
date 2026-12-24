@@ -35,9 +35,10 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         previousMinWidth = control.getButtonMinWidth();
         control.setButtonMinWidth(BUTTON_MIN_WIDTH);
         control.getButtons().addListener(buttonsChanged);
-        hugLabels();
-        // ButtonBarSkin's row, whose 10 px between the buttons are set in Java, out of a user-agent stylesheet's reach.
-        // ButtonBarSkin's constructor adds the row last, after the children that the other theme's skin may have left.
+        clearUniformWidths();
+        // ButtonBarSkin sets the 10 px between the buttons in Java, so a user-agent stylesheet can't change them. The
+        // constructor of ButtonBarSkin adds the row last, after any children that are left from the skin of the other
+        // theme.
         row = getChildren().getLast() instanceof HBox box ? box : null;
         if (row != null) {
             row.setSpacing(BUTTON_SPACING);
@@ -47,7 +48,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         double rowWidth = (width >= 0 ? width : getSkinnable().getWidth()) - leftInset - rightInset;
-        var rows = rows(rowWidth);
+        var rows = splitIntoRows(rowWidth);
         if (rows.size() < 2) {
             // the row's for the width, since at that width a label that wraps takes more lines
             return rows.isEmpty() ? super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset)
@@ -55,7 +56,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         }
         double height = row.snappedTopInset() + (rows.size() - 1) * ROW_SPACING + row.snappedBottomInset();
         for (List<Node> buttons : rows) {
-            height += rowHeight(buttons, room(rowWidth));
+            height += computeRowHeight(buttons, computeMaxButtonWidth(rowWidth));
         }
         return topInset + height + bottomInset;
     }
@@ -63,7 +64,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         super.layoutChildren(x, y, width, height);
-        var rows = rows(width);
+        var rows = splitIntoRows(width);
         if (rows.size() > 1 != stacked) {
             // a dialog that asked before it had a width
             stacked = rows.size() > 1;
@@ -78,22 +79,23 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
             return;
         }
         double top = row.snappedTopInset();
-        double room = room(row.getWidth());
+        double room = computeMaxButtonWidth(row.getWidth());
         for (List<Node> buttons : rows) {
             double right = row.getWidth() - row.snappedRightInset();
-            double rowHeight = rowHeight(buttons, room);
+            double rowHeight = computeRowHeight(buttons, room);
             for (Node button : buttons) {
-                double buttonWidth = Math.min(width(button), room);
+                double buttonWidth = Math.min(computeWidth(button), room);
                 right -= buttonWidth;
-                button.resizeRelocate(snapPositionX(right), snapPositionY(top), buttonWidth, height(button, buttonWidth));
+                button.resizeRelocate(snapPositionX(right), snapPositionY(top), buttonWidth, computeHeight(button, buttonWidth));
                 right -= BUTTON_SPACING;
             }
             top += rowHeight + ROW_SPACING;
         }
     }
 
-    // The shown buttons from the confirming one on, each row filled from the trailing edge, and one row while they fit
-    private List<List<Node>> rows(double width) {
+    // Splits the visible buttons into rows. The first row starts with the confirming button, and each row is filled
+    // from the trailing edge. There is only one row if all buttons fit.
+    private List<List<Node>> splitIntoRows(double width) {
         var rows = new ArrayList<List<Node>>();
         if (row == null || width <= 0) {
             return rows;
@@ -111,7 +113,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         List<Node> current = new ArrayList<>();
         double used = 0;
         for (Node button : shown.reversed()) {
-            double buttonWidth = width(button);
+            double buttonWidth = computeWidth(button);
             if (!current.isEmpty() && used + BUTTON_SPACING + buttonWidth > width) {
                 rows.add(current);
                 current = new ArrayList<>();
@@ -126,26 +128,26 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         return rows;
     }
 
-    // as the row would size it, at least its least size, such as the 48 dp target around the 40 dp button
-    private double width(Node button) {
+    // as the HBox would size it, but at least the min size, such as the 48 dp target around the 40 dp button
+    private double computeWidth(Node button) {
         return snapSizeX(Math.max(button.minWidth(-1), button.prefWidth(-1)));
     }
 
-    // at its width, at most the row's own, where a label that wraps takes more lines
-    private double height(Node button, double width) {
+    // the height for a given width, because a label that wraps takes more lines
+    private double computeHeight(Node button, double width) {
         return snapSizeY(Math.max(button.minHeight(width), button.prefHeight(width)));
     }
 
-    private double rowHeight(List<Node> buttons, double room) {
+    private double computeRowHeight(List<Node> buttons, double room) {
         double height = 0;
         for (Node button : buttons) {
-            height = Math.max(height, height(button, Math.min(width(button), room)));
+            height = Math.max(height, computeHeight(button, Math.min(computeWidth(button), room)));
         }
         return height;
     }
 
-    // what a button on a row of its own may take, the row's width without its padding
-    private double room(double rowWidth) {
+    // the max width of a button, which is the width of the row without the padding
+    private double computeMaxButtonWidth(double rowWidth) {
         return snapSizeX(rowWidth - row.snappedLeftInset() - row.snappedRightInset());
     }
 
@@ -163,8 +165,8 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         super.dispose();
     }
 
-    // Takes the buttons out of ButtonBar's uniform width and clears the width it left on them
-    private void hugLabels() {
+    // Turns off the uniform width of ButtonBar for the buttons, and clears the width that is already set
+    private void clearUniformWidths() {
         for (Node button : getSkinnable().getButtons()) {
             if (ButtonBar.isButtonUniformSize(button)) {
                 ButtonBar.setButtonUniformSize(button, false);
@@ -186,7 +188,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
     private final String previousOrder;
     private final double previousMinWidth;
     private final List<Node> hugging = new ArrayList<>();
-    private final ListChangeListener<Node> buttonsChanged = change -> hugLabels();
+    private final ListChangeListener<Node> buttonsChanged = change -> clearUniformWidths();
 
     // help at the leading edge, then cancel, no and back before next, apply, yes, finish and OK
     static final String BUTTON_ORDER = "L_HE+UCNBXAYIO_R";

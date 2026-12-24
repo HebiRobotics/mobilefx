@@ -14,8 +14,8 @@ abstract class ProgressSkin<C extends ProgressIndicator> extends MotionSkin<C> {
 
     ProgressSkin(C control, Duration cycle) {
         super(control);
-        registerChangeListener(control.progressProperty(), obs -> place());
-        loop = new ProgressLoop(control, cycle, this::place);
+        registerChangeListener(control.progressProperty(), obs -> placeParts());
+        loop = new ProgressLoop(control, cycle, this::placeParts);
     }
 
     @Override
@@ -36,14 +36,14 @@ abstract class ProgressSkin<C extends ProgressIndicator> extends MotionSkin<C> {
 
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        place();
+        placeParts();
     }
 
     boolean isAnimating() {
         return loop.isRunning();
     }
 
-    abstract void place();
+    abstract void placeParts();
 
     final ProgressLoop loop;
 

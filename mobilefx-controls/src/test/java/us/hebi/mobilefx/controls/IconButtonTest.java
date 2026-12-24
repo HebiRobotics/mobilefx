@@ -14,8 +14,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,14 +35,14 @@ public class IconButtonTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void badge() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                boolean ios = platform == MobileOs.IOS;
+                boolean ios = platform.isIos();
                 var button = new IconButton(Icons.REFRESH, () -> {
                 });
                 var root = new StackPane(button);
@@ -57,8 +57,8 @@ public class IconButtonTest {
                 var count = (Label) button.lookup(".badge-count");
                 assertEquals("3", count.getText());
                 assertNull(button.lookup(".badge-dot"));
-                var icon = Nodes.sceneBounds(button.lookup(".icon"));
-                var bounds = Nodes.sceneBounds(count);
+                var icon = Nodes.getSceneBounds(button.lookup(".icon"));
+                var bounds = Nodes.getSceneBounds(count);
                 double height = ios ? 18.33 : 16;
                 // at least, the line of the desktop's System font is taller than SF's at 12 px
                 assertEquals(height, count.getMinHeight(), platform + " capsule");
@@ -75,14 +75,14 @@ public class IconButtonTest {
                 button.setBadge("");
                 layOut(root);
                 assertNull(button.lookup(".badge-count"));
-                var dot = Nodes.sceneBounds(button.lookup(".badge-dot"));
-                icon = Nodes.sceneBounds(button.lookup(".icon"));
+                var dot = Nodes.getSceneBounds(button.lookup(".badge-dot"));
+                icon = Nodes.getSceneBounds(button.lookup(".icon"));
                 double size = ios ? 18.33 : 6;
                 assertEquals(size, dot.getWidth(), 0.01, platform + " dot");
                 assertEquals(size, dot.getHeight(), 0.01);
                 assertEquals(icon.getMaxX() - (ios ? 9 : 6), dot.getMinX(), 0.01, platform.toString());
                 assertEquals(icon.getMinY() + (ios ? 9 : 6), dot.getMaxY(), 0.01, platform.toString());
-                String dotWords = MobileTheme.getPlatform() == MobileOs.IOS ? "new items" : "New notification";
+                String dotWords = MobileTheme.getPlatform().isIos() ? "new items" : "New notification";
                 assertEquals(Icons.SEARCH.getText() + ", " + dotWords, button.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
                 button.setAccessibleText("Updates");
@@ -99,7 +99,7 @@ public class IconButtonTest {
     // the badge's leading edge in the icon from its trailing side, which is the left one under RTL
     @FxTest
     public void badgeMirrorsUnderRtl() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var button = new IconButton(Icons.REFRESH, () -> {
             });
             button.setBadge("3");
@@ -107,8 +107,8 @@ public class IconButtonTest {
             new Scene(root, 200, 200).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             root.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
             layOut(root);
-            var icon = Nodes.sceneBounds(button.lookup(".icon"));
-            var count = Nodes.sceneBounds(button.lookup(".badge-count"));
+            var icon = Nodes.getSceneBounds(button.lookup(".icon"));
+            var count = Nodes.getSceneBounds(button.lookup(".badge-count"));
             assertEquals(icon.getMinX() + 12, count.getMaxX(), 0.01);
             assertEquals(icon.getMinY() + 14, count.getMaxY(), 0.01);
         });
@@ -117,7 +117,7 @@ public class IconButtonTest {
     // at once rather than at the first tap
     @FxTest
     public void nullActionThrows() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertThrows(NullPointerException.class, () -> new IconButton(Icons.CHECK, (Runnable) null));
             assertThrows(NullPointerException.class, () -> new IconButton(Icons.CHECK, (Consumer<IconButton>) null));
         });
@@ -126,13 +126,13 @@ public class IconButtonTest {
     // the button for an action that needs its source, e.g. to show a sheet from it
     @FxTest
     public void actionGetsTheButton() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var sources = new ArrayList<IconButton>();
             var button = new IconButton(Icons.MORE, sources::add);
             var root = new StackPane(button);
             new Scene(root, 200, 200).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             layOut(root);
-            Touch.tap(button);
+            FakeTouch.tap(button);
             button.executeAccessibleAction(AccessibleAction.FIRE);
             assertEquals(List.of(button, button), sources);
         });
@@ -141,7 +141,7 @@ public class IconButtonTest {
     // Compose's IconToggleButton: a tap flips selected before the action, a plain icon button stays as it is
     @FxTest
     public void toggle() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var actions = new AtomicInteger();
             var toggle = new IconButton(Icons.CHECK, actions::incrementAndGet);
             toggle.setToggleable(true);
@@ -154,7 +154,7 @@ public class IconButtonTest {
 
             var seen = new ArrayList<Boolean>();
             toggle.setOnAction(event -> seen.add(toggle.isSelected()));
-            Touch.tap(toggle);
+            FakeTouch.tap(toggle);
             assertTrue(toggle.isSelected());
             assertEquals(List.of(true), seen, "selected before the action");
             assertTrue(toggle.getPseudoClassStates().contains(PseudoClass.getPseudoClass("selected")));
@@ -163,7 +163,7 @@ public class IconButtonTest {
             assertFalse(toggle.isSelected(), "the reader's tap too");
             assertFalse(toggle.getPseudoClassStates().contains(PseudoClass.getPseudoClass("selected")));
 
-            Touch.tap(plain);
+            FakeTouch.tap(plain);
             assertEquals(1, actions.get());
             assertFalse(plain.isSelected());
             assertNull(plain.queryAccessibleAttribute(AccessibleAttribute.SELECTED), "no state of its own");
@@ -175,7 +175,7 @@ public class IconButtonTest {
     // Compose's IconToggleButton(checked, onCheckedChange): bound to the model, a tap is a request
     @FxTest
     public void boundToggleFiresOnly() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var actions = new AtomicInteger();
             var toggle = new IconButton(Icons.CHECK, actions::incrementAndGet);
             toggle.setToggleable(true);
@@ -184,7 +184,7 @@ public class IconButtonTest {
             layOut(root);
             var model = new SimpleBooleanProperty(false);
             toggle.selectedProperty().bind(model);
-            Touch.tap(toggle);
+            FakeTouch.tap(toggle);
             assertEquals(1, actions.get());
             assertFalse(toggle.isSelected());
             toggle.executeAccessibleAction(AccessibleAction.FIRE);
@@ -198,7 +198,7 @@ public class IconButtonTest {
     // as ButtonBase.fire: a toggle flips, then the action runs
     @FxTest
     public void fireAsATap() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var runs = new AtomicInteger();
             var button = new IconButton(Icons.CHECK, runs::incrementAndGet);
             button.setToggleable(true);
@@ -210,9 +210,9 @@ public class IconButtonTest {
 
     @FxTest
     public void containers() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                double inset = platform == MobileOs.IOS ? 5 : 4;
+                double inset = platform.isIos() ? 5 : 4;
                 var selected = new IconButton(Icons.CHECK, () -> {
                 });
                 selected.setSelected(true);

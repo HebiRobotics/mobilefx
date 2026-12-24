@@ -30,20 +30,20 @@ final class TypographyPage {
     static Region create() {
         var page = new VBox(12);
         var material = MobileTheme.platformProperty().isEqualTo(MobileOs.ANDROID);
-        // Android's Large title is smaller than its Title 1
-        var iosLargeTitle = step(TextRole.LARGE_TITLE);
+        // the Large title is smaller than Title 1 on Android, so the order depends on the platform
+        var iosLargeTitle = createStep(TextRole.LARGE_TITLE);
         Nodes.bindShown(iosLargeTitle, material.not());
-        var materialLargeTitle = step(TextRole.LARGE_TITLE);
+        var materialLargeTitle = createStep(TextRole.LARGE_TITLE);
         Nodes.bindShown(materialLargeTitle, material);
-        page.getChildren().addAll(iosLargeTitle, step(TextRole.TITLE_1), materialLargeTitle);
+        page.getChildren().addAll(iosLargeTitle, createStep(TextRole.TITLE_1), materialLargeTitle);
         for (TextRole role : BELOW_THE_LARGE_TITLES) {
-            page.getChildren().add(step(role));
+            page.getChildren().add(createStep(role));
         }
-        var materialHeader = TextRole.HEADLINE.label("Material only");
+        var materialHeader = TextRole.HEADLINE.createLabel("Material only");
         Nodes.bindShown(materialHeader, material);
         page.getChildren().add(materialHeader);
         for (TextRole role : EnumSet.range(TextRole.TITLE_LARGE, TextRole.LABEL_LARGE)) {
-            var step = step(role);
+            var step = createStep(role);
             Nodes.bindShown(step, material);
             page.getChildren().add(step);
         }
@@ -51,30 +51,30 @@ final class TypographyPage {
         return page;
     }
 
-    private static Node step(TextRole role) {
-        var sample = new Label(readable(role));
+    private static Node createStep(TextRole role) {
+        var sample = new Label(formatName(role));
         sample.setWrapText(true);
         role.apply(sample);
         var size = new Label();
         size.getStyleClass().addAll(TextRole.CAPTION_1.getStyleClass(), Styles.TEXT_MUTED);
-        size.textProperty().bind(Bindings.createStringBinding(() -> px(sample.getFont().getSize())
-                + " px, " + weight(sample.getFont()) + ", " + role.getStyleClass(), sample.fontProperty()));
+        size.textProperty().bind(Bindings.createStringBinding(() -> formatSize(sample.getFont().getSize())
+                + " px, " + getWeight(sample.getFont()) + ", " + role.getStyleClass(), sample.fontProperty()));
         return new VBox(2, sample, size);
     }
 
     // LARGE_TITLE to Large title
-    private static String readable(TextRole role) {
+    private static String formatName(TextRole role) {
         var name = role.name().replace('_', ' ').toLowerCase(Locale.ROOT);
         return Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }
 
-    // Android's Medium is a family of its own, Roboto Medium, whose style is Regular
-    private static String weight(Font font) {
+    // Medium is a separate font family on Android (Roboto Medium), and the style of that family is Regular
+    private static String getWeight(Font font) {
         return font.getFamily().endsWith(" Medium") ? "Medium" : font.getStyle();
     }
 
-    // to a tenth, which the system's text size leaves on a scaled size
-    private static String px(double size) {
+    // rounded to a tenth, because sizes that are scaled by the text size of the system have more digits
+    private static String formatSize(double size) {
         return BigDecimal.valueOf(Math.round(size * 10) / 10.0).stripTrailingZeros().toPlainString();
     }
 

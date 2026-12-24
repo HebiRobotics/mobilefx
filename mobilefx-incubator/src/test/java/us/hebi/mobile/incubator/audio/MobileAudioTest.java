@@ -72,9 +72,9 @@ public class MobileAudioTest {
     }
 
     @Test
-    public void aRecordingIsTheLinesOnlyReaderAndReadGetsItsFrames() {
+    public void aRecordingTakesTheFramesOfTheLineAndReadGetsACopy() {
         FakeLine fake = new FakeLine(48_000);
-        DesktopAudioLine.Lines lines = DesktopAudioLine.lines;
+        DesktopAudioLine.LineFactory lines = DesktopAudioLine.lines;
         DesktopAudioLine.lines = fake.lines();
         try {
             assertEquals(48_000, DesktopAudioLine.start(48_000, 1));

@@ -105,14 +105,14 @@ $weight-android: (
 }
 
 // The role's size, also for its style class type-<role>, which the controls give their text and MobileTheme's
-// FontScaleSheet sizes for the system's text size. Last among a rule's declarations (Sass's mixed-decls).
+// FontScaleStylesheet sizes for the system's text size. Last among a rule's declarations (Sass's mixed-decls).
 @mixin type($role) {
   @at-root #{&}, .type-#{$role} {
     -fx-font-size: size($role);
   }
 }
 
-// An icon beside text that grows with the system's text size as UIKit's symbols: FontScaleSheet scales every px of
+// An icon beside text that grows with the system's text size as UIKit's symbols: FontScaleStylesheet scales every px of
 // the rule as the text of the role $kind, or by the curve of a symbol UIKit sizes on its own (FontScaleTables.IosSymbol)
 @mixin symbol($kind) {
   -font-scale-symbol: $kind;

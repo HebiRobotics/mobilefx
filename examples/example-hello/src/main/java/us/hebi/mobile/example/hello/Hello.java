@@ -22,12 +22,12 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class Hello {
 
-    static String hello() {
+    static String describePlatform() {
         return "Hello from " + System.getProperty("java.vm.name") + ' ' + System.getProperty("java.vm.version")
                 + "\ndevice " + MobilePlatform.getDeviceKind().orElse(null) + ' ' + MobilePlatform.getDeviceModel().orElse(null)
                 + "\nos " + MobilePlatform.getOsName().orElse(null) + ' ' + MobilePlatform.getOsVersion().orElse(null)
                 + "\nscreen " + MobilePlatform.getScreenWidth() + "x" + MobilePlatform.getScreenHeight() + " px at " + MobilePlatform.getScreenDensity()
-                + (MobilePlatform.isLandscape() ? ", landscape" : ", portrait") + (MobilePlatform.isDark() ? ", dark" : ", light")
+                + (MobilePlatform.isLandscape() ? ", landscape" : ", portrait") + (MobilePlatform.isSystemDark() ? ", dark" : ", light")
                 + "\nhost " + System.getProperty("hello.host");
     }
 
@@ -35,7 +35,7 @@ public final class Hello {
 
     @CEntryPoint(name = "hello_string")
     static CCharPointer helloString(IsolateThread thread) {
-        byte[] bytes = hello().getBytes(StandardCharsets.UTF_8);
+        byte[] bytes = describePlatform().getBytes(StandardCharsets.UTF_8);
         CCharPointer result = UnmanagedMemory.malloc(bytes.length + 1);
         for (int i = 0; i < bytes.length; i++) {
             result.write(i, bytes[i]);
@@ -52,8 +52,8 @@ public final class Hello {
     /**
      * @return how many threads of the host called this so far, the calling one included
      */
-    @CEntryPoint(name = "hello_callers")
-    static int callers(IsolateThread thread) {
+    @CEntryPoint(name = "hello_count_callers")
+    static int countCallers(IsolateThread thread) {
         callers.add(Thread.currentThread());
         return callers.size();
     }

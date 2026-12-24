@@ -76,12 +76,12 @@ public class AudioRecordingTest {
 
     @Test
     public void aacHasTheRatesOfBothEncodersAndTwoBitsPerSampleAtMost() {
-        assertEquals(64_000, AacSink.bitRate(new AudioFormat(48_000, 1)));
-        assertEquals(128_000, AacSink.bitRate(new AudioFormat(44_100, 2)));
-        assertEquals(32_000, AacSink.bitRate(new AudioFormat(16_000, 1)));
-        assertTrue(AacSink.hasRate(16_000));
-        assertFalse(AacSink.hasRate(96_000));
-        assertFalse(AacSink.hasRate(7_350));
+        assertEquals(64_000, AacSink.getBitRate(new AudioFormat(48_000, 1)));
+        assertEquals(128_000, AacSink.getBitRate(new AudioFormat(44_100, 2)));
+        assertEquals(32_000, AacSink.getBitRate(new AudioFormat(16_000, 1)));
+        assertTrue(AacSink.isSupportedRate(16_000));
+        assertFalse(AacSink.isSupportedRate(96_000));
+        assertFalse(AacSink.isSupportedRate(7_350));
     }
 
     @Test
@@ -95,7 +95,7 @@ public class AudioRecordingTest {
         line.queue((short) 1, (short) 2, (short) 3);
         await(() -> recording.getDurationNanos() == 3 * 1_000_000_000L / 48_000);
         ShortBuffer read = ShortBuffer.allocate(8);
-        assertEquals(3, readTeed(read));
+        assertEquals(3, readWithoutReadTime(read));
         assertArrayEquals(new short[]{1, 2, 3, 0, 0, 0, 0, 0}, read.array());
 
         recording.pause();
@@ -105,7 +105,7 @@ public class AudioRecordingTest {
         recording.resume();
         line.queue((short) 6);
         await(() -> recording.getDurationNanos() == 4 * 1_000_000_000L / 48_000);
-        assertEquals(3, readTeed(read.clear()));
+        assertEquals(3, readWithoutReadTime(read.clear()));
 
         recording.close();
         assertFalse(recording.isRecording());
@@ -208,17 +208,17 @@ public class AudioRecordingTest {
             heard.add(format);
             recording.close();
         };
-        MobileAudio.addListener(closing, Runnable::run);
+        MobileAudio.addFormatListener(closing, Runnable::run);
         try {
-            interrupt(44_100);
+            simulateDisconnect(44_100);
             while (heard.isEmpty()) {
                 MobileAudio.read(ShortBuffer.allocate(8), 1, TimeUnit.MILLISECONDS);
             }
             assertEquals(List.of(new AudioFormat(44_100, 1)), heard);
-            await(() -> opens(dir.resolve("next.wav")));
+            await(() -> canOpenAnotherRecording(dir.resolve("next.wav")));
             assertArrayEquals(new short[]{1}, samples(file));
         } finally {
-            MobileAudio.removeListener(closing);
+            MobileAudio.removeFormatListener(closing);
         }
     }
 
@@ -234,16 +234,16 @@ public class AudioRecordingTest {
             heard.add(Thread.currentThread());
             recording.close();
         };
-        MobileAudio.addListener(closing, Runnable::run);
+        MobileAudio.addFormatListener(closing, Runnable::run);
         try {
-            interrupt(44_100);
+            simulateDisconnect(44_100);
             await(() -> !heard.isEmpty());
             assertEquals("mobile-audio-record", heard.get(0).getName());
-            await(() -> opens(dir.resolve("next.wav")));
+            await(() -> canOpenAnotherRecording(dir.resolve("next.wav")));
             assertFalse(recording.isRecording());
             assertArrayEquals(new short[]{1, 2}, samples(file));
         } finally {
-            MobileAudio.removeListener(closing);
+            MobileAudio.removeFormatListener(closing);
         }
     }
 
@@ -259,7 +259,7 @@ public class AudioRecordingTest {
         start(48_000);
         List<AudioFormat> heard = new CopyOnWriteArrayList<>();
         FormatListener listener = heard::add;
-        MobileAudio.addListener(listener, Runnable::run);
+        MobileAudio.addFormatListener(listener, Runnable::run);
         try {
             DesktopAudioLine.lines = format -> {
                 throw new LineUnavailableException("gone");
@@ -270,7 +270,7 @@ public class AudioRecordingTest {
             assertNull(MobileAudio.getFormat());
             assertEquals(-1, MobileAudio.read(ShortBuffer.allocate(8), 0, TimeUnit.MILLISECONDS));
         } finally {
-            MobileAudio.removeListener(listener);
+            MobileAudio.removeFormatListener(listener);
         }
     }
 
@@ -306,26 +306,26 @@ public class AudioRecordingTest {
         line = new FakeLine(sampleRate);
         DesktopAudioLine.lines = line.lines();
         synchronized (MobileAudio.LOCK) {
-            MobileAudio.reopen();
+            MobileAudio.restartCapture();
         }
     }
 
-    // What MobileAudio.read gets, without its read time, which stays for the other tests
-    private static int readTeed(ShortBuffer into) {
+    // Reads like MobileAudio.read, but without setting the read time, which would stay for the other tests
+    private static int readWithoutReadTime(ShortBuffer into) {
         synchronized (MobileAudio.LOCK) {
             return DesktopAudioLine.read(into, into.remaining(), 1);
         }
     }
 
-    // As after a disconnect that the next read or take notices, on a new line of the rate
-    private void interrupt(int sampleRate) {
+    // Like after a disconnect that the next read or take notices, on a new line with that rate
+    private void simulateDisconnect(int sampleRate) {
         line = new FakeLine(sampleRate);
         DesktopAudioLine.lines = line.lines();
         DesktopAudioLine.interrupted = true;
     }
 
     // Whether another recording opens, once the last one was closed
-    private static boolean opens(Path file) {
+    private static boolean canOpenAnotherRecording(Path file) {
         try {
             MobileAudio.record(file, Encoding.WAV).close();
             return true;
@@ -358,7 +358,7 @@ public class AudioRecordingTest {
 
     @TempDir
     Path dir;
-    private DesktopAudioLine.Lines lines;
+    private DesktopAudioLine.LineFactory lines;
     private FakeLine line;
     private AudioRecording open;
 

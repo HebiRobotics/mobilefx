@@ -11,7 +11,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -37,8 +37,8 @@ public class CssReloadTest {
     @BeforeAll
     public static void install() throws Exception {
         directory = Files.createTempDirectory("css reload");
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTestToolkit.runAndWait(() -> {
             reload = new CssReload(directory, log::add);
         });
         started = List.copyOf(log);
@@ -48,9 +48,9 @@ public class CssReloadTest {
     public void removeFiles() throws IOException {
         Files.deleteIfExists(directory.resolve("ios.css"));
         Files.deleteIfExists(directory.resolve("android.css"));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.IOS);
-            reload.check();
+            reload.reloadIfChanged();
             log.clear();
         });
     }
@@ -58,19 +58,19 @@ public class CssReloadTest {
     @AfterAll
     public static void reset() throws IOException {
         Files.deleteIfExists(directory);
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @Test
     public void noFileLeavesTheThemesStylesheet() throws Exception {
         assertEquals(List.of("sampler: css reload watches " + directory), started);
         var button = show();
-        check();
+        reloadAndWait();
         assertEquals(MobileTheme.getStylesheet(MobileOs.IOS), Application.getUserAgentStylesheet());
         assertEquals(IOS_HEIGHT, height(button), 0.5);
 
-        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
-        check();
+        FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        reloadAndWait();
         assertEquals(MobileTheme.getStylesheet(MobileOs.ANDROID), Application.getUserAgentStylesheet());
         assertEquals(ANDROID_HEIGHT, height(button), 0.5);
         assertEquals(List.of(), log);
@@ -80,16 +80,16 @@ public class CssReloadTest {
     public void fileReplacesTheThemeAfterEveryChange() throws Exception {
         var button = show();
         Path file = write(MobileOs.IOS, ".button { -fx-min-height: 90px; }");
-        check();
+        reloadAndWait();
         assertEquals(90, height(button), 0.5);
         assertEquals(List.of("sampler: css reload ios.css " + Files.size(file) + " bytes, 0 errors"), log);
 
         write(MobileOs.IOS, ".button { -fx-min-height: 64px; }");
-        check();
+        reloadAndWait();
         assertEquals(64, height(button), 0.5, "the second write");
         assertEquals(2, log.size());
 
-        check();
+        reloadAndWait();
         assertEquals(2, log.size(), "not loaded again while it rests");
     }
 
@@ -97,24 +97,24 @@ public class CssReloadTest {
     public void platformSwitchPicksItsFileOrTheThemes() throws Exception {
         var button = show();
         write(MobileOs.IOS, ".button { -fx-min-height: 90px; }");
-        check();
+        reloadAndWait();
         assertEquals(90, height(button), 0.5);
 
-        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        FxTestToolkit.waitForEvents();
         assertEquals(MobileTheme.getStylesheet(MobileOs.ANDROID), Application.getUserAgentStylesheet(), "no android.css");
         assertEquals(ANDROID_HEIGHT, height(button), 0.5);
 
         write(MobileOs.ANDROID, ".button { -fx-min-height: 100px; }");
-        check();
+        reloadAndWait();
         assertEquals(100, height(button), 0.5);
 
         // without a check, as from the sampler's switch
-        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        FxTestToolkit.waitForEvents();
         assertEquals(90, height(button), 0.5);
-        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        FxTestToolkit.waitForEvents();
         assertEquals(100, height(button), 0.5);
     }
 
@@ -122,22 +122,22 @@ public class CssReloadTest {
     public void removedOrEmptyFileBringsTheThemeBack() throws Exception {
         var button = show();
         Path file = write(MobileOs.IOS, ".button { -fx-min-height: 90px; }");
-        check();
+        reloadAndWait();
         assertEquals(90, height(button), 0.5);
 
         Files.delete(file);
-        check();
+        reloadAndWait();
         assertEquals(MobileTheme.getStylesheet(MobileOs.IOS), Application.getUserAgentStylesheet());
         assertEquals(IOS_HEIGHT, height(button), 0.5);
         assertEquals("sampler: css reload ios.css removed, back to the theme's own", log.get(log.size() - 1));
 
         write(MobileOs.IOS, ".button { -fx-min-height: 90px; }");
-        check();
+        reloadAndWait();
         assertEquals(90, height(button), 0.5, "pushed again");
 
         // what a host pushes that cannot remove a file
         Files.write(file, new byte[0]);
-        check();
+        reloadAndWait();
         assertEquals(MobileTheme.getStylesheet(MobileOs.IOS), Application.getUserAgentStylesheet());
         assertEquals(IOS_HEIGHT, height(button), 0.5);
     }
@@ -146,7 +146,7 @@ public class CssReloadTest {
     public void syntaxErrorIsLoggedAndTheRestApplies() throws Exception {
         var button = show();
         Path file = write(MobileOs.IOS, ".button { -fx-min-height: 90px; }\n.broken { -fx-padding: ; }");
-        check();
+        reloadAndWait();
         assertEquals(90, height(button), 0.5);
         assertEquals(2, log.size(), log.toString());
         assertEquals("sampler: css reload ios.css " + Files.size(file) + " bytes, 1 error", log.get(0));
@@ -155,28 +155,28 @@ public class CssReloadTest {
 
     private static Button show() throws Exception {
         var button = new Button("plain");
-        FxTester.showScene(() -> new Scene(new StackPane(button)), 300, 400);
-        FxTester.waitForEvents();
+        FxTestToolkit.showScene(() -> new Scene(new StackPane(button)), 300, 400);
+        FxTestToolkit.waitForEvents();
         return button;
     }
 
-    private static void check() {
-        FxTester.runAndWait(reload::check);
-        FxTester.waitForEvents();
+    private static void reloadAndWait() {
+        FxTestToolkit.runAndWait(reload::reloadIfChanged);
+        FxTestToolkit.waitForEvents();
     }
 
     private static double height(Button button) {
-        return FxTester.runAndWait(button::getHeight);
+        return FxTestToolkit.runAndWait(button::getHeight);
     }
 
     // The platform's whole theme with the rules after it, as a push of a changed theme is. Each write gets a
     // time of its own, two of the same size within the file system's resolution are one to the reload.
     private static Path write(MobileOs platform, String rules) throws Exception {
         String theme;
-        try (var stream = MobileTheme.class.getResourceAsStream(platform == MobileOs.IOS ? "theme/ios.css" : "theme/android.css")) {
+        try (var stream = MobileTheme.class.getResourceAsStream(platform.isIos() ? "theme/ios.css" : "theme/android.css")) {
             theme = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         }
-        Path file = directory.resolve(platform == MobileOs.IOS ? "ios.css" : "android.css");
+        Path file = directory.resolve(platform.isIos() ? "ios.css" : "android.css");
         Files.writeString(file, theme + "\n" + rules + "\n");
         Files.setLastModifiedTime(file, FileTime.fromMillis(modified += 2000));
         return file;

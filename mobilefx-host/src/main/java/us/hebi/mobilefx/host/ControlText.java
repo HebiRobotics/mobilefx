@@ -68,7 +68,7 @@ final class ControlText implements EditableText {
         control.selectRange(start, end);
         int composedStart = start + committed.length();
         boolean predicts = prediction != null && prediction.getStart() > composedStart && prediction.getEnd() == composedStart + composed.length();
-        List<InputMethodTextRun> runs = runs(composed, predicts ? prediction.getStart() - composedStart : composed.length());
+        List<InputMethodTextRun> runs = createRuns(composed, predicts ? prediction.getStart() - composedStart : composed.length());
         control.addEventHandler(InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, consume);
         try {
             Event.fireEvent(control, new InputMethodEvent(control, control, InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, runs, committed, -1));
@@ -77,8 +77,8 @@ final class ControlText implements EditableText {
         }
     }
 
-    // The prediction without the underline, which TextInputControlSkin draws for no highlight
-    static List<InputMethodTextRun> runs(String composed, int predicted) {
+    // The prediction has no highlight, so TextInputControlSkin draws it without an underline
+    static List<InputMethodTextRun> createRuns(String composed, int predicted) {
         if (composed.isEmpty()) {
             return List.of();
         }
@@ -87,7 +87,7 @@ final class ControlText implements EditableText {
     }
 
     @Override
-    public void predicted(int start, int end) {
+    public void setPrediction(int start, int end) {
         prediction = start < end ? new IndexRange(start, end) : null;
         if (prediction != null) {
             control.getProperties().put(PREDICTION_PROPERTY, prediction);
@@ -131,7 +131,7 @@ final class ControlText implements EditableText {
     private final ChangeListener<Object> changed = (property, old, now) -> listener.run();
     private final EventHandler<InputMethodEvent> consume = Event::consume;
 
-    // mobilefx-controls PredictionPaint.PREDICTION_PROPERTY, the same
+    // mobilefx-controls PredictionPainter.PREDICTION_PROPERTY, the same
     static final String PREDICTION_PROPERTY = "mobilefx.controls.prediction";
 
     // mobilefx-controls TextTouch.WRITING_TOOLS_PROPERTY, the same

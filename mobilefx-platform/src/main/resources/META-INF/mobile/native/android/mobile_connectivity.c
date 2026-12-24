@@ -17,7 +17,7 @@ static jclass dalvikConnectivityClass; // a global ref in Dalvik
 
 // Called by MobileConnectivity.getState. 0 without Dalvik
 int mobile_connectivity_state(void) {
-    return mobile_platform_call_dalvik_int(CONNECTIVITY_CLASS, &dalvikConnectivityClass, "state",
+    return mobile_platform_call_dalvik_int(CONNECTIVITY_CLASS, &dalvikConnectivityClass, "getState",
             "(Landroid/content/Context;)I", mobile_platform_context());
 }
 

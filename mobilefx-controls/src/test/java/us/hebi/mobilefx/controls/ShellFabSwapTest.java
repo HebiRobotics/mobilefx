@@ -9,7 +9,7 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet.Detent;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -26,12 +26,12 @@ public class ShellFabSwapTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void swapsInPlaceDuringATabsFade() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var content = new StackPane();
             var shown = new Page("Second", content);
             shown.setFab(new FloatingActionButton(Icons.ADD, () -> {
@@ -59,7 +59,7 @@ public class ShellFabSwapTest {
 
             layOut(shell);
             assertNotNull(fab.getSkin());
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(1, view.getScaleX(), "there");
             assertTrue(isIn(fab, area));
         });
@@ -69,7 +69,7 @@ public class ShellFabSwapTest {
     @FxTest
     public void keepsTheDockedSheet() {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var content = new StackPane();
                 var page = new Page("Map", content);
                 var sheet = new BottomSheet("Places");
@@ -78,7 +78,7 @@ public class ShellFabSwapTest {
                     row.setMinHeight(60);
                     sheet.getChildren().add(row);
                 }
-                page.setBottomSheet(sheet.detents(Detent.height(120), Detent.LARGE));
+                page.setBottomSheet(sheet.setDetents(Detent.height(120), Detent.LARGE));
                 page.setFab(new FloatingActionButton(Icons.ADD, () -> {
                 }));
                 var shell = new Shell();
@@ -108,7 +108,7 @@ public class ShellFabSwapTest {
     @FxTest
     public void swapsTheContent() {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var old = new StackPane();
                 var page = new Page("Map", old);
                 var fab = new FloatingActionButton(Icons.ADD, () -> {
@@ -142,7 +142,7 @@ public class ShellFabSwapTest {
     }
 
     private static void layOut(Shell shell) {
-        FxTester.layoutPulse(shell.getScene());
+        FxTestToolkit.runLayoutPulse(shell.getScene());
     }
 
     private static boolean isIn(Node node, Node parent) {

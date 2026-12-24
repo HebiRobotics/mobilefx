@@ -203,7 +203,7 @@ int mobile_audio_permission(void) {
 }
 
 // The earlier answer, otherwise -1 and mobile_platform_permission_result follows on the main thread
-int mobile_audio_request(long long request) {
+int mobile_audio_request_permission(long long request) {
     @autoreleasepool {
         AVAudioSessionRecordPermission permission = [AVAudioSession sharedInstance].recordPermission;
         if (permission == AVAudioSessionRecordPermissionGranted) {

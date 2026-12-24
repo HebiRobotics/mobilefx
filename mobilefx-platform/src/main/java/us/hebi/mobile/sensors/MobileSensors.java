@@ -84,18 +84,18 @@ public final class MobileSensors {
      */
     public static boolean start(Sensor sensor, double rateHz, SampleListener listener) {
         Objects.requireNonNull(listener, "listener");
-        int periodMicros = periodMicros(rateHz);
+        int periodMicros = computePeriodMicros(rateHz);
         if (!isAvailable(sensor)) {
             return false;
         }
         synchronized (LOCK) {
-            if (isPulled() || reader != null) {
+            if (hasPulledSensors() || reader != null) {
                 throw new IllegalStateException("sensors are pulled with read, " + sensor + " cannot start with a listener");
             }
             setListener(sensor, listener);
             setPeriod0(sensor.ordinal(), periodMicros);
             if (thread == null) {
-                thread = new Thread(MobileSensors::pull, "mobile-sensors");
+                thread = new Thread(MobileSensors::dispatchSamples, "mobile-sensors");
                 thread.setDaemon(true);
                 thread.start();
             }
@@ -111,12 +111,12 @@ public final class MobileSensors {
      * @throws IllegalStateException while sensors run with listeners
      */
     public static boolean start(Sensor sensor, double rateHz) {
-        int periodMicros = periodMicros(rateHz);
+        int periodMicros = computePeriodMicros(rateHz);
         if (!isAvailable(sensor)) {
             return false;
         }
         synchronized (LOCK) {
-            if (isListening()) {
+            if (hasListeners()) {
                 throw new IllegalStateException("sensors run with listeners, " + sensor + " cannot start to be pulled");
             }
             pulled[sensor.ordinal()] = true;
@@ -146,10 +146,10 @@ public final class MobileSensors {
         long timeoutNanos = unit.toNanos(timeout);
         into.size = 0;
         synchronized (LOCK) {
-            if (isListening()) {
+            if (hasListeners()) {
                 throw new IllegalStateException("sensors run with listeners, read has nothing to pull");
             }
-            if (!isPulled()) {
+            if (!hasPulledSensors()) {
                 closeReader();
                 return 0;
             }
@@ -167,7 +167,7 @@ public final class MobileSensors {
         await0((int) Math.min(Math.ceilDiv(timeoutNanos, 1_000_000L), Integer.MAX_VALUE));
         into.size = read0(address0(into.buffer), into.capacity());
         synchronized (LOCK) {
-            if (!isPulled()) {
+            if (!hasPulledSensors()) {
                 closeReader();
             }
         }
@@ -186,7 +186,7 @@ public final class MobileSensors {
             setListener(sensor, null);
             pulled[sensor.ordinal()] = false;
             setPeriod0(sensor.ordinal(), 0);
-            if (reader == Thread.currentThread() && !isPulled()) {
+            if (reader == Thread.currentThread() && !hasPulledSensors()) {
                 closeReader();
             }
         }
@@ -220,7 +220,7 @@ public final class MobileSensors {
         return MOTION.request();
     }
 
-    private static int periodMicros(double rateHz) {
+    private static int computePeriodMicros(double rateHz) {
         if (!(rateHz > 0)) {
             throw new IllegalArgumentException("rate " + rateHz + " Hz");
         }
@@ -234,7 +234,7 @@ public final class MobileSensors {
         listeners = copy;
     }
 
-    private static boolean isListening() {
+    private static boolean hasListeners() {
         for (SampleListener listener : listeners) {
             if (listener != null) {
                 return true;
@@ -243,7 +243,7 @@ public final class MobileSensors {
         return false;
     }
 
-    private static boolean isPulled() {
+    private static boolean hasPulledSensors() {
         for (boolean sensor : pulled) {
             if (sensor) {
                 return true;
@@ -252,14 +252,14 @@ public final class MobileSensors {
         return false;
     }
 
-    // Ends with the last sensor. The next start makes a new thread
-    private static void pull() {
+    // Ends after the last sensor was stopped. The next start creates a new thread
+    private static void dispatchSamples() {
         VoidPointer records = UnmanagedMemory.malloc(BATCH_RECORDS * SensorRecords.BYTES);
         ByteBuffer buffer = CTypeConversion.asByteBuffer(records, BATCH_RECORDS * SensorRecords.BYTES).order(ByteOrder.nativeOrder());
         try {
             while (true) {
                 synchronized (LOCK) {
-                    if (!isListening()) {
+                    if (!hasListeners()) {
                         close0();
                         thread = null;
                         return;
@@ -293,13 +293,13 @@ public final class MobileSensors {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0(int sensor) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // Writes up to capacity records and returns their number, fewer than capacity once none are pending
     private static int read0(VoidPointer records, int capacity) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
@@ -317,20 +317,20 @@ public final class MobileSensors {
 
     // The memory of a direct buffer, freed with the buffer
     private static VoidPointer address0(ByteBuffer direct) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return WordFactory.nullPointer();
     }
 
     private static void setPeriod0(int sensor, int periodMicros) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void await0(int timeoutMillis) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void close0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }

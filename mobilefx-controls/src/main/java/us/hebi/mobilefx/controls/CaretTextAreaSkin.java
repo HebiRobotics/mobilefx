@@ -24,7 +24,7 @@ import java.util.List;
 /**
  * TextArea's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}). It has the phones'
  * handles at the ends of a selection ({@link SelectionHandles}), their touch editing with the edit menu
- * ({@link TextTouch}), iOS's inline prediction drawn like the placeholder ({@link PredictionPaint}), and rows that
+ * ({@link TextTouch}), iOS's inline prediction drawn like the placeholder ({@link PredictionPainter}), and rows that
  * grow with the text up to {@link InputTraits#setMaxRows}. Public for the stylesheet, not API.
  *
  * @author Florian Enner
@@ -58,13 +58,13 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     protected void layoutChildren(double x, double y, double width, double height) {
         super.layoutChildren(x, y, width, height);
         if (caret == null) {
-            caret = Caret.find(getSkinnable(), getChildren(), motion);
+            caret = Caret.create(getSkinnable(), getChildren(), motion);
         }
         if (handles == null) {
-            handles = SelectionHandles.find(getSkinnable(), getChildren(), motion);
+            handles = SelectionHandles.create(getSkinnable(), getChildren(), motion);
             if (handles != null) {
-                touch = new TextTouch(getSkinnable(), handles, this::hit, motion, handlesCross);
-                prediction = new PredictionPaint(getSkinnable(), handles.text(), highlightTextFillProperty(), promptTextFillProperty());
+                touch = new TextTouch(getSkinnable(), handles, this::hitTest, motion, handlesCross);
+                prediction = new PredictionPainter(getSkinnable(), handles.getTextNode(), highlightTextFillProperty(), promptTextFillProperty());
             }
         } else {
             handles.invalidate();
@@ -91,10 +91,11 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         lines.setBoundsType(text.getBoundsType());
         int prefRows = area.getPrefRowCount();
         double textHeight = text.getLayoutBounds().getHeight();
-        // a max above the text's lines, such as FormField's Integer.MAX_VALUE, counts one row past them
-        int held = (int) Math.min(Math.ceil(textHeight / rowsHeight(1)) + 1, Integer.MAX_VALUE);
+        // if the max is above the lines of the text, such as Integer.MAX_VALUE in FormField, one row more than the text
+        // is enough
+        int held = (int) Math.min(Math.ceil(textHeight / computeRowsHeight(1)) + 1, Integer.MAX_VALUE);
         int cap = Math.max(Math.min(maxRows, held), prefRows);
-        double rows = Math.min(Math.max(textHeight, rowsHeight(prefRows)), rowsHeight(cap));
+        double rows = Math.min(Math.max(textHeight, computeRowsHeight(prefRows)), computeRowsHeight(cap));
         // wrapped text never scrolls sideways, but the stock pref keeps room for the horizontal scroll bar
         double chrome = area.isWrapText()
                 ? topInset + scrollPane.snappedTopInset() + scrollPane.snappedBottomInset() + bottomInset
@@ -117,7 +118,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     }
 
     // one row as computePrefHeight measures it, also for an area whose pref was never requested
-    double rowHeight() {
+    double computeRowHeight() {
         if (text == null) {
             text = SelectionHandles.findText(getChildren());
         }
@@ -126,11 +127,11 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         }
         lines.setFont(text.getFont());
         lines.setBoundsType(text.getBoundsType());
-        return rowsHeight(1);
+        return computeRowsHeight(1);
     }
 
-    // n rows as the first line and n - 1 steps to a second, so a huge min lays out no string of that many lines
-    private double rowsHeight(int count) {
+    // the first line plus count - 1 times the height of another line, so a huge count does not lay out that many lines
+    private double computeRowsHeight(int count) {
         if (count <= 0) {
             return 0;
         }
@@ -144,14 +145,14 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     }
 
     // getIndex takes the coordinates of the content, which scrolls inside the area
-    private HitInfo hit(double x, double y) {
-        Node content = handles.text().getParent().getParent();
+    private HitInfo hitTest(double x, double y) {
+        Node content = handles.getTextNode().getParent().getParent();
         Point2D local = content.sceneToLocal(getSkinnable().localToScene(x, y));
         return getIndex(local.getX(), local.getY());
     }
 
     // null until the first layout found the text
-    TextTouch touch() {
+    TextTouch getTextTouch() {
         return touch;
     }
 
@@ -197,15 +198,15 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     private Caret caret;
     private SelectionHandles handles;
     private TextTouch touch;
-    private PredictionPaint prediction;
+    private PredictionPainter prediction;
     private Text text;
     private final Text lines = new Text();
-    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
-    private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.createStyleProperty(this, MOTION);
+    private final StyleableBooleanProperty handlesCross = TextTouch.createHandlesCrossProperty(this, HANDLES_CROSS);
 
-    private static final CssMetaData<TextArea, Motion.Scheme> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<TextArea, Motion.Style> MOTION = Motion.createStyleMetaData(
             control -> control.getSkin() instanceof CaretTextAreaSkin skin ? skin.motion : null);
-    private static final CssMetaData<TextArea, Boolean> HANDLES_CROSS = TextTouch.crossMetaData(
+    private static final CssMetaData<TextArea, Boolean> HANDLES_CROSS = TextTouch.createCrossMetaData(
             control -> control.getSkin() instanceof CaretTextAreaSkin skin ? skin.handlesCross : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(TextAreaSkin.getClassCssMetaData(),
             MOTION, HANDLES_CROSS);

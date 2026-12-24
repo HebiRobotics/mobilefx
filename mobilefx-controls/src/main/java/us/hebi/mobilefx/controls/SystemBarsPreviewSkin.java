@@ -38,8 +38,8 @@ abstract class SystemBarsPreviewSkin extends SkinBase<SystemBarsPreview> {
 
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        var band = band();
-        var side = navigationSide(band);
+        var band = getBand();
+        var side = getNavigationSide(band);
         navigationBar.setLayoutX(side == Side.RIGHT ? width - band.getRight() : 0);
         navigationBar.setLayoutY(side == Side.BOTTOM ? height - band.getBottom() : 0);
         layoutBars(width, height, band);
@@ -50,16 +50,16 @@ abstract class SystemBarsPreviewSkin extends SkinBase<SystemBarsPreview> {
      */
     abstract void layoutBars(double width, double height, Insets band);
 
-    // the navigation bar's band, the bottom unless a skin moves it to the left or right
-    Side navigationSide(Insets band) {
+    // the side of the navigation bar, the bottom unless a skin moves it to the left or right
+    Side getNavigationSide(Insets band) {
         return Side.BOTTOM;
     }
 
     private void update() {
         var control = getSkinnable();
-        var band = band();
+        var band = getBand();
         statusBar.setVisible(control.isStatusBarVisible() && isDrawn(band.getTop()));
-        var side = navigationSide(band);
+        var side = getNavigationSide(band);
         double thickness = side == Side.BOTTOM ? band.getBottom() : side == Side.LEFT ? band.getLeft() : band.getRight();
         navigationBar.setVisible(control.isNavigationBarVisible() && isDrawn(thickness));
         control.requestLayout();
@@ -72,15 +72,15 @@ abstract class SystemBarsPreviewSkin extends SkinBase<SystemBarsPreview> {
         return Math.round(band * scale) >= 1;
     }
 
-    // [scene px] the control's or the system's, empty for none
-    private Insets band() {
+    // [scene px] the safe area of the control or of the system, empty for none
+    private Insets getBand() {
         var own = getSkinnable().getSafeArea();
         var safeArea = own != null ? own : MobileTheme.getSystemSafeArea();
         return safeArea != null ? safeArea : Insets.EMPTY;
     }
 
-    // a 90 degree slice of a ring around the apex, or a pie slice without an inner radius, with its corners rounded
-    static Path fan(double x, double apex, double inner, double outer) {
+    // a 90 degree slice of a ring around the apex with rounded corners, or a pie slice if the inner radius is 0
+    static Path createFan(double x, double apex, double inner, double outer) {
         double round = 0.5;
         double half = Math.toRadians(45);
         double r = outer - round;

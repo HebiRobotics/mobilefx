@@ -26,14 +26,14 @@ public class SpringTransition extends Transition {
         setInterpolator(Interpolator.LINEAR);
     }
 
-    public void animateTo(Spring spring, double target) {
-        animateTo(spring, target, velocity);
+    public void animateTo(double target, Spring spring) {
+        animateTo(target, spring, velocity);
     }
 
     /**
      * @param velocity [units/s] replaces the current one, such as the finger's at the release
      */
-    public void animateTo(Spring spring, double target, double velocity) {
+    public void animateTo(double target, Spring spring, double velocity) {
         stop();
         this.spring = spring;
         curve = null;
@@ -41,9 +41,9 @@ public class SpringTransition extends Transition {
         startDisplacement = value - target;
         startVelocity = velocity;
         startSeconds = 0;
-        double settle = spring.settleTime(startDisplacement, startVelocity, precision);
+        double settle = spring.computeSettleTime(startDisplacement, startVelocity, precision);
         if (settle <= 0) {
-            set(target);
+            setValue(target);
             return;
         }
         setCycleDuration(Duration.seconds(settle));
@@ -59,7 +59,7 @@ public class SpringTransition extends Transition {
         this.target = target;
         from = value;
         if (from == target || duration.lessThanOrEqualTo(Duration.ZERO)) {
-            set(target);
+            setValue(target);
             return;
         }
         setCycleDuration(duration);
@@ -82,7 +82,7 @@ public class SpringTransition extends Transition {
     /**
      * Places the value without motion and stops a running one, such as while a finger holds it
      */
-    public void set(double value) {
+    public void setValue(double value) {
         stop();
         this.value = value;
         this.target = value;
@@ -113,8 +113,8 @@ public class SpringTransition extends Transition {
                     / ((next - fraction) * getCycleDuration().toSeconds());
         } else {
             seconds = fraction * getCycleDuration().toSeconds();
-            value = target + spring.displacement(startDisplacement, startVelocity, seconds - startSeconds);
-            velocity = spring.velocity(startDisplacement, startVelocity, seconds - startSeconds);
+            value = target + spring.computeDisplacement(startDisplacement, startVelocity, seconds - startSeconds);
+            velocity = spring.computeVelocity(startDisplacement, startVelocity, seconds - startSeconds);
         }
         onValue.accept(value);
     }

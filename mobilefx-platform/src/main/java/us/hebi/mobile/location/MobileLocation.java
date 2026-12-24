@@ -191,7 +191,7 @@ public final class MobileLocation {
         if (MobilePlatform.isAndroid()) {
             // not GRANTED with only the approximate one of the two granted
             return ANDROID_LOCATION.request()
-                    .thenApply(both -> both == PermissionStatus.GRANTED || isGranted0() != 0 ? PermissionStatus.GRANTED : both);
+                    .thenApply(both -> both.isGranted() || isGranted0() != 0 ? PermissionStatus.GRANTED : both);
         }
         return IOS_LOCATION.request();
     }
@@ -202,12 +202,12 @@ public final class MobileLocation {
      *                 OS's thread for locations. That is the main thread on both systems, so the listener
      *                 must not block
      */
-    public static void addListener(LocationListener listener, Executor executor) {
+    public static void addLocationListener(LocationListener listener, Executor executor) {
         listeners.add(listener, Objects.requireNonNull(executor, "executor"));
     }
 
-    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
-    public static void removeListener(LocationListener listener) {
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated. */
+    public static void removeLocationListener(LocationListener listener) {
         listeners.remove(listener);
     }
 
@@ -219,7 +219,7 @@ public final class MobileLocation {
      * case nothing starts
      */
     public static boolean start() {
-        if (!isAvailable() || !isEnabled() || checkPermission() != PermissionStatus.GRANTED) {
+        if (!isAvailable() || !isEnabled() || !checkPermission().isGranted()) {
             return false;
         }
         start0();
@@ -252,45 +252,45 @@ public final class MobileLocation {
 
     private static final String FINE_LOCATION = "android.permission.ACCESS_FINE_LOCATION";
     private static final String COARSE_LOCATION = "android.permission.ACCESS_COARSE_LOCATION";
-    private static final MobilePermission ANDROID_LOCATION = MobilePermission.android(FINE_LOCATION, COARSE_LOCATION);
+    private static final MobilePermission ANDROID_LOCATION = MobilePermission.ofAndroid(FINE_LOCATION, COARSE_LOCATION);
     private static final MobilePermission IOS_LOCATION = MobilePermission.of(() -> permission0(), request -> request0(request));
     private static final Listeners<LocationListener> listeners = new Listeners<>();
 
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static int isEnabled0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // Android only: either of the two permissions
     private static int isGranted0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static void start0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void stop0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // iOS only: the ordinal of PermissionStatus
     private static int permission0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return PermissionStatus.DENIED.ordinal();
     }
 
     // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows later
     private static int request0(long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
@@ -341,7 +341,7 @@ final class MobileLocationIos {
     private static native int permission0();
 
     @Substitute
-    @CFunction("mobile_location_request")
+    @CFunction("mobile_location_request_permission")
     private static native int request0(long request);
 
 }

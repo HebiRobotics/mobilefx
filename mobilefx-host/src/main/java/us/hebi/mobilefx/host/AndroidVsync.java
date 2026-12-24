@@ -29,14 +29,14 @@ final class AndroidVsync {
     static void pause() {
         if (running) {
             running = false;
-            frames(0);
+            setPulsesEnabled(0);
         }
     }
 
     static void resume() {
         if (!running && pulse != null) {
             running = true;
-            frames(1);
+            setPulsesEnabled(1);
         }
     }
 
@@ -47,7 +47,7 @@ final class AndroidVsync {
 
     // From FxActivity's Choreographer, on the main thread
     @CEntryPoint(name = "mobilefx_host_vsync")
-    static void vsync(IsolateThread thread) {
+    static void onVsync(IsolateThread thread) {
         Runnable next = pulse;
         if (next != null) {
             next.run();
@@ -55,8 +55,8 @@ final class AndroidVsync {
     }
 
     // mobilefx_host.c
-    @CFunction("mobilefx_host_frames")
-    private static native void frames(int on);
+    @CFunction("mobilefx_host_set_pulses_enabled")
+    private static native void setPulsesEnabled(int on);
 
     private AndroidVsync() {
     }

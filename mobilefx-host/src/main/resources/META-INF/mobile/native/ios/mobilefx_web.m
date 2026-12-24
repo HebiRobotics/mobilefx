@@ -110,9 +110,10 @@ static const char *urlString(WKWebView *webView) {
     return mobile_platform_utf8(webView.URL.absoluteString);
 }
 
-// Main thread only: the navigation and UI delegate and observer of one view, held weakly by the web view. Also the
-// handler of its functions and console, held by the content controller until detach removes them
-@interface MobilefxWebDelegate : NSObject <WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply,
+// Main thread only: the navigation delegate, UI delegate, and observer of one view, held weakly by the web view. It
+// also handles the messages of the functions and the console, so the content controller holds it until detach removes
+// the handlers
+@interface MobileFxWebDelegate : NSObject <WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply,
         WKScriptMessageHandler>
 @property (nonatomic, readonly) void *handle;
 @property (nonatomic, readonly) WKWebView *webView;
@@ -132,21 +133,21 @@ static const char *urlString(WKWebView *webView) {
 - (void)answer:(long long)call reply:(NSString *)reply;
 - (void)answerDialog:(long long)call ok:(BOOL)ok text:(NSString *)text;
 - (void)answerNavigation:(long long)call allow:(BOOL)allow;
-- (void)loadOwnWith:(WKNavigation *(^)(WKWebView *))load;
+- (void)loadFromAppWith:(WKNavigation *(^)(WKWebView *))load;
 - (void)answerPermission:(long long)call granted:(BOOL)granted;
 - (void)answerHttpAuth:(long long)call user:(NSString *)user password:(NSString *)password;
 @end
 
 // Main thread only, by view id
-static NSMutableDictionary<NSNumber *, MobilefxWebDelegate *> *delegates;
+static NSMutableDictionary<NSNumber *, MobileFxWebDelegate *> *delegates;
 
 // The delegate of an id, nil for none and once closed
-static MobilefxWebDelegate *delegateOf(int viewId) {
+static MobileFxWebDelegate *delegateOf(int viewId) {
     return delegates[@(viewId)];
 }
 
 // The image thread for an upcall of a delegate, NULL without one and once it is detached
-static void *threadOf(MobilefxWebDelegate *delegate) {
+static void *threadOf(MobileFxWebDelegate *delegate) {
     return delegate.handle == NULL ? NULL : mobile_platform_thread();
 }
 
@@ -161,28 +162,28 @@ static void applyInspectable(WKWebView *webView) {
 }
 
 // Main thread only: the files of the asset origin app://localhost for one view, answered by the image inside each
-// request. The web view's configuration holds the handler, so the handler holds its delegate weakly
-@interface MobilefxWebAssets : NSObject <WKURLSchemeHandler>
-@property (nonatomic, weak) MobilefxWebDelegate *delegate;
+// request. The configuration of the web view holds the handler, so the handler holds the delegate weakly
+@interface MobileFxWebAssetHandler : NSObject <WKURLSchemeHandler>
+@property (nonatomic, weak) MobileFxWebDelegate *delegate;
 @end
 
-// The image's reply to one request of the assets, nil without a file
-@interface MobilefxWebAssetReply : NSObject
+// The reply of the image to one asset request. body and mimeType are nil if there is no file
+@interface MobileFxWebAssetReply : NSObject
 @property (nonatomic) NSData *body;
 @property (nonatomic) NSString *mimeType;
 @end
 
-@implementation MobilefxWebAssetReply
+@implementation MobileFxWebAssetReply
 @end
 
-@implementation MobilefxWebAssets
+@implementation MobileFxWebAssetHandler
 
 // The whole file, else a 404, as a response with the text in UTF-8
 - (void)webView:(WKWebView *)webView startURLSchemeTask:(id<WKURLSchemeTask>)task {
-    MobilefxWebDelegate *delegate = _delegate;
+    MobileFxWebDelegate *delegate = _delegate;
     void *thread = threadOf(delegate);
     NSURL *url = task.request.URL;
-    MobilefxWebAssetReply *reply = [[MobilefxWebAssetReply alloc] init];
+    MobileFxWebAssetReply *reply = [[MobileFxWebAssetReply alloc] init];
     if (thread != NULL) {
         engine.asset(thread, delegate.handle, mobile_platform_utf8(url.path), (__bridge void *) reply);
     }
@@ -209,13 +210,13 @@ static void applyInspectable(WKWebView *webView) {
 
 // The image's reply inside the asset upcall, copied before it returns. Called directly by the image
 void mobilefx_web_asset_reply(void *request, const char *mimeType, const char *bytes, int length) {
-    MobilefxWebAssetReply *reply = (__bridge MobilefxWebAssetReply *) request;
+    MobileFxWebAssetReply *reply = (__bridge MobileFxWebAssetReply *) request;
     reply.body = [NSData dataWithBytes:bytes length:(NSUInteger) length];
     reply.mimeType = mobile_platform_copy_string(mimeType);
 }
 
-// A new web view's configuration. Its media waits for a tap unless autoplay. It has the assets' handler if any
-static WKWebViewConfiguration *newConfiguration(BOOL autoplay, MobilefxWebAssets *assets) {
+// The configuration of a new web view. Media waits for a tap unless autoplay is on, and assets may be nil
+static WKWebViewConfiguration *createConfiguration(BOOL autoplay, MobileFxWebAssetHandler *assets) {
     WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
     // Videos play in the page instead of fullscreen, as in Safari
     configuration.allowsInlineMediaPlayback = YES;
@@ -228,7 +229,7 @@ static WKWebViewConfiguration *newConfiguration(BOOL autoplay, MobilefxWebAssets
     return configuration;
 }
 
-@implementation MobilefxWebDelegate {
+@implementation MobileFxWebDelegate {
     WKUserScript *_functions;
     // the app's last load, made again in a new view until the page navigates elsewhere
     WKNavigation *(^_ownReplay)(WKWebView *);
@@ -276,13 +277,13 @@ static WKWebViewConfiguration *newConfiguration(BOOL autoplay, MobilefxWebAssets
 - (void)detach {
     _handle = NULL;
     [self setScrollHandler:NO];
-    [self leave];
+    [self releaseWebView];
     [self setFunctions:nil];
     [self setConsoleHandler:NO];
 }
 
 // Called on the main thread by detach and by an autoplay or assets change. Releases the web view with its open calls
-- (void)leave {
+- (void)releaseWebView {
     for (NSString *key in observedKeys()) {
         [_webView removeObserver:self forKeyPath:key context:OBSERVED];
     }
@@ -296,7 +297,7 @@ static WKWebViewConfiguration *newConfiguration(BOOL autoplay, MobilefxWebAssets
         reply(nil, @"closed");
     }
     [_calls removeAllObjects];
-    [self cancelOpen];
+    [self cancelOpenCalls];
 }
 
 - (void)setAutoplay:(BOOL)autoplay {
@@ -322,13 +323,13 @@ static WKWebViewConfiguration *newConfiguration(BOOL autoplay, MobilefxWebAssets
     WKWebView *old = _webView;
     NSURL *url = old.URL;
     BOOL own = _ownReplay != nil && _ownCurrent;
-    [self leave];
-    MobilefxWebAssets *assets = nil;
+    [self releaseWebView];
+    MobileFxWebAssetHandler *assets = nil;
     if (_assets) {
-        assets = [[MobilefxWebAssets alloc] init];
+        assets = [[MobileFxWebAssetHandler alloc] init];
         assets.delegate = self;
     }
-    WKWebViewConfiguration *configuration = newConfiguration(_autoplay, assets);
+    WKWebViewConfiguration *configuration = createConfiguration(_autoplay, assets);
     configuration.userContentController = old.configuration.userContentController;
     WKWebView *webView = [[WKWebView alloc] initWithFrame:old.frame configuration:configuration];
     webView.autoresizingMask = old.autoresizingMask;
@@ -354,15 +355,15 @@ static WKWebViewConfiguration *newConfiguration(BOOL autoplay, MobilefxWebAssets
         }
     }
     if (own) {
-        [self loadOwnWith:_ownReplay];
+        [self loadFromAppWith:_ownReplay];
     } else if (url != nil) {
-        [self loadOwn:[NSURLRequest requestWithURL:url]];
+        [self loadFromApp:[NSURLRequest requestWithURL:url]];
     }
 }
 
-// Called on the main thread by detach and for the terminated content process
-- (void)cancelOpen {
-    // WebKit raises when a dialog's completion handler is never called
+// Called on the main thread by releaseWebView and for the terminated content process
+- (void)cancelOpenCalls {
+    // WebKit raises an exception if the completion handler of a dialog is never called
     if (_dialog != nil) {
         [_dialog dismissViewControllerAnimated:NO completion:nil];
         [self closeDialog:NO];
@@ -387,7 +388,7 @@ static WKWebViewConfiguration *newConfiguration(BOOL autoplay, MobilefxWebAssets
 }
 
 // A document start script of the main frame in the page world
-static WKUserScript *startScript(NSString *source) {
+static WKUserScript *createDocumentStartScript(NSString *source) {
     return [[WKUserScript alloc] initWithSource:source injectionTime:WKUserScriptInjectionTimeAtDocumentStart
             forMainFrameOnly:YES inContentWorld:WKContentWorld.pageWorld];
 }
@@ -419,7 +420,7 @@ static WKUserScript *startScript(NSString *source) {
     } else {
         [controller removeScriptMessageHandlerForName:CONSOLE contentWorld:WKContentWorld.pageWorld];
     }
-    _console = on ? startScript(CONSOLE_SCRIPT) : nil;
+    _console = on ? createDocumentStartScript(CONSOLE_SCRIPT) : nil;
     [self updateUserScripts];
 }
 
@@ -469,7 +470,7 @@ static WKUserScript *startScript(NSString *source) {
     } else if (script != nil) {
         [controller addScriptMessageHandlerWithReply:self contentWorld:WKContentWorld.pageWorld name:FUNCTIONS];
     }
-    _functions = script == nil ? nil : startScript(script);
+    _functions = script == nil ? nil : createDocumentStartScript(script);
     [self updateUserScripts];
 }
 
@@ -480,7 +481,7 @@ static WKUserScript *startScript(NSString *source) {
             ? @"document.documentElement.style.removeProperty('-webkit-text-size-adjust')"
             : [NSString stringWithFormat:@"document.documentElement.style.setProperty('-webkit-text-size-adjust', "
                     "'%g%%', 'important')", scale * 100];
-    _textSize = scale == 1.0 ? nil : startScript(style);
+    _textSize = scale == 1.0 ? nil : createDocumentStartScript(style);
     [self updateUserScripts];
     [_webView evaluateJavaScript:style completionHandler:nil];
 }
@@ -567,16 +568,16 @@ static WKUserScript *startScript(NSString *source) {
         _ownLoad = NO;
     }
     // window.open and target=_blank load in this view, as no other view exists for them
-    __weak MobilefxWebDelegate *weakSelf = self;
+    __weak MobileFxWebDelegate *weakSelf = self;
     void (^decide)(BOOL) = ^(BOOL allow) {
         if (target == nil) {
             decisionHandler(WKNavigationActionPolicyCancel, preferences);
             if (allow) {
-                [weakSelf loadOwn:request];
+                [weakSelf loadFromApp:request];
             }
         } else {
             decisionHandler(allow ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel, preferences);
-            MobilefxWebDelegate *strongSelf = weakSelf;
+            MobileFxWebDelegate *strongSelf = weakSelf;
             if (allow && !ownLoad && target.isMainFrame && strongSelf != nil) {
                 strongSelf->_ownCurrent = NO;
             }
@@ -597,16 +598,16 @@ static WKUserScript *startScript(NSString *source) {
             type == WKNavigationTypeLinkActivated || type == WKNavigationTypeFormSubmitted);
 }
 
-// Called on the main thread by the policy decision and the image's loads: a load the navigation handler is not
-// asked about
-- (void)loadOwn:(NSURLRequest *)request {
+// Called on the main thread by the policy decision and the loads of the image. The navigation handler is not asked
+// about this load
+- (void)loadFromApp:(NSURLRequest *)request {
     NSURLRequest *copy = [request copy];
-    [self loadOwnWith:^WKNavigation *(WKWebView *webView) {
+    [self loadFromAppWith:^WKNavigation *(WKWebView *webView) {
         return [webView loadRequest:copy];
     }];
 }
 
-- (void)loadOwnWith:(WKNavigation *(^)(WKWebView *))load {
+- (void)loadFromAppWith:(WKNavigation *(^)(WKWebView *))load {
     _ownLoad = YES;
     _ownReplay = [load copy];
     _ownCurrent = YES;
@@ -636,7 +637,7 @@ static WKUserScript *startScript(NSString *source) {
     }
 }
 
-- (void)failed:(WKNavigation *)navigation error:(NSError *)error {
+- (void)sendLoadFailed:(WKNavigation *)navigation error:(NSError *)error {
     void *thread = threadOf(self);
     if (thread != NULL) {
         // a navigation the policy cancelled fails as frame load interrupted
@@ -658,11 +659,11 @@ static WKUserScript *startScript(NSString *source) {
 }
 
 - (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
-    [self failed:navigation error:error];
+    [self sendLoadFailed:navigation error:error];
 }
 
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
-    [self failed:navigation error:error];
+    [self sendLoadFailed:navigation error:error];
 }
 
 // Called by the navigation delegate on the main thread once the response of a navigation arrived
@@ -693,15 +694,16 @@ static WKUserScript *startScript(NSString *source) {
 // Called by the navigation delegate on the main thread: the page is gone with the open calls of its dialogs,
 // navigations, and permissions
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
-    [self cancelOpen];
+    [self cancelOpenCalls];
     void *thread = threadOf(self);
     if (thread != NULL) {
         engine.processGone(thread, _handle);
     }
 }
 
-// Called by the UI delegate on the main thread: a call of the image when it handles dialogs, else UIKit's dialog
-- (void)dialog:(int)kind message:(NSString *)message defaultText:(NSString *)defaultText frame:(WKFrameInfo *)frame
+// Called by the UI delegate on the main thread. The image gets the dialog if it handles dialogs, otherwise UIKit's
+// dialog shows
+- (void)handleDialog:(int)kind message:(NSString *)message defaultText:(NSString *)defaultText frame:(WKFrameInfo *)frame
         answer:(void (^)(BOOL, NSString *))answer {
     if (_dialogHandlers == 0) {
         [self showDialog:kind message:message defaultText:defaultText frame:frame answer:answer];
@@ -732,7 +734,7 @@ static WKUserScript *startScript(NSString *source) {
     NSString *host = frame.securityOrigin.host;
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:host.length == 0 ? nil : host
             message:message preferredStyle:UIAlertControllerStyleAlert];
-    __weak MobilefxWebDelegate *weakSelf = self;
+    __weak MobileFxWebDelegate *weakSelf = self;
     if (kind == 2) {
         [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
             field.text = defaultText;
@@ -753,7 +755,7 @@ static WKUserScript *startScript(NSString *source) {
     [presenter presentViewController:alert animated:YES completion:nil];
 }
 
-// Called on the main thread by the actions of the platform's dialog and by cancelOpen, once the dialog is gone
+// Called on the main thread by the actions of the platform dialog and by cancelOpenCalls, once the dialog is gone
 - (void)closeDialog:(BOOL)ok {
     void (^answer)(BOOL, NSString *) = _dialogAnswer;
     NSString *text = ok ? _dialog.textFields.firstObject.text : nil;
@@ -774,14 +776,14 @@ static WKUserScript *startScript(NSString *source) {
 
 - (void)webView:(WKWebView *)webView runJavaScriptAlertPanelWithMessage:(NSString *)message
         initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(void))completionHandler {
-    [self dialog:0 message:message defaultText:nil frame:frame answer:^(BOOL ok, NSString *text) {
+    [self handleDialog:0 message:message defaultText:nil frame:frame answer:^(BOOL ok, NSString *text) {
         completionHandler();
     }];
 }
 
 - (void)webView:(WKWebView *)webView runJavaScriptConfirmPanelWithMessage:(NSString *)message
         initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(BOOL))completionHandler {
-    [self dialog:1 message:message defaultText:nil frame:frame answer:^(BOOL ok, NSString *text) {
+    [self handleDialog:1 message:message defaultText:nil frame:frame answer:^(BOOL ok, NSString *text) {
         completionHandler(ok);
     }];
 }
@@ -789,7 +791,7 @@ static WKUserScript *startScript(NSString *source) {
 - (void)webView:(WKWebView *)webView runJavaScriptTextInputPanelWithPrompt:(NSString *)prompt
         defaultText:(NSString *)defaultText initiatedByFrame:(WKFrameInfo *)frame
         completionHandler:(void (^)(NSString *))completionHandler {
-    [self dialog:2 message:prompt defaultText:defaultText frame:frame answer:^(BOOL ok, NSString *text) {
+    [self handleDialog:2 message:prompt defaultText:defaultText frame:frame answer:^(BOOL ok, NSString *text) {
         completionHandler(ok ? text : nil);
     }];
 }
@@ -884,13 +886,13 @@ int mobilefx_web_create(void *handle, const EngineUpcalls *upcalls) {
     viewId = mobile_platform_native_view_add(^UIView *{
         // The web view fills a plain view, so an autoplay or assets change can swap it
         UIView *container = [[UIView alloc] initWithFrame:CGRectZero];
-        WKWebView *webView = [[WKWebView alloc] initWithFrame:container.bounds configuration:newConfiguration(NO,
+        WKWebView *webView = [[WKWebView alloc] initWithFrame:container.bounds configuration:createConfiguration(NO,
                 nil)];
         webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         [container addSubview:webView];
         return container;
     }, ^(UIView *view) {
-        MobilefxWebDelegate *delegate = delegateOf(viewId);
+        MobileFxWebDelegate *delegate = delegateOf(viewId);
         [delegate detach];
         [delegates removeObjectForKey:@(viewId)];
         // A close from inside one of the delegate's callbacks returns into it, so both live until the next turn
@@ -909,16 +911,16 @@ int mobilefx_web_create(void *handle, const EngineUpcalls *upcalls) {
             if (delegates == nil) {
                 delegates = [NSMutableDictionary dictionary];
             }
-            delegates[@(viewId)] = [[MobilefxWebDelegate alloc] initWithHandle:handle webView:webView];
+            delegates[@(viewId)] = [[MobileFxWebDelegate alloc] initWithHandle:handle webView:webView];
             applyInspectable(webView);
         }
     });
     return viewId;
 }
 
-// Main thread: fails the load of a URL that does not parse. The load is started first, so it fails like one that ran,
-// unless the start closed the view
-static void failInvalidUrl(MobilefxWebDelegate *delegate, NSString *string) {
+// Main thread only. Reports the start and then the failure of a load, because the URL does not parse. The failure is
+// not sent if the app closed the view when it was told about the start
+static void failInvalidUrl(MobileFxWebDelegate *delegate, NSString *string) {
     void *thread = threadOf(delegate);
     if (thread != NULL) {
         engine.loadStarted(thread, delegate.handle, mobile_platform_utf8(string));
@@ -935,7 +937,7 @@ void mobilefx_web_load(int viewId, const char *url, const char *headers) {
     NSString *string = mobile_platform_copy_string(url);
     NSString *headerString = mobile_platform_copy_string(headers);
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxWebDelegate *delegate = delegateOf(viewId);
+        MobileFxWebDelegate *delegate = delegateOf(viewId);
         NSURL *parsed = string == nil ? nil : [NSURL URLWithString:string];
         if (delegate == nil) {
             return;
@@ -954,7 +956,7 @@ void mobilefx_web_load(int viewId, const char *url, const char *headers) {
                 }
             }];
         }
-        [delegate loadOwn:request];
+        [delegate loadFromApp:request];
     });
 }
 
@@ -964,7 +966,7 @@ void mobilefx_web_post(int viewId, const char *url, const char *body, int length
     NSString *string = mobile_platform_copy_string(url);
     NSData *data = [NSData dataWithBytes:body length:(NSUInteger) length];
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxWebDelegate *delegate = delegateOf(viewId);
+        MobileFxWebDelegate *delegate = delegateOf(viewId);
         NSURL *parsed = string == nil ? nil : [NSURL URLWithString:string];
         if (delegate == nil) {
             return;
@@ -977,7 +979,7 @@ void mobilefx_web_post(int viewId, const char *url, const char *body, int length
         request.HTTPMethod = @"POST";
         request.HTTPBody = data;
         [request setValue:@"application/x-www-form-urlencoded" forHTTPHeaderField:@"Content-Type"];
-        [delegate loadOwn:request];
+        [delegate loadFromApp:request];
     });
 }
 
@@ -988,14 +990,14 @@ void mobilefx_web_load_content(int viewId, const char *content, const char *mime
     NSString *mimeString = mobile_platform_copy_string(mimeType);
     NSString *baseString = mobile_platform_copy_string(baseUrl);
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxWebDelegate *delegate = delegateOf(viewId);
+        MobileFxWebDelegate *delegate = delegateOf(viewId);
         WKWebView *webView = delegate.webView;
         if (webView == nil || contentString == nil || mimeString == nil) {
             return;
         }
         NSURL *base = baseString == nil ? nil : [NSURL URLWithString:baseString];
         BOOL html = [mimeString caseInsensitiveCompare:@"text/html"] == NSOrderedSame;
-        [delegate loadOwnWith:^WKNavigation *(WKWebView *view) {
+        [delegate loadFromAppWith:^WKNavigation *(WKWebView *view) {
             if (html) {
                 return [view loadHTMLString:contentString baseURL:base];
             }
@@ -1008,7 +1010,7 @@ void mobilefx_web_load_content(int viewId, const char *content, const char *mime
 // Called by WebEngine.reload0 from any thread
 void mobilefx_web_reload(int viewId) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxWebDelegate *delegate = delegateOf(viewId);
+        MobileFxWebDelegate *delegate = delegateOf(viewId);
         if (delegate == nil) {
             return;
         }
@@ -1029,7 +1031,7 @@ void mobilefx_web_reload(int viewId) {
 // Called by WebEngine.go0 from any thread, back for -1 and forward for 1. Nothing without a page in that direction
 void mobilefx_web_go(int viewId, int direction) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxWebDelegate *delegate = delegateOf(viewId);
+        MobileFxWebDelegate *delegate = delegateOf(viewId);
         if (direction < 0) {
             delegate.latest = [delegate.webView goBack] ?: delegate.latest;
         } else {
@@ -1105,8 +1107,8 @@ static NSString *jsonOf(id result) {
     return data == nil ? nil : [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
 }
 
-// Hands the result of call to the image while the delegate is attached, json and error NULL for nil
-static void scriptResult(MobilefxWebDelegate *delegate, long long call, NSString *json, NSString *error) {
+// Sends the result of the call to the image if the delegate is still attached. json and error are NULL for nil
+static void sendScriptResult(MobileFxWebDelegate *delegate, long long call, NSString *json, NSString *error) {
     void *thread = threadOf(delegate);
     if (thread != NULL) {
         engine.scriptResult(thread, delegate.handle, call, json == nil ? NULL : json.UTF8String,
@@ -1119,7 +1121,7 @@ static void scriptResult(MobilefxWebDelegate *delegate, long long call, NSString
 void mobilefx_web_execute_script(int viewId, long long call, const char *script) {
     NSString *string = mobile_platform_copy_string(script);
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxWebDelegate *delegate = delegateOf(viewId);
+        MobileFxWebDelegate *delegate = delegateOf(viewId);
         WKWebView *webView = delegate.webView;
         if (webView == nil) {
             return;
@@ -1127,9 +1129,9 @@ void mobilefx_web_execute_script(int viewId, long long call, const char *script)
         [webView evaluateJavaScript:string ?: @"" completionHandler:^(id result, NSError *error) {
             if (error != nil) {
                 NSString *message = error.userInfo[@"WKJavaScriptExceptionMessage"];
-                scriptResult(delegate, call, nil, [message isKindOfClass:NSString.class] ? message : error.localizedDescription);
+                sendScriptResult(delegate, call, nil, [message isKindOfClass:NSString.class] ? message : error.localizedDescription);
             } else {
-                scriptResult(delegate, call, jsonOf(result), nil);
+                sendScriptResult(delegate, call, jsonOf(result), nil);
             }
         }];
     });
@@ -1154,8 +1156,8 @@ void mobilefx_web_function_result(int viewId, long long call, const char *reply)
 }
 
 // Called by WebEngine.setDialogHandler0 from any thread: nonzero while the image answers alert,
-// confirm, and prompt. The platform's dialog shows otherwise
-void mobilefx_web_set_dialog_handlers(int viewId, int on) {
+// confirm, and prompt. Otherwise the platform dialog shows
+void mobilefx_web_set_dialog_handler(int viewId, int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         delegateOf(viewId).dialogHandlers = on;
     });
@@ -1225,7 +1227,7 @@ void mobilefx_web_http_auth_result(int viewId, long long call, int ok, const cha
 void mobilefx_web_set_inspectable(int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         inspectable = on != 0;
-        for (MobilefxWebDelegate *delegate in delegates.allValues) {
+        for (MobileFxWebDelegate *delegate in delegates.allValues) {
             applyInspectable(delegate.webView);
         }
     });
@@ -1245,8 +1247,8 @@ void mobilefx_web_set_scroll_handler(int viewId, int on) {
     });
 }
 
-// Hands the end of call to the image
-static void dataDone(long long call, BOOL ok) {
+// Tells the image that the call is done
+static void sendDataDone(long long call, BOOL ok) {
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
         onDataDone(thread, call, ok ? 1 : 0);
@@ -1289,7 +1291,7 @@ void mobilefx_web_set_cookie(long long call, const char *url, const char *setCoo
         NSArray<NSHTTPCookie *> *cookies = nsUrl == nil || line == nil ? @[]
                 : [NSHTTPCookie cookiesWithResponseHeaderFields:@{@"Set-Cookie": line} forURL:nsUrl];
         if (cookies.count == 0) {
-            dataDone(call, NO);
+            sendDataDone(call, NO);
             return;
         }
         dispatch_group_t group = dispatch_group_create();
@@ -1300,7 +1302,7 @@ void mobilefx_web_set_cookie(long long call, const char *url, const char *setCoo
             }];
         }
         dispatch_group_notify(group, dispatch_get_main_queue(), ^{
-            dataDone(call, YES);
+            sendDataDone(call, YES);
         });
     });
 }
@@ -1325,7 +1327,7 @@ void mobilefx_web_clear_data(long long call, int types, OnDataDone dataDoneUpcal
         }
         [WKWebsiteDataStore.defaultDataStore removeDataOfTypes:kinds modifiedSince:NSDate.distantPast
                 completionHandler:^{
-            dataDone(call, YES);
+            sendDataDone(call, YES);
         }];
     });
 }

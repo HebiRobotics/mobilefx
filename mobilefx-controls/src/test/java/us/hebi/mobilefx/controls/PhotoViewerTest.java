@@ -29,8 +29,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -52,13 +52,13 @@ public class PhotoViewerTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @AfterEach
     public void hideViewers() throws Exception {
         // an Android viewer that stays would keep the system bars dark for the tests after
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             opened.forEach(PhotoViewer::hide);
             opened.clear();
         });
@@ -69,32 +69,32 @@ public class PhotoViewerTest {
     public void pinchPastTheLimitsSpringsBack() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var viewer = shown(platform);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 zoom(viewer, ZoomEvent.ZOOM_STARTED, 1, 196.5, 426);
                 zoom(viewer, ZoomEvent.ZOOM, 5, 196.5, 426);
                 assertTrue(viewer.getScale() > 3.3 && viewer.getScale() < 4, platform + " past the maximum with a band: " + viewer.getScale());
                 zoom(viewer, ZoomEvent.ZOOM_FINISHED, 1, 196.5, 426);
             });
-            FxTester.waitFor(() -> FxTester.runAndWait(() -> viewer.getScale() == 3));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> viewer.getScale() == 3));
+            FxTestToolkit.runAndWait(() -> {
                 zoom(viewer, ZoomEvent.ZOOM_STARTED, 1, 196.5, 426);
                 zoom(viewer, ZoomEvent.ZOOM, 0.2, 196.5, 426);
                 assertTrue(viewer.getScale() > 0.6 && viewer.getScale() < 0.95, platform + " below the fit with a band: " + viewer.getScale());
                 zoom(viewer, ZoomEvent.ZOOM_FINISHED, 1, 196.5, 426);
             });
-            FxTester.waitFor(() -> FxTester.runAndWait(() -> viewer.getScale() == 1));
-            FxTester.runAndWait(() -> assertEquals(0, viewer.getPanX(), platform.name()));
+            FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> viewer.getScale() == 1));
+            FxTestToolkit.runAndWait(() -> assertEquals(0, viewer.getPanX(), platform.name()));
         }
     }
 
     @FxTest
     public void pinchKeepsThePointUnderTheFingers() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.IOS);
             zoom(viewer, ZoomEvent.ZOOM_STARTED, 1, 96.5, 426);
             zoom(viewer, ZoomEvent.ZOOM, 2, 96.5, 426);
-            assertEquals(2, viewer.current().getScaleX(), 1E-9);
-            assertEquals(100, viewer.current().getTranslateX(), 1E-9, "100 px left of the middle stays there");
+            assertEquals(2, viewer.getCurrentView().getScaleX(), 1E-9);
+            assertEquals(100, viewer.getCurrentView().getTranslateX(), 1E-9, "100 px left of the middle stays there");
             // both fingers move 10 px right and down
             zoom(viewer, ZoomEvent.ZOOM, 1, 106.5, 436);
             assertEquals(110, viewer.getPanX(), 1E-9);
@@ -107,7 +107,7 @@ public class PhotoViewerTest {
 
     @FxTest
     public void pinchFollowsTheFingersAsTheyMoveAndSpread() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.IOS);
             press(viewer, 96.5, 426, 50);
             // apart to twice the spread while their middle moves 10 px right and down
@@ -125,12 +125,12 @@ public class PhotoViewerTest {
     // through the scene, with the first finger's mouse events and JavaFX's direct zoom events beside the touches
     @FxTest
     public void pinchThroughTheSceneZooms() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.IOS);
-            Touch.pinch(viewer, 50, 100);
+            FakeTouch.pinch(viewer, 50, 100);
             assertEquals(2, viewer.getScale(), 1E-9);
             assertEquals(0, viewer.getPanX(), 1E-9, "around the middle");
-            Touch.pinch(viewer.getScene(), new Point2D(196.5, 426), new Point2D(156.5, 426), 100, 100);
+            FakeTouch.pinch(viewer.getScene(), new Point2D(196.5, 426), new Point2D(156.5, 426), 100, 100);
             assertEquals(2, viewer.getScale(), 1E-9);
             assertEquals(-40, viewer.getPanX(), 1E-9, "with the fingers' middle");
         });
@@ -139,20 +139,20 @@ public class PhotoViewerTest {
     // a sharper picture in place of a thumbnail, as an app swaps them in once they loaded
     @FxTest
     public void replacedPhotoKeepsTheZoom() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.IOS);
-            Touch.pinch(viewer, 50, 100);
-            Touch.pinch(viewer.getScene(), new Point2D(196.5, 426), new Point2D(156.5, 426), 100, 100);
-            var showing = viewer.current().getImage();
+            FakeTouch.pinch(viewer, 50, 100);
+            FakeTouch.pinch(viewer.getScene(), new Point2D(196.5, 426), new Point2D(156.5, 426), 100, 100);
+            var showing = viewer.getCurrentView().getImage();
             viewer.getImages().set(1, new WritableImage(600, 800));
             viewer.getImages().set(2, new WritableImage(800, 600));
-            assertSame(showing, viewer.current().getImage());
+            assertSame(showing, viewer.getCurrentView().getImage());
             assertEquals(2, viewer.getScale(), 1E-9, "the others");
             assertEquals(-40, viewer.getPanX(), 1E-9);
 
             var sharper = new WritableImage(800, 600);
             viewer.getImages().set(0, sharper);
-            assertSame(sharper, viewer.current().getImage());
+            assertSame(sharper, viewer.getCurrentView().getImage());
             assertEquals(2, viewer.getScale(), 1E-9, "the showing photo");
             assertEquals(-40, viewer.getPanX(), 1E-9);
 
@@ -166,7 +166,7 @@ public class PhotoViewerTest {
     // moves up to its own 16.125 px. Both fit the width, so only their heights differ.
     @FxTest
     public void replacedPhotoOfAnotherShapeStaysInsideItsEdges() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.IOS);
             viewer.getImages().set(0, new WritableImage(500, 500));
             zoom(viewer, ZoomEvent.ZOOM_STARTED, 1, 196.5, 426);
@@ -186,7 +186,7 @@ public class PhotoViewerTest {
     // as above with pictures that load in the background: the pan waits for their size, which a square keeps
     @Test
     public void replacedPhotoThatLoadsLaterStaysInsideItsEdges() throws Exception {
-        var viewer = FxTester.runAndWait(() -> {
+        var viewer = FxTestToolkit.runAndWait(() -> {
             var shown = still(MobileOs.IOS);
             shown.getImages().set(0, new WritableImage(500, 500));
             zoom(shown, ZoomEvent.ZOOM_STARTED, 1, 196.5, 426);
@@ -196,20 +196,20 @@ public class PhotoViewerTest {
             return shown;
         });
         var square = loading("checker-4x4.png");
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             viewer.getImages().set(0, square);
             assertEquals(163.5, viewer.getPanY(), 1E-9, "while it loads");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> square.getWidth() > 0));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> square.getWidth() > 0));
+        FxTestToolkit.runAndWait(() -> {
             viewer.layout();
             assertEquals(163.5, viewer.getPanY(), 1E-9, "a square");
         });
 
         var wide = loading("picture-300x200.png");
-        FxTester.runAndWait(() -> viewer.getImages().set(0, wide));
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> wide.getWidth() > 0));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> viewer.getImages().set(0, wide));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> wide.getWidth() > 0));
+        FxTestToolkit.runAndWait(() -> {
             viewer.layout();
             assertEquals(3, viewer.getScale(), 1E-9);
             assertEquals(100, viewer.getPanX(), 1E-9);
@@ -222,16 +222,16 @@ public class PhotoViewerTest {
     @FxTest
     public void replacedPhotoDuringAZoomStaysInsideItsEdges() throws Exception {
         var viewer = shown(MobileOs.IOS);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             viewer.getImages().set(0, new WritableImage(500, 500));
             long[] nanos = {0};
             viewer.nanoTime = () -> nanos[0];
             doubleTap(viewer, nanos, 196.5, 600);
-            FxTester.advance(Duration.millis(50));
+            FxTestToolkit.advance(Duration.millis(50));
             assertTrue(viewer.getScale() < 2.4, "on its way: " + viewer.getScale());
 
             viewer.getImages().set(0, new WritableImage(800, 600));
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(2.5, viewer.getScale(), 1E-9);
             assertEquals(0, viewer.getPanY(), 1E-9, "736.875 px high, less than the viewer");
         });
@@ -240,7 +240,7 @@ public class PhotoViewerTest {
     // as in iOS Photos, also at the fit, from where the photo springs back
     @FxTest
     public void twoFingersPanWithoutSpreading() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.IOS);
             press(viewer, 196.5, 426, 100);
             move(viewer, 226.5, 466, 100);
@@ -268,7 +268,7 @@ public class PhotoViewerTest {
     // lifts with the pinch's other finger left without any
     @FxTest
     public void fingerThatStaysAfterAPinchPans() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (int lifted = 1; lifted <= 2; lifted++) {
                 var viewer = still(MobileOs.IOS);
                 long[] nanos = {0};
@@ -316,7 +316,7 @@ public class PhotoViewerTest {
     @FxTest
     public void doubleTapZoomsIntoThePointAndBack() throws Exception {
         var viewer = shown(MobileOs.IOS);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             MotionScenes.setAnimations(viewer.getScene(), MobileTheme.Animations.OFF);
             long[] nanos = {0};
             viewer.nanoTime = () -> nanos[0];
@@ -334,56 +334,56 @@ public class PhotoViewerTest {
             assertEquals(1, viewer.getScale());
             assertEquals(0, viewer.getPanX());
         });
-        FxTester.waitOut(Duration.millis(400));
-        FxTester.runAndWait(() -> assertTrue(viewer.isChromeShowing(), "no single tap"));
+        FxTestToolkit.waitFor(Duration.millis(400));
+        FxTestToolkit.runAndWait(() -> assertTrue(viewer.isChromeShowing(), "no single tap"));
     }
 
     @FxTest
     public void tapShowsAndHidesTheTopBar() throws Exception {
         var viewer = shown(MobileOs.ANDROID);
-        FxTester.runAndWait(() -> viewer.setCaptionFactory(index -> "Photo " + index));
-        Pulses.waitForRest(viewer.getScene());
-        var bar = FxTester.runAndWait(() -> (Region) viewer.lookup(".top-bar"));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> viewer.setCaptionFactory(index -> "Photo " + index));
+        Pulses.waitUntilNoPulses(viewer.getScene());
+        var bar = FxTestToolkit.runAndWait(() -> (Region) viewer.lookup(".top-bar"));
+        FxTestToolkit.runAndWait(() -> {
             tap(viewer, 196.5, 426);
             assertTrue(viewer.isChromeShowing(), "waits for a second tap");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> !viewer.isChromeShowing()));
-        Pulses.waitForRest(viewer.getScene());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !viewer.isChromeShowing()));
+        Pulses.waitUntilNoPulses(viewer.getScene());
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(viewer.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("immersive")));
             assertFalse(bar.isVisible());
-            assertFalse(viewer.caption().isVisible(), "the caption with the bar");
-            assertEquals(bar.getOpacity(), viewer.caption().getOpacity());
+            assertFalse(viewer.getCaptionLabel().isVisible(), "the caption with the bar");
+            assertEquals(bar.getOpacity(), viewer.getCaptionLabel().getOpacity());
             tap(viewer, 196.5, 426);
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(viewer::isChromeShowing));
-        Pulses.waitForRest(viewer.getScene());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(viewer::isChromeShowing));
+        Pulses.waitUntilNoPulses(viewer.getScene());
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(1, bar.getOpacity());
-            assertEquals(1, viewer.caption().getOpacity());
-            assertTrue(viewer.caption().isVisible());
+            assertEquals(1, viewer.getCaptionLabel().getOpacity());
+            assertTrue(viewer.getCaptionLabel().isVisible());
         });
     }
 
     @Test
     public void closeButtonIsTheDefaultTopBar() throws Exception {
         var viewer = shown(MobileOs.ANDROID);
-        var button = FxTester.runAndWait(() -> (IconButton) viewer.lookup(".top-bar .icon-button"));
-        FxTester.runAndWait(() -> {
+        var button = FxTestToolkit.runAndWait(() -> (IconButton) viewer.lookup(".top-bar .icon-button"));
+        FxTestToolkit.runAndWait(() -> {
             assertSame(button, ((HBox) viewer.getTopBar()).getChildren().get(0));
             assertTrue(viewer.isShowing());
             button.fire();
             assertFalse(viewer.isShowing());
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> viewer.getParent() == null));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> viewer.getParent() == null));
     }
 
     // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
     // either.
     @FxTest
     public void nodeInNoSceneShowsNothing() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = new PhotoViewer(photos());
             viewer.show(new StackPane());
             assertFalse(viewer.isShowing());
@@ -404,25 +404,25 @@ public class PhotoViewerTest {
     @FxTest
     public void tapShowsAndHidesTheBottomBar() throws Exception {
         var viewer = shown(MobileOs.IOS);
-        FxTester.runAndWait(() -> viewer.setBottomBar(new HBox(new IconButton(Icons.DELETE, () -> {
+        FxTestToolkit.runAndWait(() -> viewer.setBottomBar(new HBox(new IconButton(Icons.DELETE, () -> {
         }))));
-        Pulses.waitForRest(viewer.getScene());
-        var bar = FxTester.runAndWait(() -> (Region) viewer.lookup(".bottom-bar"));
-        FxTester.runAndWait(() -> {
+        Pulses.waitUntilNoPulses(viewer.getScene());
+        var bar = FxTestToolkit.runAndWait(() -> (Region) viewer.lookup(".bottom-bar"));
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(bar.isVisible());
             tap(viewer, 196.5, 426);
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> !viewer.isChromeShowing()));
-        Pulses.waitForRest(viewer.getScene());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !viewer.isChromeShowing()));
+        Pulses.waitUntilNoPulses(viewer.getScene());
+        FxTestToolkit.runAndWait(() -> {
             assertFalse(bar.isVisible());
             assertTrue(bar.isMouseTransparent());
             assertEquals(viewer.lookup(".top-bar").getOpacity(), bar.getOpacity(), "with the top bar");
             tap(viewer, 196.5, 426);
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(viewer::isChromeShowing));
-        Pulses.waitForRest(viewer.getScene());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(viewer::isChromeShowing));
+        Pulses.waitUntilNoPulses(viewer.getScene());
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(1, bar.getOpacity());
             assertFalse(bar.isMouseTransparent());
         });
@@ -444,14 +444,14 @@ public class PhotoViewerTest {
     @FxTest
     public void bottomBarTakesItsTaps() throws Exception {
         var viewer = shown(MobileOs.IOS);
-        var button = FxTester.runAndWait(() -> {
+        var button = FxTestToolkit.runAndWait(() -> {
             var share = new IconButton(Icons.SHARE, () -> {
             });
             viewer.setBottomBar(new HBox(share));
             return share;
         });
-        Pulses.waitForRest(viewer.getScene());
-        FxTester.runAndWait(() -> {
+        Pulses.waitUntilNoPulses(viewer.getScene());
+        FxTestToolkit.runAndWait(() -> {
             var at = button.localToScene(button.getWidth() / 2, button.getHeight() / 2);
             for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
                 Event.fireEvent(button, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1,
@@ -459,15 +459,15 @@ public class PhotoViewerTest {
                         new PickResult(button, at.getX(), at.getY())));
             }
         });
-        FxTester.waitOut(Duration.millis(400));
-        FxTester.runAndWait(() -> assertTrue(viewer.isChromeShowing(), "no tap on the photo"));
+        FxTestToolkit.waitFor(Duration.millis(400));
+        FxTestToolkit.runAndWait(() -> assertTrue(viewer.isChromeShowing(), "no tap on the photo"));
     }
 
     @FxTest
     public void bottomBarStaysOutOfTheSafeAreaUnderTheCaption() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             try {
-                MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(59, 0, 34, 0)));
+                SystemServices.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(59, 0, 34, 0)));
                 for (MobileOs platform : PLATFORMS) {
                     var viewer = still(platform);
                     viewer.setCaptionFactory(index -> "Photo " + index);
@@ -476,24 +476,24 @@ public class PhotoViewerTest {
                     viewer.applyCss();
                     viewer.layout();
                     var bar = (Region) viewer.lookup(".bottom-bar");
-                    var caption = viewer.caption();
+                    var caption = viewer.getCaptionLabel();
                     assertTrue(bar.getPadding().getBottom() >= 34, platform + ": " + bar.getPadding());
                     assertEquals(852, bar.getLayoutY() + bar.getHeight(), 1E-9, platform + " at the bottom edge");
                     assertEquals(bar.getLayoutY(), caption.getLayoutY() + caption.getHeight(), 1E-9, platform + " the caption above it");
                     assertTrue(caption.getPadding().getBottom() < 34, platform + ": " + caption.getPadding());
                 }
             } finally {
-                MobileTheme.Host.setSystemSafeArea(null);
+                SystemServices.setSystemSafeArea(null);
             }
         });
     }
 
     @FxTest
     public void captionOfTheSelectedPhoto() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var viewer = still(platform);
-                var caption = viewer.caption();
+                var caption = viewer.getCaptionLabel();
                 assertFalse(caption.isVisible(), platform + " without a factory");
                 viewer.setCaptionFactory(index -> "Photo " + index);
                 assertEquals("Photo 0", caption.getText(), platform.name());
@@ -516,24 +516,24 @@ public class PhotoViewerTest {
     // the text swaps halfway to the next photo, before the pager comes to rest on it
     @FxTest
     public void captionFollowsThePagerPastHalfway() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.ANDROID);
             viewer.setCaptionFactory(index -> "Photo " + index);
             long[] nanos = {0};
             viewer.nanoTime = () -> nanos[0];
             // a stride of 409 px from where the finger left the slop at 290
             drag(viewer, nanos, 300, 426, -150, 0);
-            assertEquals("Photo 0", viewer.caption().getText(), "short of halfway");
+            assertEquals("Photo 0", viewer.getCaptionLabel().getText(), "short of halfway");
             nanos[0] += 8_000_000;
             fire(viewer, MouseEvent.MOUSE_DRAGGED, 40, 426);
             assertEquals(0, viewer.getSelectedIndex());
-            assertEquals("Photo 1", viewer.caption().getText(), "past halfway");
+            assertEquals("Photo 1", viewer.getCaptionLabel().getText(), "past halfway");
             nanos[0] += 8_000_000;
             fire(viewer, MouseEvent.MOUSE_DRAGGED, 240, 426);
-            assertEquals("Photo 0", viewer.caption().getText(), "back");
+            assertEquals("Photo 0", viewer.getCaptionLabel().getText(), "back");
             lastX = 240;
             release(viewer, nanos);
-            assertEquals("Photo 0", viewer.caption().getText());
+            assertEquals("Photo 0", viewer.getCaptionLabel().getText());
         });
     }
 
@@ -541,10 +541,10 @@ public class PhotoViewerTest {
     @FxTest
     public void captionTakesNoTaps() throws Exception {
         var viewer = shown(MobileOs.IOS);
-        FxTester.runAndWait(() -> viewer.setCaptionFactory(index -> "Photo " + index));
-        Pulses.waitForRest(viewer.getScene());
-        FxTester.runAndWait(() -> {
-            var caption = viewer.caption();
+        FxTestToolkit.runAndWait(() -> viewer.setCaptionFactory(index -> "Photo " + index));
+        Pulses.waitUntilNoPulses(viewer.getScene());
+        FxTestToolkit.runAndWait(() -> {
+            var caption = viewer.getCaptionLabel();
             assertTrue(caption.isMouseTransparent());
             var at = caption.localToScene(caption.getWidth() / 2, caption.getHeight() / 2);
             for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
@@ -553,13 +553,13 @@ public class PhotoViewerTest {
                         new PickResult(caption, at.getX(), at.getY())));
             }
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> !viewer.isChromeShowing()));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !viewer.isChromeShowing()));
     }
 
     // e.g. a play button on a video's poster, on its own page only and in the middle of its photo
     @FxTest
-    public void overlayOfAnIndexPagesWithItsPhoto() {
-        FxTester.runAndWait(() -> {
+    public void overlayOfAnIndexMovesWithItsPhoto() {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.IOS);
             var asked = new ArrayList<Integer>();
             var play = new Region();
@@ -585,7 +585,7 @@ public class PhotoViewerTest {
             viewer.setSelectedIndex(1);
             assertEquals(List.of(0, 1, 2), asked, "the next photo's once");
             assertTrue(play.isVisible());
-            var photo = viewer.current().getBoundsInParent();
+            var photo = viewer.getCurrentView().getBoundsInParent();
             assertEquals(photo.getCenterX(), play.getBoundsInParent().getCenterX(), 0.51, "in the middle, snapped to the pixel");
             assertEquals(photo.getCenterY(), play.getBoundsInParent().getCenterY(), 0.51);
             viewer.setSelectedIndex(2);
@@ -602,7 +602,7 @@ public class PhotoViewerTest {
 
     @FxTest
     public void overlayHidesWhileZoomed() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.ANDROID);
             var play = new Region();
             play.setPrefSize(56, 56);
@@ -625,7 +625,7 @@ public class PhotoViewerTest {
     // neither shows nor hides the bars, nor starts a double tap with the next tap on the photo
     @FxTest
     public void overlayTakesItsOwnTap() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.ANDROID);
             var played = new AtomicInteger();
             var play = new IconButton(Icons.PLAY, () -> played.incrementAndGet());
@@ -645,8 +645,8 @@ public class PhotoViewerTest {
 
     // as a button in a pager, the drag is the viewer's and the button does not fire at the release
     @FxTest
-    public void dragFromTheOverlayPages() {
-        FxTester.runAndWait(() -> {
+    public void dragFromTheOverlayMovesThePager() {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.IOS);
             var played = new AtomicInteger();
             var play = new IconButton(Icons.PLAY, () -> played.incrementAndGet());
@@ -673,32 +673,32 @@ public class PhotoViewerTest {
 
     @FxTest
     public void captionStaysOutOfTheSafeArea() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             try {
-                MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(59, 0, 34, 0)));
+                SystemServices.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(59, 0, 34, 0)));
                 for (MobileOs platform : PLATFORMS) {
                     var viewer = still(platform);
                     viewer.setCaptionFactory(index -> "Photo " + index);
                     viewer.applyCss();
                     viewer.layout();
-                    var caption = viewer.caption();
+                    var caption = viewer.getCaptionLabel();
                     assertTrue(caption.getPadding().getBottom() >= 34, platform + ": " + caption.getPadding());
                     assertEquals(852, caption.getLayoutY() + caption.getHeight(), 1E-9, platform + " at the bottom edge");
                 }
             } finally {
-                MobileTheme.Host.setSystemSafeArea(null);
+                SystemServices.setSystemSafeArea(null);
             }
         });
     }
 
     @FxTest
     public void longCaptionKeepsToAThird() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.ANDROID);
             viewer.setCaptionFactory(index -> "A line of a long caption\n".repeat(60));
             viewer.applyCss();
             viewer.layout();
-            var caption = viewer.caption();
+            var caption = viewer.getCaptionLabel();
             assertTrue(caption.prefHeight(393) > 852 / 3.0, "longer than a third");
             assertTrue(caption.getHeight() <= 852 / 3.0, "height " + caption.getHeight());
             assertEquals(852, caption.getLayoutY() + caption.getHeight(), 1E-9);
@@ -709,7 +709,7 @@ public class PhotoViewerTest {
     // UIScrollView's rubber band past them on iOS while the finger holds it.
     @FxTest
     public void panStaysInsideTheEdges() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var viewer = still(platform);
                 viewer.setSelectedIndex(1);
@@ -719,7 +719,7 @@ public class PhotoViewerTest {
                 assertEquals(2.5, viewer.getScale(), 1E-9, platform.name());
                 drag(viewer, nanos, 196.5, 426, -100, -500);
                 assertEquals(-100, viewer.getPanX(), 1E-9, platform.name());
-                if (platform == MobileOs.IOS) {
+                if (platform.isIos()) {
                     assertTrue(viewer.getPanY() < -229, platform + " banded: " + viewer.getPanY());
                 } else {
                     assertEquals(-229, viewer.getPanY(), 1E-9, platform.name());
@@ -734,7 +734,7 @@ public class PhotoViewerTest {
     // the 400 dp/s of Compose's pager, a slower release short of the middle goes back
     @FxTest
     public void slowReleaseIsNoFling() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.ANDROID);
             long[] nanos = {0};
             viewer.nanoTime = () -> nanos[0];
@@ -752,9 +752,9 @@ public class PhotoViewerTest {
 
     @FxTest
     public void panHandsOverToThePager() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
-                double stride = 393 + (platform == MobileOs.IOS ? 20 : 16);
+                double stride = 393 + (platform.isIos() ? 20 : 16);
                 var viewer = still(platform);
                 viewer.setSelectedIndex(1);
                 long[] nanos = {0};
@@ -778,7 +778,7 @@ public class PhotoViewerTest {
 
                 // past the last photo only iOS's rubber band
                 drag(viewer, nanos, 300, 426, -200, 0);
-                if (platform == MobileOs.IOS) {
+                if (platform.isIos()) {
                     assertTrue(viewer.getPosition() > 2.1, platform + " banded: " + viewer.getPosition());
                 } else {
                     assertEquals(2, viewer.getPosition(), platform.name());
@@ -794,7 +794,7 @@ public class PhotoViewerTest {
     public void swipeThatCatchesThePagerGoesOn() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var viewer = shown(platform);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 long[] nanos = {0};
                 viewer.nanoTime = () -> nanos[0];
                 drag(viewer, nanos, 300, 426, -250, 0);
@@ -802,8 +802,8 @@ public class PhotoViewerTest {
                 drag(viewer, nanos, 380, 426, -500, 0);
                 release(viewer, nanos);
             });
-            FxTester.waitFor(() -> FxTester.runAndWait(() -> viewer.getSelectedIndex() == viewer.getPosition()));
-            FxTester.runAndWait(() -> assertEquals(2, viewer.getSelectedIndex(), platform + " at " + viewer.getPosition()));
+            FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> viewer.getSelectedIndex() == viewer.getPosition()));
+            FxTestToolkit.runAndWait(() -> assertEquals(2, viewer.getSelectedIndex(), platform + " at " + viewer.getPosition()));
         }
     }
 
@@ -813,12 +813,12 @@ public class PhotoViewerTest {
         for (MobileOs platform : PLATFORMS) {
             var viewer = shown(platform);
             long[] nanos = {0};
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 viewer.nanoTime = () -> nanos[0];
                 doubleTap(viewer, nanos, 196.5, 426);
             });
-            FxTester.waitFor(() -> FxTester.runAndWait(() -> viewer.getScale() > 2.8));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> viewer.getScale() > 2.8));
+            FxTestToolkit.runAndWait(() -> {
                 drag(viewer, nanos, 300, 426, -650, 0);
                 release(viewer, nanos);
                 assertTrue(viewer.getPosition() > 0.5, platform + " past the middle: " + viewer.getPosition());
@@ -831,10 +831,10 @@ public class PhotoViewerTest {
 
     // a tap that catches the pager or the spring back of a drag down lets it settle again
     @Test
-    public void tapThatCatchesASettleLetsItSettle() throws Exception {
+    public void tapThatStopsTheSettlingMotionLetsItFinish() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var paged = shown(platform);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 long[] nanos = {0};
                 paged.nanoTime = () -> nanos[0];
                 drag(paged, nanos, 300, 426, -250, 0);
@@ -842,9 +842,9 @@ public class PhotoViewerTest {
                 tap(paged, 300, 426);
                 assertNotEquals(Math.rint(paged.getPosition()), paged.getPosition(), platform + " caught between two photos");
             });
-            FxTester.waitFor(() -> FxTester.runAndWait(() -> paged.getPosition() == Math.rint(paged.getPosition())));
+            FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> paged.getPosition() == Math.rint(paged.getPosition())));
             var dragged = shown(platform);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 long[] nanos = {0};
                 dragged.nanoTime = () -> nanos[0];
                 drag(dragged, nanos, 196.5, 300, 0, 60);
@@ -852,13 +852,13 @@ public class PhotoViewerTest {
                 tap(dragged, 196.5, 300);
                 assertEquals(60, dragged.getDragY(), 1E-9, platform + " caught on its way back");
             });
-            FxTester.waitFor(() -> FxTester.runAndWait(() -> dragged.getDragY() == 0));
+            FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> dragged.getDragY() == 0));
         }
     }
 
     @FxTest
     public void dragDownClosesOrSpringsBack() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var closed = new AtomicInteger();
                 var viewer = still(platform);
@@ -868,10 +868,10 @@ public class PhotoViewerTest {
                 viewer.nanoTime = () -> nanos[0];
                 drag(viewer, nanos, 196.5, 300, 0, 80);
                 assertEquals(80, viewer.getDragY(), 1E-9, platform.name());
-                assertTrue(viewer.current().getScaleX() < 1, platform + " shrinks");
+                assertTrue(viewer.getCurrentView().getScaleX() < 1, platform + " shrinks");
                 assertEquals(1 - 80 / 426.0, viewer.lookup(".backdrop").getOpacity(), 1E-9, platform + " fades");
-                assertEquals(viewer.lookup(".top-bar").getOpacity(), viewer.caption().getOpacity(), platform + " the caption with the bar");
-                assertTrue(viewer.caption().getOpacity() < 1, platform.name());
+                assertEquals(viewer.lookup(".top-bar").getOpacity(), viewer.getCaptionLabel().getOpacity(), platform + " the caption with the bar");
+                assertTrue(viewer.getCaptionLabel().getOpacity() < 1, platform.name());
                 // held still before an eighth of the height
                 release(viewer, nanos);
                 assertEquals(0, viewer.getDragY(), platform.name());
@@ -899,7 +899,7 @@ public class PhotoViewerTest {
     @FxTest
     public void backAndEscapeClose() throws Exception {
         var closed = new AtomicInteger();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var viewer = still(MobileOs.ANDROID);
             viewer.setOnHidden(() -> closed.incrementAndGet());
             var root = MobileRoot.of(viewer.getParent());
@@ -914,13 +914,13 @@ public class PhotoViewerTest {
             assertEquals(2, closed.get());
         });
         var viewer = shown(MobileOs.IOS);
-        Pulses.waitForRest(viewer.getScene());
-        FxTester.runAndWait(() -> {
+        Pulses.waitUntilNoPulses(viewer.getScene());
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(MobileRoot.of(viewer.getParent()).back());
             assertFalse(viewer.isShowing(), "leaving");
             assertNotNull(viewer.getParent(), "on its way out");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> viewer.getParent() == null));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> viewer.getParent() == null));
     }
 
     // Android's navigation bar kept its dark icons over the black viewer. On iOS the status bar keeps the app's
@@ -928,12 +928,12 @@ public class PhotoViewerTest {
     // appearance back as the viewer goes.
     @FxTest
     public void systemBarsTurnLightOverTheBlack() throws Exception {
-        var app = FxTester.runAndWait(MobileTheme::getAppearance);
-        var host = FxTester.runAndWait(FakeHost::install);
+        var app = FxTestToolkit.runAndWait(MobileTheme::getAppearance);
+        var host = FxTestToolkit.runAndWait(FakeHost::install);
         var told = host.getSystemAppearances();
         var hidden = host.getStatusBarHiddenStates();
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(List.of(false), hidden, "the state when set");
                 hidden.clear();
                 var viewer = still(MobileOs.ANDROID);
@@ -944,42 +944,42 @@ public class PhotoViewerTest {
                 told.clear();
             });
             var viewer = shown(MobileOs.IOS);
-            Pulses.waitForRest(viewer.getScene());
-            FxTester.runAndWait(() -> {
+            Pulses.waitUntilNoPulses(viewer.getScene());
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(List.of(), told, "on the system background");
                 assertEquals(List.of(), hidden, "with the top bar");
                 tap(viewer, 196.5, 426);
             });
-            FxTester.waitFor(() -> FxTester.runAndWait(() -> !viewer.isChromeShowing()));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !viewer.isChromeShowing()));
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(List.of(), told, "immersive");
                 assertEquals(List.of(true), hidden, "immersive");
                 tap(viewer, 196.5, 426);
             });
-            FxTester.waitFor(() -> FxTester.runAndWait(viewer::isChromeShowing));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(viewer::isChromeShowing));
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(List.of(true, false), hidden, "the top bar again");
                 tap(viewer, 196.5, 426);
             });
-            FxTester.waitFor(() -> FxTester.runAndWait(() -> !viewer.isChromeShowing()));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !viewer.isChromeShowing()));
+            FxTestToolkit.runAndWait(() -> {
                 viewer.hide();
                 assertEquals(List.of(true, false, true, false), hidden, "leaving");
                 assertEquals(List.of(), told, "leaving");
             });
         } finally {
-            FxTester.runAndWait(host::close);
+            FxTestToolkit.runAndWait(host::close);
         }
     }
 
     // A viewer whose root left the scene gives Android's bars back
     @Test
     public void systemBarsFollowTheAppOnceThePageLeaves() throws Exception {
-        var app = FxTester.runAndWait(MobileTheme::getAppearance);
-        var host = FxTester.runAndWait(FakeHost::install);
+        var app = FxTestToolkit.runAndWait(MobileTheme::getAppearance);
+        var host = FxTestToolkit.runAndWait(FakeHost::install);
         var told = host.getSystemAppearances();
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var viewer = still(MobileOs.ANDROID);
                 assertEquals(List.of(app, MobileTheme.Appearance.DARK), told, "shown");
                 viewer.getScene().setRoot(new Region());
@@ -987,17 +987,17 @@ public class PhotoViewerTest {
                 assertEquals(List.of(app, MobileTheme.Appearance.DARK, app), told, "the page gone");
             });
         } finally {
-            FxTester.runAndWait(host::close);
+            FxTestToolkit.runAndWait(host::close);
         }
     }
 
     // A viewer embedded in a page, as on the sampler's, has the app's bar above it and turned Android's icons light
     @Test
     public void embeddedViewerLeavesTheSystemBars() throws Exception {
-        var app = FxTester.runAndWait(MobileTheme::getAppearance);
-        var host = FxTester.runAndWait(FakeHost::install);
+        var app = FxTestToolkit.runAndWait(MobileTheme::getAppearance);
+        var host = FxTestToolkit.runAndWait(FakeHost::install);
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var page = new MobileRoot(new Region());
                 var window = new MobileRoot(new StackPane(page));
                 scene(MobileOs.ANDROID, window);
@@ -1010,24 +1010,24 @@ public class PhotoViewerTest {
                 assertEquals(List.of(app), host.getSystemAppearances());
             });
         } finally {
-            FxTester.runAndWait(host::close);
+            FxTestToolkit.runAndWait(host::close);
         }
     }
 
     // A viewer at rest asks for no pulse, also after a zoom and a page
     @FxTest
-    public void restsWhenStill() throws Exception {
+    public void asksForNoPulseAtRest() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var viewer = shown(platform);
             var scene = viewer.getScene();
-            Pulses.waitForRest(scene);
-            FxTester.runAndWait(() -> {
+            Pulses.waitUntilNoPulses(scene);
+            FxTestToolkit.runAndWait(() -> {
                 long[] nanos = {0};
                 viewer.nanoTime = () -> nanos[0];
                 doubleTap(viewer, nanos, 196.5, 426);
             });
-            Pulses.waitForRest(scene);
-            FxTester.runAndWait(() -> assertTrue(viewer.getScale() > 2, platform.name()));
+            Pulses.waitUntilNoPulses(scene);
+            FxTestToolkit.runAndWait(() -> assertTrue(viewer.getScale() > 2, platform.name()));
             assertEquals(0, Pulses.countPulses(scene, Duration.millis(300)), platform.name());
         }
     }
@@ -1036,18 +1036,18 @@ public class PhotoViewerTest {
     @FxTest
     public void reducedMotionFadesInPlace() throws Exception {
         for (MobileTheme.Animations level : new MobileTheme.Animations[]{MobileTheme.Animations.FULL, MobileTheme.Animations.REDUCED}) {
-            var root = FxTester.runAndWait(() -> new MobileRoot(new Region()));
-            FxTester.showScene(() -> scene(MobileOs.IOS, root), 393, 852);
-            FxTester.runAndWait(() -> {
+            var root = FxTestToolkit.runAndWait(() -> new MobileRoot(new Region()));
+            FxTestToolkit.showScene(() -> scene(MobileOs.IOS, root), 393, 852);
+            FxTestToolkit.runAndWait(() -> {
                 MotionScenes.setAnimations(root.getScene(), level);
                 var viewer = new PhotoViewer(photos());
                 viewer.show(root);
-                FxTester.layoutPulse(root.getScene());
-                assertEquals(0, viewer.current().getOpacity(), level.name());
-                assertEquals(level == MobileTheme.Animations.FULL ? 0.92 : 1, viewer.current().getScaleX(), 1E-9, level.name());
+                FxTestToolkit.runLayoutPulse(root.getScene());
+                assertEquals(0, viewer.getCurrentView().getOpacity(), level.name());
+                assertEquals(level == MobileTheme.Animations.FULL ? 0.92 : 1, viewer.getCurrentView().getScaleX(), 1E-9, level.name());
             });
-            Pulses.waitForRest(root.getScene());
-            FxTester.runAndWait(() -> MotionScenes.setAnimations(root.getScene(), MobileTheme.Animations.FULL));
+            Pulses.waitUntilNoPulses(root.getScene());
+            FxTestToolkit.runAndWait(() -> MotionScenes.setAnimations(root.getScene(), MobileTheme.Animations.FULL));
         }
     }
 
@@ -1057,23 +1057,23 @@ public class PhotoViewerTest {
     public void flightFromTheThumbnailAndBackIntoTheCurrentOne() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var thumbnails = thumbnails();
-            var root = FxTester.runAndWait(() -> new MobileRoot(new Pane(thumbnails.toArray(Node[]::new))));
-            FxTester.showScene(() -> scene(platform, root), 393, 852);
-            FxTester.runAndWait(() -> {
+            var root = FxTestToolkit.runAndWait(() -> new MobileRoot(new Pane(thumbnails.toArray(Node[]::new))));
+            FxTestToolkit.showScene(() -> scene(platform, root), 393, 852);
+            FxTestToolkit.runAndWait(() -> {
                 var viewer = new PhotoViewer(photos());
                 opened.add(viewer);
                 viewer.setThumbnailLookup(thumbnails::get);
                 viewer.show(thumbnails.getFirst());
-                FxTester.layoutPulse(root.getScene());
-                assertBounds(new BoundingBox(20, 100, 86, 86), viewer.current().getBoundsInParent(), platform + " the crop");
-                assertEquals(86 * 4 / 3.0, viewer.current().getFitWidth() * viewer.current().getScaleX(), 1E-9, platform + " covers it");
-                assertEquals(1, viewer.current().getOpacity(), platform.name());
+                FxTestToolkit.runLayoutPulse(root.getScene());
+                assertBounds(new BoundingBox(20, 100, 86, 86), viewer.getCurrentView().getBoundsInParent(), platform + " the crop");
+                assertEquals(86 * 4 / 3.0, viewer.getCurrentView().getFitWidth() * viewer.getCurrentView().getScaleX(), 1E-9, platform + " covers it");
+                assertEquals(1, viewer.getCurrentView().getOpacity(), platform.name());
                 assertEquals(0, viewer.lookup(".backdrop").getOpacity(), platform.name());
                 assertFalse(thumbnails.getFirst().isVisible(), platform + " hidden while it flies");
 
                 viewer.finishMotion();
-                assertBounds(new BoundingBox(0, (852 - 294.75) / 2, 393, 294.75), viewer.current().getBoundsInParent(), platform + " the fit");
-                assertNull(viewer.current().getClip(), platform.name());
+                assertBounds(new BoundingBox(0, (852 - 294.75) / 2, 393, 294.75), viewer.getCurrentView().getBoundsInParent(), platform + " the fit");
+                assertNull(viewer.getCurrentView().getClip(), platform.name());
                 assertTrue(thumbnails.getFirst().isVisible(), platform + " back once it landed");
 
                 viewer.setSelectedIndex(2);
@@ -1082,7 +1082,7 @@ public class PhotoViewerTest {
                 assertTrue(thumbnails.getFirst().isVisible(), platform.name());
                 viewer.finishMotion();
                 assertNull(viewer.getParent(), platform.name());
-                assertBounds(new BoundingBox(200, 100, 86, 86), viewer.current().getBoundsInParent(), platform + " into the current one");
+                assertBounds(new BoundingBox(200, 100, 86, 86), viewer.getCurrentView().getBoundsInParent(), platform + " into the current one");
                 assertTrue(thumbnails.get(2).isVisible(), platform.name());
             });
         }
@@ -1090,31 +1090,31 @@ public class PhotoViewerTest {
 
     // a flick down shrinks it into the thumbnail from where the finger left it
     @Test
-    public void dragDownFliesFromWhereItIs() throws Exception {
+    public void dragDownShrinksIntoTheThumbnailFromTheFingerPosition() throws Exception {
         var thumbnails = thumbnails();
-        var root = FxTester.runAndWait(() -> new MobileRoot(new Pane(thumbnails.toArray(Node[]::new))));
-        FxTester.showScene(() -> scene(MobileOs.IOS, root), 393, 852);
-        FxTester.runAndWait(() -> {
+        var root = FxTestToolkit.runAndWait(() -> new MobileRoot(new Pane(thumbnails.toArray(Node[]::new))));
+        FxTestToolkit.showScene(() -> scene(MobileOs.IOS, root), 393, 852);
+        FxTestToolkit.runAndWait(() -> {
             var viewer = new PhotoViewer(photos());
             opened.add(viewer);
             viewer.setThumbnailLookup(thumbnails::get);
             viewer.setSelectedIndex(1);
             viewer.show(thumbnails.get(1));
-            FxTester.layoutPulse(root.getScene());
+            FxTestToolkit.runLayoutPulse(root.getScene());
             viewer.finishMotion();
             long[] nanos = {0};
             viewer.nanoTime = () -> nanos[0];
             drag(viewer, nanos, 196.5, 300, 0, 120);
-            var dragged = viewer.current().getBoundsInParent();
+            var dragged = viewer.getCurrentView().getBoundsInParent();
             assertTrue(dragged.getHeight() < 524, "shrunk by the drag");
             release(viewer, nanos);
             assertFalse(viewer.isShowing());
             assertFalse(thumbnails.get(1).isVisible());
             viewer.requestLayout();
-            FxTester.layoutPulse(root.getScene());
-            assertBounds(dragged, viewer.current().getBoundsInParent(), "from the dragged place and scale");
+            FxTestToolkit.runLayoutPulse(root.getScene());
+            assertBounds(dragged, viewer.getCurrentView().getBoundsInParent(), "from the dragged place and scale");
             viewer.finishMotion();
-            assertBounds(new BoundingBox(110, 100, 86, 86), viewer.current().getBoundsInParent(), "into the thumbnail");
+            assertBounds(new BoundingBox(110, 100, 86, 86), viewer.getCurrentView().getBoundsInParent(), "into the thumbnail");
             assertTrue(thumbnails.get(1).isVisible());
         });
     }
@@ -1124,9 +1124,9 @@ public class PhotoViewerTest {
     public void flightFallsBackToTheFade() throws Exception {
         for (MobileTheme.Animations level : new MobileTheme.Animations[]{MobileTheme.Animations.FULL, MobileTheme.Animations.REDUCED}) {
             var thumbnails = thumbnails();
-            var root = FxTester.runAndWait(() -> new MobileRoot(new Pane(thumbnails.toArray(Node[]::new))));
-            FxTester.showScene(() -> scene(MobileOs.IOS, root), 393, 852);
-            FxTester.runAndWait(() -> {
+            var root = FxTestToolkit.runAndWait(() -> new MobileRoot(new Pane(thumbnails.toArray(Node[]::new))));
+            FxTestToolkit.showScene(() -> scene(MobileOs.IOS, root), 393, 852);
+            FxTestToolkit.runAndWait(() -> {
                 MotionScenes.setAnimations(root.getScene(), level);
                 thumbnails.get(1).setTranslateY(-400);
                 boolean full = level == MobileTheme.Animations.FULL;
@@ -1137,11 +1137,11 @@ public class PhotoViewerTest {
                     viewer.setThumbnailLookup(i -> i == 2 ? null : thumbnails.get(i));
                     viewer.setSelectedIndex(index);
                     viewer.show(root);
-                    FxTester.layoutPulse(root.getScene());
+                    FxTestToolkit.runLayoutPulse(root.getScene());
                     boolean flies = full && index == 0;
                     String what = level + " " + index;
-                    assertEquals(flies ? 1 : 0, viewer.current().getOpacity(), what);
-                    assertEquals(flies ? 86 * 4 / 3.0 / 393 : full ? 0.92 : 1, viewer.current().getScaleX(), 1E-9, what);
+                    assertEquals(flies ? 1 : 0, viewer.getCurrentView().getOpacity(), what);
+                    assertEquals(flies ? 86 * 4 / 3.0 / 393 : full ? 0.92 : 1, viewer.getCurrentView().getScaleX(), 1E-9, what);
                     assertEquals(!flies, thumbnails.get(shown).isVisible(), what);
                     viewer.finishMotion();
                     viewer.hide();
@@ -1155,9 +1155,9 @@ public class PhotoViewerTest {
 
     // photos that outlive the viewer, e.g. an app's static ones
     @FxTest
-    public void sharedPhotosKeepNoViewer() throws Exception {
+    public void sharedPhotosDoNotKeepTheViewerAlive() throws Exception {
         var shared = photos();
-        var viewer = FxTester.runAndWait(() -> {
+        var viewer = FxTestToolkit.runAndWait(() -> {
             var root = new MobileRoot(new Region());
             var scene = scene(MobileOs.IOS, root);
             scene.getPreferences().setReducedMotion(true);
@@ -1169,8 +1169,8 @@ public class PhotoViewerTest {
             shown.hide();
             return new WeakReference<>(shown);
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> viewer.get() == null || viewer.get().getParent() == null));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> viewer.get() == null || viewer.get().getParent() == null));
+        FxTestToolkit.runAndWait(() -> {
             for (int i = 0; i < 20 && viewer.get() != null; i++) {
                 System.gc();
             }
@@ -1194,17 +1194,17 @@ public class PhotoViewerTest {
     }
 
     private static PhotoViewer shown(MobileOs platform) throws Exception {
-        var root = FxTester.runAndWait(() -> new MobileRoot(new Region()));
-        FxTester.showScene(() -> scene(platform, root), 393, 852);
-        FxTester.waitForEvents();
-        var shown = FxTester.runAndWait(() -> {
+        var root = FxTestToolkit.runAndWait(() -> new MobileRoot(new Region()));
+        FxTestToolkit.showScene(() -> scene(platform, root), 393, 852);
+        FxTestToolkit.waitForEvents();
+        var shown = FxTestToolkit.runAndWait(() -> {
             var viewer = new PhotoViewer(photos());
             viewer.show(root);
             opened.add(viewer);
             return viewer;
         });
         // laid out by the pulse
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         return shown;
     }
 

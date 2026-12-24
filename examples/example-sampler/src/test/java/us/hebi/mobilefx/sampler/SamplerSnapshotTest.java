@@ -48,7 +48,7 @@ import us.hebi.mobilefx.controls.RichTooltip;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -71,7 +71,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Renders every sampler page in the four themes to target/snapshots/&lt;theme&gt;/&lt;page&gt;.png and a
  * contact sheet per theme to target/snapshots/&lt;theme&gt;.png, for looking at, with the popup of a
- * page's {@link SamplerPages#OPEN} control drawn in, and a demo's tabs, its bottom app bar's page, Material's
+ * page's {@link Samples#OPEN} control drawn in, and a demo's tabs, its bottom app bar's page, Material's
  * expanded rail and the iPad's tab bar at the top once its sidebar is hidden opened full screen over its page, a pattern
  * as the Showcase pushes it on a phone. The app's tabs go first, the Showcase as it starts (showcase.png), with its look
  * sheet open and tall enough for all of its rows (showcase-all.png), then the Components tab the same without the
@@ -87,9 +87,9 @@ public class SamplerSnapshotTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
-        frozen = FxTester.freezeMotion();
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTestToolkit.ensureStarted();
+        frozen = FxTestToolkit.freezeMotion();
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         Logger.getLogger("javafx.css").addHandler(warnings);
         snapshots = SnapshotWriter.toDirectory(DIRECTORY);
         snapshots.setScale(1);
@@ -108,7 +108,7 @@ public class SamplerSnapshotTest {
         }
         Logger.getLogger("javafx.css").removeHandler(warnings);
         frozen.close();
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @FxTest
@@ -134,138 +134,138 @@ public class SamplerSnapshotTest {
     private static void snapshotEveryPage(MobileOs platform, ColorScheme scheme) throws Exception {
         var problems = new ArrayList<String>();
         warnings.messages.clear();
-        FxTester.runAndWait(() -> CssParser.errorsProperty().clear());
-        FxTester.useTheme(platform, scheme);
-        String theme = FxTester.runAndWait(MobileTheme::getName);
+        FxTestToolkit.runAndWait(() -> CssParser.errorsProperty().clear());
+        FxTestToolkit.useTheme(platform, scheme);
+        String theme = FxTestToolkit.runAndWait(MobileTheme::getName);
         assertEquals(platform.name().toLowerCase() + "-" + scheme.name().toLowerCase(), theme);
         snapshots.setDirectory(theme);
         var images = new LinkedHashMap<String, Image>();
         snapshotTabs(theme, images, problems);
-        for (var page : SamplerPages.all()) {
+        for (var page : Samples.getAll()) {
             if (page.isPattern()) {
                 snapshotPattern(theme, page, images, problems);
                 continue;
             }
-            var content = FxTester.runAndWait(page::create);
+            var content = FxTestToolkit.runAndWait(page::createContent);
             // whole, as in the sampler's scroll pane: a page taller than the stage would squeeze its lists
-            FxTester.runAndWait(() -> content.setMinHeight(Region.USE_PREF_SIZE));
+            FxTestToolkit.runAndWait(() -> content.setMinHeight(Region.USE_PREF_SIZE));
             // in a frame as the sampler's, as tall as the stage like a phone's, so a menu has its room
             // below a short page
             var frame = new MobileRoot(new VBox(content));
             VBox.setVgrow(frame, Priority.ALWAYS);
             var root = new VBox(frame);
             root.setPrefWidth(width(page));
-            FxTester.showScene(() -> {
+            FxTestToolkit.showScene(() -> {
                 var scene = new Scene(root);
                 SamplerFonts.install(scene);
                 return scene;
             }, width(page), STAGE_HEIGHT);
-            FxTester.waitForEvents();
+            FxTestToolkit.waitForEvents();
             // as tall as a page that is taller, which draws past the stage, so the root's background reaches its end
-            FxTester.runAndWait(() -> root.getScene().getWindow().setHeight(Math.max(STAGE_HEIGHT, frame.getHeight())));
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> root.getScene().getWindow().setHeight(Math.max(STAGE_HEIGHT, frame.getHeight())));
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(scheme, root.getScene().getPreferences().getColorScheme(), theme);
                 unskinned(root).forEach(control -> problems.add(theme + "/" + page.getName() + ": no skin on " + control));
             });
             if (DOC_PICTURES && DOC_GROUPS.contains(page.getGroup())) {
-                FxTester.runAndWait(() -> writeSections(theme, page, root, content));
+                FxTestToolkit.runAndWait(() -> writeSections(theme, page, root, content));
             }
-            FxTester.runAndWait(() -> open(content.lookup("#" + SamplerPages.OPEN)));
-            FxTester.waitForEvents();
-            var image = FxTester.runAndWait(() -> withPopups(root, content));
+            FxTestToolkit.runAndWait(() -> open(content.lookup("#" + Samples.OPEN)));
+            FxTestToolkit.waitForEvents();
+            var image = FxTestToolkit.runAndWait(() -> withPopups(root, content));
             images.put(page.getName(), image);
-            snapshots.write(SamplerExport.fileName(page.getName()), image);
+            snapshots.write(SamplerExport.toFileName(page.getName()), image);
             if (!page.isDemo()) {
                 continue;
             }
             // the demo over its page, then its other tabs
-            var demo = FxTester.runAndWait(() -> page.openDemo(content));
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> CatalogTest.stopRunning(demo));
-            FxTester.runAndWait(() -> unskinned(demo).forEach(control -> problems.add(theme + "/" + page.getName() + " demo: no skin on " + control)));
-            var demoImage = FxTester.runAndWait(() -> withPopups(root, demo));
+            var demo = FxTestToolkit.runAndWait(() -> page.openDemo(content));
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> CatalogPageTest.stopRunning(demo));
+            FxTestToolkit.runAndWait(() -> unskinned(demo).forEach(control -> problems.add(theme + "/" + page.getName() + " demo: no skin on " + control)));
+            var demoImage = FxTestToolkit.runAndWait(() -> withPopups(root, demo));
             images.put(page.getName() + " - demo", demoImage);
-            snapshots.write(SamplerExport.fileName(page.getName() + " - demo"), demoImage);
+            snapshots.write(SamplerExport.toFileName(page.getName() + " - demo"), demoImage);
             // its intro in the sheet of its info button
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 demo.lookup(".info-button").executeAccessibleAction(AccessibleAction.FIRE);
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
             });
-            FxTester.waitForEvents();
-            var introImage = FxTester.runAndWait(() -> withPopups(root, demo));
+            FxTestToolkit.waitForEvents();
+            var introImage = FxTestToolkit.runAndWait(() -> withPopups(root, demo));
             images.put(page.getName() + " - intro", introImage);
-            snapshots.write(SamplerExport.fileName(page.getName() + " - intro"), introImage);
-            FxTester.runAndWait(() -> {
+            snapshots.write(SamplerExport.toFileName(page.getName() + " - intro"), introImage);
+            FxTestToolkit.runAndWait(() -> {
                 root.lookupAll(".bottom-sheet").stream().filter(sheet -> sheet instanceof BottomSheet bottom && bottom.isShowing())
                         .forEach(sheet -> ((BottomSheet) sheet).hide());
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
             });
-            FxTester.waitForEvents();
-            for (Node tab : FxTester.runAndWait(() -> furtherTabs(demo))) {
-                String name = page.getName() + " - " + FxTester.runAndWait(() -> ((Label) tab.lookup(".label")).getText());
-                FxTester.runAndWait(() -> {
+            FxTestToolkit.waitForEvents();
+            for (Node tab : FxTestToolkit.runAndWait(() -> furtherTabs(demo))) {
+                String name = page.getName() + " - " + FxTestToolkit.runAndWait(() -> ((Label) tab.lookup(".label")).getText());
+                FxTestToolkit.runAndWait(() -> {
                     tab.executeAccessibleAction(AccessibleAction.FIRE);
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                 });
-                FxTester.waitForEvents();
-                var tabImage = FxTester.runAndWait(() -> withPopups(root, demo));
+                FxTestToolkit.waitForEvents();
+                var tabImage = FxTestToolkit.runAndWait(() -> withPopups(root, demo));
                 images.put(name, tabImage);
-                snapshots.write(SamplerExport.fileName(name), tabImage);
+                snapshots.write(SamplerExport.toFileName(name), tabImage);
             }
             // the bottom app bar's page that a row of the last tab pushes, Material's flexible bar with the FAB above it
             // and UIToolbar with the FAB's action, then back
-            var bottomBarRow = FxTester.runAndWait(() -> demo.lookupAll(".list-item").stream()
+            var bottomBarRow = FxTestToolkit.runAndWait(() -> demo.lookupAll(".list-item").stream()
                     .filter(node -> node instanceof ListItem item && "With a bottom app bar".equals(item.getTitle()))
                     .findFirst().orElse(null));
             if (bottomBarRow != null) {
                 String name = page.getName() + " - bottom app bar";
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     bottomBarRow.executeAccessibleAction(AccessibleAction.FIRE);
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                 });
-                FxTester.waitForEvents();
-                var barImage = FxTester.runAndWait(() -> withPopups(root, demo));
+                FxTestToolkit.waitForEvents();
+                var barImage = FxTestToolkit.runAndWait(() -> withPopups(root, demo));
                 images.put(name, barImage);
-                snapshots.write(SamplerExport.fileName(name), barImage);
-                FxTester.runAndWait(() -> {
+                snapshots.write(SamplerExport.toFileName(name), barImage);
+                FxTestToolkit.runAndWait(() -> {
                     demo.back();
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                 });
-                FxTester.waitForEvents();
+                FxTestToolkit.waitForEvents();
             }
             // Material's rail expanded by its menu button, iOS has none
-            var railMenu = FxTester.runAndWait(() -> demo.lookup(".rail > .header > .icon-button"));
-            if (railMenu != null && FxTester.runAndWait(railMenu::isVisible)) {
+            var railMenu = FxTestToolkit.runAndWait(() -> demo.lookup(".rail > .header > .icon-button"));
+            if (railMenu != null && FxTestToolkit.runAndWait(railMenu::isVisible)) {
                 String name = page.getName() + " - expanded rail";
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     railMenu.executeAccessibleAction(AccessibleAction.FIRE);
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                 });
-                FxTester.waitForEvents();
-                var railImage = FxTester.runAndWait(() -> withPopups(root, demo));
+                FxTestToolkit.waitForEvents();
+                var railImage = FxTestToolkit.runAndWait(() -> withPopups(root, demo));
                 images.put(name, railImage);
-                snapshots.write(SamplerExport.fileName(name), railImage);
+                snapshots.write(SamplerExport.toFileName(name), railImage);
             }
             // the iPad's tab sidebar hidden by its button for the tab bar at the top, Android has none
-            var sidebarToggle = FxTester.runAndWait(() -> demo.lookup(".rail .sidebar-toggle"));
-            if (sidebarToggle != null && FxTester.runAndWait(sidebarToggle::isVisible)) {
+            var sidebarToggle = FxTestToolkit.runAndWait(() -> demo.lookup(".rail .sidebar-toggle"));
+            if (sidebarToggle != null && FxTestToolkit.runAndWait(sidebarToggle::isVisible)) {
                 String name = page.getName() + " - top tab bar";
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     sidebarToggle.executeAccessibleAction(AccessibleAction.FIRE);
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                 });
-                FxTester.waitForEvents();
-                var topImage = FxTester.runAndWait(() -> withPopups(root, demo));
+                FxTestToolkit.waitForEvents();
+                var topImage = FxTestToolkit.runAndWait(() -> withPopups(root, demo));
                 images.put(name, topImage);
-                snapshots.write(SamplerExport.fileName(name), topImage);
+                snapshots.write(SamplerExport.toFileName(name), topImage);
             }
         }
-        var sheet = FxTester.runAndWait(() -> contactSheet(theme, images));
+        var sheet = FxTestToolkit.runAndWait(() -> contactSheet(theme, images));
         snapshots.setDirectory("");
         snapshots.write(theme, sheet);
         snapshots.setDirectory(theme);
-        FxTester.runAndWait(() -> CssParser.errorsProperty()
+        FxTestToolkit.runAndWait(() -> CssParser.errorsProperty()
                 .forEach(error -> problems.add(theme + ": " + error)));
         System.out.println("Snapshots: " + DIRECTORY.toAbsolutePath());
         warnings.messages.forEach(message -> problems.add("javafx.css: " + message));
@@ -275,41 +275,41 @@ public class SamplerSnapshotTest {
     // The sampler as it starts in a phone's window, with its look sheet open, then in one as much taller as the
     // Showcase's rows scroll below it, then its Components tab the same without the sheet
     private static void snapshotTabs(String theme, Map<String, Image> images, List<String> problems) throws Exception {
-        var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
-        double below = below((ScrollPane) FxTester.runAndWait(() -> CatalogTest.showcase(root).getContent()));
+        var root = CatalogPageTest.startSampler(Samples.PHONE_WIDTH, 852);
+        double below = below((ScrollPane) FxTestToolkit.runAndWait(() -> CatalogPageTest.showcase(root).getContent()));
         snapshotTab(theme, "Showcase", root, images, problems);
-        var look = FxTester.runAndWait(() -> (IconButton) root.lookup("." + LookMenu.STYLE_CLASS));
-        FxTester.runAndWait(() -> {
+        var look = FxTestToolkit.runAndWait(() -> (IconButton) root.lookup("." + AppearanceButton.STYLE_CLASS));
+        FxTestToolkit.runAndWait(() -> {
             look.fire();
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
         });
-        FxTester.waitForEvents();
-        var lookImage = FxTester.runAndWait(() -> withPopups(root, root));
+        FxTestToolkit.waitForEvents();
+        var lookImage = FxTestToolkit.runAndWait(() -> withPopups(root, root));
         images.put("Showcase - look", lookImage);
-        snapshots.write(SamplerExport.fileName("Showcase - look"), lookImage);
-        FxTester.runAndWait(() -> {
+        snapshots.write(SamplerExport.toFileName("Showcase - look"), lookImage);
+        FxTestToolkit.runAndWait(() -> {
             root.lookupAll(".bottom-sheet").stream().map(BottomSheet.class::cast).filter(BottomSheet::isShowing)
                     .findFirst().orElseThrow().hide();
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
         });
-        FxTester.waitForEvents();
-        snapshotTab(theme, "Showcase - all", CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852 + below), images, problems);
+        FxTestToolkit.waitForEvents();
+        snapshotTab(theme, "Showcase - all", CatalogPageTest.startSampler(Samples.PHONE_WIDTH, 852 + below), images, problems);
 
-        var components = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
-        below = below((ScrollPane) FxTester.runAndWait(() -> CatalogTest.split(components).getList().getContent()));
+        var components = CatalogPageTest.startSampler(Samples.PHONE_WIDTH, 852);
+        below = below((ScrollPane) FxTestToolkit.runAndWait(() -> CatalogPageTest.components(components).getList().getContent()));
         snapshotTab(theme, "Components", components, images, problems);
-        var all = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852 + below);
-        CatalogTest.split(all);
+        var all = CatalogPageTest.startSampler(Samples.PHONE_WIDTH, 852 + below);
+        CatalogPageTest.components(all);
         snapshotTab(theme, "Components - all", all, images, problems);
 
         // the Showcase's cards in the list's column of a tablet in landscape, beside a pattern
-        var tablet = CatalogTest.startSampler(1180, 820);
-        CatalogTest.open(FxTester.runAndWait(() -> (ListDetailPage) ((Shell) tablet.getContent()).getCurrentPage()), "Product Catalog");
+        var tablet = CatalogPageTest.startSampler(1180, 820);
+        CatalogPageTest.open(FxTestToolkit.runAndWait(() -> (ListDetailPage) ((Shell) tablet.getContent()).getCurrentPage()), "Product Catalog");
         snapshotTab(theme, "Showcase - tablet", tablet, images, problems);
     }
 
     // Each tagged section from below its header to the next header, full width, before the page's popup opens
-    private static void writeSections(String theme, SamplerPages.SamplerPage page, Region root, Region content) {
+    private static void writeSections(String theme, Samples.SamplerPage page, Region root, Region content) {
         var area = root.sceneToLocal(content.localToScene(content.getBoundsInLocal()));
         var image = snapshot(root, root.getWidth(), area.getMaxY());
         var tags = content.lookupAll(".api-tag").stream()
@@ -320,9 +320,9 @@ public class SamplerSnapshotTest {
             var header = header(tags.get(i));
             String title = header instanceof ListSection section ? section.getText()
                     : ((Labeled) ((Parent) header).getChildrenUnmodifiable().get(0)).getText();
-            String key = SamplerExport.fileName(page.getName()) + "--" + slug(title);
+            String key = SamplerExport.toFileName(page.getName()) + "--" + slug(title);
             for (int n = 2; !keys.add(key); n++) {
-                key = SamplerExport.fileName(page.getName()) + "--" + slug(title) + "-" + n;
+                key = SamplerExport.toFileName(page.getName()) + "--" + slug(title) + "-" + n;
             }
             int x = (int) Math.max(0, Math.round(area.getMinX()));
             int y = (int) Math.ceil(bounds(root, header).getMaxY());
@@ -359,28 +359,28 @@ public class SamplerSnapshotTest {
     }
 
     // a pattern as the Showcase pushes it on a phone, with its own bars
-    private static void snapshotPattern(String theme, SamplerPages.SamplerPage page, Map<String, Image> images,
+    private static void snapshotPattern(String theme, Samples.SamplerPage page, Map<String, Image> images,
             List<String> problems) throws Exception {
-        var root = CatalogTest.startSampler(width(page), 852);
-        CatalogTest.open(FxTester.runAndWait(() -> (ListDetailPage) ((Shell) root.getContent()).getCurrentPage()), page.getName());
+        var root = CatalogPageTest.startSampler(width(page), 852);
+        CatalogPageTest.open(FxTestToolkit.runAndWait(() -> (ListDetailPage) ((Shell) root.getContent()).getCurrentPage()), page.getName());
         snapshotTab(theme, page.getName(), root, images, problems);
     }
 
     // how far the scroll's content runs below its viewport
     private static double below(ScrollPane scroll) {
-        return FxTester.runAndWait(() -> Math.max(0, scroll.getContent().getLayoutBounds().getHeight()
+        return FxTestToolkit.runAndWait(() -> Math.max(0, scroll.getContent().getLayoutBounds().getHeight()
                 - scroll.getViewportBounds().getHeight()));
     }
 
     private static void snapshotTab(String theme, String name, MobileRoot root, Map<String, Image> images, List<String> problems) {
-        FxTester.runAndWait(() -> {
-            FxTester.finishTransitions();
+        FxTestToolkit.runAndWait(() -> {
+            FxTestToolkit.waitForIdle();
             unskinned(root).forEach(control -> problems.add(theme + "/" + name + ": no skin on " + control));
         });
-        FxTester.waitForEvents();
-        var image = FxTester.runAndWait(() -> snapshot(root, root.getWidth(), root.getHeight()));
+        FxTestToolkit.waitForEvents();
+        var image = FxTestToolkit.runAndWait(() -> snapshot(root, root.getWidth(), root.getHeight()));
         images.put(name, image);
-        snapshots.write(SamplerExport.fileName(name), image);
+        snapshots.write(SamplerExport.toFileName(name), image);
     }
 
     private static List<String> unskinned(Parent parent) {
@@ -407,10 +407,10 @@ public class SamplerSnapshotTest {
             tooltip.showInScene(control);
         } else if (node instanceof OnScreenKeyboard keyboard) {
             // past the delay of e's long-press list, on the stepped clock
-            ControlClock.step(true);
+            ControlClock.setMode(ControlClock.Mode.MANUAL);
             hold(keyboard, "e");
             ControlClock.advance(1_000_000_000L);
-            ControlClock.step(false);
+            ControlClock.setMode(ControlClock.Mode.SYSTEM);
         } else if (node != null) {
             throw new IllegalArgumentException("cannot open " + node);
         }
@@ -487,7 +487,7 @@ public class SamplerSnapshotTest {
     }
 
     static Image contactSheet(String theme, Map<String, Image> pages) {
-        int cellWidth = (int) SamplerPages.PHONE_WIDTH;
+        int cellWidth = (int) Samples.PHONE_WIDTH;
         int sliceHeight = (int) STAGE_HEIGHT;
         int cellHeight = pages.values().stream().mapToInt(page -> Math.min(cellHeight(page, cellWidth), sliceHeight)).max().orElse(0);
         int cells = pages.values().stream().mapToInt(page -> slices(cellHeight(page, cellWidth), sliceHeight)).sum();
@@ -564,11 +564,11 @@ public class SamplerSnapshotTest {
 
     }
 
-    private static FxTester.FrozenMotion frozen;
+    private static FxTestToolkit.FrozenMotion frozen;
     private static SnapshotWriter snapshots;
     private static final Warnings warnings = new Warnings();
     private static final boolean DOC_PICTURES = Boolean.getBoolean("mobilefx.docPictures");
-    private static final List<String> DOC_GROUPS = List.of(SamplerPages.CONTROLS, SamplerPages.CONTENT, SamplerPages.NAVIGATION);
+    private static final List<String> DOC_GROUPS = List.of(Samples.CONTROLS, Samples.CONTENT, Samples.NAVIGATION);
     private static final List<String> sections = new ArrayList<>(List.of("theme\tkey\tpage\ttitle\tapi\tx\ty\twidth\theight"));
     private static SnapshotWriter pictures;
     private static final String WIDTH = System.getProperty("mobilefx.snapshotWidth");
@@ -577,7 +577,7 @@ public class SamplerSnapshotTest {
     static final double STAGE_HEIGHT = 1200;
 
     /** Page width, or the mobilefx.snapshotWidth for every page when set. */
-    static double width(SamplerPages.SamplerPage page) {
+    static double width(Samples.SamplerPage page) {
         return WIDTH == null ? page.getWidth() : Double.parseDouble(WIDTH);
     }
     private static final int COLUMNS = 6;

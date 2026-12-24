@@ -34,7 +34,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.addZoomer;
-import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.card;
+import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.createCard;
 
 /**
  * The Live Charts' audio mode: the microphone's 48 kHz waveform above its spectrogram, or why there is none
@@ -98,11 +98,11 @@ final class AudioMode extends ChartMode {
         addLeftInset(audioChart, audioLeftInset);
         addLeftInset(spectrogramChart, spectrogramLeftInset);
         audioChart.getAxesAndCanvasPane().addSide(Side.RIGHT, audioRightInset);
-        spectrogram.showPreview(AudioDataSet.preview(SpectrogramView.WINDOW), audioData.getSampleRate());
+        spectrogram.showPreview(AudioDataSet.createPreview(Spectrogram.WINDOW), audioData.getSampleRate());
 
-        audioCard = card(audioChart);
-        spectrogramCard = card(spectrogramChart);
-        column = column();
+        audioCard = createCard(audioChart);
+        spectrogramCard = createCard(spectrogramChart);
+        column = createColumn();
 
         resetRow = ListItem.disclosure("Reset waveform", "Restore zoom and preview wave", this::reset);
         setControls(new ListGroup("48 kHz Audio", sourceRow, resetRow));
@@ -163,7 +163,7 @@ final class AudioMode extends ChartMode {
         return audioZoomer;
     }
 
-    SpectrogramView getSpectrogram() {
+    Spectrogram getSpectrogram() {
         return spectrogram;
     }
 
@@ -177,11 +177,11 @@ final class AudioMode extends ChartMode {
         audioZoomer.zoomOrigin();
         spectrogramZoomer.zoomOrigin();
         audioData.loadPreview();
-        spectrogram.showPreview(AudioDataSet.preview(SpectrogramView.WINDOW), audioData.getSampleRate());
+        spectrogram.showPreview(AudioDataSet.createPreview(Spectrogram.WINDOW), audioData.getSampleRate());
     }
 
     private void startWithPermission() {
-        if (microphone.checkPermission() == PermissionStatus.GRANTED) {
+        if (microphone.checkPermission().isGranted()) {
             startCapture();
             return;
         }
@@ -191,9 +191,9 @@ final class AudioMode extends ChartMode {
                 return;
             }
             permissionPending = false;
-            notePermission(status, true);
+            updateRefusal(status, true);
             updateAvailable();
-            if (status == PermissionStatus.GRANTED && shouldRun.getAsBoolean() && selected) {
+            if (status.isGranted() && shouldRun.getAsBoolean() && selected) {
                 startCapture();
             } else {
                 pause.run();
@@ -242,10 +242,10 @@ final class AudioMode extends ChartMode {
         return microphone.isSupported() && refusal == null;
     }
 
-    // A request's DENIED or BLOCKED answer, or a check's BLOCKED, counts until a grant. A check's DENIED is also the
-    // status before the first question, which leaves Start to ask.
-    private void notePermission(PermissionStatus status, boolean answer) {
-        if (status == PermissionStatus.GRANTED) {
+    // Remembers a refusal until the access is granted. DENIED only counts as a refusal if it is the answer to a
+    // request. A check also returns DENIED if the user was never asked, and then Start can still ask.
+    private void updateRefusal(PermissionStatus status, boolean answer) {
+        if (status.isGranted()) {
             refusal = null;
         } else if (answer || status == PermissionStatus.BLOCKED) {
             refusal = status;
@@ -255,7 +255,7 @@ final class AudioMode extends ChartMode {
     // asks again from the empty state, a grant puts the waveform back
     private void askForMicrophone() {
         microphone.requestPermission().thenAccept(status -> Platform.runLater(() -> {
-            notePermission(status, true);
+            updateRefusal(status, true);
             updateAvailable();
         }));
     }
@@ -264,7 +264,7 @@ final class AudioMode extends ChartMode {
     // the chart's place, and Start is disabled in Audio.
     private void updateAvailable() {
         if (microphone.isSupported()) {
-            notePermission(microphone.checkPermission(), false);
+            updateRefusal(microphone.checkPermission(), false);
             boolean blocked = refusal == PermissionStatus.BLOCKED;
             missing.setText(blocked ? "Allow the microphone in the app's settings to see its waveform." : "Allow the microphone to see its waveform.");
             missing.setAction(blocked ? settings : allow);
@@ -281,8 +281,8 @@ final class AudioMode extends ChartMode {
         updateSource();
     }
 
-    // the waveform's card above the spectrogram's, the column the audio mode shows
-    private VBox column() {
+    // the column of the audio mode, with the waveform card above the spectrogram card
+    private VBox createColumn() {
         audioChart.getStyleClass().add("audio-chart");
         spectrogramChart.getStyleClass().add("spectrogram-chart");
         var stack = new VBox(audioCard, spectrogramCard) {
@@ -368,7 +368,7 @@ final class AudioMode extends ChartMode {
     };
     private final ShortBuffer drainSamples = ShortBuffer.allocate(MAX_DRAIN);
     private final float[] drainScratch = new float[MAX_DRAIN];
-    private final SpectrogramView spectrogram = new SpectrogramView();
+    private final Spectrogram spectrogram = new Spectrogram();
 
     private final XYChart audioChart;
     private final XYChart spectrogramChart;

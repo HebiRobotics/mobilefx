@@ -19,7 +19,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -37,15 +37,15 @@ public class DialogBackTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
         // also the first CSS pass of a ComboBox's popup, before it copies the scene's
-        FxTester.runAndWait(() -> Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID)));
+        FxTestToolkit.runAndWait(() -> Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID)));
     }
 
     // all but the stage the scenes are shown on
     @AfterEach
     public void hideDialogs() {
-        FxTester.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
+        FxTestToolkit.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
                 .filter(window -> window instanceof PopupWindow
                         || window instanceof Stage stage && (stage.getOwner() != null || stage.getModality() != Modality.NONE))
                 .forEach(Window::hide));
@@ -53,13 +53,13 @@ public class DialogBackTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> Application.setUserAgentStylesheet(null));
+        FxTestToolkit.runAndWait(() -> Application.setUserAgentStylesheet(null));
     }
 
     @FxTest
     public void closesADialogWithItsCancelButton() throws Exception {
         var window = show(new StackPane());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var dialog = dialog(ButtonType.OK, ButtonType.CANCEL);
             dialog.initOwner(window);
             dialog.show();
@@ -73,7 +73,7 @@ public class DialogBackTest {
     @FxTest
     public void closesADialogShownAgainWithItsCancelButton() throws Exception {
         var window = show(new StackPane());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // its close button would close it with the result that it still has from before
             var dialog = dialog(ButtonType.YES, ButtonType.NO, ButtonType.CANCEL);
             dialog.initOwner(window);
@@ -125,7 +125,7 @@ public class DialogBackTest {
     @FxTest
     public void staysWithADialogWithoutCancelButton() throws Exception {
         var window = show(new StackPane());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // ButtonType.NO would count as a cancel button
             var dialog = dialog(ButtonType.YES, ButtonType.APPLY);
             dialog.initOwner(window);
@@ -142,22 +142,22 @@ public class DialogBackTest {
     @FxTest
     public void closesWhatIsOpenInsideTheDialogFirst() throws Exception {
         var window = show(new StackPane());
-        var combo = FxTester.runAndWait(() -> {
+        var combo = FxTestToolkit.runAndWait(() -> {
             var created = new ComboBox<String>();
             created.getItems().addAll("One", "Two");
             return created;
         });
-        var dialog = FxTester.runAndWait(() -> {
+        var dialog = FxTestToolkit.runAndWait(() -> {
             var created = dialog(ButtonType.OK, ButtonType.CANCEL);
             created.getDialogPane().setContent(combo);
             created.initOwner(window);
             created.show();
             return created;
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(combo::show);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(combo::show);
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(combo.isShowing());
             assertTrue(MobileTheme.hidePopup(window));
             assertFalse(combo.isShowing());
@@ -171,7 +171,7 @@ public class DialogBackTest {
     @FxTest
     public void closesAlertsWithoutOwnerTheTopmostFirst() throws Exception {
         var window = show(new StackPane());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var first = new Alert(Alert.AlertType.CONFIRMATION, "First");
             var second = new Alert(Alert.AlertType.CONFIRMATION, "Second");
             first.show();
@@ -189,7 +189,7 @@ public class DialogBackTest {
     @FxTest
     public void closesADialogOverADialogFirst() throws Exception {
         var window = show(new StackPane());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var outer = dialog(ButtonType.OK, ButtonType.CANCEL);
             outer.initOwner(window);
             outer.show();
@@ -206,15 +206,15 @@ public class DialogBackTest {
 
     @FxTest
     public void leavesPopupsOfTheWindowAndOtherStagesAsBefore() throws Exception {
-        var combo = FxTester.runAndWait(() -> {
+        var combo = FxTestToolkit.runAndWait(() -> {
             var created = new ComboBox<String>();
             created.getItems().addAll("One", "Two");
             return created;
         });
         var window = show(new StackPane(combo));
-        FxTester.runAndWait(combo::show);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(combo::show);
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(combo.isShowing());
             assertTrue(MobileTheme.hidePopup(window));
             assertFalse(combo.isShowing());
@@ -237,13 +237,13 @@ public class DialogBackTest {
 
     @FxTest
     public void shellClosesTheDialogBeforeThePage() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell());
-        var page = FxTester.runAndWait(() -> page(new StackPane()));
-        FxTester.runAndWait(() -> shell.addTab("Root", Icons.CHECK, page(new StackPane())));
+        var shell = FxTestToolkit.runAndWait(() -> new Shell());
+        var page = FxTestToolkit.runAndWait(() -> page(new StackPane()));
+        FxTestToolkit.runAndWait(() -> shell.addTab("Root", Icons.CHECK, page(new StackPane())));
         var window = show(shell);
-        FxTester.runAndWait(() -> shell.push(page));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> shell.push(page));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var dialog = dialog(ButtonType.OK, ButtonType.CANCEL);
             dialog.initOwner(window);
             dialog.show();
@@ -265,12 +265,12 @@ public class DialogBackTest {
     }
 
     private static Window show(Parent root) throws Exception {
-        var scene = FxTester.showScene(() -> {
+        var scene = FxTestToolkit.showScene(() -> {
             var created = new Scene(root);
             created.getPreferences().setReducedMotion(true);
             return created;
         }, 393, 700);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         return scene.getWindow();
     }
 

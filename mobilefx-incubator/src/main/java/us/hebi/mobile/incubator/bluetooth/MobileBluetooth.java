@@ -150,7 +150,7 @@ public final class MobileBluetooth {
      * DENIED on the desktop
      */
     public static PermissionStatus checkPermission() {
-        return permission().check();
+        return getPermission().check();
     }
 
     /**
@@ -162,7 +162,7 @@ public final class MobileBluetooth {
      * host's main thread on Android and the central's queue on iOS
      */
     public static CompletableFuture<PermissionStatus> requestPermission() {
-        return permission().request();
+        return getPermission().request();
     }
 
     /**
@@ -196,7 +196,7 @@ public final class MobileBluetooth {
         if (MobilePlatform.isMobile()) {
             start(session);
         } else {
-            session.fail(failure(FAILURE_UNSUPPORTED, null));
+            session.fail(createException(FAILURE_UNSUPPORTED, null));
         }
         return session;
     }
@@ -236,7 +236,7 @@ public final class MobileBluetooth {
             throw new IllegalArgumentException("timeout " + timeout + " " + unit);
         }
         if (!MobilePlatform.isMobile()) {
-            return CompletableFuture.failedFuture(failure(FAILURE_UNSUPPORTED, null));
+            return CompletableFuture.failedFuture(createException(FAILURE_UNSUPPORTED, null));
         }
         checkDeviceId(deviceId, MobilePlatform.isAndroid());
         return BleConnection.open(deviceId, Duration.ofNanos(unit.toNanos(timeout)));
@@ -299,15 +299,15 @@ public final class MobileBluetooth {
         }
     }
 
-    // The services the system scans for, empty for all, null while it does not scan
-    static Set<UUID> scannedServices() {
+    // The services in the scan of the system. Empty if it scans for all, null if there is no scan
+    static Set<UUID> getScannedServices() {
         synchronized (lock) {
             return scanned;
         }
     }
 
-    static void update(AdapterState state) {
-        int failure = failureOf(state);
+    static void deliverAdapterState(AdapterState state) {
+        int failure = getFailureCode(state);
         List<ScanSession> failed = List.of();
         boolean report;
         synchronized (lock) {
@@ -325,7 +325,7 @@ public final class MobileBluetooth {
             }
         }
         for (ScanSession session : failed) {
-            session.fail(failure(failure, null));
+            session.fail(createException(failure, null));
         }
         if (report) {
             listeners.deliver(listener -> listener.onAdapterState(state));
@@ -344,7 +344,7 @@ public final class MobileBluetooth {
 
     // One of the natives' codes, with the system's text or null
     static void fail(int code, String reason) {
-        MobileServiceException failure = failure(code,
+        MobileServiceException failure = createException(code,
                 "the system refused the scan" + (reason != null ? ": " + reason : ""));
         List<ScanSession> failed;
         synchronized (lock) {
@@ -358,8 +358,8 @@ public final class MobileBluetooth {
         }
     }
 
-    // The natives' code of a state that ends a scan, -1 for none
-    private static int failureOf(AdapterState state) {
+    // The failure code for a state that ends the scan, -1 if the scan can go on
+    private static int getFailureCode(AdapterState state) {
         switch (state) {
             case UNSUPPORTED:
                 return FAILURE_UNSUPPORTED;
@@ -372,8 +372,8 @@ public final class MobileBluetooth {
         }
     }
 
-    // One of the natives' codes, with failed as the text of a FAILURE_FAILED
-    static MobileServiceException failure(int code, String failed) {
+    // Converts a failure code of the native code. The failed text is only used for FAILURE_FAILED
+    static MobileServiceException createException(int code, String failed) {
         switch (code) {
             case FAILURE_UNSUPPORTED:
                 return new MobileServiceException(Reason.UNAVAILABLE, "no Bluetooth LE on this device");
@@ -389,13 +389,13 @@ public final class MobileBluetooth {
         }
     }
 
-    private static MobilePermission permission() {
+    private static MobilePermission getPermission() {
         if (!MobilePlatform.isAndroid()) {
             return IOS_BLUETOOTH;
         }
         return sdk0() >= 31
-                ? MobilePermission.android(BLUETOOTH_SCAN, BLUETOOTH_CONNECT)
-                : MobilePermission.android(FINE_LOCATION);
+                ? MobilePermission.ofAndroid(BLUETOOTH_SCAN, BLUETOOTH_CONNECT)
+                : MobilePermission.ofAndroid(FINE_LOCATION);
     }
 
     // Upcalls on the OS's thread, which the natives attach to the image
@@ -403,7 +403,7 @@ public final class MobileBluetooth {
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onAdapterState(IsolateThread thread, int state) {
-        update(AdapterState.values()[state]);
+        deliverAdapterState(AdapterState.values()[state]);
     }
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
@@ -416,7 +416,7 @@ public final class MobileBluetooth {
         }
         deliver(new ScanResult(CTypeConversion.toJavaString(deviceId),
                 name.isNull() ? null : CTypeConversion.toJavaString(name), rssi,
-                ScanResult.uuids(CTypeConversion.toJavaString(services)), ScanResult.manufacturerData(packed), nanos));
+                ScanResult.parseUuids(CTypeConversion.toJavaString(services)), ScanResult.parseManufacturerData(packed), nanos));
     }
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
@@ -443,56 +443,56 @@ public final class MobileBluetooth {
 
     private static final Object lock = new Object();
     private static final Listeners<AdapterStateListener> listeners = new Listeners<>();
-    private static AdapterState last; // the one handed out last
-    private static boolean watched; // the OS reported since the first listener
-    private static final List<ScanSession> sessions = new ArrayList<>(); // the open ones
-    private static Set<UUID> scanned; // see scannedServices
+    private static AdapterState last; // the last state passed to the listeners
+    private static boolean watched; // whether the system has reported a state since the first listener
+    private static final List<ScanSession> sessions = new ArrayList<>(); // only the open ones
+    private static Set<UUID> scanned; // see getScannedServices
 
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // The ordinal of AdapterState
     private static int state0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return AdapterState.UNSUPPORTED.ordinal();
     }
 
     private static void watch0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void unwatch0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // The comma separated UUIDs, "" for all. Restarts a running scan
     private static void startScan0(String services) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void stopScan0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // Android only: Build.VERSION.SDK_INT
     private static int sdk0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // iOS only: the ordinal of PermissionStatus
     private static int permission0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return PermissionStatus.DENIED.ordinal();
     }
 
     // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows later
     private static int request0(long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
@@ -554,7 +554,7 @@ final class MobileBluetoothIos {
     private static native int permission0();
 
     @Substitute
-    @CFunction("mobile_bluetooth_request")
+    @CFunction("mobile_bluetooth_request_permission")
     private static native int request0(long request);
 
 }

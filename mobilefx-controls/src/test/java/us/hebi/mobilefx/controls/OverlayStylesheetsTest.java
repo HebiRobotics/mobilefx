@@ -5,7 +5,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -22,16 +22,16 @@ public class OverlayStylesheetsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void sheetTakesTheStylesheetOfTheShell() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var from = new Label("From");
             var root = root(from);
             var inSheet = label();
-            var sheet = new BottomSheet("Sheet").content(inSheet);
+            var sheet = new BottomSheet("Sheet").add(inSheet);
             sheet.show(from);
             root.applyCss();
             assertEquals(new Insets(7), inSheet.getPadding());
@@ -41,7 +41,7 @@ public class OverlayStylesheetsTest {
 
     @FxTest
     public void snackbarTakesTheStylesheetOfTheShell() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var from = new Label("From");
             var root = root(from);
             var snackbar = new Snackbar("Saved");

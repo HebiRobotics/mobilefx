@@ -2,7 +2,7 @@ package us.hebi.mobilefx.controls;
 
 import javafx.scene.Scene;
 import javafx.util.Duration;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -21,7 +21,7 @@ public class Pulses {
         var pulses = new AtomicInteger();
         Runnable pulsed = pulses::incrementAndGet;
         scene.addPostLayoutPulseListener(pulsed);
-        FxTester.advance(duration);
+        FxTestToolkit.advance(duration);
         scene.removePostLayoutPulseListener(pulsed);
         return pulses.get();
     }
@@ -29,8 +29,8 @@ public class Pulses {
     /**
      * Returns once 100 ms went by without a pulse, e.g. past the motion that a test class before left running
      */
-    public static void waitForRest(Scene scene) throws Exception {
-        FxTester.waitFor(() -> countPulses(scene, Duration.millis(100)) == 0);
+    public static void waitUntilNoPulses(Scene scene) throws Exception {
+        FxTestToolkit.waitFor(() -> countPulses(scene, Duration.millis(100)) == 0);
     }
 
 }

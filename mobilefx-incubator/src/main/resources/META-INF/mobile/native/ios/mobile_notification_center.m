@@ -14,7 +14,7 @@ static void (^registration)(NSData *token, NSError *error);
 static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT; // guards the three
 
 // Main thread
-static void arrived(int kind, NSString *identifier, NSDictionary *userInfo) {
+static void passEvent(int kind, NSString *identifier, NSDictionary *userInfo) {
     BOOL visible = UIApplication.sharedApplication.applicationState != UIApplicationStateBackground;
     os_unfair_lock_lock(&lock);
     MobileCenterHandler handler = handlers[kind];
@@ -58,7 +58,7 @@ static MobileNotificationCenterDelegate *centerDelegate; // kept for the process
         id aps = userInfo[@"aps"];
         id background = [aps isKindOfClass:NSDictionary.class] ? aps[@"content-available"] : nil;
         if (![background respondsToSelector:@selector(intValue)] || [background intValue] != 1) {
-            arrived(MOBILE_CENTER_REMOTE, notification.request.identifier, userInfo);
+            passEvent(MOBILE_CENTER_REMOTE, notification.request.identifier, userInfo);
         }
         completionHandler(UNNotificationPresentationOptionNone);
         return;
@@ -70,7 +70,7 @@ static MobileNotificationCenterDelegate *centerDelegate; // kept for the process
          withCompletionHandler:(void (^)(void))completionHandler {
     if ([response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier]) {
         UNNotificationRequest *request = response.notification.request;
-        arrived(isRemote(response.notification) ? MOBILE_CENTER_REMOTE_TAP : MOBILE_CENTER_LOCAL_TAP, request.identifier,
+        passEvent(isRemote(response.notification) ? MOBILE_CENTER_REMOTE_TAP : MOBILE_CENTER_LOCAL_TAP, request.identifier,
                 request.content.userInfo);
     }
     completionHandler();
@@ -78,8 +78,8 @@ static MobileNotificationCenterDelegate *centerDelegate; // kept for the process
 
 @end
 
-// The app delegate's, main thread
-static void registered(NSData *token) {
+// The next three functions handle the calls of the app delegate, on the main thread
+static void onRegistered(NSData *token) {
     os_unfair_lock_lock(&lock);
     void (^handler)(NSData *, NSError *) = registration;
     os_unfair_lock_unlock(&lock);
@@ -88,7 +88,7 @@ static void registered(NSData *token) {
     }
 }
 
-static void failed(NSError *error) {
+static void onRegistrationFailed(NSError *error) {
     os_unfair_lock_lock(&lock);
     void (^handler)(NSData *, NSError *) = registration;
     os_unfair_lock_unlock(&lock);
@@ -97,8 +97,8 @@ static void failed(NSError *error) {
     }
 }
 
-static void received(NSDictionary *userInfo) {
-    arrived(MOBILE_CENTER_REMOTE, nil, userInfo);
+static void onRemoteNotification(NSDictionary *userInfo) {
+    passEvent(MOBILE_CENTER_REMOTE, nil, userInfo);
 }
 
 // Called by mobile_platform_observe on the main thread, before the launch ends when the host starts the image in
@@ -106,7 +106,7 @@ static void received(NSDictionary *userInfo) {
 void mobile_platform_observe_notifications(void) {
     centerDelegate = [MobileNotificationCenterDelegate new];
     UNUserNotificationCenter.currentNotificationCenter.delegate = centerDelegate;
-    mobile_platform_set_remote_notification_handlers(registered, failed, received);
+    mobile_platform_set_remote_notification_handlers(onRegistered, onRegistrationFailed, onRemoteNotification);
 }
 
 void mobile_notification_center_listen(int kind, MobileCenterHandler handler) {

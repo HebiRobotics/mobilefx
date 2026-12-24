@@ -20,8 +20,8 @@ public final class EmailPage extends Page {
     public EmailPage() {
         super("Sign in");
         email.setPromptText("name@company.com");
-        var field = email.getField();
-        InputTraits.setKeyboard(field, InputTraits.Keys.EMAIL);
+        var field = email.getEditor();
+        InputTraits.setKeyboardType(field, InputTraits.KeyboardType.EMAIL);
         InputTraits.setContentType(field, InputTraits.ContentType.EMAIL);
         InputTraits.setCapitalization(field, InputTraits.Capitalization.NONE);
         InputTraits.setAutocorrect(field, false);
@@ -33,11 +33,11 @@ public final class EmailPage extends Page {
         email.textProperty().addListener((obs, old, text) -> email.setProblem(null));
         password.getStyleClass().addAll(Styles.FLAT, Styles.FILL_WIDTH);
         password.setOnAction(event -> Snackbar.show(password, "Not part of this demo"));
-        var headline = TextRole.TITLE_2.label("Sign in with your work email");
+        var headline = TextRole.TITLE_2.createLabel("Sign in with your work email");
         headline.setWrapText(true);
-        var content = new VBox(SignInApp.step(1), headline, email, proceed, password);
+        var content = new VBox(SignInSteps.createProgress(1), headline, email, proceed, password);
         content.getStyleClass().add("sign-in");
-        content.getStylesheets().add(SignInApp.STYLESHEET);
+        content.getStylesheets().add(SignInSteps.STYLESHEET);
         setContent(content);
         setTabBarVisible(false);
     }

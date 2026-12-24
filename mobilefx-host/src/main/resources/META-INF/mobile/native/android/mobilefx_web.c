@@ -135,7 +135,7 @@ void mobilefx_web_set_autoplay(int id, int on) {
 
 // Sends the asset origin's requests to the image or not, called directly by the image
 void mobilefx_web_set_assets(int id, int on) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setAssets", "(IZ)V", (jint) id, (jboolean) (on != 0));
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setAssetsEnabled", "(IZ)V", (jint) id, (jboolean) (on != 0));
 }
 
 // Sets the user agent, NULL for the WebView's own. Called directly by the image
@@ -155,7 +155,7 @@ void mobilefx_web_set_font_scale(int id, double scale) {
 
 // Goes back for -1 and forward for 1 if there is a page in that direction, called directly by the image
 void mobilefx_web_go(int id, int direction) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "go", "(II)V", (jint) id, (jint) direction);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "goInHistory", "(II)V", (jint) id, (jint) direction);
 }
 
 // Runs a script, called directly by the image. nativeScriptResult answers with the call
@@ -171,18 +171,18 @@ void mobilefx_web_set_functions(int id, const char *script) {
 
 // Hands a function call's reply to the page, called directly by the image
 void mobilefx_web_function_result(int id, long long call, const char *reply) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "functionResult", "(IJLjava/lang/String;)V", (jint) id,
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "replyToFunctionCall", "(IJLjava/lang/String;)V", (jint) id,
             (jlong) call, reply);
 }
 
-// Sets whether the image answers the page's dialogs, nonzero for all three. Called directly by the image
-void mobilefx_web_set_dialog_handlers(int id, int on) {
+// Sets whether the image answers the dialogs of the page, nonzero for all three. Called directly by the image
+void mobilefx_web_set_dialog_handler(int id, int on) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setDialogHandlers", "(II)V", (jint) id, (jint) on);
 }
 
 // Answers a dialog, text only for a prompt with ok. Called directly by the image
 void mobilefx_web_dialog_result(int id, long long call, int ok, const char *text) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "dialogResult", "(IJZLjava/lang/String;)V", (jint) id,
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "answerDialog", "(IJZLjava/lang/String;)V", (jint) id,
             (jlong) call, (jboolean) (ok != 0), text);
 }
 
@@ -194,7 +194,7 @@ void mobilefx_web_set_navigation_handler(int id, int on) {
 
 // Allows or denies a navigation, called directly by the image
 void mobilefx_web_navigation_result(int id, long long call, int allow) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "navigationResult", "(IJZ)V", (jint) id, (jlong) call,
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "answerNavigation", "(IJZ)V", (jint) id, (jlong) call,
             (jboolean) (allow != 0));
 }
 
@@ -206,7 +206,7 @@ void mobilefx_web_set_permission_handler(int id, int on) {
 
 // Grants or denies a permission request, called directly by the image
 void mobilefx_web_permission_result(int id, long long call, int granted) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "permissionResult", "(IJZ)V", (jint) id, (jlong) call,
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "answerPermissionRequest", "(IJZ)V", (jint) id, (jlong) call,
             (jboolean) (granted != 0));
 }
 
@@ -218,7 +218,7 @@ void mobilefx_web_set_http_auth_handler(int id, int on) {
 
 // Logs in or cancels a login, user and password only with ok. Called directly by the image
 void mobilefx_web_http_auth_result(int id, long long call, int ok, const char *user, const char *password) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "httpAuthResult",
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "answerHttpAuth",
             "(IJZLjava/lang/String;Ljava/lang/String;)V", (jint) id, (jlong) call, (jboolean) (ok != 0), user, password);
 }
 

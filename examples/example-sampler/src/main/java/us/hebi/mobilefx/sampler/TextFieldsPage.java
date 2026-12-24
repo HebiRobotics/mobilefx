@@ -18,10 +18,10 @@ import us.hebi.mobilefx.controls.Styles;
 import java.util.List;
 import java.util.stream.IntStream;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.column;
-import static us.hebi.mobilefx.sampler.SamplerPages.group;
-import static us.hebi.mobilefx.sampler.SamplerPages.joined;
-import static us.hebi.mobilefx.sampler.SamplerPages.section;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createColumn;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createGroupHeader;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createPage;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
  * Text fields and forms, and the input masks of a payment
@@ -32,10 +32,10 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 final class TextFieldsPage {
 
     static Region create() {
-        return joined(textInput(), group("Forms"), forms());
+        return createPage(createTextInput(), createGroupHeader("Forms"), createForms());
     }
 
-    private static Region textInput() {
+    private static Region createTextInput() {
         var prompt = new TextField();
         prompt.setPromptText("Prompt text");
         // with text, so Android's floating label sits on the outline
@@ -77,62 +77,63 @@ final class TextFieldsPage {
         code.setAccessibleText("Verification code");
         code.setOnComplete(event -> code.setInvalid(code.getCode().equals("000000")));
         var serial = new FormField("Pattern mask", "11870042");
-        InputMasks.install(serial.getField(), InputMasks.pattern("####-####"));
+        InputMasks.install(serial.getEditor(), InputMasks.pattern("####-####"));
         var phone = new FormField("Phone mask", "+41 79 123 45 67");
-        InputMasks.install(phone.getField(), InputMasks.phone());
-        // a form whose return key moves on to the next field, after the rows above too, with a name in words and a
-        // login the system fills in
+        InputMasks.install(phone.getEditor(), InputMasks.phone());
+        // A form where the return key moves to the next field. The name capitalizes each word, and the system can fill
+        // in the login.
         var formName = new FormField("Name", "");
-        InputTraits.setContentType(formName.getField(), InputTraits.ContentType.NAME);
-        InputTraits.setCapitalization(formName.getField(), InputTraits.Capitalization.WORDS);
-        InputTraits.setAutocorrect(formName.getField(), false);
-        InputTraits.setReturnKey(formName.getField(), InputTraits.ReturnKey.NEXT);
+        InputTraits.setContentType(formName.getEditor(), InputTraits.ContentType.NAME);
+        InputTraits.setCapitalization(formName.getEditor(), InputTraits.Capitalization.WORDS);
+        InputTraits.setAutocorrect(formName.getEditor(), false);
+        InputTraits.setReturnKey(formName.getEditor(), InputTraits.ReturnKey.NEXT);
         var formEmail = new FormField("Email", "");
-        InputTraits.setKeyboard(formEmail.getField(), InputTraits.Keys.EMAIL);
-        InputTraits.setReturnKey(formEmail.getField(), InputTraits.ReturnKey.NEXT);
-        InputTraits.setContentType(formEmail.getField(), InputTraits.ContentType.USERNAME);
+        InputTraits.setKeyboardType(formEmail.getEditor(), InputTraits.KeyboardType.EMAIL);
+        InputTraits.setReturnKey(formEmail.getEditor(), InputTraits.ReturnKey.NEXT);
+        InputTraits.setContentType(formEmail.getEditor(), InputTraits.ContentType.USERNAME);
         var formPassword = FormField.secure();
         formPassword.setLabel("Password");
-        InputTraits.setReturnKey(formPassword.getField(), InputTraits.ReturnKey.DONE);
-        // a chat composer, after the rows above too
+        InputTraits.setReturnKey(formPassword.getEditor(), InputTraits.ReturnKey.DONE);
+        // a text area that grows like the one in a chat
         var composer = new TextArea("Growing text area\nwith two lines");
         composer.setWrapText(true);
         composer.setPrefRowCount(1);
         InputTraits.setMaxRows(composer, 4);
-        return column(
-                section("Fields", "TextField"), new TextField("Text"), prompt, labeled, disabled,
-                section("Passwords", "PasswordField"), password,
-                section("Text areas", "TextArea"), area,
-                section("Search bars", "SearchBar"), new SearchBar(), query,
-                section("Read only", "TextField · TextArea"), readOnly, readOnlyArea,
-                section("Icons, prefix and suffix", "FormField"), search, clearable, price, weight, description, secret,
-                section("One-time code, 000000 is wrong", "OneTimeCodeField"), code,
-                section("Input masks", "InputMasks"), serial, phone,
-                section("Return keys: Next, Next, Done", "InputTraits"), formName, formEmail, formPassword,
-                section("Growing text area", "TextArea"), composer);
+        return createColumn(
+                createSectionTitle("Fields", "TextField"), new TextField("Text"), prompt, labeled, disabled,
+                createSectionTitle("Passwords", "PasswordField"), password,
+                createSectionTitle("Text areas", "TextArea"), area,
+                createSectionTitle("Search bars", "SearchBar"), new SearchBar(), query,
+                createSectionTitle("Read only", "TextField · TextArea"), readOnly, readOnlyArea,
+                createSectionTitle("Icons, prefix, and suffix", "FormField"), search, clearable, price, weight, description, secret,
+                createSectionTitle("One-time code, 000000 is wrong", "OneTimeCodeField"), code,
+                createSectionTitle("Input masks", "InputMasks"), serial, phone,
+                createSectionTitle("Return keys: Next, Next, Done", "InputTraits"), formName, formEmail, formPassword,
+                createSectionTitle("Growing text area", "TextArea"), composer);
     }
 
-    // the masks of a payment's fields: a card number that switches to American Express' groups, an IBAN, and a phone
-    static Region inputMasks() {
+    // the input masks for a payment: a card number that also supports the groups of American Express, an IBAN, and a
+    // phone number
+    static Region createInputMasks() {
         var card = new FormField("Card number", "");
-        InputMasks.install(card.getField(), InputMasks.card());
+        InputMasks.install(card.getEditor(), InputMasks.card());
         var iban = new FormField("IBAN", "DE89370400440532013000");
-        InputMasks.install(iban.getField(), InputMasks.iban());
+        InputMasks.install(iban.getEditor(), InputMasks.iban());
         var phone = new FormField("Phone", "+41 79 123 45 67");
-        InputMasks.install(phone.getField(), InputMasks.phone());
-        return column(section("Card, IBAN and phone", "InputMasks"), card, iban, phone);
+        InputMasks.install(phone.getEditor(), InputMasks.phone());
+        return createColumn(createSectionTitle("Card, IBAN, and phone", "InputMasks"), card, iban, phone);
     }
 
-    // A tall text view in a scrolling page: a field at the page's top, where the edit menu has no room above
-    // it, and a 600 pt area, whose Select All with the keyboard up has room neither above nor below
-    static Region editMenu() {
+    // A tall text area in a scrolling page. The edit menu has no room above the field at the top of the page. After
+    // Select All in the area of 600 pt, the menu has no room above or below while the keyboard is open.
+    static Region createEditMenuFields() {
         var area = new TextArea(String.join("\n", IntStream.rangeClosed(1, 60).mapToObj(i -> "Text line " + i).toList()));
         area.setMinHeight(600);
         area.setMaxHeight(600);
-        return column(new TextField("Text field"), area);
+        return createColumn(new TextField("Text field"), area);
     }
 
-    private static Region forms() {
+    private static Region createForms() {
         var field = new FormField("Address", "10.0.0.");
         field.setProblem("Not an IP address");
         // Compose's filled TextField on Android, iOS's one field. Last, so the rows above stay where they are.
@@ -167,8 +168,8 @@ final class TextFieldsPage {
         var comment = FormField.multiline();
         comment.setLabel("Comment");
         comment.setMinRows(3);
-        // the keyboard's Send posts it instead of a new line
-        InputTraits.setReturnKey(comment.getField(), InputTraits.ReturnKey.SEND);
+        // the Send key of the keyboard posts the comment instead of adding a new line
+        InputTraits.setReturnKey(comment.getEditor(), InputTraits.ReturnKey.SEND);
         comment.setOnAction(event -> {
             if (comment.getText().isBlank()) {
                 return;
@@ -177,10 +178,10 @@ final class TextFieldsPage {
             Snackbar.show(comment, "Comment sent");
             comment.setText("");
         });
-        return column(section("Form fields", "FormField"), new FormField("Name", "Alex"), field,
-                section("Filled fields", "TextField"), filledName, filledEmail, filledPassword,
-                section("Placeholders", "FormField"), address, name,
-                section("Multiline", "FormField"), notes, steps, comment);
+        return createColumn(createSectionTitle("Form fields", "FormField"), new FormField("Name", "Alex"), field,
+                createSectionTitle("Filled fields", "TextField"), filledName, filledEmail, filledPassword,
+                createSectionTitle("Placeholders", "FormField"), address, name,
+                createSectionTitle("Multiline", "FormField"), notes, steps, comment);
     }
 
     private TextFieldsPage() {

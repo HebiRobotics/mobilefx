@@ -30,8 +30,8 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
         }
         // replaces the parts of the other theme's skin, which Control leaves when the skin changes
         getChildren().setAll(track, indicator);
-        loop.setCycle(cycle());
-        registerChangeListener(motionSchemeProperty(), obs -> loop.setCycle(cycle()));
+        loop.setCycle(getCycleDuration());
+        registerChangeListener(motionSchemeProperty(), obs -> loop.setCycle(getCycleDuration()));
     }
 
     @Override
@@ -56,7 +56,7 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
     }
 
     @Override
-    void place() {
+    void placeParts() {
         var control = getSkinnable();
         double x = control.snappedLeftInset();
         double y = control.snappedTopInset();
@@ -74,9 +74,9 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
         if (control.isIndeterminate()) {
             track.setVisible(false);
             if (loop.isRunning() && isCompose()) {
-                placeCompose(loop.fraction() * COMPOSE_CYCLE.toMillis());
+                placeCompose(loop.getFraction() * COMPOSE_CYCLE.toMillis());
             } else if (loop.isRunning()) {
-                placeIndeterminate(loop.fraction() * Motion.CIRCULAR_INDETERMINATE.toMillis());
+                placeIndeterminate(loop.getFraction() * Motion.CIRCULAR_INDETERMINATE.toMillis());
             } else {
                 setArc(indicator, STILL_TAIL, STILL_HEAD);
             }
@@ -125,7 +125,7 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
         return getMotionScheme() != MobileTheme.AndroidMotion.VIEWS;
     }
 
-    Duration cycle() {
+    Duration getCycleDuration() {
         return isCompose() ? COMPOSE_CYCLE : Motion.CIRCULAR_INDETERMINATE;
     }
 

@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * The texture upload cost of the spectrogram in a real window, fed a sweep in real time: render and FX thread CPU and
- * allocations per frame of {@link SpectrogramView}'s uploads. Runs alone in its JVM, since it starts the desktop
+ * allocations per frame of {@link Spectrogram}'s uploads. Runs alone in its JVM, since it starts the desktop
  * toolkit rather than the headless one.
  */
 @EnabledIfSystemProperty(named = "mobilefx.benchmarks", matches = "true")
@@ -27,7 +27,7 @@ public class SpectrogramUploadTest {
         Platform.startup(() -> {
             // the app's theme and stylesheets, which set the grid and the axes' ticks
             MobileTheme.install();
-            var view = new SpectrogramView();
+            var view = new Spectrogram();
             var chart = view.createChart();
             chart.getStyleClass().add("spectrogram-chart");
             var page = new StackPane(chart);
@@ -46,7 +46,7 @@ public class SpectrogramUploadTest {
 
     private static class Meter extends AnimationTimer {
 
-        Meter(SpectrogramView view, Stage stage, CompletableFuture<String> result) {
+        Meter(Spectrogram view, Stage stage, CompletableFuture<String> result) {
             this.view = view;
             this.stage = stage;
             this.result = result;
@@ -100,7 +100,7 @@ public class SpectrogramUploadTest {
                     .findFirst().orElseThrow().threadId();
         }
 
-        private final SpectrogramView view;
+        private final Spectrogram view;
         private final Stage stage;
         private final CompletableFuture<String> result;
         private final com.sun.management.ThreadMXBean threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();

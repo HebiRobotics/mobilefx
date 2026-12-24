@@ -27,12 +27,12 @@ public final class DalvikPushService extends FirebaseMessagingService {
 
     @Override
     public void onMessageReceived(RemoteMessage message) {
-        DalvikPush.received(this, message);
+        DalvikPush.deliverMessage(this, message);
     }
 
     @Override
     public void onNewToken(String token) {
-        DalvikPush.newToken(token);
+        DalvikPush.deliverToken(token);
     }
 
 }

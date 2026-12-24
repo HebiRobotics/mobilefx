@@ -43,14 +43,14 @@ public class ListDetailPage extends Page {
      * Shows a sibling of the detail, such as the next module. The sibling replaces the detail in its pane, or acts as
      * Shell.replace of a pushed detail, which slides in from the side it comes from
      *
-     * @param next true when it comes from the right
+     * @param direction NEXT when it comes from the right
      */
-    public void showDetail(Page detail, boolean next) {
-        show(detail, next);
+    public void showDetail(Page detail, Shell.SlideDirection direction) {
+        show(detail, Objects.requireNonNull(direction, "direction"));
     }
 
-    // without motion for a null next
-    private void show(Page detail, Boolean next) {
+    // without motion for a null direction
+    private void show(Page detail, Shell.SlideDirection direction) {
         if (detail == getDetail()) {
             // back to the detail under the pages pushed in its pane
             if (detail != null && !paneStack.isEmpty() && getShell() != null) {
@@ -59,7 +59,7 @@ public class ListDetailPage extends Page {
             return;
         }
         if (getShell() != null) {
-            getShell().showDetail(this, detail, next);
+            getShell().showDetail(this, detail, direction);
         } else {
             swapPane(() -> setDetail(detail), () -> {});
         }
@@ -131,7 +131,7 @@ public class ListDetailPage extends Page {
      */
     @Override
     public boolean onBack() {
-        var shown = isTiled() ? paneTop() : null;
+        var shown = isTiled() ? getTopPanePage() : null;
         if (shown != null && shown.onBack() || list.onBack()) {
             return true;
         }
@@ -149,7 +149,7 @@ public class ListDetailPage extends Page {
     @Override
     public void onShow() {
         showing = true;
-        for (Page pane : panes()) {
+        for (Page pane : getPanes()) {
             pane.onShow();
         }
     }
@@ -157,38 +157,38 @@ public class ListDetailPage extends Page {
     @Override
     public void onHide() {
         showing = false;
-        for (Page pane : panes()) {
+        for (Page pane : getPanes()) {
             pane.onHide();
         }
     }
 
     @Override
     public void onRemoved() {
-        clearPane();
-        gone.addAll(panes());
+        clearPaneStack();
+        gone.addAll(getPanes());
         removeGone();
     }
 
-    // the showing pages, the list beside the detail or the placeholder while tiled
-    List<Page> panes() {
+    // the pages on the screen. The list, and while tiled also the detail or the placeholder.
+    List<Page> getPanes() {
         if (!isTiled()) {
             return List.of(list);
         }
-        return List.of(list, getDetail() != null ? paneTop() : placeholder);
+        return List.of(list, getDetail() != null ? getTopPanePage() : placeholder);
     }
 
-    // whose bottom bar takes the shell's slot
-    Page bottomPane() {
-        return isTiled() && getDetail() != null ? paneTop() : list;
+    // the page whose bottom bar the shell shows
+    Page getBottomBarPage() {
+        return isTiled() && getDetail() != null ? getTopPanePage() : list;
     }
 
-    // the page on top of the detail's stack in its pane
-    Page paneTop() {
+    // the page on top of the stack in the detail pane
+    Page getTopPanePage() {
         return paneStack.isEmpty() ? getDetail() : paneStack.peek();
     }
 
-    // the pages pushed above the detail in its pane, the top first
-    Deque<Page> paneStack() {
+    // the pages pushed above the detail in the detail pane, the top first
+    Deque<Page> getPaneStack() {
         return paneStack;
     }
 
@@ -200,7 +200,7 @@ public class ListDetailPage extends Page {
     // a new detail removes the pages pushed above the old one
     void setDetail(Page detail) {
         Page old = getDetail();
-        clearPane();
+        clearPaneStack();
         this.detail.set(detail);
         if (isTiled() && old != null && old != detail) {
             gone.add(old);
@@ -221,11 +221,11 @@ public class ListDetailPage extends Page {
     }
 
     void popPaneToDetail() {
-        clearPane();
+        clearPaneStack();
     }
 
     // the pages pushed above the detail leave its pane and the shell
-    void clearPane() {
+    void clearPaneStack() {
         while (!paneStack.isEmpty()) {
             popPane();
         }
@@ -242,13 +242,13 @@ public class ListDetailPage extends Page {
     void swapPane(Runnable change, Runnable rebuild) {
         boolean swap = isTiled() && showing;
         if (swap) {
-            panes().getLast().onHide();
+            getPanes().getLast().onHide();
         }
         change.run();
         rebuild.run();
         removeGone();
         if (swap) {
-            panes().getLast().onShow();
+            getPanes().getLast().onShow();
         }
     }
 

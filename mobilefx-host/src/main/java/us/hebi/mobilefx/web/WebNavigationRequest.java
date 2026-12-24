@@ -1,0 +1,34 @@
+package us.hebi.mobilefx.web;
+
+/**
+ * WebNavigationRequest: a main-frame navigation of the page that the view's navigation handler allows or denies
+ *
+ * @author Florian Enner
+ * @since 20 Nov 2026
+ */
+public final class WebNavigationRequest {
+
+    WebNavigationRequest(String url, boolean userGesture) {
+        this.url = url;
+        this.userGesture = userGesture;
+    }
+
+    /** The url the page navigates to */
+    public String getUrl() {
+        return url;
+    }
+
+    /** Whether the user started it, by a tap on a link or a form submit */
+    public boolean isUserGesture() {
+        return userGesture;
+    }
+
+    @Override
+    public String toString() {
+        return String.format("WebNavigationRequest [url = %s, userGesture = %s]", url, userGesture);
+    }
+
+    private final String url;
+    private final boolean userGesture;
+
+}

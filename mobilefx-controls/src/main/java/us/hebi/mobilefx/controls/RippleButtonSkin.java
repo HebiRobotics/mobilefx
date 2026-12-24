@@ -21,7 +21,7 @@ public class RippleButtonSkin extends ButtonSkin {
 
     public RippleButtonSkin(Button control) {
         super(control);
-        ripple.follow(control);
+        ripple.install(control);
         getChildren().add(0, ripple);
         control.effectProperty().addListener(elevation);
         cacheShadow(control.getEffect());
@@ -29,7 +29,7 @@ public class RippleButtonSkin extends ButtonSkin {
 
     @Override
     public void dispose() {
-        ripple.unfollow();
+        ripple.uninstall();
         getSkinnable().effectProperty().removeListener(elevation);
         if (cachedShadow) {
             getSkinnable().setCache(false);

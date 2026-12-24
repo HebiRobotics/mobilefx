@@ -122,7 +122,7 @@ public class CardGrid extends Pane {
      * How many columns the current width has room for
      */
     public final int getColumns() {
-        return columns(getWidth());
+        return computeColumnCount(getWidth());
     }
 
     @Override
@@ -152,12 +152,12 @@ public class CardGrid extends Pane {
     protected double computePrefHeight(double width) {
         double w = width < 0 ? computePrefWidth(-1) : width;
         Insets insets = getInsets();
-        int columns = columns(w);
-        double cellWidth = cellWidth(w, columns);
+        int columns = computeColumnCount(w);
+        double cellWidth = computeCellWidth(w, columns);
         var cards = getManagedChildren();
         double height = 0;
         for (int row = 0; row * columns < cards.size(); row++) {
-            height += (row == 0 ? 0 : snapSpaceY(getVgap())) + rowHeight(cards, row * columns, columns, cellWidth);
+            height += (row == 0 ? 0 : snapSpaceY(getVgap())) + computeRowHeight(cards, row * columns, columns, cellWidth);
         }
         return insets.getTop() + height + insets.getBottom();
     }
@@ -165,13 +165,13 @@ public class CardGrid extends Pane {
     @Override
     protected void layoutChildren() {
         Insets insets = getInsets();
-        int columns = columns(getWidth());
-        double cellWidth = cellWidth(getWidth(), columns);
+        int columns = computeColumnCount(getWidth());
+        double cellWidth = computeCellWidth(getWidth(), columns);
         double gap = getHgap();
         var cards = getManagedChildren();
         double y = snapPositionY(insets.getTop());
         for (int row = 0; row * columns < cards.size(); row++) {
-            double height = rowHeight(cards, row * columns, columns, cellWidth);
+            double height = computeRowHeight(cards, row * columns, columns, cellWidth);
             for (int column = 0; column < columns && row * columns + column < cards.size(); column++) {
                 double left = insets.getLeft() + column * (cellWidth + gap);
                 double x = snapPositionX(left);
@@ -190,7 +190,7 @@ public class CardGrid extends Pane {
         return CSS_META_DATA;
     }
 
-    private int columns(double width) {
+    private int computeColumnCount(double width) {
         Insets insets = getInsets();
         double inside = width - insets.getLeft() - insets.getRight();
         double gap = getHgap();
@@ -198,13 +198,13 @@ public class CardGrid extends Pane {
         return getMaxColumns() > 0 ? Math.min(fit, getMaxColumns()) : fit;
     }
 
-    private double cellWidth(double width, int columns) {
+    private double computeCellWidth(double width, int columns) {
         Insets insets = getInsets();
         double inside = width - insets.getLeft() - insets.getRight();
         return Math.max(0, (inside - getHgap() * (columns - 1)) / columns);
     }
 
-    private double rowHeight(List<Node> cards, int from, int columns, double cellWidth) {
+    private double computeRowHeight(List<Node> cards, int from, int columns, double cellWidth) {
         if (getAspectRatio() > 0) {
             return snapSizeY(cellWidth / getAspectRatio());
         }
@@ -246,8 +246,8 @@ public class CardGrid extends Pane {
             requestLayout();
         }
     };
-    private static final CssMetaData<CardGrid, Number> HGAP = Css.size("-fx-hgap", 0.0, grid -> grid.hgap);
-    private static final CssMetaData<CardGrid, Number> VGAP = Css.size("-fx-vgap", 0.0, grid -> grid.vgap);
+    private static final CssMetaData<CardGrid, Number> HGAP = Css.createSize("-fx-hgap", 0.0, grid -> grid.hgap);
+    private static final CssMetaData<CardGrid, Number> VGAP = Css.createSize("-fx-vgap", 0.0, grid -> grid.vgap);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
             HGAP, VGAP);
 

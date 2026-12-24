@@ -8,7 +8,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -27,7 +27,7 @@ public class CubicBezierTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
@@ -66,7 +66,7 @@ public class CubicBezierTest {
         var rejected = new Region();
         rejected.getStyleClass().addAll("box", "rejected");
         // CSS transitions run only on a showing node
-        FxTester.showScene(() -> {
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(new HBox(overshoot, rejected));
             scene.getStylesheets().add(stylesheet("""
                     .box { -fx-translate-x: 0; -fx-pref-width: 10; -fx-pref-height: 10; }
@@ -76,10 +76,10 @@ public class CubicBezierTest {
                     """));
             return scene;
         }, 200, 100);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
 
         double[] max = new double[1];
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             new AnimationTimer() {
                 @Override
                 public void handle(long now) {
@@ -97,13 +97,13 @@ public class CubicBezierTest {
             assertEquals(100, rejected.getTranslateX());
             assertTrue(overshoot.getTranslateX() < 100, "starts a transition");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> overshoot.getTranslateX() == 100));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> overshoot.getTranslateX() == 100));
         // the curve peaks at 1.053, which a pulse every 16 ms nearly hits in the flat top
         assertEquals(105.3, max[0], 0.5);
     }
 
     private static List<String> parseErrors(String css) {
-        return FxTester.runAndWait(() -> {
+        return FxTestToolkit.runAndWait(() -> {
             var errors = CssParser.errorsProperty();
             errors.clear();
             new CssParser().parse(css);

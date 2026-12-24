@@ -5,7 +5,7 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextBoundsType;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -23,13 +23,13 @@ public class TextUtilsTest {
 
     @FxTest
     public void widthsMatchANewText() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (Font font : fonts()) {
                 for (String text : TEXTS) {
                     String what = font + " " + text;
                     double expected = newText(font, text, 0, TextBoundsType.LOGICAL).getLayoutBounds().getWidth();
-                    assertEquals(expected, TextUtils.JfxUtils.width(font, text), what);
-                    assertEquals(expected, TextUtils.textWidth(font, text), what);
+                    assertEquals(expected, TextUtils.JfxUtils.computeTextWidth(font, text), what);
+                    assertEquals(expected, TextUtils.computeTextWidth(font, text), what);
                     assertEquals(expected, TextUtils.getWidth(font, text), what);
                 }
             }
@@ -39,7 +39,7 @@ public class TextUtilsTest {
     @FxTest
     public void heightsMatchANewText() {
         var problems = new ArrayList<String>();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (Font font : fonts()) {
                 for (String text : TEXTS.subList(2, TEXTS.size())) {
                     for (double lineSpacing : new double[]{0, 7.5}) {
@@ -47,8 +47,8 @@ public class TextUtilsTest {
                             String what = font + " " + text + " " + lineSpacing + " " + boundsType;
                             double expected = newText(font, text, lineSpacing, boundsType).getLayoutBounds().getHeight();
                             double measured = TextUtils.getHeight(font, text, lineSpacing, boundsType);
-                            double fast = TextUtils.JfxUtils.height(font, text, lineSpacing, boundsType);
-                            double fallback = TextUtils.textHeight(font, text, lineSpacing, boundsType);
+                            double fast = TextUtils.JfxUtils.computeTextHeight(font, text, lineSpacing, boundsType);
+                            double fallback = TextUtils.computeTextHeight(font, text, lineSpacing, boundsType);
                             if (measured != expected || fast != expected || fallback != expected) {
                                 problems.add(what + ": Text " + expected + ", measured " + measured + ", fast " + fast + ", fallback " + fallback);
                             }
@@ -62,12 +62,12 @@ public class TextUtilsTest {
 
     @FxTest
     public void visualHeightsMeasureByText() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var font = Font.getDefault();
             double expected = newText(font, "Ag", 0, TextBoundsType.VISUAL).getLayoutBounds().getHeight();
             assertEquals(expected, TextUtils.getHeight(font, "Ag", 0, TextBoundsType.VISUAL));
-            // the reused Text measures logical widths again
-            assertEquals(newText(font, "Ag", 0, TextBoundsType.LOGICAL).getLayoutBounds().getWidth(), TextUtils.textWidth(font, "Ag"));
+            // the reused Text is back to logical bounds afterwards
+            assertEquals(newText(font, "Ag", 0, TextBoundsType.LOGICAL).getLayoutBounds().getWidth(), TextUtils.computeTextWidth(font, "Ag"));
         });
     }
 

@@ -26,8 +26,8 @@ public class MenuChip extends MenuButton {
         getStyleClass().addAll("chip", "menu-chip", TextRole.CHIP.getStyleClass());
         getItems().addListener((ListChangeListener<MenuItem>) change -> {
             while (change.next()) {
-                change.getRemoved().forEach(item -> listen(item, false));
-                change.getAddedSubList().forEach(item -> listen(item, true));
+                change.getRemoved().forEach(item -> addSelectionListener(item, false));
+                change.getAddedSubList().forEach(item -> addSelectionListener(item, true));
             }
             updateSelected();
         });
@@ -39,7 +39,7 @@ public class MenuChip extends MenuButton {
         getItems().addAll(items);
     }
 
-    private void listen(MenuItem item, boolean add) {
+    private void addSelectionListener(MenuItem item, boolean add) {
         if (item instanceof CheckMenuItem check) {
             if (add) {
                 check.selectedProperty().addListener(selection);

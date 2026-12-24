@@ -51,7 +51,7 @@ final class LayoutHooks {
                 scene.addPostLayoutPulseListener(post);
             }
         }
-        if (pre != null && (root == null || root.ranHooksFor(scene))) {
+        if (pre != null && (root == null || root.hasRunHooksFor(scene))) {
             pre.run();
         }
     }

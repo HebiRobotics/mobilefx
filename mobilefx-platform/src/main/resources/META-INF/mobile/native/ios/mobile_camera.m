@@ -399,7 +399,7 @@ static void removeAudio(void) {
 }
 
 // Ordinal of MobileCamera.TimestampSource. Runs on the session queue
-static int timestampSourceOf(void) {
+static int getTimestampSource(void) {
     if (session == nil) {
         return 1;
     }
@@ -518,7 +518,7 @@ int mobile_camera_permission(int microphone) {
 
 // The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on the
 // main thread
-int mobile_camera_request(int microphone, long long request) {
+int mobile_camera_request_permission(int microphone, long long request) {
     @autoreleasepool { // a thread of the image has none
         AVMediaType media = microphone ? AVMediaTypeAudio : AVMediaTypeVideo;
         AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:media];
@@ -647,7 +647,7 @@ void mobile_camera_set_preview_fill(int fill) {
 
 // Called by MobileCamera.getPreview from any thread: the id of a new preview view,
 // which shows the running session and every later one. A session without a layer gets a layer
-int mobile_camera_preview(void) {
+int mobile_camera_create_preview(void) {
     return mobile_platform_native_view_add(^UIView *{
         previewView = [[MobileCameraPreviewView alloc] init];
         atomic_store(&previewOpen, true);
@@ -744,7 +744,7 @@ int mobile_camera_start_recording(char *path, int fps, int audio) {
         // the session changes on its own queue, and stopRecordingNative waits for it before the capture queue
         dispatch_async(sessionQueue, ^{
             BOOL added = withAudio && session != nil && addAudio();
-            int source = timestampSourceOf();
+            int source = getTimestampSource();
             dispatch_async(captureQueue, ^{
                 createWriter(url, fps, rotation, added, source);
             });
@@ -753,8 +753,8 @@ int mobile_camera_start_recording(char *path, int fps, int audio) {
     return 1;
 }
 
-// Called by MobileCamera.takeStill from any thread. 0 before the first start of the
-// camera makes the image report it, otherwise onStill answers
+// Called by MobileCamera.takePicture from any thread. Returns 0 before the first start of the camera, which makes the
+// future fail. Otherwise onStill answers
 int mobile_camera_take_still(char *path, long long request) {
     if (captureQueue == nil) {
         return 0;

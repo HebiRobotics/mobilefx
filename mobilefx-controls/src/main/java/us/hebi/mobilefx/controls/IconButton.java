@@ -45,12 +45,12 @@ public class IconButton extends StackPane {
         });
         badge.addListener((obs, old, value) -> {
             getChildren().remove(badgeLabel);
-            badgeLabel = value == null ? null : badge(value);
+            badgeLabel = value == null ? null : createBadge(value);
             if (badgeLabel != null) {
                 getChildren().add(badgeLabel);
             }
         });
-        Gestures.target(this).onTap(this::fire);
+        Gestures.install(this).onTap(this::fire);
     }
 
     public IconButton(Icon icon, Runnable action) {
@@ -164,8 +164,8 @@ public class IconButton extends StackPane {
         }
     }
 
-    // A badge of a tab or an icon button, laid out by its parent with layoutBadge
-    static Label badge(String value) {
+    // creates the badge for a tab or an icon button. The parent places it with layoutBadge.
+    static Label createBadge(String value) {
         var label = new Label(value);
         if (value.isEmpty()) {
             label.getStyleClass().setAll("badge-dot");
@@ -185,12 +185,12 @@ public class IconButton extends StackPane {
         badge.relocate(icon.getLayoutX() + box.getMaxX(), icon.getLayoutY() + box.getMinY() - badge.getHeight());
     }
 
-    // What a screen reader reads for a text with a badge
-    static String withBadge(String text, String badge) {
+    // the text that a screen reader reads for an item with a badge
+    static String getTextWithBadge(String text, String badge) {
         if (badge == null) {
             return text;
         }
-        return text + ", " + (badge.isEmpty() ? Strings.get("badge.dot", MobileTheme.getPlatform() == MobileOs.IOS) : badge);
+        return text + ", " + (badge.isEmpty() ? Messages.get("badge.dot", MobileTheme.getPlatform().isIos()) : badge);
     }
 
     @Override
@@ -198,7 +198,7 @@ public class IconButton extends StackPane {
         if (attribute == AccessibleAttribute.TEXT) {
             String text = getAccessibleText() != null ? getAccessibleText() : getIcon() != null ? getIcon().getText() : null;
             if (text != null) {
-                return withBadge(text, getBadge());
+                return getTextWithBadge(text, getBadge());
             }
         }
         if (attribute == AccessibleAttribute.SELECTED && isToggleable()) {

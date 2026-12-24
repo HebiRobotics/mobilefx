@@ -23,7 +23,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -50,13 +50,13 @@ public class ThemesTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void parsesWithoutErrors() throws Exception {
         for (String name : THEMES) {
-            var errors = FxTester.runAndWait(() -> {
+            var errors = FxTestToolkit.runAndWait(() -> {
                 CssParser.errorsProperty().clear();
                 var url = Objects.requireNonNull(ThemesTest.class.getResource(PATH + name), name);
                 var stylesheet = new CssParser().parse(url);
@@ -138,21 +138,21 @@ public class ThemesTest {
         for (String name : THEMES) {
             var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
             var label = new Label("plain");
-            var scene = FxTester.showScene(() -> {
+            var scene = FxTestToolkit.showScene(() -> {
                 var root = new VBox(label);
                 var created = new Scene(root);
                 created.setUserAgentStylesheet(url);
                 created.getPreferences().setColorScheme(ColorScheme.LIGHT);
                 return created;
             }, 300, 200);
-            FxTester.waitForEvents();
-            var light = FxTester.runAndWait(() -> textFill(label));
-            var lightRoot = FxTester.runAndWait(() -> rootFill(scene));
+            FxTestToolkit.waitForEvents();
+            var light = FxTestToolkit.runAndWait(() -> textFill(label));
+            var lightRoot = FxTestToolkit.runAndWait(() -> rootFill(scene));
 
-            FxTester.runAndWait(() -> scene.getPreferences().setColorScheme(ColorScheme.DARK));
-            FxTester.waitForEvents();
-            var dark = FxTester.runAndWait(() -> textFill(label));
-            var darkRoot = FxTester.runAndWait(() -> rootFill(scene));
+            FxTestToolkit.runAndWait(() -> scene.getPreferences().setColorScheme(ColorScheme.DARK));
+            FxTestToolkit.waitForEvents();
+            var dark = FxTestToolkit.runAndWait(() -> textFill(label));
+            var darkRoot = FxTestToolkit.runAndWait(() -> rootFill(scene));
 
             assertTrue(brightness(light) < 0.5, name + " light text " + light);
             assertTrue(brightness(dark) > 0.5, name + " dark text " + dark);
@@ -185,7 +185,7 @@ public class ThemesTest {
             for (String name : THEMES) {
                 for (var scheme : ColorScheme.values()) {
                     var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
-                    FxTester.showScene(() -> {
+                    FxTestToolkit.showScene(() -> {
                         var combo = new ComboBox<String>();
                         combo.getItems().addAll("a", "b");
                         var list = new ListView<String>();
@@ -196,7 +196,7 @@ public class ThemesTest {
                         scene.getPreferences().setColorScheme(scheme);
                         return scene;
                     }, 400, 600);
-                    FxTester.waitForEvents();
+                    FxTestToolkit.waitForEvents();
                 }
             }
         } finally {
@@ -211,14 +211,14 @@ public class ThemesTest {
             var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
             var toggle = new ToggleButton("switch");
             toggle.getStyleClass().add("switch");
-            FxTester.showScene(() -> {
+            FxTestToolkit.showScene(() -> {
                 var created = new Scene(new VBox(new ScrollPane(new VBox(toggle))));
                 created.setUserAgentStylesheet(url);
                 return created;
             }, 300, 200);
-            FxTester.waitForEvents();
-            var expected = name.equals("ios.css") ? Motion.Scheme.IOS : Motion.Scheme.ANDROID;
-            assertEquals(expected, FxTester.runAndWait(() -> ((MotionSkin<?>) toggle.getSkin()).getMotion()), name);
+            FxTestToolkit.waitForEvents();
+            var expected = name.equals("ios.css") ? Motion.Style.IOS : Motion.Style.ANDROID;
+            assertEquals(expected, FxTestToolkit.runAndWait(() -> ((MotionSkin<?>) toggle.getSkin()).getMotion()), name);
         }
     }
 
@@ -226,7 +226,7 @@ public class ThemesTest {
     @FxTest
     public void buttonCapsuleHoldsContentDisplayTop() {
         for (String name : THEMES) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var icon = new Region();
                 icon.setPrefSize(24, 24);
                 var stacked = new Button("Scan", icon);
@@ -253,7 +253,7 @@ public class ThemesTest {
     @FxTest
     public void onPrimaryReachesPrimaryFillsOnly() {
         for (String name : THEMES) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var accent = new Button("Save");
                 accent.setDefaultButton(true);
                 var destructive = new Button("Delete");
@@ -272,7 +272,7 @@ public class ThemesTest {
     @FxTest
     public void destructiveFillsButtonsOutsideDialogs() {
         for (String name : THEMES) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var destructive = new Button("Delete");
                 destructive.getStyleClass().add(Styles.DESTRUCTIVE);
                 var dialog = new DialogPane();

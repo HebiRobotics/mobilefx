@@ -125,7 +125,7 @@ public final class AudioRecording implements AutoCloseable {
                 interrupted = true;
             }
         }
-        MobileAudio.closed(this);
+        MobileAudio.releaseRecording(this);
         if (interrupted) {
             Thread.currentThread().interrupt();
         }
@@ -139,17 +139,17 @@ public final class AudioRecording implements AutoCloseable {
     }
 
     // With MobileAudio's lock: the recording took its last frames
-    void ended() {
+    void markEnded() {
         recording = false;
     }
 
     // With MobileAudio's lock: frames the file ring had no room for
-    void dropped(long frames) {
+    void setDroppedFrames(long frames) {
         dropped = frames + lost;
     }
 
     // With MobileAudio's lock: frames of the file ring that its kept ones had no room for
-    void lost(long frames) {
+    void addLostFrames(long frames) {
         lost += frames;
     }
 
@@ -182,12 +182,12 @@ public final class AudioRecording implements AutoCloseable {
                 }
             }
             if (closed) {
-                MobileAudio.closed(this);
+                MobileAudio.releaseRecording(this);
             }
         }
     }
 
-    private static ShortBuffer directShorts() {
+    private static ShortBuffer createDirectBuffer() {
         return ByteBuffer.allocateDirect(RING_SAMPLES * Short.BYTES).order(ByteOrder.nativeOrder()).asShortBuffer();
     }
 
@@ -199,9 +199,9 @@ public final class AudioRecording implements AutoCloseable {
     private final Encoding encoding;
     private final AudioSink sink;
     private final Thread thread;
-    private final ShortBuffer taken = directShorts();
+    private final ShortBuffer taken = createDirectBuffer();
     // Frames the file ring held when the capture stopped, for the thread to take first
-    final ShortBuffer kept = directShorts();
+    final ShortBuffer kept = createDirectBuffer();
     private volatile boolean recording = true;
     private volatile boolean paused;
     private volatile long frames;

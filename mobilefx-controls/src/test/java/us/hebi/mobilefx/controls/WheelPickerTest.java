@@ -20,7 +20,7 @@ import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -43,13 +43,13 @@ public class WheelPickerTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void rowsAndBand() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var picker = new WheelPicker<>(List.of("a", "b", "c", "d", "e"));
                 picker.setSelectedIndex(2);
                 layOut(platform, picker);
@@ -61,7 +61,7 @@ public class WheelPickerTest {
                 assertEquals(drawn.getTop(), drawn.getBottom(), 0, platform.name());
                 // UIPickerView's band is a capsule, 17 pt on its 34 pt
                 double radius = band.getBackground().getFills().get(0).getRadii().getTopLeftVerticalRadius();
-                assertEquals(platform == MobileOs.IOS, radius >= band.getHeight() / 2, platform + " band radius " + radius);
+                assertEquals(platform.isIos(), radius >= band.getHeight() / 2, platform + " band radius " + radius);
                 var rows = picker.lookupAll(".item").toArray(Node[]::new);
                 assertEquals(band.getLayoutY(), rows[2].getLayoutY() + rows[2].getTranslateY(), 0.5, platform.name());
                 assertEquals(band.getLayoutY() + 32 * Math.sin(Math.PI / 9) / (Math.PI / 9),
@@ -74,17 +74,17 @@ public class WheelPickerTest {
     @FxTest
     public void androidRowsGrowWithTheTextSize() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var picker = new WheelPicker<>(List.of("a", "b", "c"));
                 var date = new WheelDatePicker(LocalDate.of(2026, 10, 12));
                 var root = new StackPane(new VBox(picker, date));
                 var scene = new Scene(root, 393, 800);
-                scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 2));
+                scene.setUserAgentStylesheet(FontScaleStylesheet.of(platform, 2));
                 root.applyCss();
                 root.layout();
                 var row = (Label) picker.lookup(".item");
                 double text = row.getChildrenUnmodifiable().get(0).getLayoutBounds().getHeight();
-                if (platform == MobileOs.IOS) {
+                if (platform.isIos()) {
                     assertEquals(32, row.getHeight(), platform.name());
                 } else {
                     assertTrue(row.getHeight() > 32 && row.getHeight() >= text, platform + " row " + row.getHeight() + " text " + text);
@@ -102,7 +102,7 @@ public class WheelPickerTest {
 
     @FxTest
     public void turnMovesOnlyTheRowsThatShow() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var picker = wheel(MobileOs.IOS, 200, 100);
             var skin = (WheelPickerSkin<?>) picker.getSkin();
             var root = picker.getParent();
@@ -113,7 +113,7 @@ public class WheelPickerTest {
             double rowY = rows[0].getLayoutY();
             var scales = new java.util.TreeSet<Double>();
             for (double at : new double[]{100.3, 101, 140.7, 3.2, 0, 199}) {
-                skin.offset.set(at);
+                skin.offset.setValue(at);
                 // a relocated row would ask the picker and every parent above it for a layout
                 assertFalse(root.isNeedsLayout() || picker.isNeedsLayout(), "no layout for a turn to " + at);
                 int showing = 0;
@@ -140,7 +140,7 @@ public class WheelPickerTest {
             // a turn meets the same few scales again, each of which costs Prism a set of glyphs: 36 of the rows and
             // 9 of the rows in the band, which are larger, see bandShowsItsRowsLargerAndCutsThemAtItsEdgesOnIos
             for (int i = 0; i < 2000; i++) {
-                skin.offset.set(100 + (i * 0.6180339887) % 20);
+                skin.offset.setValue(100 + (i * 0.6180339887) % 20);
                 assertFalse(root.isNeedsLayout() || picker.isNeedsLayout(), "no layout for a new row in the band");
                 for (int row = 90; row < 130; row++) {
                     if (rows[row].isVisible()) {
@@ -160,7 +160,7 @@ public class WheelPickerTest {
 
     @FxTest
     public void bandShowsItsRowsLargerAndCutsThemAtItsEdgesOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // UIPickerView: 23.5 pt in the band, 21 pt at alpha 0.35 outside of it, lighter toward the edges
             var picker = wheel(MobileOs.IOS, 60, 30);
             var skin = (WheelPickerSkin<?>) picker.getSkin();
@@ -193,7 +193,7 @@ public class WheelPickerTest {
             // a row that crosses an edge of the band is large and strong inside of it and small and light outside,
             // UIPickerView's rows do not change across the edge
             for (double at : new double[]{30.5, 30.25, 30.9}) {
-                skin.offset.set(at);
+                skin.offset.setValue(at);
                 var above = rows[30].getBoundsInParent();
                 var below = rows[31].getBoundsInParent();
                 assertEquals(band.getMinY(), above.getMaxY(), 0.02, "the row itself down to the band at " + at);
@@ -211,8 +211,8 @@ public class WheelPickerTest {
                 assertNull(rows[29].getClip(), "whole above the band at " + at);
                 assertNull(rows[32].getClip(), "whole below the band at " + at);
             }
-            // a turn later the rows are others
-            skin.offset.set(40.5);
+            // after more turning, other rows are in the band
+            skin.offset.setValue(40.5);
             assertNull(rows[30].getClip());
             assertNull(rows[31].getClip());
             assertNull(selectedRow(picker, "30"));
@@ -228,7 +228,7 @@ public class WheelPickerTest {
             assertEquals(1, androidRows[30].getScaleX(), 0, "Android");
             assertEquals(1, androidRows[30].getScaleY(), 0, "Android");
             assertEquals(1 - 1 / 4.5, textOpacity(androidRows[31]), 1E-9, "Android");
-            androidSkin.offset.set(30.5);
+            androidSkin.offset.setValue(30.5);
             assertEquals(1 - 0.5 / 4.5, textOpacity(androidRows[30]), 1E-9, "Android");
             assertNull(androidRows[30].getClip(), "Android");
             assertNull(androidRows[31].getClip(), "Android");
@@ -238,7 +238,7 @@ public class WheelPickerTest {
 
     @FxTest
     public void dragAndTap() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var picker = new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f"));
             layOut(MobileOs.IOS, picker);
             long[] nanos = clock(picker);
@@ -269,9 +269,9 @@ public class WheelPickerTest {
     @FxTest
     public void ticksForEachRowUnderTheFingerOnIos() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var haptics = new ArrayList<MobileTheme.Haptic>();
-                MobileTheme.Host.setSystemHaptics(haptics::add);
+                SystemServices.setOnPlayHaptic(haptics::add);
                 try {
                     var picker = new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f"));
                     layOut(platform, picker);
@@ -287,13 +287,13 @@ public class WheelPickerTest {
                     picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle - 2 * row));
                     assertEquals(2, picker.getSelectedIndex(), platform.name());
                     // UIPickerView's selection feedback, none from NumberPicker
-                    var expected = platform == MobileOs.IOS ? List.of(MobileTheme.Haptic.SELECTION, MobileTheme.Haptic.SELECTION) : List.of();
+                    var expected = platform.isIos() ? List.of(MobileTheme.Haptic.SELECTION, MobileTheme.Haptic.SELECTION) : List.of();
                     assertEquals(expected, haptics, platform.name());
                     // a selection from the app turns the wheel without a tick
                     picker.setSelectedIndex(5);
                     assertEquals(expected, haptics, platform.name());
                 } finally {
-                    MobileTheme.Host.setSystemHaptics(null);
+                    SystemServices.setOnPlayHaptic(null);
                 }
             });
         }
@@ -302,7 +302,7 @@ public class WheelPickerTest {
     @FxTest
     public void tapOnARowTurnsToItWhereverItShows() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 // the rows lie on a curve, closer together toward the edges
                 var picker = new WheelPicker<>(IntStream.range(0, 20).boxed().toList());
                 picker.setSelectedIndex(10);
@@ -332,7 +332,7 @@ public class WheelPickerTest {
 
     @FxTest
     public void fewerItemsKeepASelection() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var picker = new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f"));
             picker.setSelectedIndex(5);
             layOut(MobileOs.IOS, picker);
@@ -343,32 +343,32 @@ public class WheelPickerTest {
 
     @FxTest
     public void selectsAtRest() throws Exception {
-        var picker = FxTester.runAndWait(() -> new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f")));
-        FxTester.showScene(() -> {
+        var picker = FxTestToolkit.runAndWait(() -> new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f")));
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(new StackPane(picker), 393, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return scene;
         }, 393, 400);
-        double middle = FxTester.runAndWait(() -> picker.getHeight() / 2);
+        double middle = FxTestToolkit.runAndWait(() -> picker.getHeight() / 2);
         // a tap two rows down turns the wheel, the selection follows when it stops
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_PRESSED, middle + 64));
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle + 64));
             assertEquals(0, picker.getSelectedIndex(), "still turning");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> picker.getSelectedIndex() == 2));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> picker.getSelectedIndex() == 2));
     }
 
     @FxTest
     public void queuedDragsFlingAsFar() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 int[] rows = new int[3];
                 long[] gaps = {0, 0, 20_000};
                 for (int i = 0; i < rows.length; i++) {
                     var picker = wheel(platform, 200, 0);
                     flick(picker, 1000, 30, i == 0 ? 1 : 3, gaps[i]);
-                    rows[i] = land(picker);
+                    rows[i] = playFlingToEnd(picker);
                 }
                 assertEquals(expectedRow(platform, 0, 1000, 30), rows[0], platform.name());
                 assertEquals(rows[0], rows[1], platform + ", three drags at the same time");
@@ -380,7 +380,7 @@ public class WheelPickerTest {
     @FxTest
     public void flingsAtTheSpeedOfTheSystemsSamples() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 // a flick at 1000 px/s whose drags are all handled with the last one tells the handlers no speed
                 var bunched = wheel(platform, 200, 0);
                 flick(bunched, 1000, 30, 30, 0);
@@ -391,11 +391,11 @@ public class WheelPickerTest {
 
                 var touch = new TouchSamples[1];
                 try {
-                    MobileTheme.Host.setSystemTouch(() -> touch[0]);
+                    SystemServices.setSystemTouchSamples(() -> touch[0]);
                     var picker = wheel(platform, 200, 0);
                     touch[0] = sampled(picker, 1000, 30, 0);
                     flick(picker, 1000, 30, 30, 0);
-                    assertEquals(expectedRow(platform, 0, 1000, 30), land(picker), platform + " by the system's samples");
+                    assertEquals(expectedRow(platform, 0, 1000, 30), playFlingToEnd(picker), platform + " by the system's samples");
 
                     // the handlers see the flick, the system a finger that rested for 50 ms before it lifted
                     var rested = wheel(platform, 200, 0);
@@ -403,14 +403,14 @@ public class WheelPickerTest {
                     touch[0] = sampled(rested, 1000, 30, 50_000_000);
                     flick(rested, 1000, 30, 1, 0);
                     assertEquals(Animation.Status.STOPPED, restedSkin.spin.getStatus(), platform + " after a rest");
-                    assertEquals(platform == MobileOs.IOS, restedSkin.offset.getStatus() == Animation.Status.RUNNING, platform + " snaps");
-                    assertEquals(platform == MobileOs.ANDROID, restedSkin.glide.getStatus() == Animation.Status.RUNNING, platform + " adjusts");
-                    if (platform == MobileOs.IOS) {
+                    assertEquals(platform.isIos(), restedSkin.offset.getStatus() == Animation.Status.RUNNING, platform + " snaps");
+                    assertEquals(platform.isAndroid(), restedSkin.glide.getStatus() == Animation.Status.RUNNING, platform + " adjusts");
+                    if (platform.isIos()) {
                         SpringTransitions.interpolate(restedSkin.offset, 1);
                     } else {
                         restedSkin.glide.interpolate(1);
                     }
-                    assertEquals(Math.round((platform == MobileOs.IOS ? 120 : 120 - 12) / 32.0), restedSkin.offset.getValue(), 0,
+                    assertEquals(Math.round((platform.isIos() ? 120 : 120 - 12) / 32.0), restedSkin.offset.getValue(), 0,
                             platform + " onto the row it rested at");
                     restedSkin.offset.stop();
 
@@ -418,23 +418,23 @@ public class WheelPickerTest {
                     var pressedAgain = wheel(platform, 200, 0);
                     touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
                     flick(pressedAgain, 1000, 30, 1, 0);
-                    assertEquals(expectedRow(platform, 0, 1000, 30), land(pressedAgain), platform + " with another finger down");
+                    assertEquals(expectedRow(platform, 0, 1000, 30), playFlingToEnd(pressedAgain), platform + " with another finger down");
                 } finally {
-                    MobileTheme.Host.setSystemTouch(null);
+                    SystemServices.setSystemTouchSamples(null);
                 }
             });
         }
     }
 
     @FxTest
-    public void flickLandsOnTheProjectedRow() {
+    public void flickEndsOnTheProjectedRow() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var picker = wheel(platform, 200, 20);
                 var skin = (WheelPickerSkin<?>) picker.getSkin();
                 flick(picker, 1000, 30, 1, 0);
                 double released = skin.offset.getValue();
-                assertEquals(20 + (platform == MobileOs.IOS ? 120 : 120 - 12) / 32.0, released, 1E-9, platform + " under the finger");
+                assertEquals(20 + (platform.isIos() ? 120 : 120 - 12) / 32.0, released, 1E-9, platform + " under the finger");
                 assertEquals(Animation.Status.RUNNING, skin.spin.getStatus(), platform.name());
 
                 // decelerates all the way and leaves the selection alone until it rests
@@ -450,8 +450,8 @@ public class WheelPickerTest {
                 }
                 // 990 px/s * 0.4995 s on iOS, Scroller's 194.3 px at NumberPicker's 1000 px/s on Android
                 int expected = expectedRow(platform, 20, 1000, 30);
-                assertEquals(platform == MobileOs.IOS ? 39 : 29, expected);
-                if (platform == MobileOs.IOS) {
+                assertEquals(platform.isIos() ? 39 : 29, expected);
+                if (platform.isIos()) {
                     assertTrue(previous < expected && previous > expected - 0.1, platform + " arrives slowly: " + previous);
                     skin.spin.interpolate(1);
                 } else {
@@ -465,7 +465,7 @@ public class WheelPickerTest {
                 assertEquals(expected, picker.getSelectedIndex(), platform.name());
                 assertEquals(expected, skin.offset.getValue(), 0, platform + " on a whole row");
                 assertEquals(Animation.Status.STOPPED, skin.spin.getStatus(), platform.name());
-                assertEquals(platform == MobileOs.IOS ? 2.30 : 0.555, seconds, 0.01, platform.name());
+                assertEquals(platform.isIos() ? 2.30 : 0.555, seconds, 0.01, platform.name());
             });
         }
     }
@@ -473,7 +473,7 @@ public class WheelPickerTest {
     @FxTest
     public void fartherTakesLonger() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 double[] speeds = {300, 600, 1000, 3000};
                 double[] seconds = new double[speeds.length];
                 int[] rows = new int[speeds.length];
@@ -481,13 +481,13 @@ public class WheelPickerTest {
                     var picker = wheel(platform, 200, 0);
                     flick(picker, speeds[i], 30, 1, 0);
                     seconds[i] = ((WheelPickerSkin<?>) picker.getSkin()).spin.getCycleDuration().toSeconds();
-                    rows[i] = land(picker);
+                    rows[i] = playFlingToEnd(picker);
                 }
                 for (int i = 1; i < 3; i++) {
                     assertTrue(rows[i] > rows[i - 1], platform + " rows " + rows[i - 1] + " < " + rows[i]);
                     assertTrue(seconds[i] > seconds[i - 1] + 0.05, platform + " seconds " + seconds[i - 1] + " < " + seconds[i]);
                 }
-                if (platform == MobileOs.ANDROID) {
+                if (platform.isAndroid()) {
                     // NumberPicker flings at an eighth of the platform's maximum
                     assertEquals(seconds[2], seconds[3], 0.02, "no faster than 1000 px/s");
                 } else {
@@ -499,7 +499,7 @@ public class WheelPickerTest {
 
     @FxTest
     public void slowReleaseSnapsOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // UIPickerView below about 270 pt/s: onto the row under the band, at rest 0.24 to 0.32 s after the lift
             for (int drags : SLOW_DRAGS) {
                 var picker = wheel(MobileOs.IOS, 200, 0);
@@ -521,13 +521,13 @@ public class WheelPickerTest {
             var picker = wheel(MobileOs.IOS, 200, 0);
             flick(picker, 300, 30, 1, 0);
             assertEquals(6, expectedRow(MobileOs.IOS, 0, 300, 30));
-            assertEquals(6, land(picker));
+            assertEquals(6, playFlingToEnd(picker));
         });
     }
 
     @FxTest
     public void slowReleaseGoesOnOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // Scroller flings from any speed, 11.9 px at 200 px/s, and NumberPicker goes on from there onto the nearest
             // row, so a wheel past a third of a row ends on the next
             int beyond = 0;
@@ -557,7 +557,7 @@ public class WheelPickerTest {
 
     @FxTest
     public void androidFollowsFromTheSlopAndAdjustsOntoTheRow() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var picker = wheel(MobileOs.ANDROID, 200, 20);
             var skin = (WheelPickerSkin<?>) picker.getSkin();
             long[] nanos = clock(picker);
@@ -629,7 +629,7 @@ public class WheelPickerTest {
 
     @FxTest
     public void androidSlopForAFingerInStepsOfTwoPixels() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // The S20's held finger, moved 2 dp at a time: the move onto the 8 dp has not left the touch slop, so the
             // wheel follows from the next one, 10 dp from the press, where a finger moved by single pixels has it at 9
             var picker = wheel(MobileOs.ANDROID, 200, 20);
@@ -651,15 +651,15 @@ public class WheelPickerTest {
 
     @FxTest
     public void slowDragFollowsTheFinger() throws Exception {
-        var picker = FxTester.runAndWait(() -> new WheelPicker<>(IntStream.range(0, 60).boxed().toList()));
-        FxTester.showScene(() -> {
+        var picker = FxTestToolkit.runAndWait(() -> new WheelPicker<>(IntStream.range(0, 60).boxed().toList()));
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(new StackPane(picker), 393, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             scene.getPreferences().setReducedMotion(false);
             return scene;
         }, 393, 400);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var skin = (WheelPickerSkin<?>) picker.getSkin();
             long[] nanos = clock(picker);
             double middle = picker.getHeight() / 2;
@@ -676,26 +676,26 @@ public class WheelPickerTest {
             assertEquals(Animation.Status.RUNNING, skin.offset.getStatus(), "springs onto the row");
             assertEquals(0, picker.getSelectedIndex(), "still turning");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> picker.getSelectedIndex() == 2));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> picker.getSelectedIndex() == 2));
     }
 
     @FxTest
     public void flickRestsInThePulses() throws Exception {
-        var picker = FxTester.runAndWait(() -> new WheelPicker<>(IntStream.range(0, 60).boxed().toList()));
-        FxTester.showScene(() -> {
+        var picker = FxTestToolkit.runAndWait(() -> new WheelPicker<>(IntStream.range(0, 60).boxed().toList()));
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(new StackPane(picker), 393, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(false);
             return scene;
         }, 393, 400);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         int expected = expectedRow(MobileOs.ANDROID, 0, 1000, 30);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             flick(picker, 1000, 30, 1, 0);
             assertEquals(0, picker.getSelectedIndex(), "still spinning");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> picker.getSelectedIndex() == expected));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> picker.getSelectedIndex() == expected));
+        FxTestToolkit.runAndWait(() -> {
             var skin = (WheelPickerSkin<?>) picker.getSkin();
             assertEquals(Animation.Status.STOPPED, skin.spin.getStatus());
             assertEquals(expected, skin.offset.getValue(), 0);
@@ -705,7 +705,7 @@ public class WheelPickerTest {
     @FxTest
     public void stopsAtTheEndAndUnderAFinger() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 // into the last row, where the wheel stops without the rest of the way
                 var picker = wheel(platform, 7, 0);
                 var skin = (WheelPickerSkin<?>) picker.getSkin();
@@ -718,7 +718,7 @@ public class WheelPickerTest {
                     previous = skin.offset.getValue();
                 }
                 assertEquals(6, skin.offset.getValue(), 0, platform.name());
-                if (platform == MobileOs.IOS) {
+                if (platform.isIos()) {
                     // goes past the end and back before it selects, see flingIntoAnEndBouncesOnIos
                     assertEquals(Animation.Status.RUNNING, skin.offset.getStatus(), "bounces");
                     skin.offset.stop();
@@ -748,9 +748,9 @@ public class WheelPickerTest {
 
     // e.g. a swipe between tabs or the edge swipe that starts on the wheel and takes the drags and the release
     @FxTest
-    public void settlesWhenAnotherGestureTakesTheFinger() {
+    public void snapsToARowWhenAnotherGestureTakesTheFinger() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var picker = wheel(platform, 60, 20);
                 var skin = (WheelPickerSkin<?>) picker.getSkin();
                 long[] nanos = clock(picker);
@@ -765,7 +765,7 @@ public class WheelPickerTest {
                 nanos[0] += STILL_NANOS;
                 Event.fireEvent(picker.lookup(".item"), new Event(Gestures.CANCELED));
                 // as after a lift at rest
-                if (platform == MobileOs.IOS) {
+                if (platform.isIos()) {
                     assertEquals(Animation.Status.RUNNING, skin.offset.getStatus(), platform + " snaps");
                     SpringTransitions.interpolate(skin.offset, 1);
                     assertEquals(21, skin.offset.getValue(), 0, platform + " on the nearest row");
@@ -789,7 +789,7 @@ public class WheelPickerTest {
 
     @FxTest
     public void dragPastAnEndRubberBandsOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // UIPickerView: 42.3 pt for 90 pt of finger, and from 42 pt back at 19, 8 and 3 pt 0.1, 0.2 and 0.3 s after the lift
             var picker = wheel(MobileOs.IOS, 60, 0);
             var skin = (WheelPickerSkin<?>) picker.getSkin();
@@ -843,7 +843,7 @@ public class WheelPickerTest {
 
     @FxTest
     public void flingIntoAnEndBouncesOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // UIPickerView at 3113 pt/s into an end 928 to 960 pt away: there after about 0.5 s, 35 to 49 pt past it,
             // back within 3 pt 1.0 s after the release and at rest after 1.1 to 1.2 s
             var picker = wheel(MobileOs.IOS, 60, 26);
@@ -888,20 +888,20 @@ public class WheelPickerTest {
             for (int i = 0; i < rows.length; i++) {
                 int count = rows[i];
                 double speed = speeds[i];
-                var picker = FxTester.runAndWait(() -> new WheelPicker<>(IntStream.range(0, count).boxed().toList()));
-                FxTester.showScene(() -> {
+                var picker = FxTestToolkit.runAndWait(() -> new WheelPicker<>(IntStream.range(0, count).boxed().toList()));
+                FxTestToolkit.showScene(() -> {
                     var scene = new Scene(new StackPane(picker), 393, 400);
                     scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                     scene.getPreferences().setReducedMotion(false);
                     return scene;
                 }, 393, 400);
-                FxTester.waitForEvents();
-                var skin = FxTester.runAndWait(() -> (WheelPickerSkin<?>) picker.getSkin());
-                FxTester.runAndWait(() -> flick(picker, speed, 30, 1, 0));
+                FxTestToolkit.waitForEvents();
+                var skin = FxTestToolkit.runAndWait(() -> (WheelPickerSkin<?>) picker.getSkin());
+                FxTestToolkit.runAndWait(() -> flick(picker, speed, 30, 1, 0));
                 String gesture = platform + " at " + speed + " px/s on " + count + " rows";
-                assertTrue(FxTester.runAndWait(() -> running(skin)), gesture + " moves by itself");
-                FxTester.waitFor(() -> FxTester.runAndWait(() -> picker.getSelectedIndex() != 0));
-                FxTester.runAndWait(() -> {
+                assertTrue(FxTestToolkit.runAndWait(() -> running(skin)), gesture + " moves by itself");
+                FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> picker.getSelectedIndex() != 0));
+                FxTestToolkit.runAndWait(() -> {
                     assertFalse(running(skin), gesture + " at rest");
                     assertEquals(picker.getSelectedIndex(), skin.offset.getValue(), 0, gesture + " on its row");
                     if (count == 7) {
@@ -914,7 +914,7 @@ public class WheelPickerTest {
 
     @FxTest
     public void tapTakesAsLongForAnyDistanceOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // UIPickerView to a row one or two away: 300 ms, at these parts of the way 25 to 250 ms into it
             int[] millis = {25, 50, 100, 150, 200, 250};
             double[] measured = {0.05, 0.11, 0.33, 0.58, 0.82, 0.97};
@@ -968,7 +968,7 @@ public class WheelPickerTest {
     @FxTest
     public void endlessWheelShowsTheFirstRowAfterTheLast() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var picker = endless(platform, 60, 59, false);
                 assertEquals(List.of("55", "56", "57", "58", "59", "0", "1", "2", "3"), shown(picker), platform.name());
                 assertEquals(60, picker.lookupAll(".item").size(), platform + ", a row for each item");
@@ -992,7 +992,7 @@ public class WheelPickerTest {
     @FxTest
     public void endlessWheelTurnsAcrossTheSeam() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var picker = endless(platform, 60, 59, false);
                 var skin = (WheelPickerSkin<?>) picker.getSkin();
                 long[] nanos = clock(picker);
@@ -1030,7 +1030,7 @@ public class WheelPickerTest {
                 assertEquals(Math.floorMod(-Math.round(dragged), 60), picker.getSelectedIndex(), platform + " drag");
             });
 
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 // a flick from 55 passes 59 and comes to rest in the next turn
                 var picker = endless(platform, 60, 55, true);
                 var skin = (WheelPickerSkin<?>) picker.getSkin();
@@ -1064,7 +1064,7 @@ public class WheelPickerTest {
 
     @FxTest
     public void fingersScrollEventsAreNoMouseWheel() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var picker = wheel(MobileOs.IOS, 60, 10);
             var skin = (WheelPickerSkin<?>) picker.getSkin();
             // the ones of a drag and of the system's inertia after it, which must not stop a fling either
@@ -1072,7 +1072,7 @@ public class WheelPickerTest {
             picker.fireEvent(scroll(picker, -40, true));
             assertEquals(Animation.Status.RUNNING, skin.spin.getStatus(), "still flung");
             assertEquals(Animation.Status.STOPPED, skin.offset.getStatus());
-            assertEquals(expectedRow(MobileOs.IOS, 10, 1000, 30), land(picker));
+            assertEquals(expectedRow(MobileOs.IOS, 10, 1000, 30), playFlingToEnd(picker));
             int row = picker.getSelectedIndex();
             picker.fireEvent(scroll(picker, -40, false));
             SpringTransitions.interpolate(skin.offset, 1);
@@ -1084,7 +1084,7 @@ public class WheelPickerTest {
     @FxTest
     public void reducedMotionJumps() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var picker = new WheelPicker<>(IntStream.range(0, 200).boxed().toList());
                 layOut(platform, picker);
                 var skin = (WheelPickerSkin<?>) picker.getSkin();
@@ -1099,7 +1099,7 @@ public class WheelPickerTest {
     @FxTest
     public void wheelsOfTimeAndDateFlingAlike() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var time = new TimePicker(LocalTime.of(9, 10));
                 time.setStyle(WHEELS);
                 time.setUse24Hour(true);
@@ -1110,7 +1110,7 @@ public class WheelPickerTest {
                 ((WheelPickerSkin<?>) minutes.getSkin()).spin.interpolate(0.5);
                 assertEquals(LocalTime.of(9, 10), time.getValue(), platform + " while it spins");
                 int minute = expectedRow(platform, 10, 1000, 30);
-                assertEquals(minute, land(minutes), platform.name());
+                assertEquals(minute, playFlingToEnd(minutes), platform.name());
                 assertEquals(LocalTime.of(9, minute), time.getValue(), platform.name());
 
                 var date = new WheelDatePicker(LocalDate.of(2026, 10, 12));
@@ -1121,7 +1121,7 @@ public class WheelPickerTest {
                 ((WheelPickerSkin<?>) years.getSkin()).spin.interpolate(0.5);
                 assertEquals(LocalDate.of(2026, 10, 12), date.getValue(), platform + " while it spins");
                 int flung = expectedRow(platform, row, 1000, 30) - row;
-                assertEquals(row + flung, land(years), platform.name());
+                assertEquals(row + flung, playFlingToEnd(years), platform.name());
                 assertEquals(LocalDate.of(2026 + flung, 10, 12), date.getValue(), platform.name());
             });
         }
@@ -1131,7 +1131,7 @@ public class WheelPickerTest {
     @FxTest
     public void hourWheelFlungPastTwelveChangesThePeriodEachTime() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var time = new TimePicker(LocalTime.of(10, 30));
                 time.setStyle(WHEELS);
                 time.setUse24Hour(false);
@@ -1280,7 +1280,7 @@ public class WheelPickerTest {
     }
 
     // plays the fling to its end
-    private static int land(WheelPicker<?> picker) {
+    private static int playFlingToEnd(WheelPicker<?> picker) {
         var skin = (WheelPickerSkin<?>) picker.getSkin();
         finish(skin);
         assertEquals(picker.getSelectedIndex(), skin.offset.getValue(), 0, "on a whole row");
@@ -1294,11 +1294,11 @@ public class WheelPickerTest {
      * @param drags of 4 ms under the finger before it lifts
      */
     private static int expectedRow(MobileOs platform, int row, double pixelsPerSecond, int drags) {
-        double dragged = pixelsPerSecond * drags * TOUCH_NANOS * 1E-9 - (platform == MobileOs.ANDROID ? slop(pixelsPerSecond) : 0);
+        double dragged = pixelsPerSecond * drags * TOUCH_NANOS * 1E-9 - (platform.isAndroid() ? slop(pixelsPerSecond) : 0);
         double flung;
         if (pixelsPerSecond == 0) {
             flung = 0;
-        } else if (platform == MobileOs.IOS) {
+        } else if (platform.isIos()) {
             flung = (pixelsPerSecond - 10) * 0.4995;
         } else {
             double deceleration = 0.015 * 9.80665 * 39.37 * 160 * 0.84;

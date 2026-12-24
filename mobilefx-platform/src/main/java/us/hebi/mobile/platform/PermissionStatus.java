@@ -11,5 +11,11 @@ public enum PermissionStatus {
     /** not granted, a request asks the user */
     DENIED,
     /** not granted, and no question shows any more. Only the app's page in the settings can change it */
-    BLOCKED
+    BLOCKED;
+
+    /** Whether the app has the permission */
+    public boolean isGranted() {
+        return this == GRANTED;
+    }
+
 }

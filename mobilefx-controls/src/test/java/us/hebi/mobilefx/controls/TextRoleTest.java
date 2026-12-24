@@ -37,9 +37,9 @@ public class TextRoleTest {
                                 .filter(value -> selector.equals("." + value.getStyleClass()))
                                 .findFirst()
                                 .orElseThrow(() -> new AssertionError(platform + ": no TextRole for " + selector));
-                        assertEquals(role.basePx(platform) + "px", rule.fontSize, platform + ": " + rule);
+                        assertEquals(role.getBasePx(platform) + "px", rule.fontSize, platform + ": " + rule);
                         if (rule.selectors.size() == 1) {
-                            assertEquals(weightCss(platform, role.weight(platform)), rule.fontWeight, platform + ": " + rule);
+                            assertEquals(weightCss(platform, role.getWeight(platform)), rule.fontWeight, platform + ": " + rule);
                         }
                         seen.add(role);
                     }
@@ -51,7 +51,7 @@ public class TextRoleTest {
 
     @FxTest
     public void labelInARole() {
-        var label = TextRole.CAPTION_1.label("12 modules");
+        var label = TextRole.CAPTION_1.createLabel("12 modules");
         assertEquals("12 modules", label.getText());
         assertEquals(List.of("label", "type-caption-1"), label.getStyleClass());
     }
@@ -103,17 +103,17 @@ public class TextRoleTest {
         }
     }
 
-    // No font size in Java but the role sizes of FontScaleSheet, the copies of a node's font and the font loader's
+    // No font size in Java but the role sizes of FontScaleStylesheet, the copies of a node's font and the font loader's
     // nominal size
     @FxTest
-    public void javaSizesNoText() throws IOException {
+    public void javaCodeSetsNoFontSizes() throws IOException {
         var problems = new ArrayList<String>();
         var sources = Path.of("src", "main", "java");
         assertTrue(Files.isDirectory(sources), sources.toAbsolutePath().toString());
         try (var files = Files.walk(sources)) {
             for (Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
                 String name = file.getFileName().toString();
-                if (name.equals("FontScaleSheet.java") || name.equals("Magnifier.java")) {
+                if (name.equals("FontScaleStylesheet.java") || name.equals("Magnifier.java")) {
                     continue;
                 }
                 var lines = Files.readAllLines(file, StandardCharsets.UTF_8);
@@ -133,14 +133,14 @@ public class TextRoleTest {
     private static String weightCss(MobileOs platform, TextRole.Weight weight) {
         return switch (weight) {
             case REGULAR -> null;
-            case MEDIUM -> platform == MobileOs.ANDROID ? "\"Roboto Medium\" normal" : "500";
+            case MEDIUM -> platform.isAndroid() ? "\"Roboto Medium\" normal" : "500";
             case SEMIBOLD -> "bold";
         };
     }
 
     // The style rules of the platform's stylesheet, also those under a media query
     private static List<Rule> rules(MobileOs platform) throws IOException {
-        String name = platform == MobileOs.IOS ? "theme/ios.css" : "theme/android.css";
+        String name = platform.isIos() ? "theme/ios.css" : "theme/android.css";
         String css;
         try (var in = Objects.requireNonNull(MobileTheme.class.getResourceAsStream(name), name)) {
             css = new String(in.readAllBytes(), StandardCharsets.UTF_8);
@@ -201,7 +201,7 @@ public class TextRoleTest {
     // - the keys and callout of the on-screen keyboard, as on the phones' own keyboards,
     // - the rule labels of the slow path outlines, a debug aid.
     private static final Set<String> NOT_TEXT = Set.of(
-            ".slow-paths-overlay > .label",
+            ".slow-path-outlines > .label",
             ".on-screen-keyboard > .accents > .accent > .glyph",
             ".on-screen-keyboard .key > .glyph, .on-screen-keyboard > .press > .glyph",
             ".on-screen-keyboard .key.special > .glyph, .on-screen-keyboard .key.small > .glyph, "

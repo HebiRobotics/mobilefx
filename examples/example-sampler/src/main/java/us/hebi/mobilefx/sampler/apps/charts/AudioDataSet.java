@@ -72,7 +72,7 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
             float bMin = Float.POSITIVE_INFINITY;
             float bMax = Float.NEGATIVE_INFINITY;
             for (int i = start; i < start + BLOCK_SIZE; i++) {
-                float v = previewSample((i - RING) / (double) sampleRate);
+                float v = computePreviewSample((i - RING) / (double) sampleRate);
                 samples[i] = v;
                 if (v < bMin) bMin = v;
                 if (v > bMax) bMax = v;
@@ -87,17 +87,20 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
         publishRanges();
     }
 
-    /** The last {@code count} samples of the preview at 48 kHz, oldest first, the spectrogram's longer preview. */
-    static float[] preview(int count) {
+    /**
+     * Returns the last {@code count} samples of the preview at 48 kHz, oldest first. The spectrogram needs a longer
+     * preview.
+     */
+    static float[] createPreview(int count) {
         float[] samples = new float[count];
         for (int i = 0; i < count; i++) {
-            samples[i] = previewSample((i - count) / (double) AudioMode.TARGET_SAMPLE_RATE);
+            samples[i] = computePreviewSample((i - count) / (double) AudioMode.TARGET_SAMPLE_RATE);
         }
         return samples;
     }
 
-    // a second of the preview repeated, at seconds before now, so both previews end in the same phase
-    private static float previewSample(double t) {
+    // repeats one second of the preview, so both previews end in the same phase. t is in seconds, with 0 at the end.
+    private static float computePreviewSample(double t) {
         double second = t - Math.floor(t);
         // a voice-like burst with harmonics
         double burst1 = Math.exp(-Math.pow((second - 0.28) / 0.11, 2));
@@ -190,8 +193,9 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
     private void publishRanges() {
         double windowSec = (double) CAPACITY / sampleRate;
         getAxisDescription(DIM_X).set(-windowSec, 0.0);
-        // symmetric around 0, the loudest sample of the window but no closer than the room's noise
-        minMaxRange(0, CAPACITY, rangeScratch);
+        // symmetric around 0, up to the loudest sample in the window. The minimum keeps room noise from filling the
+        // plot.
+        computeMinMax(0, CAPACITY, rangeScratch);
         double peak = Math.max(-rangeScratch[0], rangeScratch[1]);
         double half = Math.clamp(peak, MIN_HALF_RANGE, 1.0);
         getAxisDescription(DIM_Y).set(-half, half);
@@ -205,37 +209,37 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
         return this;
     }
 
-    // the window's oldest sample, CAPACITY samples up to the drawn now
-    private long base() {
+    // the index of the oldest sample in the window, which has CAPACITY samples up to "now"
+    private long getWindowStart() {
         return (long) Math.floor(now) - (CAPACITY - 1);
     }
 
     /** The window's samples up to the newest one, fewer than the window while the drawn now runs past it. */
-    int writtenCount() {
-        return (int) Math.clamp(written - base(), 0, CAPACITY);
+    int getEndIndex() {
+        return (int) Math.clamp(written - getWindowStart(), 0, CAPACITY);
     }
 
     /** The window's samples before the oldest one it holds, those before the preview or the run's start. */
-    int oldestCount() {
-        return (int) Math.clamp(Math.max(oldest, written - RING) - base(), 0, CAPACITY);
+    int getFirstIndex() {
+        return (int) Math.clamp(Math.max(oldest, written - RING) - getWindowStart(), 0, CAPACITY);
     }
 
-    float sampleAtLogical(int index) {
-        return samples[Math.floorMod(base() + index, RING)];
+    float getSampleAtLogical(int index) {
+        return samples[Math.floorMod(getWindowStart() + index, RING)];
     }
 
-    double timeAtLogical(int index) {
-        return (base() + index - now) / sampleRate;
+    double getTimeAtLogical(int index) {
+        return (getWindowStart() + index - now) / sampleRate;
     }
 
-    void minMaxRange(int from, int to, double[] outMinMax) {
-        long base = base();
-        minMaxAt(base + from, base + to, outMinMax);
+    void computeMinMax(int from, int to, double[] outMinMax) {
+        long base = getWindowStart();
+        computeMinMaxAt(base + from, base + to, outMinMax);
     }
 
-    // min and max of the samples [from, to), counted as written, clamped to those the ring holds since the preview or
-    // the run's start
-    private void minMaxAt(long from, long to, double[] outMinMax) {
+    // The min and max of the samples [from, to), as indices that count like getWritten(). Samples that are no longer in
+    // the ring, or older than the preview or the run, are left out.
+    private void computeMinMaxAt(long from, long to, double[] outMinMax) {
         float min = Float.POSITIVE_INFINITY;
         float max = Float.NEGATIVE_INFINITY;
         long i = Math.max(from, Math.max(oldest, written - RING));
@@ -271,7 +275,7 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
      *
      * @return the number of columns
      */
-    int columns(double fromTime, double toTime, double samplesPerColumn, double[] centers, float[] mins, float[] maxs) {
+    int fillColumns(double fromTime, double toTime, double samplesPerColumn, double[] centers, float[] mins, float[] maxs) {
         long first = (long) Math.floor((now + fromTime * sampleRate) / samplesPerColumn);
         long last = (long) Math.floor((now + toTime * sampleRate) / samplesPerColumn);
         int count = (int) Math.clamp(last - first + 1, 0, centers.length);
@@ -279,7 +283,7 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
             long column = first + c;
             long from = (long) Math.floor(column * samplesPerColumn);
             long to = (long) Math.floor((column + 1) * samplesPerColumn);
-            minMaxAt(from, to, rangeScratch);
+            computeMinMaxAt(from, to, rangeScratch);
             centers[c] = ((column + 0.5) * samplesPerColumn - now) / sampleRate;
             mins[c] = (float) rangeScratch[0];
             maxs[c] = (float) rangeScratch[1];
@@ -289,13 +293,13 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
 
     @Override
     public double get(int dimIndex, int index) {
-        return dimIndex == DIM_X ? timeAtLogical(index) : sampleAtLogical(index);
+        return dimIndex == DIM_X ? getTimeAtLogical(index) : getSampleAtLogical(index);
     }
 
     @Override
     public int getIndex(int dimIndex, double... value) {
         if (dimIndex == DIM_X && value.length > 0) {
-            long idx = (long) Math.floor(value[0] * sampleRate + now) - base();
+            long idx = (long) Math.floor(value[0] * sampleRate + now) - getWindowStart();
             return Math.clamp(idx, 0, CAPACITY - 1);
         }
         return super.getIndex(dimIndex, value);
@@ -343,13 +347,13 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
             style.applyLineStrokeStyle(gc);
 
             if (count <= (int) (plotWidth * 2.0)) {
-                int first = Math.max(indexMin, audio.oldestCount());
-                double prevX = xAxis.getDisplayPosition(audio.timeAtLogical(first)) + snap;
-                double prevY = yAxis.getDisplayPosition(audio.sampleAtLogical(first));
-                int end = Math.min(indexMax, audio.writtenCount());
+                int first = Math.max(indexMin, audio.getFirstIndex());
+                double prevX = xAxis.getDisplayPosition(audio.getTimeAtLogical(first)) + snap;
+                double prevY = yAxis.getDisplayPosition(audio.getSampleAtLogical(first));
+                int end = Math.min(indexMax, audio.getEndIndex());
                 for (int i = first + 1; i < end; i++) {
-                    double px = xAxis.getDisplayPosition(audio.timeAtLogical(i)) + snap;
-                    double py = yAxis.getDisplayPosition(audio.sampleAtLogical(i));
+                    double px = xAxis.getDisplayPosition(audio.getTimeAtLogical(i)) + snap;
+                    double py = yAxis.getDisplayPosition(audio.getSampleAtLogical(i));
                     gc.strokeLine(prevX, prevY, px, py);
                     prevX = px;
                     prevY = py;
@@ -365,7 +369,7 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
                 maxs = new float[buckets + 2];
             }
             double samplesPerColumn = (xMax - xMin) * audio.sampleRate / buckets;
-            int columns = audio.columns(xMin, xMax, samplesPerColumn, centers, mins, maxs);
+            int columns = audio.fillColumns(xMin, xMax, samplesPerColumn, centers, mins, maxs);
             double prevX = Double.NaN;
             double prevMidY = Double.NaN;
             for (int col = 0; col < columns; col++) {

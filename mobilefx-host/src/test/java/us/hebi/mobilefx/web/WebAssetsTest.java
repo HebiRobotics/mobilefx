@@ -3,7 +3,7 @@ package us.hebi.mobilefx.web;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.charset.StandardCharsets;
 
@@ -19,15 +19,15 @@ public class WebAssetsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @BeforeEach
     public void createView() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // a made up view id, whose natives do nothing on the JVM
             view = new WebView(1000);
-            engine = view.engine();
+            engine = view.getEngine();
         });
     }
 
@@ -75,7 +75,7 @@ public class WebAssetsTest {
         setAssets("/us/hebi/mobilefx/web/other");
         assertEquals("other", read("/index.html"));
         assertNull(engine.readAsset("/sub/app.js"));
-        assertEquals("/us/hebi/mobilefx/web/other", FxTester.runAndWait(view::getAssets));
+        assertEquals("/us/hebi/mobilefx/web/other", FxTestToolkit.runAndWait(view::getAssetFolder));
     }
 
     @Test
@@ -84,33 +84,33 @@ public class WebAssetsTest {
         assertThrows(IllegalArgumentException.class, () -> setAssets("/"));
         assertThrows(IllegalArgumentException.class, () -> setAssets(""));
         assertThrows(IllegalArgumentException.class, () -> setAssets("//"));
-        assertEquals("/us/hebi/mobilefx/web/assets", FxTester.runAndWait(view::getAssets));
+        assertEquals("/us/hebi/mobilefx/web/assets", FxTestToolkit.runAndWait(view::getAssetFolder));
         assertEquals("<title>assets</title>", read("/index.html"));
     }
 
     @Test
     public void typesFollowTheExtension() {
-        assertEquals("text/html", WebEngine.mimeType("/index.html"));
-        assertEquals("text/javascript", WebEngine.mimeType("/a/app.js"));
-        assertEquals("text/javascript", WebEngine.mimeType("/a/app.mjs"));
-        assertEquals("text/css", WebEngine.mimeType("/style.CSS"));
-        assertEquals("application/json", WebEngine.mimeType("/data.json"));
-        assertEquals("image/svg+xml", WebEngine.mimeType("/icon.svg"));
-        assertEquals("image/jpeg", WebEngine.mimeType("/photo.jpg"));
-        assertEquals("font/woff2", WebEngine.mimeType("/font.woff2"));
-        assertEquals("application/wasm", WebEngine.mimeType("/core.wasm"));
-        assertEquals("video/mp4", WebEngine.mimeType("/clip.mp4"));
-        assertEquals("application/octet-stream", WebEngine.mimeType("/archive.zip"));
-        assertEquals("application/octet-stream", WebEngine.mimeType("/v1.0/README"), "a dot in the folder only");
+        assertEquals("text/html", WebEngine.getMimeType("/index.html"));
+        assertEquals("text/javascript", WebEngine.getMimeType("/a/app.js"));
+        assertEquals("text/javascript", WebEngine.getMimeType("/a/app.mjs"));
+        assertEquals("text/css", WebEngine.getMimeType("/style.CSS"));
+        assertEquals("application/json", WebEngine.getMimeType("/data.json"));
+        assertEquals("image/svg+xml", WebEngine.getMimeType("/icon.svg"));
+        assertEquals("image/jpeg", WebEngine.getMimeType("/photo.jpg"));
+        assertEquals("font/woff2", WebEngine.getMimeType("/font.woff2"));
+        assertEquals("application/wasm", WebEngine.getMimeType("/core.wasm"));
+        assertEquals("video/mp4", WebEngine.getMimeType("/clip.mp4"));
+        assertEquals("application/octet-stream", WebEngine.getMimeType("/archive.zip"));
+        assertEquals("application/octet-stream", WebEngine.getMimeType("/v1.0/README"), "a dot in the folder only");
     }
 
     @Test
     public void originIsNoneOnTheDesktop() {
-        assertNull(FxTester.runAndWait(view::getAssetOrigin));
+        assertNull(FxTestToolkit.runAndWait(view::getAssetOrigin));
     }
 
     private void setAssets(String folder) {
-        FxTester.runAndWait(() -> view.setAssets(folder));
+        FxTestToolkit.runAndWait(() -> view.setAssetFolder(folder));
     }
 
     private String read(String path) {

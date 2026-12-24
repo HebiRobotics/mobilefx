@@ -15,7 +15,7 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +34,7 @@ public class PagerTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
@@ -44,13 +44,13 @@ public class PagerTest {
             show(platform, pager, MobileTheme.Animations.FULL);
             drag(pager, 0.4 * WIDTH, 30, REST_NANOS);
             assertEquals(0, pager.getSelectedIndex(), platform + " back from less than half");
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(0, left(pager, 0), platform.name());
 
             drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
             assertEquals(1, pager.getSelectedIndex(), platform + " on from more than half, at the release");
             assertTrue(left(pager, 1) > 0, platform + " still on its way");
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(0, left(pager, 1), platform.name());
             assertFalse(pager.getPages().get(0).isVisible(), platform + " out of sight");
         }
@@ -64,12 +64,12 @@ public class PagerTest {
             // about 2500 px/s, past the projection of a paged UIScrollView and Compose's 400 dp/s
             drag(pager, 0.2 * WIDTH, 4, 0);
             assertEquals(1, pager.getSelectedIndex(), platform.name());
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(0, left(pager, 1), platform.name());
 
             drag(pager, 0.9 * WIDTH, 6, 0);
             assertEquals(2, pager.getSelectedIndex(), platform.name());
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(0, left(pager, 2), platform.name());
         }
     }
@@ -81,14 +81,14 @@ public class PagerTest {
         show(MobileOs.ANDROID, pager, MobileTheme.Animations.FULL);
         drag(pager, 0.51 * WIDTH, 30, REST_NANOS);
         assertEquals(1, pager.getSelectedIndex(), "on past half a page of travel, short of half a page of position");
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
 
         pager.setSelectedIndex(0);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
         drag(pager, 0.15 * WIDTH, 10, REST_NANOS);
         assertEquals(0, pager.getSelectedIndex(), "caught on its way, back to the page behind from 56 dp");
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
 
         drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
         drag(pager, 0.1 * WIDTH, 10, REST_NANOS);
@@ -96,16 +96,16 @@ public class PagerTest {
     }
 
     @FxTest
-    public void setPageSlidesThereAndSettles() throws Exception {
+    public void setPageSlidesToThePage() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var pager = pager();
             show(platform, pager, MobileTheme.Animations.FULL);
             pager.setSelectedIndex(2);
             assertEquals(2, pager.getSelectedIndex(), platform.name());
-            FxTester.advance(Duration.millis(50));
+            FxTestToolkit.advance(Duration.millis(50));
             double on = left(pager, 2);
             assertTrue(on > 0 && on < 2 * WIDTH, platform + " on its way " + on);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(0, left(pager, 2), platform.name());
             for (Node page : pager.getPages()) {
                 assertEquals(WIDTH, ((Region) page).getWidth(), platform + " every page at the full size");
@@ -156,10 +156,10 @@ public class PagerTest {
         pager.setSelectedIndex(2);
         assertEquals(0, left(pager, 2), "in place");
         assertTrue(first.isVisible(), "the old page fades out");
-        FxTester.advance(Duration.millis(200));
+        FxTestToolkit.advance(Duration.millis(200));
         assertTrue(last.getOpacity() > 0 && last.getOpacity() < 1, "fades in " + last.getOpacity());
         assertTrue(first.getOpacity() > 0 && first.getOpacity() < 1, "fades out " + first.getOpacity());
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         assertEquals(1, last.getOpacity());
         assertEquals(1, first.getOpacity());
         assertFalse(first.isVisible());
@@ -171,7 +171,7 @@ public class PagerTest {
         pager.setPannable(false);
         show(MobileOs.ANDROID, pager, MobileTheme.Animations.FULL);
         drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         assertEquals(0, pager.getSelectedIndex());
         assertEquals(0, left(pager, 0));
     }
@@ -182,12 +182,12 @@ public class PagerTest {
             var pager = pager();
             var plot = new Region();
             var pans = new ArrayList<Gestures.Pan>();
-            Gestures.area(plot).onPan(pans::add);
+            Gestures.installUnstyled(plot).onPan(pans::add);
             var page = new StackPane(plot);
             pager.getPages().set(0, page);
             show(platform, pager, MobileTheme.Animations.FULL);
             drag(pager, plot, 0.6 * WIDTH, 30, REST_NANOS);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(0, pager.getSelectedIndex(), platform + " as Compose's HorizontalPager");
             assertEquals(0, left(pager, 0), platform.name());
             assertTrue(pans.getLast().isEnd(), platform + " " + pans);
@@ -203,14 +203,14 @@ public class PagerTest {
         for (MobileOs platform : PLATFORMS) {
             var pager = pager();
             var plot = new Region();
-            Gestures.area(plot).onPan(pan -> {});
+            Gestures.installUnstyled(plot).onPan(pan -> {});
             pager.getPages().set(1, new StackPane(plot));
             show(platform, pager, MobileTheme.Animations.FULL);
             drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
             double caught = left(pager, 1);
             assertTrue(caught > 0, platform + " still on its way");
             fire(plot, MouseEvent.MOUSE_PRESSED, FINGER);
-            FxTester.advance(Duration.millis(50));
+            FxTestToolkit.advance(Duration.millis(50));
             assertEquals(caught, left(pager, 1), platform + " held where the press caught it");
             fire(plot, MouseEvent.MOUSE_RELEASED, FINGER);
         }
@@ -224,11 +224,11 @@ public class PagerTest {
             var wide = new Region();
             wide.setMinSize(4 * WIDTH, 100);
             var list = new ScrollPane(wide);
-            Scrolling.installHorizontal(list);
+            FingerScroller.installHorizontal(list);
             pager.getPages().set(0, new StackPane(list));
             show(platform, pager, MobileTheme.Animations.FULL);
             drag(pager, wide, 0.6 * WIDTH, 30, REST_NANOS);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertTrue(list.getHvalue() > 0, platform + " the list scrolled");
             assertEquals(0, pager.getSelectedIndex(), platform + " the pager stayed");
             assertEquals(0, left(pager, 0), platform.name());
@@ -250,21 +250,21 @@ public class PagerTest {
             var wide = new Region();
             wide.setMinSize(4 * WIDTH, 100);
             var list = new ScrollPane(wide);
-            Scrolling.installHorizontal(list);
+            FingerScroller.installHorizontal(list);
             pager.getPages().set(1, new StackPane(list));
             pager.setSelectedIndex(1);
             show(platform, pager, MobileTheme.Animations.FULL);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             drag(pager, wide, -0.6 * WIDTH, 30, REST_NANOS);
             assertEquals(0, pager.getSelectedIndex(), platform + " back from the list's start");
             assertEquals(0, list.getHvalue(), platform.name());
 
             pager.setSelectedIndex(1);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             list.setHvalue(1);
             list.layout();
             drag(pager, wide, -0.6 * WIDTH, 30, REST_NANOS);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertTrue(list.getHvalue() < 1, platform + " the list scrolled");
             assertEquals(1, pager.getSelectedIndex(), platform + " the pager stayed");
         }
@@ -280,13 +280,13 @@ public class PagerTest {
             pager.getPages().set(0, inner);
             show(platform, pager, MobileTheme.Animations.FULL);
             drag(pager, inner.getPages().get(0), 0.6 * WIDTH, 30, REST_NANOS);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(1, inner.getSelectedIndex(), platform + " the inner pager moved");
             assertEquals(0, pager.getSelectedIndex(), platform + " the outer pager stayed");
             assertEquals(0, left(pager, 0), platform.name());
 
             inner.setSelectedIndex(2);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             drag(pager, inner.getPages().get(2), 0.6 * WIDTH, 30, REST_NANOS);
             assertEquals(1, pager.getSelectedIndex(), platform + " on from the inner pager's last page");
             assertEquals(2, inner.getSelectedIndex(), platform.name());
@@ -306,14 +306,14 @@ public class PagerTest {
             pager.getPages().set(0, carousel);
             show(platform, pager, MobileTheme.Animations.FULL);
             drag(pager, carousel.getItems().get(0), 0.6 * WIDTH, 30, REST_NANOS);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertTrue(carousel.getSelectedIndex() > 0, platform + " the carousel moved");
             assertEquals(0, pager.getSelectedIndex(), platform + " the pager stayed");
             assertEquals(0, left(pager, 0), platform.name());
 
             int last = carousel.getItems().size() - 1;
             carousel.setSelectedIndex(last);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             drag(pager, carousel.getItems().get(last), 0.6 * WIDTH, 30, REST_NANOS);
             assertEquals(1, pager.getSelectedIndex(), platform + " on from the carousel's end");
         }
@@ -327,14 +327,14 @@ public class PagerTest {
         pager.getPages().set(0, inner);
         show(MobileOs.IOS, pager, MobileTheme.Animations.FULL);
         inner.setSelectedIndex(1);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         drag(pager, inner.getPages().get(1), 1.3 * WIDTH, 30, REST_NANOS);
-        FxTester.advance(Duration.millis(50));
+        FxTestToolkit.advance(Duration.millis(50));
         assertTrue(left(inner, 2) < 0, "still on its way back");
 
         drag(pager, inner.getPages().get(2), 0.3 * WIDTH, 30, REST_NANOS);
         assertEquals(0, pager.getSelectedIndex(), "the outer pager stayed");
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         assertEquals(2, inner.getSelectedIndex());
         assertEquals(0, left(inner, 2), "back on its last page");
         assertEquals(0, left(pager, 0));
@@ -353,17 +353,17 @@ public class PagerTest {
         show(MobileOs.IOS, pager, MobileTheme.Animations.FULL);
         var last = carousel.getItems().get(carousel.getItems().size() - 1);
         carousel.setSelectedIndex(carousel.getItems().size() - 1);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         double end = left(last);
         carousel.setSelectedIndex(0);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         drag(pager, carousel.getItems().get(0), 3 * WIDTH, 30, REST_NANOS);
-        FxTester.advance(Duration.millis(50));
+        FxTestToolkit.advance(Duration.millis(50));
         assertTrue(left(last) < end, "still on its way back");
 
         drag(pager, last, 0.3 * WIDTH, 30, REST_NANOS);
         assertEquals(0, pager.getSelectedIndex(), "the pager stayed");
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         assertEquals(end, left(last), 1e-6, "back at its end");
         assertEquals(0, left(pager, 0));
     }
@@ -378,7 +378,7 @@ public class PagerTest {
         pager.setSelectedIndex(2);
         assertEquals(2, indicator.getSelectedIndex(), "and follow it");
 
-        assertEquals(Strings.format("page.position", 3, 3), pager.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING));
+        assertEquals(Messages.format("page.position", 3, 3), pager.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING));
         pager.executeAccessibleAction(AccessibleAction.INCREMENT);
         assertEquals(2, pager.getSelectedIndex(), "not past the last");
         pager.executeAccessibleAction(AccessibleAction.DECREMENT);
@@ -396,14 +396,14 @@ public class PagerTest {
     }
 
     private static Scene show(MobileOs platform, Pager pager, MobileTheme.Animations level) throws Exception {
-        var scene = FxTester.showScene(() -> {
+        var scene = FxTestToolkit.showScene(() -> {
             var created = new Scene(new StackPane(pager), WIDTH, 400);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return created;
         }, WIDTH, 400);
         // after the show, where an installed MobileTheme sets the scene's own
         MotionScenes.setAnimations(scene, level);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         return scene;
     }
 

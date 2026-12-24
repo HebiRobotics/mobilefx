@@ -1,4 +1,4 @@
-/* The catalog's platform segments and its apps (CatalogApps): the theme's cards, white with the App Store's 16 px
+/* The catalog's platform segments and its apps (DemoCards): the theme's cards, white with the App Store's 16 px
    corners on the grouped background on iOS and Material's filled cards on Android, each over a preview on a tinted
    surface. The previews draw in the stock accent the catalog has. */
 .catalog-platforms {
@@ -222,7 +222,7 @@
   -fx-stroke-line-join: round;
 }
 
-/* Show layers in a demo's intro (ShowLayers): a dashed outline around each native view, a solid one around each JavaFX
+/* Show layers in a demo's intro (LayerOutlines): a dashed outline around each native view, a solid one around each JavaFX
    surface over it, a tag on the first of each */
 .layers-native-view {
   -fx-border-color: -color-primary;

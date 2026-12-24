@@ -22,10 +22,10 @@ import us.hebi.mobilefx.controls.TextRole;
 
 import java.util.stream.IntStream;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.OPEN;
-import static us.hebi.mobilefx.sampler.SamplerPages.column;
-import static us.hebi.mobilefx.sampler.SamplerPages.flow;
-import static us.hebi.mobilefx.sampler.SamplerPages.section;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createColumn;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createFlow;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
+import static us.hebi.mobilefx.sampler.Samples.OPEN;
 
 /**
  * Menus and context menus, and the checks of menus that open upward or scroll
@@ -38,8 +38,8 @@ final class MenusPage {
     // of a page that ends near the bottom of either phone below the phone sampler's bar, without scrolling
     private static final double LOW_PAGE_HEIGHT = 640;
 
-    // a row with its menu at the end, a submenu and the destructive item last
-    static Region menus() {
+    // a row with a menu at the end that has a submenu, with the destructive item last
+    static Region createMenus() {
         var disabled = new MenuItem("Disabled");
         disabled.setDisable(true);
         var sort = new Menu("Sort by", null, new MenuItem("Name"), new MenuItem("Date"), new MenuItem("Size"));
@@ -48,7 +48,7 @@ final class MenusPage {
         var menu = new MenuButton(null, null, new MenuItem("Copy"), new MenuItem("Duplicate"), sort,
                 disabled, new SeparatorMenuItem(), delete);
         menu.getStyleClass().add(Styles.BUTTON_ICON);
-        Icons.bindOverflow(menu);
+        Icons.bindOverflowButton(menu);
         var row = new ListItem("Row with a menu", "Trailing menu button");
         row.setTrailing(menu);
         var content = new VBox(row);
@@ -62,13 +62,13 @@ final class MenusPage {
         var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Duplicate"),
                 new SeparatorMenuItem(), new MenuItem("Rename"), disabled);
         menu.setId(OPEN);
-        return column(section("Menu with a separator", "MenuButton"), menu);
+        return createColumn(createSectionTitle("Menu with a separator", "MenuButton"), menu);
     }
 
-    // The three in the lower half of a phone's screen, where their menus have no room below and open upward.
-    // The phone sampler shows the page from 223 pt below the top of an iPhone 14 Pro, the row's middle at 664 pt,
-    // and from about 258 dp on a Galaxy S20, where the row wraps.
-    static Region menusAtTheBottom() {
+    // Three menus in the lower half of a phone screen, where they open upward because there is no room below. On an
+    // iPhone 14 Pro the page starts 223 pt below the top, and the middle of the row is at 664 pt. On a Galaxy S20 the
+    // page starts at about 258 dp, and the row wraps.
+    static Region createMenusAtTheBottom() {
         var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Duplicate"),
                 new SeparatorMenuItem(), new MenuItem("Rename"));
         var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
@@ -77,24 +77,24 @@ final class MenusPage {
         combo.getSelectionModel().select(2);
         var space = new Region();
         VBox.setVgrow(space, Priority.ALWAYS);
-        var column = column(section("Menus that open upward"), space, flow(menu, choice, combo));
+        var column = createColumn(createSectionTitle("Menus that open upward"), space, createFlow(menu, choice, combo));
         column.setPrefHeight(LOW_PAGE_HEIGHT);
         return column;
     }
 
-    // Menus taller than their room, which scroll
-    static Region longMenus() {
+    // menus that are taller than the available space, so they scroll
+    static Region createLongMenus() {
         var menu = new MenuButton("Menu");
         menu.getItems().setAll(IntStream.rangeClosed(1, 40).mapToObj(i -> new MenuItem("Item " + i)).toList());
         var choice = new ChoiceBox<>(FXCollections.observableArrayList(IntStream.rangeClosed(1, 40).mapToObj(i -> "Item " + i).toList()));
         choice.getSelectionModel().select(0);
-        return column(section("Menus with 40 items", "MenuButton · ChoiceBox"), flow(menu, choice));
+        return createColumn(createSectionTitle("Menus with 40 items", "MenuButton · ChoiceBox"), createFlow(menu, choice));
     }
 
-    // An app's ContextMenu, which shows in the scene. A long press or a right click opens it on the first button, which
-    // iOS lifts, and on the second one with the app's preview. The third button's action shows it at the button's
-    // bottom left corner.
-    static Region contextMenu() {
+    // A ContextMenu of the app that shows in the scene. A long press or a right click opens it on the first two
+    // buttons. iOS lifts the first button, and shows a custom preview for the second one. The action of the third
+    // button shows the menu at the bottom left corner of the button.
+    static Region createContextMenu() {
         var delete = new MenuItem("Delete");
         delete.getStyleClass().add(Styles.DESTRUCTIVE);
         var menu = new ContextMenu(new MenuItem("Rename"), new MenuItem("Duplicate"), new SeparatorMenuItem(), delete);
@@ -102,7 +102,7 @@ final class MenusPage {
         held.setContextMenu(menu);
         var previewed = new Button("Press and hold for a preview");
         previewed.setContextMenu(menu);
-        var name = TextRole.TITLE_3.label("Preview");
+        var name = TextRole.TITLE_3.createLabel("Preview");
         var preview = new VBox(4, name, new Label("The preview that the app gives its menu"), new Label("A title and two lines"));
         preview.setPadding(new Insets(24));
         Menus.setPreview(previewed, preview);
@@ -111,7 +111,7 @@ final class MenusPage {
             var corner = shows.localToScene(0, shows.getHeight());
             Menus.show(menu, shows, corner.getX(), corner.getY());
         });
-        return column(section("On a control", "ContextMenu"), held, previewed, section("Shown by the app", "ContextMenu"), shows);
+        return createColumn(createSectionTitle("On a control", "ContextMenu"), held, previewed, createSectionTitle("Shown by the app", "ContextMenu"), shows);
     }
 
     private MenusPage() {

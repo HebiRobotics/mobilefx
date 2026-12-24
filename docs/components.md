@@ -90,7 +90,7 @@ The caret, the selection handles, the magnifier, and the edit menu come with the
 | `ContextMenu` (stock), `Menus` | `UIMenu`, `UIContextMenuInteraction` | `Menu`, `contextMenu` | `DropdownMenu`, `DropdownMenuItem` | `MenuAnchor` / `CupertinoContextMenu` | shown inside the scene, also with a preview of the pressed node |
 | `Spinner` (stock) | `UIStepper` | `Stepper` | - | - | minus and plus around the value, also on Android |
 | `WheelPicker` | `UIPickerView` | `Picker` with the wheel style | - | `ListWheelScrollView` / `CupertinoPicker` | iOS's, also on Android |
-| `ColorGrid` | the grid of `UIColorPickerViewController` | `ColorPicker` | - | - | iOS's, also on Android |
+| `ColorGridPicker` | the grid of `UIColorPickerViewController` | `ColorPicker` | - | - | iOS's, also on Android |
 
 ## Date and time
 
@@ -209,7 +209,7 @@ These are the parts the controls are built from. They are public so that an app 
 | `Styles` | - | the style classes of the variants, as constants |
 | `Motion`, `Spring`, `Fling`, `SpringTransition` | `UISpringTimingParameters`, Compose's `spring` and the Material motion tokens | durations, curves and springs of both platforms |
 | `Gestures`, `Drag` | gesture recognizers, `pointerInput` | tap, double tap, long press, swipe, pinch and a finger to follow |
-| `Scrolling` | `UIScrollView`, `Scrollable` | finger scrolling with fling, bounce or stretch for a `ScrollPane` or a list |
+| `FingerScroller` | `UIScrollView`, `Scrollable` | finger scrolling with fling, bounce or stretch for a `ScrollPane` or a list |
 | `Action`, `ActionStyle` | `UIAlertAction`, `UIContextualAction` | an action of a sheet, a swipe row or a bar |
 
 ## Recipes
@@ -250,7 +250,7 @@ The themes pick a skin by the style class of a stock control. An app should not 
 | `ScrollPane` | `ScrollingScrollPaneSkin` | `ScrollingScrollPaneSkin` |
 | `DialogPane` | `CupertinoButtonBarSkin` for its buttons | `MaterialButtonBarSkin` |
 
-`TableView` and `TreeView` are styled but keep JavaFX's skins, so they scroll with the stock pan and have no fling. `Pagination` is styled for iOS only, since `Pager` and `PageIndicator` are the mobile forms. `ToolBar`, `SplitPane`, `ColorPicker`, `TreeTableView`, and `MenuBar` are not styled, because `TopAppBar` and `BottomAppBar`, `ListDetailPage`, and `ColorGrid` take their places. A view that uses these controls anyway can add `theme/third-party/modena-compat.css`, which maps Modena's colors to the theme's. The controls then show in the theme's colors with Modena's shapes.
+`TableView` and `TreeView` are styled but keep JavaFX's skins, so they scroll with the stock pan and have no fling. `Pagination` is styled for iOS only, since `Pager` and `PageIndicator` are the mobile forms. `ToolBar`, `SplitPane`, `ColorPicker`, `TreeTableView`, and `MenuBar` are not styled, because `TopAppBar` and `BottomAppBar`, `ListDetailPage`, and `ColorGridPicker` take their places. A view that uses these controls anyway can add `theme/third-party/modena-compat.css`, which maps Modena's colors to the theme's. The controls then show in the theme's colors with Modena's shapes.
 
 ## Not covered yet
 

@@ -14,12 +14,12 @@ import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobilefx.controls.ControlClock;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.MobileRoot;
-import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.SystemServices;
 import us.hebi.mobilefx.host.internal.NativeViewHole;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,29 +37,29 @@ public class NativeViewPickTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @BeforeEach
     public void installHole() {
-        FxTester.runAndWait(() -> MobileTheme.Host.setSystemHole(NativeViewHole::new, null));
+        FxTestToolkit.runAndWait(() -> SystemServices.setNativeViewHoleFactories(NativeViewHole::new, null));
     }
 
     @AfterEach
     public void removeHole() {
-        FxTester.runAndWait(() -> {
-            // FxTester's shared stage would show the view and the field to later classes' screen readers
+        FxTestToolkit.runAndWait(() -> {
+            // FxTestToolkit's shared stage would show the view and the field to later classes' screen readers
             if (scene != null) {
                 TextInputTest.hide(scene.getRoot());
             }
-            MobileTheme.Host.setSystemHole(null, null);
+            SystemServices.setNativeViewHoleFactories(null, null);
         });
     }
 
     @Test
     public void interactiveViewClaims() throws Exception {
         show();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(7, pick(100, 120));
             assertEquals(0, pick(20, 120), "outside");
             assertEquals(0, pick(100, 300), "outside");
@@ -69,7 +69,7 @@ public class NativeViewPickTest {
     @Test
     public void viewThatIsNotInteractiveLeavesItToJavaFx() throws Exception {
         show();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             view.setInteractive(false);
             assertEquals(0, pick(100, 120));
             view.setInteractive(true);
@@ -80,10 +80,10 @@ public class NativeViewPickTest {
     @Test
     public void nodeOverTheViewKeepsIt() throws Exception {
         var root = show();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var cover = new Rectangle(80, 110, 40, 20);
             root.getChildren().add(cover);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(0, pick(100, 120));
             assertEquals(7, pick(150, 120), "beside the node");
             cover.setMouseTransparent(true);
@@ -94,11 +94,11 @@ public class NativeViewPickTest {
     @Test
     public void touchOnTheViewTakesTheFocusFromAText() throws Exception {
         var root = show();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var field = new TextField();
             field.relocate(50, 20);
             root.getChildren().add(field);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             field.requestFocus();
             assertEquals(0, touch(20, 120), "outside");
             assertTrue(field.isFocused(), "outside");
@@ -112,15 +112,15 @@ public class NativeViewPickTest {
     @Test
     public void edgeSwipeStartsOnlyOnAViewThatIsPicked() throws Exception {
         var shell = showShell();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             shell.push(new Page("Page", view));
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertTrue(swipe(5, 250));
             assertFalse(swipe(100, 250), "away from the edge");
             assertFalse(swipe(5, 5), "over the bar");
             var dialog = new Pane();
             ((MobileRoot) scene.getRoot()).showOverlay(dialog);
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertFalse(swipe(5, 250), "under an overlay");
             ((MobileRoot) scene.getRoot()).hideOverlay(dialog);
         });
@@ -130,26 +130,26 @@ public class NativeViewPickTest {
     @Test
     public void edgeSwipeOverTheViewSwipesBack() throws Exception {
         var shell = showShell();
-        FxTester.runAndWait(() -> {
-            ControlClock.step(true);
+        FxTestToolkit.runAndWait(() -> {
+            ControlClock.setMode(ControlClock.Mode.MANUAL);
             try {
                 var page = new Page("Page", view);
                 shell.push(page);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 edgeSwipe(100);
                 assertSame(page, shell.getCurrentPage(), "short of half");
                 edgeSwipe(250);
                 assertNotSame(page, shell.getCurrentPage(), "past half");
 
                 shell.push(page);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 edgeSwipe(TOUCH_PRESS, 5);
                 edgeSwipe(TOUCH_MOVE, 20);
                 shell.back();
                 assertNull(view.getScene());
                 edgeSwipe(TOUCH_LIFT, 100);
             } finally {
-                ControlClock.step(false);
+                ControlClock.setMode(ControlClock.Mode.SYSTEM);
             }
         });
     }
@@ -157,7 +157,7 @@ public class NativeViewPickTest {
     @Test
     public void edgeSwipeReportsAThrowingFilter() throws Exception {
         var shell = showShell();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var thread = Thread.currentThread();
             var previous = thread.getUncaughtExceptionHandler();
             var reported = new ArrayList<Throwable>();
@@ -166,11 +166,11 @@ public class NativeViewPickTest {
             EventHandler<MouseEvent> filter = event -> {
                 throw failure;
             };
-            ControlClock.step(true);
+            ControlClock.setMode(ControlClock.Mode.MANUAL);
             try {
                 var page = new Page("Page", view);
                 shell.push(page);
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 scene.addEventFilter(MouseEvent.MOUSE_PRESSED, filter);
                 edgeSwipe(250);
                 assertEquals(List.of(failure), reported);
@@ -181,7 +181,7 @@ public class NativeViewPickTest {
                 assertNotSame(page, shell.getCurrentPage(), "the next swipe");
             } finally {
                 scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, filter);
-                ControlClock.step(false);
+                ControlClock.setMode(ControlClock.Mode.SYSTEM);
                 thread.setUncaughtExceptionHandler(previous);
             }
         });
@@ -194,7 +194,7 @@ public class NativeViewPickTest {
         edgeSwipe(TOUCH_MOVE, lift);
         ControlClock.advance(1_000_000_000L);
         edgeSwipe(TOUCH_LIFT, lift);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
     }
 
     private void edgeSwipe(int phase, double x) {
@@ -202,9 +202,9 @@ public class NativeViewPickTest {
     }
 
     private Shell showShell() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell());
-        scene = FxTester.showScene(() -> {
-            view = MobileFx.nativeView(NativeViewHandle.of(7));
+        var shell = FxTestToolkit.runAndWait(() -> new Shell());
+        scene = FxTestToolkit.showScene(() -> {
+            view = MobileFx.createNativeView(NativeViewHandle.of(7));
             shell.addTab("Root", Icons.CHECK, new Page("Root", new Pane()));
             var scene = new Scene(new MobileRoot(shell), 300, 400);
             scene.getPreferences().setReducedMotion(true);
@@ -218,13 +218,13 @@ public class NativeViewPickTest {
     }
 
     private Pane show() throws Exception {
-        view = FxTester.runAndWait(() -> MobileFx.nativeView(NativeViewHandle.of(7)));
+        view = FxTestToolkit.runAndWait(() -> MobileFx.createNativeView(NativeViewHandle.of(7)));
         view.setLayoutX(50);
         view.setLayoutY(100);
         view.setPrefSize(200, 100);
         var root = new Pane(view);
-        scene = FxTester.showScene(() -> new Scene(root, 300, 400), 300, 400);
-        FxTester.runAndWait(() -> FxTester.layoutPulse(scene));
+        scene = FxTestToolkit.showScene(() -> new Scene(root, 300, 400), 300, 400);
+        FxTestToolkit.runAndWait(() -> FxTestToolkit.runLayoutPulse(scene));
         return root;
     }
 

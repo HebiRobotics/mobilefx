@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import us.hebi.mobilefx.host.internal.FxThread;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.io.IOException;
 import java.net.URI;
@@ -35,13 +35,13 @@ public class MediaPlayerTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @BeforeEach
     public void createPlayer() {
         // a made up player id: the natives do nothing on the JVM, so the player follows the events handed in
-        player = FxTester.runAndWait(() -> new MediaPlayer("https://example.com/clip.mp4", 1000));
+        player = FxTestToolkit.runAndWait(() -> new MediaPlayer("https://example.com/clip.mp4", 1000));
     }
 
     @FxTest
@@ -65,11 +65,11 @@ public class MediaPlayerTest {
             headers.put("X-Late", "1");
             assertEquals(Map.of("Authorization", "Bearer abc", "X-Client", "mobilefx"), created.getHeaders());
             assertThrows(UnsupportedOperationException.class, () -> created.getHeaders().put("X-Late", "1"));
-            assertEquals("Authorization: Bearer abc\nX-Client: mobilefx", MediaSources.headerLines(created.getHeaders()));
+            assertEquals("Authorization: Bearer abc\nX-Client: mobilefx", MediaSources.formatHeaders(created.getHeaders()));
         }
         try (var created = new MediaPlayer("https://example.com/clip.mp4")) {
             assertEquals(Map.of(), created.getHeaders());
-            assertEquals("", MediaSources.headerLines(created.getHeaders()));
+            assertEquals("", MediaSources.formatHeaders(created.getHeaders()));
         }
     }
 
@@ -102,7 +102,7 @@ public class MediaPlayerTest {
         assertTrue(player.getDuration().isUnknown());
         assertEquals(0, player.getVideoWidth());
         assertEquals(0, player.getVideoHeight());
-        player.videoSize(1920, 1080);
+        player.handleVideoSizeChanged(1920, 1080);
         assertEquals(1920, player.getVideoWidth());
         assertEquals(1080, player.getVideoHeight());
     }
@@ -111,18 +111,18 @@ public class MediaPlayerTest {
     public void stateFollowsTheNative() {
         player.play();
         assertFalse(player.isBuffering(), "play changes nothing by itself");
-        player.stateChanged(2);
+        player.handleStateChanged(2);
         assertTrue(player.isBuffering(), "also before ready");
         assertFalse(player.isReady());
-        player.ready(10_000);
+        player.handlePrepared(10_000);
         assertEquals(Duration.seconds(10), player.getDuration());
         assertTrue(player.isReady());
-        player.stateChanged(1);
+        player.handleStateChanged(1);
         assertTrue(player.isPlaying());
         assertFalse(player.isBuffering());
         player.pause();
         assertTrue(player.isPlaying(), "until the native rests");
-        player.stateChanged(0);
+        player.handleStateChanged(0);
         assertFalse(player.isPlaying());
         assertTrue(player.isReady());
     }
@@ -131,10 +131,10 @@ public class MediaPlayerTest {
     public void systemPauseEndsPlaying() {
         var changes = new ArrayList<Boolean>();
         player.playingProperty().addListener((obs, old, playing) -> changes.add(playing));
-        player.ready(10_000);
+        player.handlePrepared(10_000);
         player.play();
-        player.stateChanged(1);
-        player.stateChanged(0);
+        player.handleStateChanged(1);
+        player.handleStateChanged(0);
         assertEquals(List.of(true, false), changes);
     }
 
@@ -142,12 +142,12 @@ public class MediaPlayerTest {
     public void endAndReplay() {
         var ends = new int[1];
         player.setOnEndOfMedia(() -> ends[0]++);
-        player.ready(10_000);
+        player.handlePrepared(10_000);
         player.play();
-        player.stateChanged(1);
-        player.timeChanged(10_000);
-        player.ended();
-        player.stateChanged(0);
+        player.handleStateChanged(1);
+        player.handleTimeChanged(10_000);
+        player.handleEnded();
+        player.handleStateChanged(0);
         assertFalse(player.isPlaying());
         assertEquals(1, ends[0]);
         player.play();
@@ -159,18 +159,18 @@ public class MediaPlayerTest {
         var ends = new int[1];
         player.setOnEndOfMedia(() -> ends[0]++);
         player.setLooping(true);
-        player.ready(10_000);
+        player.handlePrepared(10_000);
         player.play();
-        player.stateChanged(1);
-        player.ended();
-        player.ended();
-        player.timeChanged(4_000);
+        player.handleStateChanged(1);
+        player.handleEnded();
+        player.handleEnded();
+        player.handleTimeChanged(4_000);
         player.play();
         assertEquals(Duration.seconds(4), player.getCurrentTime(), "plays on");
         assertEquals(2, ends[0]);
         player.setLooping(false);
-        player.ended();
-        player.stateChanged(0);
+        player.handleEnded();
+        player.handleStateChanged(0);
         player.play();
         assertEquals(Duration.ZERO, player.getCurrentTime(), "starts over once it ended");
         assertEquals(3, ends[0]);
@@ -178,7 +178,7 @@ public class MediaPlayerTest {
 
     @FxTest
     public void seekClamps() {
-        player.ready(10_000);
+        player.handlePrepared(10_000);
         player.seek(Duration.seconds(4));
         assertEquals(Duration.seconds(4), player.getCurrentTime(), "at once");
         player.seek(Duration.seconds(20));
@@ -192,7 +192,7 @@ public class MediaPlayerTest {
 
     @FxTest
     public void liveDoesNotSeek() {
-        player.ready(-2);
+        player.handlePrepared(-2);
         assertEquals(Duration.INDEFINITE, player.getDuration());
         player.seek(Duration.seconds(4));
         assertEquals(Duration.ZERO, player.getCurrentTime());
@@ -207,31 +207,31 @@ public class MediaPlayerTest {
 
     @Test
     public void nativeVolumeAndRate() {
-        assertEquals(0.5, MediaPlayer.nativeVolume(0.5, false));
-        assertEquals(0, MediaPlayer.nativeVolume(0.5, true), "muted");
-        assertEquals(1, MediaPlayer.nativeVolume(2, false));
-        assertEquals(0, MediaPlayer.nativeVolume(-1, false));
-        assertEquals(0, MediaPlayer.nativeVolume(Double.NaN, false));
-        assertTrue(MediaPlayer.sendsRate(0.5));
-        assertFalse(MediaPlayer.sendsRate(0));
-        assertFalse(MediaPlayer.sendsRate(Double.NaN));
+        assertEquals(0.5, MediaPlayer.computeNativeVolume(0.5, false));
+        assertEquals(0, MediaPlayer.computeNativeVolume(0.5, true), "muted");
+        assertEquals(1, MediaPlayer.computeNativeVolume(2, false));
+        assertEquals(0, MediaPlayer.computeNativeVolume(-1, false));
+        assertEquals(0, MediaPlayer.computeNativeVolume(Double.NaN, false));
+        assertTrue(MediaPlayer.isValidRate(0.5));
+        assertFalse(MediaPlayer.isValidRate(0));
+        assertFalse(MediaPlayer.isValidRate(Double.NaN));
     }
 
     @FxTest
     public void errorHalts() {
         var errors = new int[1];
         player.errorProperty().addListener(obs -> errors[0]++);
-        player.ready(10_000);
-        player.failed(3, "unreadable");
+        player.handlePrepared(10_000);
+        player.handleFailed(3, "unreadable");
         assertFalse(player.isReady());
         assertEquals(MediaException.Type.MEDIA_CORRUPTED, player.getError().getType());
-        player.failed(4, "again");
+        player.handleFailed(4, "again");
         player.play();
-        player.stateChanged(1);
+        player.handleStateChanged(1);
         assertFalse(player.isPlaying());
         assertEquals("unreadable", player.getError().getMessage());
         assertEquals(1, errors[0]);
-        assertEquals(MediaException.Type.UNKNOWN, MediaException.type(99));
+        assertEquals(MediaException.Type.UNKNOWN, MediaException.toType(99));
     }
 
     @FxTest
@@ -245,8 +245,8 @@ public class MediaPlayerTest {
             player.setOnEndOfMedia(() -> {
                 throw failure;
             });
-            player.ready(10_000);
-            FxThread.onFx(player::ended);
+            player.handlePrepared(10_000);
+            FxThread.runOnFx(player::handleEnded);
             assertEquals(List.of(failure), reported);
         } finally {
             thread.setUncaughtExceptionHandler(previous);
@@ -255,14 +255,14 @@ public class MediaPlayerTest {
 
     @FxTest
     public void eventsAfterCloseDoNothing() {
-        player.ready(10_000);
+        player.handlePrepared(10_000);
         player.close();
         assertTrue(player.isClosed());
         assertFalse(player.isReady());
-        player.stateChanged(1);
-        player.timeChanged(5_000);
-        player.failed(1, "gone");
-        player.ended();
+        player.handleStateChanged(1);
+        player.handleTimeChanged(5_000);
+        player.handleFailed(1, "gone");
+        player.handleEnded();
         player.play();
         player.seek(Duration.seconds(2));
         player.close();
@@ -280,13 +280,13 @@ public class MediaPlayerTest {
 
     @Test
     public void desktopHalts() {
-        var desktop = FxTester.runAndWait(() -> {
+        var desktop = FxTestToolkit.runAndWait(() -> {
             var created = new MediaPlayer("file:/clip.mp4");
             created.errorProperty().addListener(obs -> errors++);
             return created;
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(MediaException.Type.OPERATION_UNSUPPORTED, desktop.getError().getType());
             assertEquals(1, errors);
         });
@@ -304,11 +304,11 @@ public class MediaPlayerTest {
     @Test
     public void cacheNameKeepsTheExtension() {
         String hash = Integer.toHexString("resource:/clips/intro.mp4".hashCode());
-        assertEquals(hash + "-1234.mp4", MediaSources.cacheName("resource:/clips/intro.mp4", 1234, 0));
-        assertTrue(MediaSources.cacheName("resource:/a.mov?v=2#t", 5, 0).endsWith("-5.mov"));
-        assertTrue(MediaSources.cacheName("resource:/clips.d/intro", 5, 0).endsWith("-5"), "no extension");
-        assertNotEquals(MediaSources.cacheName("resource:/a/clip.mp4", 5, 0), MediaSources.cacheName("resource:/b/clip.mp4", 5, 0));
-        assertEquals(hash + "-1234-1700000000000.mp4", MediaSources.cacheName("resource:/clips/intro.mp4", 1234, 1700000000000L), "an updated jar gets a new copy");
+        assertEquals(hash + "-1234.mp4", MediaSources.createCacheName("resource:/clips/intro.mp4", 1234, 0));
+        assertTrue(MediaSources.createCacheName("resource:/a.mov?v=2#t", 5, 0).endsWith("-5.mov"));
+        assertTrue(MediaSources.createCacheName("resource:/clips.d/intro", 5, 0).endsWith("-5"), "no extension");
+        assertNotEquals(MediaSources.createCacheName("resource:/a/clip.mp4", 5, 0), MediaSources.createCacheName("resource:/b/clip.mp4", 5, 0));
+        assertEquals(hash + "-1234-1700000000000.mp4", MediaSources.createCacheName("resource:/clips/intro.mp4", 1234, 1700000000000L), "an updated jar gets a new copy");
     }
 
     @Test

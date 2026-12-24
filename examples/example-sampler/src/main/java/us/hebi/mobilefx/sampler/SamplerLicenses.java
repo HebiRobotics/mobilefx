@@ -18,7 +18,7 @@ import java.util.List;
 @Reachable(resources = "licenses/*.txt")
 final class SamplerLicenses {
 
-    static List<License> chartFx() {
+    static List<License> getAll() {
         return List.of(
                 new License("ChartFX", "LGPL 3.0 or later with the LGPL 3.0 linking exception", CHART_FX,
                         read("licenses/lgpl-3.0-linking-exception.txt") + "\n\n" + read("licenses/lgpl-3.0.txt") + "\n\n" + read("licenses/gpl-3.0.txt")),
@@ -28,7 +28,7 @@ final class SamplerLicenses {
                 License.fromResource("SLF4J", "MIT License", "Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland)", SamplerLicenses.class, "licenses/mit-slf4j.txt"),
                 License.fromResource("lottie4j", "Apache License 2.0", "lottie4j by Frank Delporte, https://github.com/lottie4j/lottie4j", LicensesPage.class, APACHE),
                 new License("Jackson", "Apache License 2.0, with parts under the MIT License, Boost 1.0 and BSD 2-Clause", JACKSON,
-                        SamplerPages.readText(LicensesPage.class, APACHE).replace("\r\n", "\n") + "\n\n" + read("licenses/mit-boost-bsd-2-clause-jackson-core.txt")),
+                        Samples.readText(LicensesPage.class, APACHE).replace("\r\n", "\n") + "\n\n" + read("licenses/mit-boost-bsd-2-clause-jackson-core.txt")),
                 License.fromResource("Lottie animations", "Lottie Simple License", LOTTIE_ANIMATIONS, SamplerLicenses.class, "licenses/lottie-simple-license.txt"),
                 License.fromResource("HdrHistogram", "Public Domain (CC0 1.0) / BSD 2-Clause", "Written by Gil Tene of Azul Systems, and released to the public domain.", SamplerLicenses.class, "licenses/cc0-bsd-2-clause-hdrhistogram.txt"),
                 License.fromResource("androidx.webkit", "Apache License 2.0", "Copyright The Android Open Source Project", LicensesPage.class, APACHE),
@@ -36,7 +36,7 @@ final class SamplerLicenses {
     }
 
     private static String read(String resource) {
-        return SamplerPages.readText(SamplerLicenses.class, resource).replace("\r\n", "\n");
+        return Samples.readText(SamplerLicenses.class, resource).replace("\r\n", "\n");
     }
 
     private SamplerLicenses() {

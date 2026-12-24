@@ -25,10 +25,16 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * the pill. iOS has no drawer, but iOS apps with more destinations than a tab bar holds use one too. So on iOS it is
  * the same drawer with the rows of the iPad's sidebar. {@link Shell#setDrawer} opens it from a menu button.
  * <p>
- * A tap on an item ("item") selects it, closes the drawer, and runs the item's action, as a tap on a
- * {@link Shell.Tab} does. On a wide screen the shell shows the items beside the pages, where a tap keeps them showing.
- * On Android they are on Material's rail. On the iPad they are the tab sidebar. A screen reader sees the items as tabs.
- * The title is a headline ("headline") above the items, and the content is a node below them.
+ * A tap on an item selects it, closes the drawer, and runs the action of the item. On a wide screen the shell shows the
+ * items next to the pages instead, and they stay visible after a tap. On Android the items are on the navigation rail,
+ * and on the iPad they are in a sidebar. Screen readers announce the items as tabs.
+ * <p>
+ * The title is a headline above the items, and the content is a node below them. On the rail the content is above the
+ * items, see {@link Shell#drawerTileableProperty()}. The style classes are "item" and "headline".
+ * <p>
+ * Similar to the modal navigation drawer in Material 3 and to ModalWideNavigationRail with hideOnCollapse, which
+ * replaces it in Compose. iOS has no drawer, but iOS apps with many destinations use one too. There the rows look like
+ * the sidebar of the iPad.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -48,7 +54,7 @@ public class NavigationDrawer extends SideSheet {
             this.action = action;
             badge.addListener((obs, old, value) -> {
                 placeBadge();
-                node.setAccessibleText(IconButton.withBadge(text, value));
+                node.setAccessibleText(IconButton.getTextWithBadge(text, value));
             });
         }
 
@@ -87,19 +93,19 @@ public class NavigationDrawer extends SideSheet {
         private void placeBadge() {
             String value = badge.get();
             node.getChildren().remove(badgeNode);
-            badgeNode = value == null ? null : material ? IconButton.badge(value) : value.isEmpty() ? dot() : count(value);
+            badgeNode = value == null ? null : material ? IconButton.createBadge(value) : value.isEmpty() ? createDot() : createCount(value);
             if (badgeNode != null) {
                 node.getChildren().add(badgeNode);
             }
         }
 
-        private static Label dot() {
-            var dot = IconButton.badge("");
+        private static Label createDot() {
+            var dot = IconButton.createBadge("");
             dot.setManaged(true);
             return dot;
         }
 
-        private static Label count(String value) {
+        private static Label createCount(String value) {
             var count = new Label(value);
             count.getStyleClass().addAll("badge", TextRole.LABEL_LARGE.getStyleClass());
             return count;
@@ -118,16 +124,16 @@ public class NavigationDrawer extends SideSheet {
     public NavigationDrawer() {
         super(true);
         getStyleClass().add("navigation-drawer");
-        motionProperty().addListener((obs, old, value) -> setMaterial(value == Motion.Scheme.ANDROID));
+        motionProperty().addListener((obs, old, value) -> setMaterial(value.isAndroid()));
         var headline = new Label();
         headline.getStyleClass().addAll("headline", TextRole.TITLE_SMALL.getStyleClass());
         headline.textProperty().bind(titleProperty());
         Nodes.bindShown(headline, titleProperty().isNotEmpty());
         getBody().getChildren().add(headline);
         contentProperty().addListener((obs, old, node) -> {
-            contentHost().getChildren().remove(old);
+            getContentHost().getChildren().remove(old);
             if (node != null) {
-                contentHost().getChildren().add(node);
+                getContentHost().getChildren().add(node);
             }
         });
     }
@@ -182,7 +188,7 @@ public class NavigationDrawer extends SideSheet {
         item.setAccessibleText(text);
         var handle = new Item(text, icon, item, action);
         handle.setMaterial(material);
-        Gestures.target(item).onTap(() -> activate(handle));
+        Gestures.install(item).onTap(() -> activate(handle));
         items.add(handle);
         var body = getBody().getChildren();
         int content = body.indexOf(getContent());
@@ -223,15 +229,15 @@ public class NavigationDrawer extends SideSheet {
     }
 
     // The content in the shell's rail while the items are on the rail. Back below the items for null.
-    void moveContent(Pane host) {
+    void setContentHost(Pane host) {
         contentHost = host;
         var node = getContent();
-        if (node != null && node.getParent() != contentHost()) {
-            contentHost().getChildren().add(node);
+        if (node != null && node.getParent() != getContentHost()) {
+            getContentHost().getChildren().add(node);
         }
     }
 
-    private Pane contentHost() {
+    private Pane getContentHost() {
         return contentHost != null ? contentHost : getBody();
     }
 

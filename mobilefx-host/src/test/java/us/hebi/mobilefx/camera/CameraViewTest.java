@@ -3,7 +3,7 @@ package us.hebi.mobilefx.camera;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.camera.MobileCamera;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -19,12 +19,12 @@ public class CameraViewTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @Test
     public void closeClosesThePreviewOnce() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var view = new CameraView();
             var preview = MobileCamera.getPreview();
             assertTrue(view.getStyleClass().containsAll(List.of("native-view", "camera-view")));

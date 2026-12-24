@@ -20,8 +20,8 @@ import us.hebi.mobilefx.controls.motion.Spring;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,23 +42,23 @@ public class ActionSheetTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void cancelOnlyOnIos() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
-                var sheet = new ActionSheet("Title", "A message").action("Share", () -> {
-                }).action("Delete", () -> {
+            FxTestToolkit.runAndWait(() -> {
+                var sheet = new ActionSheet("Title", "A message").addAction("Share", () -> {
+                }).addAction("Delete", () -> {
                 }, ActionStyle.DESTRUCTIVE);
                 layOut(platform, sheet);
                 var actions = sheet.lookupAll(".action").toArray(Node[]::new);
                 assertEquals(2, actions.length);
-                assertEquals(platform == MobileOs.IOS ? 48 : 56, ((Region) actions[0]).getHeight(), platform.name());
+                assertEquals(platform.isIos() ? 48 : 56, ((Region) actions[0]).getHeight(), platform.name());
                 assertTrue(actions[1].getStyleClass().contains("destructive"));
                 var cancel = (Label) sheet.lookup(".cancel");
-                if (platform == MobileOs.IOS) {
+                if (platform.isIos()) {
                     assertEquals(48, cancel.getHeight());
                     assertTrue(cancel.isVisible());
                 } else {
@@ -72,9 +72,9 @@ public class ActionSheetTest {
     // 34, the title 22 pt below the top and 30 pt from the sides, capsules of 288 x 48 pt 8 pt apart, Cancel last
     @FxTest
     public void iosCardAsUIAlertController() throws Exception {
-        FxTester.runAndWait(() -> {
-            var sheet = new ActionSheet("ActionSheet", "Arm, 3 modules").action("Share", () -> {
-            }).action("Delete", () -> {
+        FxTestToolkit.runAndWait(() -> {
+            var sheet = new ActionSheet("ActionSheet", "Arm, 3 modules").addAction("Share", () -> {
+            }).addAction("Delete", () -> {
             }, ActionStyle.DESTRUCTIVE);
             layOut(MobileOs.IOS, sheet);
             var card = (Region) sheet.lookup(".body");
@@ -120,7 +120,7 @@ public class ActionSheetTest {
     @FxTest
     public void iosCardInTheMiddleOfTheSafeArea() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = new Shell();
                 shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
                 var scene = new Scene(new MobileRoot(shell), 393, 852);
@@ -130,16 +130,16 @@ public class ActionSheetTest {
                 MobileRoot.of(shell).layout();
                 for (Insets safeArea : new Insets[]{Insets.EMPTY, new Insets(59, 0, 34, 0)}) {
                     shell.safeAreaProperty().set(safeArea);
-                    var sheet = new ActionSheet("ActionSheet", "Arm, 3 modules").action("Share", () -> {
+                    var sheet = new ActionSheet("ActionSheet", "Arm, 3 modules").addAction("Share", () -> {
                     });
                     sheet.setCentered(true);
                     sheet.show(shell);
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                     MobileRoot.of(shell).applyCss();
                     MobileRoot.of(shell).layout();
                     var body = (Region) sheet.lookup(".body");
                     String at = platform + " in " + safeArea;
-                    if (platform == MobileOs.IOS) {
+                    if (platform.isIos()) {
                         double middle = safeArea.getTop() + (852 - safeArea.getTop() - safeArea.getBottom()) / 2;
                         assertEquals(middle, sceneY(body) + body.getHeight() / 2, 0.5, at);
                         assertEquals(320, body.getWidth(), at);
@@ -147,8 +147,8 @@ public class ActionSheetTest {
                         assertEquals(852, sceneY(sheet) + sheet.getHeight(), at + " at the bottom");
                         assertEquals(393, body.getWidth(), at);
                     }
-                    shell.hideSheet();
-                    FxTester.finishTransitions();
+                    shell.hideSheets();
+                    FxTestToolkit.waitForIdle();
                 }
             });
         }
@@ -158,26 +158,26 @@ public class ActionSheetTest {
     @FxTest
     public void actionClosesAndRuns() throws Exception {
         var runs = new AtomicInteger();
-        var shell = FxTester.runAndWait(() -> new Shell());
-        var page = FxTester.runAndWait(() -> new Page("Page", new StackPane()));
-        FxTester.showScene(() -> {
+        var shell = FxTestToolkit.runAndWait(() -> new Shell());
+        var page = FxTestToolkit.runAndWait(() -> new Page("Page", new StackPane()));
+        FxTestToolkit.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return scene;
         }, 393, 700);
-        var sheet = FxTester.runAndWait(() -> new ActionSheet(null, null).action("Share", runs::incrementAndGet));
-        FxTester.runAndWait(() -> {
+        var sheet = FxTestToolkit.runAndWait(() -> new ActionSheet(null, null).addAction("Share", runs::incrementAndGet));
+        FxTestToolkit.runAndWait(() -> {
             sheet.setCentered(true);
             sheet.show(shell);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(shell.isSheetShowing());
             var modal = ModalSheet.of(sheet);
             modal.finishMotion();
             var action = sheet.lookup(".action");
-            Touch.tap(action);
+            FakeTouch.tap(action);
             assertFalse(shell.isSheetShowing());
             assertEquals(0, runs.get(), "while it leaves");
             modal.finishMotion();
@@ -187,26 +187,26 @@ public class ActionSheetTest {
 
     // shown again while it leaves, the new sheet takes the content over and the tapped action does not wait for it
     @FxTest
-    public void actionRunsOnTheHandOver() throws Exception {
+    public void actionRunsWhenAnotherSheetTakesOver() throws Exception {
         var runs = new AtomicInteger();
-        var shell = FxTester.runAndWait(() -> new Shell());
-        var page = FxTester.runAndWait(() -> new Page("Page", new StackPane()));
-        FxTester.showScene(() -> {
+        var shell = FxTestToolkit.runAndWait(() -> new Shell());
+        var page = FxTestToolkit.runAndWait(() -> new Page("Page", new StackPane()));
+        FxTestToolkit.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return scene;
         }, 393, 700);
-        var sheet = FxTester.runAndWait(() -> new ActionSheet(null, null).action("Share", runs::incrementAndGet));
-        FxTester.runAndWait(() -> {
+        var sheet = FxTestToolkit.runAndWait(() -> new ActionSheet(null, null).addAction("Share", runs::incrementAndGet));
+        FxTestToolkit.runAndWait(() -> {
             sheet.setCentered(true);
             sheet.show(shell);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             ModalSheet.of(sheet).finishMotion();
             var action = sheet.lookup(".action");
-            Touch.tap(action);
+            FakeTouch.tap(action);
             assertEquals(0, runs.get(), "while it leaves");
             sheet.show(shell);
             assertTrue(sheet.isShowing());
@@ -222,9 +222,9 @@ public class ActionSheetTest {
     // either.
     @FxTest
     public void nodeInNoSceneShowsNothing() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new StackPane();
-            var sheet = new ActionSheet("Delete?", null).action("Delete", () -> {
+            var sheet = new ActionSheet("Delete?", null).addAction("Delete", () -> {
             });
             sheet.show(page);
             assertFalse(sheet.isShowing());
@@ -242,17 +242,17 @@ public class ActionSheetTest {
     @FxTest
     public void confirmShowsASheetOnIos() throws Exception {
         var runs = new AtomicInteger();
-        var shell = FxTester.runAndWait(() -> new Shell());
-        var page = FxTester.runAndWait(() -> new Page("Page", new StackPane()));
-        var scene = FxTester.showScene(() -> {
+        var shell = FxTestToolkit.runAndWait(() -> new Shell());
+        var page = FxTestToolkit.runAndWait(() -> new Page("Page", new StackPane()));
+        var scene = FxTestToolkit.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
             var created = new Scene(new MobileRoot(shell));
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             created.getPreferences().setReducedMotion(true);
             return created;
         }, 393, 700);
-        var source = FxTester.runAndWait(() -> source(shell, 300, 120));
-        FxTester.runAndWait(() -> {
+        var source = FxTestToolkit.runAndWait(() -> source(shell, 300, 120));
+        FxTestToolkit.runAndWait(() -> {
             var shown = (ActionSheet) ActionSheet.confirm(source, "Delete?", "The arm", "Delete", runs::incrementAndGet,
                     ActionStyle.DESTRUCTIVE);
             shown.setId("delete");
@@ -265,12 +265,12 @@ public class ActionSheetTest {
             sheet.hide();
             assertEquals(0, runs.get());
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             ActionSheet.confirm(source, null, null, "Update", runs::incrementAndGet);
             var sheet = (ActionSheet) popover(shell).getContent();
             layOut(shell);
-            Touch.tap(sheet.lookup(".action"));
+            FakeTouch.tap(sheet.lookup(".action"));
             assertEquals(1, runs.get());
             assertFalse(sheet.isShowing());
         });
@@ -282,16 +282,16 @@ public class ActionSheetTest {
     @FxTest
     public void confirmShowsADialogOnAndroid() throws Exception {
         var runs = new AtomicInteger();
-        var shell = FxTester.runAndWait(() -> new Shell());
-        var page = FxTester.runAndWait(() -> new Page("Page", new StackPane()));
-        var scene = FxTester.showScene(() -> {
+        var shell = FxTestToolkit.runAndWait(() -> new Shell());
+        var page = FxTestToolkit.runAndWait(() -> new Page("Page", new StackPane()));
+        var scene = FxTestToolkit.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
             var created = new Scene(new MobileRoot(shell));
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             created.getPreferences().setReducedMotion(true);
             return created;
         }, 393, 700);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shown = (SceneDialog) ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet,
                     ActionStyle.DESTRUCTIVE);
             shown.setId("delete");
@@ -311,10 +311,10 @@ public class ActionSheetTest {
 
     @FxTest
     public void actionsFollowTheList() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var share = new Action("Share", () -> {
             });
-            var sheet = new ActionSheet("Title", null).action("Delete", () -> {
+            var sheet = new ActionSheet("Title", null).addAction("Delete", () -> {
             }, ActionStyle.DESTRUCTIVE);
             sheet.getActions().add(0, share);
             layOut(MobileOs.IOS, sheet);
@@ -330,22 +330,22 @@ public class ActionSheetTest {
     @FxTest
     public void disabledActionIgnoresTaps() throws Exception {
         var runs = new AtomicInteger();
-        var shell = FxTester.runAndWait(() -> new Shell());
-        var page = FxTester.runAndWait(() -> new Page("Page", new StackPane()));
-        FxTester.showScene(() -> {
+        var shell = FxTestToolkit.runAndWait(() -> new Shell());
+        var page = FxTestToolkit.runAndWait(() -> new Page("Page", new StackPane()));
+        FxTestToolkit.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return scene;
         }, 393, 700);
-        var sheet = FxTester.runAndWait(() -> new ActionSheet(null, null)
-                .action("Share", runs::incrementAndGet, ActionStyle.DISABLED));
-        FxTester.runAndWait(() -> {
+        var sheet = FxTestToolkit.runAndWait(() -> new ActionSheet(null, null)
+                .addAction("Share", runs::incrementAndGet, ActionStyle.DISABLED));
+        FxTestToolkit.runAndWait(() -> {
             sheet.setCentered(true);
             sheet.show(shell);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var action = sheet.lookup(".action");
             assertTrue(action.getPseudoClassStates().contains(PseudoClass.getPseudoClass("disabled")));
             action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
@@ -359,14 +359,14 @@ public class ActionSheetTest {
     @FxTest
     public void clearOfTheShellsSafeArea() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = new Shell();
                 shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
                 var scene = new Scene(new MobileRoot(shell), 393, 700);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 MobileRoot.of(shell).applyCss();
                 MobileRoot.of(shell).layout();
-                var sheet = new ActionSheet(null, null).action("Share", () -> {
+                var sheet = new ActionSheet(null, null).addAction("Share", () -> {
                 });
                 sheet.setCentered(true);
                 sheet.show(shell);
@@ -383,11 +383,11 @@ public class ActionSheetTest {
     // pointing at the source, without Cancel and without a dim
     @FxTest
     public void iosFromASourceIsAPopoverAtIt() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, MobileTheme.Animations.OFF);
             var source = source(shell, 300, 120);
             var runs = new AtomicInteger();
-            var sheet = new ActionSheet("Title", "Message").action("Share", runs::incrementAndGet);
+            var sheet = new ActionSheet("Title", "Message").addAction("Share", runs::incrementAndGet);
             sheet.show(source);
             layOut(shell);
             assertFalse(shell.isSheetShowing(), "no sheet");
@@ -395,13 +395,13 @@ public class ActionSheetTest {
             assertSame(sheet, popover.getContent());
             assertEquals(Side.TOP, popover.getArrowSide());
             assertEquals(240, popover.getBubble().getWidth());
-            assertEquals(Nodes.sceneBounds(source).getMaxY() + 13, Nodes.sceneBounds(popover.getBubble()).getMinY(), 0.5, "below the source");
+            assertEquals(Nodes.getSceneBounds(source).getMaxY() + 13, Nodes.getSceneBounds(popover.getBubble()).getMinY(), 0.5, "below the source");
             var cancel = sheet.lookup(".cancel");
             assertFalse(cancel.isVisible(), "no Cancel");
             assertFalse(cancel.isManaged(), "no Cancel");
 
             var action = sheet.lookup(".action");
-            Touch.tap(action);
+            FakeTouch.tap(action);
             assertEquals(1, runs.get());
             assertNull(popover.getParent(), "closed");
 
@@ -417,35 +417,35 @@ public class ActionSheetTest {
     // back into it on spring(0.373, 0.85)
     @FxTest
     public void iosFromASourceGrowsOutOfItsArrow() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, MobileTheme.Animations.FULL);
             var source = source(shell, 300, 120);
-            new ActionSheet("Title", "Message").action("Share", () -> {
+            new ActionSheet("Title", "Message").addAction("Share", () -> {
             }).show(source);
             // placed by the pulse's layout
-            FxTester.layoutPulse(shell.getScene());
+            FxTestToolkit.runLayoutPulse(shell.getScene());
             var popover = popover(shell);
             var bubble = popover.getBubble();
-            double tipX = Nodes.sceneBounds(source).getCenterX();
-            double tipY = Nodes.sceneBounds(source).getMaxY();
+            double tipX = Nodes.getSceneBounds(source).getCenterX();
+            double tipY = Nodes.getSceneBounds(source).getMaxY();
             var in = (SpringTransition) popover.current;
             assertEquals(0, popover.getOpacity());
             SpringTransitions.interpolate(in, 1);
-            var shownAt = Nodes.sceneBounds(bubble);
+            var shownAt = Nodes.getSceneBounds(bubble);
             assertEquals(240, shownAt.getWidth());
 
-            double shown = 1 + new Spring(0.345, 0.80).displacement(-1, 0, 0.1);
+            double shown = 1 + new Spring(0.345, 0.80).computeDisplacement(-1, 0, 0.1);
             SpringTransitions.interpolate(in, 0.1 / in.getCycleDuration().toSeconds());
             assertEquals(shown, popover.getOpacity(), 1E-9, "the alpha");
-            assertGrown(shownAt, tipX, tipY, shown, Nodes.sceneBounds(bubble));
+            assertGrown(shownAt, tipX, tipY, shown, Nodes.getSceneBounds(bubble));
             SpringTransitions.interpolate(in, 1);
 
             popover.hide();
             var out = (SpringTransition) popover.current;
-            double left = new Spring(0.373, 0.85).displacement(1, 0, 0.1);
+            double left = new Spring(0.373, 0.85).computeDisplacement(1, 0, 0.1);
             SpringTransitions.interpolate(out, 0.1 / out.getCycleDuration().toSeconds());
             assertEquals(left, popover.getOpacity(), 1E-9, "the alpha leaves");
-            assertGrown(shownAt, tipX, tipY, left, Nodes.sceneBounds(bubble));
+            assertGrown(shownAt, tipX, tipY, left, Nodes.getSceneBounds(bubble));
             assertNotNull(popover.getParent(), "until it has shrunk");
         });
     }
@@ -454,16 +454,16 @@ public class ActionSheetTest {
     // alpha and the zoom from 1.2, no slide, and the dim and the alpha on the way out
     @FxTest
     public void iosWithoutASourceZoomsAsTheAlert() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, MobileTheme.Animations.FULL);
-            var sheet = new ActionSheet("Title", "Message").action("Share", () -> {
+            var sheet = new ActionSheet("Title", "Message").addAction("Share", () -> {
             });
             sheet.setCentered(true);
             sheet.show(shell);
             var modal = ModalSheet.of(sheet);
             var card = modal.lookup(".sheet-scroll");
             var scrim = modal.lookup(".scrim");
-            double shown = 1 + new Spring(0.275, 1.0).displacement(-1, 0, 0.1);
+            double shown = 1 + new Spring(0.275, 1.0).computeDisplacement(-1, 0, 0.1);
 
             var in = (SpringTransition) modal.motion;
             assertEquals(1.2, card.getScaleX());
@@ -478,7 +478,7 @@ public class ActionSheetTest {
             SpringTransitions.interpolate(in, 1);
             assertEquals(1, card.getScaleX());
 
-            shell.hideSheet();
+            shell.hideSheets();
             var out = (SpringTransition) modal.motion;
             SpringTransitions.interpolate(out, 0.1 / out.getCycleDuration().toSeconds());
             assertEquals(1 - shown, card.getOpacity(), 1E-9, "the alpha leaves");
@@ -492,23 +492,23 @@ public class ActionSheetTest {
     @FxTest
     public void iosReducedOnlyFades() {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.REDUCED, MobileTheme.Animations.CROSS_FADE}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(MobileOs.IOS, level);
                 var source = source(shell, 300, 120);
-                new ActionSheet("Title", null).action("Share", () -> {
+                new ActionSheet("Title", null).addAction("Share", () -> {
                 }).show(source);
-                FxTester.layoutPulse(shell.getScene());
+                FxTestToolkit.runLayoutPulse(shell.getScene());
                 var popover = popover(shell);
                 var in = (SpringTransition) popover.current;
                 SpringTransitions.interpolate(in, 0.1 / in.getCycleDuration().toSeconds());
-                assertEquals(1 + new Spring(0.345, 0.80).displacement(-1, 0, 0.1), popover.getOpacity(), 1E-9, level + " the alpha");
-                assertEquals(240, Nodes.sceneBounds(popover.getBubble()).getWidth(), level + " at its size");
+                assertEquals(1 + new Spring(0.345, 0.80).computeDisplacement(-1, 0, 0.1), popover.getOpacity(), 1E-9, level + " the alpha");
+                assertEquals(240, Nodes.getSceneBounds(popover.getBubble()).getWidth(), level + " at its size");
                 popover.hide();
                 var out = (SpringTransition) popover.current;
                 SpringTransitions.interpolate(out, 0.1 / out.getCycleDuration().toSeconds());
-                assertEquals(240, Nodes.sceneBounds(popover.getBubble()).getWidth(), level + " at its size on the way out");
+                assertEquals(240, Nodes.getSceneBounds(popover.getBubble()).getWidth(), level + " at its size on the way out");
 
-                var sheet = new ActionSheet("Title", null).action("Share", () -> {
+                var sheet = new ActionSheet("Title", null).addAction("Share", () -> {
                 });
                 sheet.setCentered(true);
                 sheet.show(shell);
@@ -516,7 +516,7 @@ public class ActionSheetTest {
                 var card = modal.lookup(".sheet-scroll");
                 var fade = (SpringTransition) modal.motion;
                 SpringTransitions.interpolate(fade, 0.1 / fade.getCycleDuration().toSeconds());
-                assertEquals(1 + new Spring(0.275, 1.0).displacement(-1, 0, 0.1), card.getOpacity(), 1E-9, level + " the alpha");
+                assertEquals(1 + new Spring(0.275, 1.0).computeDisplacement(-1, 0, 0.1), card.getOpacity(), 1E-9, level + " the alpha");
                 assertEquals(1, card.getScaleX(), level + " no zoom");
                 assertEquals(0, card.getTranslateY(), level + " no slide");
             });
@@ -526,11 +526,11 @@ public class ActionSheetTest {
     // Compose's modal bottom sheet from a source and without one alike, coming up from the bottom
     @FxTest
     public void androidBottomSheetEitherWay() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, MobileTheme.Animations.FULL);
             var source = source(shell, 300, 120);
             for (boolean fromSource : new boolean[]{true, false}) {
-                var sheet = new ActionSheet("Title", null).action("Share", () -> {
+                var sheet = new ActionSheet("Title", null).addAction("Share", () -> {
                 });
                 if (fromSource) {
                     sheet.show(source);
@@ -544,12 +544,12 @@ public class ActionSheetTest {
                 var modal = ModalSheet.of(sheet);
                 assertTrue(modal.motion instanceof SpringTransition, how + " Compose's spring with the default scheme");
                 assertTrue(modal.lookup(".sheet-scroll").getTranslateY() > 0, how + " comes up");
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 layOut(shell);
                 assertEquals(852, sceneY(sheet) + sheet.getHeight(), how + " at the bottom");
                 assertEquals(393, sheet.lookup(".body").getLayoutBounds().getWidth(), how);
-                shell.hideSheet();
-                FxTester.finishTransitions();
+                shell.hideSheets();
+                FxTestToolkit.waitForIdle();
             }
         });
     }
@@ -597,11 +597,11 @@ public class ActionSheetTest {
 
 
     private static double sceneX(Node node) {
-        return Nodes.sceneBounds(node).getMinX();
+        return Nodes.getSceneBounds(node).getMinX();
     }
 
     private static double sceneY(Node node) {
-        return Nodes.sceneBounds(node).getMinY();
+        return Nodes.getSceneBounds(node).getMinY();
     }
 
     private static void layOut(MobileOs platform, Node node) {

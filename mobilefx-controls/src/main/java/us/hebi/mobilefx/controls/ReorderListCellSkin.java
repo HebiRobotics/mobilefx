@@ -25,8 +25,8 @@ public class ReorderListCellSkin<T> extends ListCellSkin<T> {
         column.setManaged(false);
         lines.getStyleClass().add("lines");
         // Drags from the grip lift the row. Neither the scrollers nor the edge swipe back take them.
-        Scrolling.ownsDrags(column);
-        Drag.mark(column);
+        Scrolling.claimDrags(column);
+        Drag.markDraggable(column);
         column.visibleProperty().addListener(obs -> control.requestLayout());
         getChildren().add(column);
     }
@@ -48,17 +48,17 @@ public class ReorderListCellSkin<T> extends ListCellSkin<T> {
 
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset) + width();
+        return super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset) + getColumnWidth();
     }
 
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
-        double width = width();
+        double width = getColumnWidth();
         column.resizeRelocate(x + w - width, y, width, h);
         layoutLabelInArea(x, y, w - width, h);
     }
 
-    private double width() {
+    private double getColumnWidth() {
         return column.isVisible() ? snapSizeX(column.prefWidth(-1)) : 0;
     }
 

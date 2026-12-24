@@ -117,15 +117,21 @@ public class SwipeRow extends StackPane {
         setClip(clip);
         clip.widthProperty().bind(widthProperty());
         clip.heightProperty().bind(heightProperty());
-        addEventFilter(MouseEvent.MOUSE_PRESSED, this::pressed);
-        addEventFilter(MouseEvent.MOUSE_DRAGGED, this::dragged);
-        addEventFilter(MouseEvent.MOUSE_RELEASED, this::released);
-        addEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, this::entered);
-        addEventFilter(Gestures.CANCELED, event -> canceled());
-        sceneProperty().addListener((obs, old, scene) -> watch(open));
+        addEventFilter(MouseEvent.MOUSE_PRESSED, this::onMousePressed);
+        addEventFilter(MouseEvent.MOUSE_DRAGGED, this::onMouseDragged);
+        addEventFilter(MouseEvent.MOUSE_RELEASED, this::onMouseReleased);
+        addEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, this::onMouseEntered);
+        addEventFilter(Gestures.CANCELED, event -> onCanceled());
+        sceneProperty().addListener((obs, old, scene) -> {
+            if (open) {
+                addTouchFilter();
+            } else {
+                removeTouchFilter();
+            }
+        });
         parentProperty().addListener((obs, old, parent) -> {
             if (getRow() instanceof ListItem) {
-                ListItem.showsIn(old, parent);
+                ListItem.moveCellMark(old, parent);
             }
         });
         swipeEnabled.addListener((obs, old, enabled) -> {
@@ -134,8 +140,8 @@ public class SwipeRow extends StackPane {
             }
             updateSwipeable();
         });
-        actionList.addListener((InvalidationListener) obs -> actionsChanged());
-        leadingActionList.addListener((InvalidationListener) obs -> actionsChanged());
+        actionList.addListener((InvalidationListener) obs -> onActionsChanged());
+        leadingActionList.addListener((InvalidationListener) obs -> onActionsChanged());
     }
 
     public SwipeRow(Region row) {
@@ -177,7 +183,7 @@ public class SwipeRow extends StackPane {
     /**
      * Adds an action to {@link #getActions()}
      */
-    public SwipeRow action(Icon icon, String text, Runnable action, ActionStyle... styles) {
+    public SwipeRow addAction(Icon icon, String text, Runnable action, ActionStyle... styles) {
         actionList.add(new Action(icon, text, action, styles));
         return this;
     }
@@ -185,13 +191,13 @@ public class SwipeRow extends StackPane {
     /**
      * Adds an action to {@link #getLeadingActions()}
      */
-    public SwipeRow leadingAction(Icon icon, String text, Runnable action, ActionStyle... styles) {
+    public SwipeRow addLeadingAction(Icon icon, String text, Runnable action, ActionStyle... styles) {
         leadingActionList.add(new Action(icon, text, action, styles));
         return this;
     }
 
-    // A swipe under way is released, the row closes, and the next swipe sees the new actions
-    private void actionsChanged() {
+    // ends a swipe that is under way and closes the row, so the next swipe shows the new actions
+    private void onActionsChanged() {
         if (tracking) {
             tracking = false;
             startX = Double.NaN;
@@ -211,7 +217,7 @@ public class SwipeRow extends StackPane {
     private void rebuild(HBox side, List<Action> list, boolean trailing) {
         var buttons = new ArrayList<Node>(list.size());
         for (Action action : list) {
-            buttons.add(actionButton(action, buttons.isEmpty()));
+            buttons.add(createActionButton(action, buttons.isEmpty()));
         }
         if (trailing) {
             Collections.reverse(buttons);
@@ -219,8 +225,8 @@ public class SwipeRow extends StackPane {
         side.getChildren().setAll(buttons);
     }
 
-    // the one at the edge stretches over what the row uncovers
-    private Region actionButton(Action action, boolean edge) {
+    // the action at the edge stretches over the area that the row uncovers
+    private Region createActionButton(Action action, boolean edge) {
         var text = action.getText();
         var label = new Label(text);
         label.getStyleClass().add(TextRole.LABEL_LARGE.getStyleClass());
@@ -243,7 +249,7 @@ public class SwipeRow extends StackPane {
         }
         button.setAccessibleRole(AccessibleRole.BUTTON);
         button.setAccessibleText(text);
-        Gestures.target(button).onTap(() -> run(action));
+        Gestures.install(button).onTap(() -> run(action));
         if (edge) {
             HBox.setHgrow(button, Priority.ALWAYS);
         }
@@ -293,18 +299,16 @@ public class SwipeRow extends StackPane {
      * Closes the row, as Compose's SwipeToDismissBoxState.reset
      */
     public void reset() {
-        reset(true);
+        settle(false);
     }
 
     /**
-     * Closes the row. When false it closes at once without the motion, as Compose's SwipeToDismissBoxState.snapTo. For
-     * example for a list cell that takes another item.
+     * Closes the row at once without the motion, as Compose's SwipeToDismissBoxState.snapTo. For example for a list
+     * cell that takes another item.
      */
-    public void reset(boolean animate) {
-        if (!animate) {
-            motion.stop();
-            spring.set(0);
-        }
+    public void closeAtOnce() {
+        motion.stop();
+        spring.setValue(0);
         settle(false);
     }
 
@@ -318,12 +322,12 @@ public class SwipeRow extends StackPane {
         motion.stop();
         spring.stop();
         var row = getRow();
-        if (!Motion.isOn(this) || row == null) {
-            dismissed(removal);
+        if (!Motion.isAnimated(this) || row == null) {
+            finishDismiss(removal);
             return;
         }
         setMouseTransparent(true);
-        if (style.get() == Motion.Scheme.ANDROID) {
+        if (style.get().isAndroid()) {
             motion = new Timeline(
                     new KeyFrame(Motion.ROW_FADE, new KeyValue(opacityProperty(), 0, Interpolator.EASE_BOTH), new KeyValue(shown, 1)),
                     new KeyFrame(Motion.ROW_FADE.add(Motion.ROW_CLOSE), new KeyValue(shown, 0, Interpolator.EASE_BOTH)));
@@ -333,7 +337,7 @@ public class SwipeRow extends StackPane {
             motion = new Timeline(new KeyFrame(Motion.ROW_DELETE, new KeyValue(row.translateXProperty(), out, Interpolator.EASE_BOTH),
                     new KeyValue(shown, 0, Interpolator.EASE_BOTH)));
         }
-        motion.setOnFinished(event -> dismissed(removal));
+        motion.setOnFinished(event -> finishDismiss(removal));
         motion.play();
     }
 
@@ -344,17 +348,17 @@ public class SwipeRow extends StackPane {
      */
     public void insert(Runnable insertion) {
         motion.stop();
-        spring.set(0);
+        spring.setValue(0);
         settle(false);
         insertion.run();
-        if (!Motion.isOn(this) || getRow() == null) {
-            inserted();
+        if (!Motion.isAnimated(this) || getRow() == null) {
+            finishInsert();
             return;
         }
         setMouseTransparent(true);
         setOpacity(0);
         shown.set(0);
-        if (style.get() == Motion.Scheme.ANDROID) {
+        if (style.get().isAndroid()) {
             motion = new Timeline(
                     new KeyFrame(Motion.ROW_CLOSE, new KeyValue(shown, 1, Interpolator.EASE_BOTH), new KeyValue(opacityProperty(), 0)),
                     new KeyFrame(Motion.ROW_CLOSE.add(Motion.ROW_FADE), new KeyValue(opacityProperty(), 1, Interpolator.EASE_BOTH)));
@@ -362,23 +366,23 @@ public class SwipeRow extends StackPane {
             motion = new Timeline(new KeyFrame(Motion.ROW_DELETE, new KeyValue(opacityProperty(), 1, Interpolator.EASE_BOTH),
                     new KeyValue(shown, 1, Interpolator.EASE_BOTH)));
         }
-        motion.setOnFinished(event -> inserted());
+        motion.setOnFinished(event -> finishInsert());
         motion.play();
     }
 
-    private void inserted() {
+    private void finishInsert() {
         setMouseTransparent(false);
         setOpacity(1);
         shown.set(1);
     }
 
-    // whole again for a list that takes it back, such as after an undo
-    private void dismissed(Runnable removal) {
+    // fully visible again for a list that adds the row back, such as after an undo
+    private void finishDismiss(Runnable removal) {
         removal.run();
         setMouseTransparent(false);
         setOpacity(1);
         shown.set(1);
-        spring.set(0);
+        spring.setValue(0);
     }
 
     // a row that closes takes its share of the height
@@ -413,7 +417,7 @@ public class SwipeRow extends StackPane {
         return CSS_META_DATA;
     }
 
-    private void pressed(MouseEvent event) {
+    private void onMousePressed(MouseEvent event) {
         var row = getRow();
         if (event.getButton() != MouseButton.PRIMARY || row == null) {
             return;
@@ -430,7 +434,7 @@ public class SwipeRow extends StackPane {
         // a tap on the open row closes it instead of reaching the row
         closing = open && row.localToScene(row.getBoundsInLocal()).contains(event.getSceneX(), event.getSceneY());
         // Material's row on its way out or back catches the touch at once, as anchoredDraggable's startDragImmediately
-        boolean caught = style.get() != Motion.Scheme.IOS && startOffset != 0;
+        boolean caught = !style.get().isIos() && startOffset != 0;
         if (caught) {
             tracking = true;
         }
@@ -439,7 +443,7 @@ public class SwipeRow extends StackPane {
         }
     }
 
-    private void dragged(MouseEvent event) {
+    private void onMouseDragged(MouseEvent event) {
         if (closing) {
             event.consume();
             return;
@@ -458,7 +462,7 @@ public class SwipeRow extends StackPane {
                 return;
             }
             // a control in the row that the finger rested on keeps it, as from a scroller
-            if (style.get() == Motion.Scheme.IOS && Gestures.isKeptByControl(event.getTarget(), this, nanoTime.getAsLong() - pressNanos)) {
+            if (style.get().isIos() && Gestures.isKeptByControl(event.getTarget(), this, nanoTime.getAsLong() - pressNanos)) {
                 startX = Double.NaN;
                 return;
             }
@@ -466,11 +470,11 @@ public class SwipeRow extends StackPane {
             // What the finger went down on releases the press, as when a scroller takes the touch. A stock button moves
             // along with the row and would fire at the lift, on iOS also from UIControl's band around it.
             Gestures.cancelPress(this, event.getTarget(), this);
-            // not before the actions show whole, such as three of them in a narrow row
-            fullSwipeAt = Math.max(FULL_SWIPE * getWidth(), actionsWidth(false));
-            leadingFullSwipeAt = Math.max(FULL_SWIPE * getWidth(), actionsWidth(true));
+            // not before all actions are fully visible, such as three actions in a narrow row
+            fullSwipeAt = Math.max(FULL_SWIPE * getWidth(), computeActionsWidth(false));
+            leadingFullSwipeAt = Math.max(FULL_SWIPE * getWidth(), computeActionsWidth(true));
         }
-        finger.add(nanoTime.getAsLong(), event.getSceneX());
+        finger.addSample(nanoTime.getAsLong(), event.getSceneX());
 
         // UIKit's row goes on with the finger. Past the threshold of a full swipe the action at the edge takes the
         // place of the others. In logical px, positive uncovers the leading actions. An open row goes back to shut, not
@@ -482,12 +486,12 @@ public class SwipeRow extends StackPane {
         if (startOffset < 0 || leadingActions.getChildren().isEmpty()) {
             offset = Math.min(0, offset);
         }
-        if (style.get() == Motion.Scheme.IOS) {
+        if (style.get().isIos()) {
             var wasFull = full;
             setFull(offset < -fullSwipeAt ? actions : offset > leadingFullSwipeAt ? leadingActions : null);
             // UIKit marks the threshold with a haptic thud
             if (full != null && full != wasFull) {
-                MobileTheme.haptic(MobileTheme.Haptic.THRESHOLD);
+                MobileTheme.playHaptic(MobileTheme.Haptic.THRESHOLD);
             }
         } else {
             // Material's row goes with the finger as far as SwipeToDismissBox's anchors at its width
@@ -497,7 +501,7 @@ public class SwipeRow extends StackPane {
         getRow().setTranslateX(offset);
     }
 
-    private void released(MouseEvent event) {
+    private void onMouseReleased(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
@@ -512,8 +516,8 @@ public class SwipeRow extends StackPane {
             return;
         }
         tracking = false;
-        if (style.get() != Motion.Scheme.IOS) {
-            swiped();
+        if (!style.get().isIos()) {
+            finishAndroidSwipe();
             return;
         }
         if (full != null) {
@@ -524,21 +528,21 @@ public class SwipeRow extends StackPane {
         }
         double offset = getRow().getTranslateX();
         leading = offset > 0 || actions.getChildren().isEmpty();
-        double width = actionsWidth(leading);
+        double width = computeActionsWidth(leading);
         // [logical px/s] of the finger, negative toward the leading edge
-        double velocity = finger.lift(nanoTime.getAsLong(), style.get()) * dir;
+        double velocity = finger.getReleaseVelocity(nanoTime.getAsLong(), style.get()) * dir;
         boolean flick = Math.abs(velocity) > FLICK_VELOCITY;
-        settle(flick ? (leading ? velocity > 0 : velocity < 0) : Math.abs(offset) > width / 2,
+        setOpen(flick ? (leading ? velocity > 0 : velocity < 0) : Math.abs(offset) > width / 2,
                 Math.max(-MAX_SETTLE_VELOCITY, Math.min(MAX_SETTLE_VELOCITY, velocity)));
     }
 
-    // Material's release goes to the anchor picked by anchoredDraggable's computeTarget, 0 or the row's width out
-    private void swiped() {
+    // Material's row ends at 0 or a full width out, picked like in computeTarget of anchoredDraggable
+    private void finishAndroidSwipe() {
         var row = getRow();
         double offset = row.getTranslateX();
         double out = Math.abs(offset);
         // [logical px/s] of the finger, positive toward the edge the row moves to
-        double velocity = finger.lift(nanoTime.getAsLong(), style.get()) * dir * Math.signum(offset);
+        double velocity = finger.getReleaseVelocity(nanoTime.getAsLong(), style.get()) * dir * Math.signum(offset);
         boolean dismiss = offset != 0 && (velocity == 0 ? out >= getWidth() / 2
                 : Math.abs(velocity) >= DISMISS_VELOCITY ? velocity > 0
                 : velocity > 0 ? out >= DISMISS_DISTANCE : getWidth() - out < DISMISS_DISTANCE);
@@ -547,7 +551,7 @@ public class SwipeRow extends StackPane {
             return;
         }
         var edge = (offset > 0 ? leadingActionList : actionList).get(0);
-        if (!Motion.isOn(this)) {
+        if (!Motion.isAnimated(this)) {
             run(edge);
             return;
         }
@@ -559,14 +563,14 @@ public class SwipeRow extends StackPane {
         motion.play();
     }
 
-    // a stock button stays pressed until the release and would arm again when the finger comes back over it
-    private void entered(MouseEvent event) {
+    // a stock button stays pressed until the release and would arm again if the finger comes back over it
+    private void onMouseEntered(MouseEvent event) {
         if (tracking) {
             event.consume();
         }
     }
 
-    private void canceled() {
+    private void onCanceled() {
         if (Gestures.isCanceling(this)) {
             return;
         }
@@ -601,38 +605,44 @@ public class SwipeRow extends StackPane {
         }
     }
 
-    // [px] of a side's actions side by side, without the stretch of a row that is farther out
-    private double actionsWidth(boolean leading) {
+    // [px] the width of the actions next to each other, without the stretching for a row that is farther out
+    private double computeActionsWidth(boolean leading) {
         return (leading ? leadingActions : actions).prefWidth(-1);
     }
 
     // The touches of the scene while the row is open. With UIKit's motion also until the touch that closed it ended.
-    private void watch(boolean on) {
-        var scene = on ? getScene() : null;
+    // An open row that changes its scene takes the filter along, and one without a scene has none.
+    private void addTouchFilter() {
+        var scene = getScene();
         if (scene == watched) {
             return;
         }
-        if (watched != null) {
-            watched.removeEventFilter(MouseEvent.ANY, onTouch);
-        }
+        removeTouchFilter();
         watched = scene;
         if (scene != null) {
             scene.addEventFilter(MouseEvent.ANY, onTouch);
         }
     }
 
-    private void touched(MouseEvent event) {
+    private void removeTouchFilter() {
+        if (watched != null) {
+            watched.removeEventFilter(MouseEvent.ANY, onTouch);
+            watched = null;
+        }
+    }
+
+    private void onTouch(MouseEvent event) {
         var type = event.getEventType();
         if (type == MouseEvent.MOUSE_PRESSED) {
             swallowing = false;
             if (!open) {
-                watch(false);
+                removeTouchFilter();
                 return;
             }
             if (event.getButton() != MouseButton.PRIMARY || isOwn(event.getTarget())) {
                 return;
             }
-            swallowing = style.get() == Motion.Scheme.IOS;
+            swallowing = style.get().isIos();
             reset();
         }
         if (swallowing && (type == MouseEvent.MOUSE_PRESSED || type == MouseEvent.MOUSE_DRAGGED
@@ -651,33 +661,35 @@ public class SwipeRow extends StackPane {
     }
 
     private void settle(boolean open) {
-        settle(open, spring.getStatus() == Animation.Status.RUNNING ? spring.getVelocity() : 0);
+        setOpen(open, spring.getStatus() == Animation.Status.RUNNING ? spring.getVelocity() : 0);
     }
 
     /**
      * @param velocity [px/s] the row keeps on iOS, such as from the finger
      */
-    private void settle(boolean open, double velocity) {
+    private void setOpen(boolean open, double velocity) {
         boolean opened = open && !this.open;
         this.open = open;
-        if (open || !swallowing) {
-            watch(open);
+        if (open) {
+            addTouchFilter();
+        } else if (!swallowing) {
+            removeTouchFilter();
         }
         pseudoClassStateChanged(OPEN, open);
-        double target = !open ? 0 : leading ? actionsWidth(true) : -actionsWidth(false);
+        double target = !open ? 0 : leading ? computeActionsWidth(true) : -computeActionsWidth(false);
         motion.stop();
         var row = getRow();
-        if (!Motion.isOn(this) || row == null || row.getTranslateX() == target) {
-            spring.set(target);
-        } else if (style.get() == Motion.Scheme.ANDROID) {
+        if (!Motion.isAnimated(this) || row == null || row.getTranslateX() == target) {
+            spring.setValue(target);
+        } else if (style.get().isAndroid()) {
             spring.stop();
             motion = new Timeline(new KeyFrame(Motion.MEDIUM, new KeyValue(row.translateXProperty(), target, Motion.STANDARD)));
             motion.play();
         } else {
             if (spring.getStatus() != Animation.Status.RUNNING) {
-                spring.set(row.getTranslateX());
+                spring.setValue(row.getTranslateX());
             }
-            spring.animateTo(Motion.SHEET, target, velocity);
+            spring.animateTo(target, Motion.SHEET, velocity);
         }
         if (opened && getOnOpened() != null) {
             getOnOpened().handle(new ActionEvent(this, null));
@@ -720,19 +732,19 @@ public class SwipeRow extends StackPane {
         }
     };
     private final SpringTransition spring;
-    private final StyleableObjectProperty<Motion.Scheme> style = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<Motion.Style> style = Motion.createStyleProperty(this, MOTION);
     private final ObjectProperty<Region> row = new SimpleObjectProperty<>(this, "row");
     // UIKit's actions fill what the row uncovers, and the one at the edge takes what is beyond their own widths.
     // Material's single action does the same.
     private final InvalidationListener uncovered = obs -> {
-        boolean fill = style.get() == Motion.Scheme.IOS || this.full != null;
+        boolean fill = style.get().isIos() || this.full != null;
         actions.setMinWidth(fill ? Math.max(0, -getRow().getTranslateX()) : Region.USE_COMPUTED_SIZE);
         leadingActions.setMinWidth(fill ? Math.max(0, getRow().getTranslateX()) : Region.USE_COMPUTED_SIZE);
         updateClip();
     };
     // an open row takes the corners of its new place, such as once the row above it is gone
     private final ChangeListener<Background> restyled = (obs, old, background) -> updateClip();
-    private final EventHandler<MouseEvent> onTouch = this::touched;
+    private final EventHandler<MouseEvent> onTouch = this::onTouch;
     private Scene watched;
     private final ObjectProperty<EventHandler<ActionEvent>> onOpened = new SimpleObjectProperty<>(this, "onOpened");
     private final ObservableList<Action> actionList = new SwipeActions();
@@ -773,7 +785,7 @@ public class SwipeRow extends StackPane {
     private static final double DISMISS_DISTANCE = 56;
     private static final double DISMISS_VELOCITY = 125;
 
-    private static final CssMetaData<SwipeRow, Motion.Scheme> MOTION = Motion.styleMetaData(row -> row.style);
+    private static final CssMetaData<SwipeRow, Motion.Style> MOTION = Motion.createStyleMetaData(row -> row.style);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(StackPane.getClassCssMetaData(),
             MOTION);
 

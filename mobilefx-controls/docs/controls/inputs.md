@@ -6,7 +6,7 @@ Each picture shows iOS and Android, light and dark.
 
 ## Text fields
 
-Plain `TextField`, `PasswordField` and `TextArea` get a caret in the accent color with the platform's blink, and the phones' handles at the ends of a selection. On the phones the caret shows and blinks only while the keyboard is up for the field (`MobileTheme.Host.setSystemKeyboardOwner`). A focused field with the keyboard down shows no caret, like a native field that is not the first responder.
+Plain `TextField`, `PasswordField` and `TextArea` get a caret in the accent color with the platform's blink, and the phones' handles at the ends of a selection. On the phones the caret shows and blinks only while the keyboard is up for the field (`SystemServices.setSystemKeyboardOwner`). A focused field with the keyboard down shows no caret, like a native field that is not the first responder.
 
 - On iOS they get `CaretTextFieldSkin` and `CaretTextAreaSkin`, with UIKit's blink and lollipop handles. The field's outline is a third of a point, which is one device pixel on 3x iPhones and a lighter single pixel on 2x devices (iPads, older iPhones).
 - On Android a text field gets `MaterialTextFieldSkin`, Material 3's outlined field with Material's blink and teardrop handles. Its prompt text is the label, which floats onto the outline once the field has focus or text.
@@ -32,11 +32,13 @@ name.setPromptText("Name");
 
 ## OnScreenKeyboard
 
-A phone's software keyboard drawn in the scene, for a desktop without one. It shows the iPhone's keyboard on the iOS platform and Gboard on Android, with their pages of digits and symbols. It only provides the keys. It passes what they type to `onType`, `onDelete`, `onReturn` and `onDone`, and its host handles the text, the focus and the keyboard's motion, as the desktop keyboard of `mobilefx-host` does. `setKeys` takes the `InputTraits.Keys` of a field, `setReturnKey` the return key, and `setLocale` the language whose letters it shows, for example German's QWERTZ.
+_OnScreenKeyboard_ is a phone keyboard drawn by JavaFX, for a desktop without a software keyboard. It looks like the iPhone keyboard on iOS and like Gboard on Android, including the pages with digits and symbols.
+
+The control only provides the keys. The app or a host has to handle the text, the focus, and the motion of the keyboard. It shows no keys until `setKeyboardType` sets the type:
 
 ```java
 var keyboard = new OnScreenKeyboard();
-keyboard.setKeys(InputTraits.Keys.NUMBER);
+keyboard.setKeyboardType(InputTraits.KeyboardType.NUMBER);
 keyboard.setOnType(key -> field.appendText(key));
 keyboard.setOnDelete(() -> field.deletePreviousChar());
 ```
@@ -66,7 +68,7 @@ One box per digit of a code sent by message, six by default (`length`), as in Ap
 
 ![OneTimeCodeField](../images/controls/text-fields--one-time-code-000000-is-wrong.png)
 
-It sets `InputTraits.Keys.ONE_TIME_CODE` on its field. That shows the number pad (on the iPad the full keyboard, whose bar has room for the code). The keyboard offers the code from a message on iOS (`textContentType` `oneTimeCode`) and Android (the autofill hint `smsOTPCode`), if the host supports it. Reading the SMS itself needs Google Play services and is not part of the library. `onComplete` is called once the last box is filled, and `setInvalid(true)` marks a wrong code until the next edit.
+It sets `InputTraits.KeyboardType.ONE_TIME_CODE` on its field. That shows the number pad (on the iPad the full keyboard, whose bar has room for the code). The keyboard offers the code from a message on iOS (`textContentType` `oneTimeCode`) and Android (the autofill hint `smsOTPCode`), if the host supports it. Reading the SMS itself needs Google Play services and is not part of the library. `onComplete` is called once the last box is filled, and `setInvalid(true)` marks a wrong code until the next edit.
 
 ```java
 var code = new OneTimeCodeField();
@@ -79,14 +81,14 @@ code.setOnComplete(event -> verify(code.getCode()));
 
 ![Input masks](../images/controls/text-fields--input-masks.png)
 
-`install` sets a mask on a field, including a `FormField`'s, and keeps the text the field already has. It requests the number keyboard where the pattern accepts only digits, and `Keys.CHARACTERS` (upper case letters and digits without corrections) where it accepts letters. `card()` switches to American Express' groups of four, six, and five digits for a number starting with 34 or 37.
+`install` sets a mask on a field, including a `FormField`'s, and keeps the text the field already has. It requests the number keyboard where the pattern accepts only digits, and `KeyboardType.CHARACTERS` (upper case letters and digits without corrections) where it accepts letters. `card()` switches to American Express' groups of four, six, and five digits for a number starting with 34 or 37.
 
 `phone()` has no pattern and accepts a number from any country, as the field in iOS Contacts does: digits, a leading `+`, and spaces, dashes, dots, and parentheses where the user types them, up to 15 digits. It requests the phone pad. The system offers to fill in the number from the user's contact card, and that number is used as is. The formatter's value is the `+` and the digits, without validation. An app that checks the number shows the error with `setProblem`.
 
 ```java
 var card = new FormField("Card number", "");
-InputMasks.install(card.getField(), InputMasks.card());
-InputMasks.install(phone.getField(), InputMasks.phone());
+InputMasks.install(card.getEditor(), InputMasks.card());
+InputMasks.install(phone.getEditor(), InputMasks.phone());
 ```
 
 ## SearchBar

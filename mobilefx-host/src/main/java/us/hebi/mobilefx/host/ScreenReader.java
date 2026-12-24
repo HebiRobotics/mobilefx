@@ -37,12 +37,12 @@ import java.util.TimerTask;
 final class ScreenReader {
 
     // The host's reports come once the toolkit runs, after the first window
-    static void watch() {
+    static void install() {
         Window.getWindows().addListener(new ListChangeListener<>() {
             @Override
             public void onChanged(Change<? extends Window> change) {
                 Window.getWindows().removeListener(this);
-                observe0();
+                startReaderReports0();
             }
         });
     }
@@ -53,8 +53,8 @@ final class ScreenReader {
         }
         timer = new Timer("screen-reader", true);
         Window.getWindows().addListener(windowsChanged);
-        Window.getWindows().forEach(ScreenReader::watch);
-        changed();
+        Window.getWindows().forEach(ScreenReader::addListeners);
+        scheduleUpdate();
     }
 
     private static void stop() {
@@ -77,7 +77,7 @@ final class ScreenReader {
 
     // Window.getWindows() adds a window each time it shows. A new scene of a window is taken at the next change of
     // the windows
-    private static void watch(Window window) {
+    private static void addListeners(Window window) {
         Scene scene = window.getScene();
         if (scene != null && scene.getProperties().putIfAbsent(ScreenReader.class, PULSE) == null) {
             scene.addPostLayoutPulseListener(PULSE);
@@ -85,7 +85,7 @@ final class ScreenReader {
     }
 
     // Not on the pulse itself, so an animation builds a tree a few times a second, not in every frame
-    private static void changed() {
+    private static void scheduleUpdate() {
         if (scheduled || timer == null) {
             return;
         }
@@ -107,13 +107,13 @@ final class ScreenReader {
         String encoded = encode(elements);
         if (!encoded.equals(last)) {
             last = encoded;
-            send(paneLine(elements) + encoded);
+            send(describePane(elements) + encoded);
         }
     }
 
-    // One element per line: id, kind, flags, x, y, width, height [screen px], label, value, the id of its scroller
-    // (0 for none), a list row's index and the list's row count (-1 for another element). Tabs and line breaks in
-    // the texts become spaces. update puts the paneLine before them
+    // One element per line: id, kind, flags, x, y, width, height [screen px], label, value, the id of the scroller (0
+    // for none), the index of a list row, and the row count of the list (both -1 for any other element). Tabs and line
+    // breaks in the texts become spaces. The update method adds the line of describePane before the elements
     static String encode(List<Element> elements) {
         StringBuilder out = new StringBuilder();
         for (Element element : elements) {
@@ -122,18 +122,18 @@ final class ScreenReader {
                     .append('\t').append(String.format(Locale.ROOT, "%.1f\t%.1f\t%.1f\t%.1f",
                             bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight()))
                     .append('\t').append(clean(element.label())).append('\t').append(clean(element.value()))
-                    .append('\t').append(element.scroller() == null ? 0 : AccessibleTree.idOf(element.scroller()))
+                    .append('\t').append(element.scroller() == null ? 0 : AccessibleTree.getId(element.scroller()))
                     .append('\t').append(element.index()).append('\t').append(element.count()).append('\n');
         }
         return out.toString();
     }
 
-    // The line "pane", tab, title before the elements once the first element is in another pane than in the last
-    // tree, e.g. a sheet that opened or the page the shell went to. TalkBack says the title as when Compose's pane
-    // appears, and both readers go to the first element. Old hosts skip it as a line with fewer than nine fields
-    static String paneLine(List<Element> elements) {
-        Node pane = elements.isEmpty() ? null : AccessibleTree.paneOf(elements.getFirst().node());
-        int id = pane == null ? 0 : AccessibleTree.idOf(pane);
+    // A line with "pane", a tab, and the title. It is only sent if the first element is in a different pane than in the
+    // last tree, e.g. because a sheet opened or the shell went to another page. TalkBack reads the title like for a new
+    // pane in Compose, and both readers move to the first element. The hosts recognize the line by the two fields.
+    static String describePane(List<Element> elements) {
+        Node pane = elements.isEmpty() ? null : AccessibleTree.findPane(elements.getFirst().node());
+        int id = pane == null ? 0 : AccessibleTree.getId(pane);
         boolean changed = id != 0 && id != lastPane;
         lastPane = id;
         if (!changed) {
@@ -151,20 +151,20 @@ final class ScreenReader {
         // the empty tree too, for which a pinned array of no elements has no address
         char[] chars = encoded.isEmpty() ? new char[1] : encoded.toCharArray();
         try (PinnedObject pinned = PinnedObject.create(chars)) {
-            tree0(pinned.addressOfArrayElement(0), encoded.length());
+            setReaderTree0(pinned.addressOfArrayElement(0), encoded.length());
         }
     }
 
-    private static void act(int id, int action) {
-        Element element = tree.elementOf(id);
+    private static void runAction(int id, int action) {
+        Element element = tree.getElement(id);
         if (element == null || element.node().getScene() == null) {
             return;
         }
         switch (action) {
-            case INCREMENT -> AccessibleTree.adjust(element.node(), true);
-            case DECREMENT -> AccessibleTree.adjust(element.node(), false);
-            case SCROLL_FORWARD -> AccessibleTree.scroll(element, true);
-            case SCROLL_BACKWARD -> AccessibleTree.scroll(element, false);
+            case INCREMENT -> AccessibleTree.increment(element.node());
+            case DECREMENT -> AccessibleTree.decrement(element.node());
+            case SCROLL_FORWARD -> AccessibleTree.scrollForward(element);
+            case SCROLL_BACKWARD -> AccessibleTree.scrollBackward(element);
             case ESCAPE -> AccessibleTree.escape(element.node());
             default -> AccessibleTree.activate(element.node(), element.kind());
         }
@@ -173,7 +173,7 @@ final class ScreenReader {
     // -Dmobilefx.screenReader=true keeps the tree going without a reader, for an element check with
     // XCUITest, Accessibility Inspector or uiautomator
     @CEntryPoint(name = "mobilefx_host_reader")
-    static void reader(IsolateThread thread, int on) {
+    static void onReader(IsolateThread thread, int on) {
         Platform.runLater(() -> {
             if (on != 0 || FORCED) {
                 start();
@@ -186,12 +186,12 @@ final class ScreenReader {
     // iOS asks on the FX thread, which is its main thread, and reads the element again when the call returns, so the
     // tree goes out at once
     @CEntryPoint(name = "mobilefx_host_reader_action")
-    static void action(IsolateThread thread, int id, int action) {
+    static void onReaderAction(IsolateThread thread, int id, int action) {
         if (Platform.isFxApplicationThread()) {
-            act(id, action);
+            runAction(id, action);
             update();
         } else {
-            Platform.runLater(() -> act(id, action));
+            Platform.runLater(() -> runAction(id, action));
         }
     }
 
@@ -205,10 +205,10 @@ final class ScreenReader {
     private static final int ESCAPE = 5; // mobilefx_host.m, VoiceOver's two-finger scrub on any element
     private static final long DELAY_MILLIS = 100;
     private static final boolean FORCED = Boolean.getBoolean("mobilefx.screenReader");
-    private static final Runnable PULSE = ScreenReader::changed;
+    private static final Runnable PULSE = ScreenReader::scheduleUpdate;
     private static final ListChangeListener<Window> windowsChanged = change -> {
         while (change.next()) {
-            change.getAddedSubList().forEach(ScreenReader::watch);
+            change.getAddedSubList().forEach(ScreenReader::addListeners);
         }
     };
 
@@ -221,14 +221,14 @@ final class ScreenReader {
 
     // ================== NATIVE SECTION ==================
 
-    // The host reports whether the reader runs now, and from then on each change
-    private static void observe0() {
-        MobileNatives.missing();
+    // The host reports whether the reader is running now, and then every change
+    private static void startReaderReports0() {
+        MobileNatives.requireLinked();
     }
 
     // UTF-16, the encoded elements
-    private static void tree0(PointerBase chars, int length) {
-        MobileNatives.missing();
+    private static void setReaderTree0(PointerBase chars, int length) {
+        MobileNatives.requireLinked();
     }
 
 }
@@ -240,10 +240,10 @@ final class ScreenReaderSubstitutions {
 
     @Substitute
     @CFunction("mobilefx_host_reader_observe")
-    private static native void observe0();
+    private static native void startReaderReports0();
 
     @Substitute
     @CFunction("mobilefx_host_reader_tree")
-    private static native void tree0(PointerBase chars, int length);
+    private static native void setReaderTree0(PointerBase chars, int length);
 
 }

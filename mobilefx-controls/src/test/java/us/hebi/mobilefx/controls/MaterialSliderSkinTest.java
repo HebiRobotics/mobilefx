@@ -17,7 +17,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,12 +36,12 @@ public class MaterialSliderSkinTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void onlyAndroid() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var android = new Slider();
             layOut(android, MobileOs.ANDROID);
             assertInstanceOf(MaterialSliderSkin.class, android.getSkin());
@@ -55,7 +55,7 @@ public class MaterialSliderSkinTest {
     // still follows a finger itself, so the edge swipe back leaves it alone
     @FxTest
     public void swappedSkinsKeepTheDragMark() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider();
             layOut(slider, MobileOs.ANDROID);
             var scene = slider.getScene();
@@ -63,17 +63,17 @@ public class MaterialSliderSkinTest {
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getRoot().applyCss();
                 scene.getRoot().layout();
-                assertEquals(platform == MobileOs.IOS ? CupertinoSliderSkin.class : MaterialSliderSkin.class, slider.getSkin().getClass());
-                assertTrue(Drag.isWithin(slider), platform.name());
+                assertEquals(platform.isIos() ? CupertinoSliderSkin.class : MaterialSliderSkin.class, slider.getSkin().getClass());
+                assertTrue(Drag.isInDraggable(slider), platform.name());
             }
             slider.setSkin(new SliderSkin(slider));
-            assertFalse(Drag.isWithin(slider), "gone with the last of them");
+            assertFalse(Drag.isInDraggable(slider), "gone with the last of them");
         });
     }
 
     @FxTest
     public void tracksAroundTheHandle() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, MobileOs.ANDROID);
             var thumb = part(slider, "thumb");
@@ -100,7 +100,7 @@ public class MaterialSliderSkinTest {
 
     @FxTest
     public void sharesTheRangeSlidersTrack() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             var range = new RangeSlider(0, 100, 20, 80);
             var root = new VBox(slider, range);
@@ -120,7 +120,7 @@ public class MaterialSliderSkinTest {
 
     @FxTest
     public void tapJumps() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, MobileOs.ANDROID);
             var track = part(slider, "track");
@@ -136,7 +136,7 @@ public class MaterialSliderSkinTest {
 
     @FxTest
     public void verticalFillsFromTheBottom() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 25);
             slider.setOrientation(Orientation.VERTICAL);
             slider.setPrefHeight(200);
@@ -153,7 +153,7 @@ public class MaterialSliderSkinTest {
 
     @FxTest
     public void partsSurviveTickMarks() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, MobileOs.ANDROID);
             slider.setShowTickMarks(true);
@@ -167,7 +167,7 @@ public class MaterialSliderSkinTest {
 
     @FxTest
     public void bubbleWhilePressed() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new PressableSlider(0, 100, 40);
             slider.setMajorTickUnit(25);
             slider.setMinorTickCount(0);
@@ -206,7 +206,7 @@ public class MaterialSliderSkinTest {
     @FxTest
     public void noBubbleWithComposesSchemes() throws Exception {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var slider = new PressableSlider(0, 100, 40);
                 slider.setMajorTickUnit(25);
                 slider.setMinorTickCount(0);
@@ -233,7 +233,7 @@ public class MaterialSliderSkinTest {
 
     @FxTest
     public void draggedHandleKeepsThePageStill() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 20);
             var scroll = inAPage(slider, MobileOs.ANDROID);
             var thumb = part(slider, "thumb");
@@ -244,7 +244,7 @@ public class MaterialSliderSkinTest {
             assertEquals(40, slider.getValue(), 1, "with the finger below");
             thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 25), -200));
             assertEquals(25, slider.getValue(), 1, "with the finger above");
-            assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
+            assertEquals(0, Scrolling.getVerticalOffset(scroll), "the page stays");
 
             thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 25), -200));
             assertEquals(25, slider.getValue(), 1, "stays at the release");
@@ -256,14 +256,14 @@ public class MaterialSliderSkinTest {
                 thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 25), dy));
             }
             thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 25), -60));
-            assertTrue(Scrolling.getOffset(scroll) > 0, "the page scrolls");
+            assertTrue(Scrolling.getVerticalOffset(scroll) > 0, "the page scrolls");
             assertEquals(25, slider.getValue(), 1, "under a scroll");
         });
     }
 
     @FxTest
     public void dragFromTheTrackKeepsThePageStill() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 20);
             var scroll = inAPage(slider, MobileOs.ANDROID);
             var track = part(slider, "track");
@@ -274,7 +274,7 @@ public class MaterialSliderSkinTest {
             track.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 60), 200));
             track.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 65), -200));
             assertEquals(65, slider.getValue(), 1, "with the finger above");
-            assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
+            assertEquals(0, Scrolling.getVerticalOffset(scroll), "the page stays");
             track.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 65), -200));
             assertEquals(65, slider.getValue(), 1, "stays at the release");
         });
@@ -283,7 +283,7 @@ public class MaterialSliderSkinTest {
     // Material's handle is a bar of 4 x 44 dp across the 16 dp track, which a finger takes by its top beside the bar
     @FxTest
     public void pressAtTheHandlesTopTakesIt() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             var scroll = inAPage(slider, MobileOs.ANDROID);
             var thumb = part(slider, "thumb");
@@ -300,14 +300,14 @@ public class MaterialSliderSkinTest {
             assertEquals(70, slider.getValue(), 1, "follows the finger");
             slider.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 70), dy - 100));
             assertEquals(70, slider.getValue(), 1);
-            assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
+            assertEquals(0, Scrolling.getVerticalOffset(scroll), "the page stays");
         });
     }
 
     // as Compose's VerticalSlider, which gets the touch before the page around it
     @FxTest
     public void verticalDragKeepsThePageStill() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 50);
             slider.setOrientation(Orientation.VERTICAL);
             slider.setPrefHeight(200);
@@ -320,14 +320,14 @@ public class MaterialSliderSkinTest {
                 thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, x, y + dy));
             }
             thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, x, y - 60));
-            assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
+            assertEquals(0, Scrolling.getVerticalOffset(scroll), "the page stays");
             assertTrue(slider.getValue() > 65, "the handle went up");
         });
     }
 
     @FxTest
     public void snapsToTicksWhileDragged() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 100, 0);
             slider.setMajorTickUnit(25);
             slider.setMinorTickCount(0);
@@ -350,7 +350,7 @@ public class MaterialSliderSkinTest {
 
     @FxTest
     public void emptyRangeRestsAtTheStart() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var slider = new Slider(0, 0, 0);
             layOut(slider, MobileOs.ANDROID);
             slider.getParent().layout();
@@ -392,7 +392,7 @@ public class MaterialSliderSkinTest {
         var scene = new Scene(scroll, 300, 700);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
-        Scrolling.install(scroll);
+        FingerScroller.install(scroll);
         // the first pass creates the skins
         scroll.applyCss();
         scroll.applyCss();

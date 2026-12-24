@@ -77,11 +77,11 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
         String order = getSkinnable().getButtonOrder();
         boolean desktop = ButtonBar.BUTTON_ORDER_WINDOWS.equals(order) || ButtonBar.BUTTON_ORDER_MAC_OS.equals(order)
                 || ButtonBar.BUTTON_ORDER_LINUX.equals(order);
-        var buttons = desktop ? new ArrayList<>(getSkinnable().getButtons()) : ordered(order);
+        var buttons = desktop ? new ArrayList<>(getSkinnable().getButtons()) : sortButtons(order);
         boolean stacked = buttons.size() > 2 || buttons.size() == 2 && stackedForWidth;
         if (desktop) {
-            // No and then Cancel at the end of a stack, and from the leading edge of a row
-            Comparator<Node> dismissingLast = Comparator.comparingInt(CupertinoButtonBarSkin::dismissing);
+            // A stack ends with No and then Cancel. A row starts with Cancel and then No.
+            Comparator<Node> dismissingLast = Comparator.comparingInt(CupertinoButtonBarSkin::getDismissRank);
             buttons.sort(stacked ? dismissingLast : dismissingLast.reversed());
         }
         container.getChildren().clear();
@@ -100,9 +100,9 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
         }
     }
 
-    // As ButtonBarSkin: by the order's letters without its gaps, with the buttons of one kind in the bar's order, and
-    // all of them in the bar's order for BUTTON_ORDER_NONE
-    private List<Node> ordered(String order) {
+    // Sorts by the letters of the order and ignores the gaps, as in ButtonBarSkin. Buttons of the same kind stay in the
+    // order of the bar. With BUTTON_ORDER_NONE all buttons stay in the order of the bar.
+    private List<Node> sortButtons(String order) {
         var buttons = new ArrayList<Node>();
         if (order.isEmpty()) {
             buttons.addAll(getSkinnable().getButtons());
@@ -118,8 +118,8 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
         return buttons;
     }
 
-    // Cancel above No and the like, and those above the rest
-    private static int dismissing(Node button) {
+    // 2 for Cancel, 1 for No and similar buttons, and 0 for the rest
+    private static int getDismissRank(Node button) {
         var data = ButtonBar.getButtonData(button);
         return data == ButtonBar.ButtonData.CANCEL_CLOSE ? 2 : data != null && data.isCancelButton() ? 1 : 0;
     }

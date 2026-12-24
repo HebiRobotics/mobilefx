@@ -17,13 +17,13 @@ public class RippleToggleButtonSkin extends ToggleButtonSkin {
 
     public RippleToggleButtonSkin(ToggleButton control) {
         super(control);
-        ripple.follow(control);
+        ripple.install(control);
         getChildren().add(0, ripple);
     }
 
     @Override
     public void dispose() {
-        ripple.unfollow();
+        ripple.uninstall();
         getChildren().remove(ripple);
         super.dispose();
     }

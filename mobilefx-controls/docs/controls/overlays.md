@@ -42,18 +42,83 @@ On Android with Compose's schemes, back first moves it from the largest detent d
 
 ```java
 new BottomSheet("Arm")
-        .section("Actions")
-        .action(Icons.REFRESH, "Restart", "takes a few seconds", this::restart)
-        .action(Icons.CLOSE, "Remove", null, this::remove, ActionStyle.DESTRUCTIVE)
+        .addSection("Actions")
+        .addAction(Icons.REFRESH, "Restart", "takes a few seconds", this::restart)
+        .addAction(Icons.CLOSE, "Remove", null, this::remove, ActionStyle.DESTRUCTIVE)
         .show(shell);
 
-new BottomSheet("Modules").detents(Detent.MEDIUM, Detent.LARGE).scrollArea(modules).show(shell);
+new BottomSheet("Modules").setDetents(Detent.MEDIUM, Detent.LARGE).addScrollArea(modules).show(shell);
 ```
 
-`page.setBottomSheet(sheet)` docks a standard bottom sheet on a page instead, like Compose's BottomSheetScaffold. On iOS it matches a sheet up to its `largestUndimmedDetentIdentifier`. It shows with the page, without `show` and without a scrim. It rests at its smallest detent as a peek, often a `Detent.height`. A drag moves it between its detents like the modal sheet, but never closes it. The content above it takes taps, a tap there leaves the sheet where it is, and `hide()` does not close it. When the page shows again the sheet is where it was. `setBottomSheet(null)` removes it, and it then reports `onHidden`. Over a floating tab bar it rests above the bar.
+![BottomSheet](../images/controls/dialogs-and-snackbars--sheets.png)
+
+### Content
+
+A sheet is put together with the following methods:
+
+- `addAction` adds a row that closes the sheet and runs the action once the sheet is gone. `ActionStyle.DESTRUCTIVE` marks the action as destructive, and `ActionStyle.DISABLED` grays it out.
+- `addChoice` adds a row for one of several values, with a check mark on the selected one.
+- `addSection`, `addMessage`, and `addButtons` add a heading, a text, and a row of buttons.
+- `add` adds any other node.
+- `addScrollArea` adds a list that scrolls while the content above it stays in place.
+- `setFooter` sets the main buttons at the bottom. They stay above the safe area and the keyboard while the content scrolls behind them.
+- `setCloseAction` shows a close button at the end of the title row and sets what runs after the sheet is closed.
+- `setHeaderAction` sets an action such as Done at the end of the title row. The close button then moves to the start, as in the navigation bar of an iOS sheet and in the full-screen dialog of Material.
+
+### Several sheets
+
+A sheet can be opened while another one is showing. It goes on top with a separate scrim, and closing it returns to the sheet below. Sheets presented from a sheet in UIKit and ModalBottomSheets in Compose stack the same way.
+
+If the node passed to `show` is inside a [Shell](navigation.md#shell), the shell keeps track of the sheet. `Shell.hideSheets()` then closes it together with all other sheets of the shell.
+
+### Detents
+
+A detent (`BottomSheet.Detent`) is a height where the sheet can rest. By default the sheet is as tall as the content, up to most of the screen. `setDetents(Detent.MEDIUM, Detent.LARGE)` also lets the sheet rest at a part of the height, like the detents of UISheetPresentationController and the partially expanded state of ModalBottomSheet in Compose. The height of `MEDIUM` depends on the platform:
+
+- iOS: about half of the screen
+- Android: half of the sheet, but at most half of the screen
+- Android with the Views motion scheme: the peek height of BottomSheetBehavior
+
+`Detent.height(240)` is a fixed height, like a custom detent in UIKit and the peek height in Compose. A sheet that is shorter than this height is shown completely. On Android a small sheet at `MEDIUM` can cut off the first row, so use fixed heights there, such as `setDetents(Detent.height(160), Detent.height(320))`.
+
+The order of the detents does not matter, because the sheet sorts them by the height on the screen.
+
+The sheet opens at the smallest detent. Users can drag or fling it to another detent, or close it from the smallest one. Dragging up expands the sheet to the largest detent before the content scrolls.
+
+`selectedDetentProperty()` is the detent where the sheet currently rests. Setting it moves an open sheet, and setting it before `show` opens the sheet at that detent. The value is reset to null when the sheet closes, so the next `show` starts at the smallest detent again.
+
+### Sizes on the iPad
+
+On an iPad the sheet is a card, like the form sheet in UIKit. `setSizing` selects one of two sizes, which are named after presentationSizing in SwiftUI:
+
+- `Sizing.FORM` (default): 580 px wide, like the form sheet in UIKit
+- `Sizing.PAGE`: 936 px wide, like the page sheet in UIKit. In a window narrower than 1000 px, such as on an iPad in portrait, the sheet is as wide as the window. If `CONTENT` is the only detent, the sheet stays a card in the middle with a margin of 32 px on each side.
+
+The detents determine the position and the height of the card:
+
+- Only `CONTENT`: in the middle of the window, as tall as the content, but at most 660 px (`FORM`) or 770 px (`PAGE`)
+- Only `LARGE`: in the middle of the window, 660 px or 770 px high, or less in a small window
+- Any other detents: just above the bottom of the window
+
+These sizes apply to iOS in windows that are at least 600 px wide and 480 px high, and the sheet changes the form when the window changes, for example on a rotation. On a phone in landscape, a sheet with a `LARGE` detent covers the whole screen, and any other sheet stays at the bottom. On Android it is a bottom sheet in every window.
+
+While the keyboard is up, a card that is too tall for the space above the keyboard gets shorter and scrolls. In UIKit such a card would go under the keyboard.
+
+### Platform differences
+
+On iOS the sheet moves with the spring of UIKit. On Android the animation depends on the motion scheme:
+
+- Standard and Expressive: the sheet moves like ModalBottomSheet in Compose. It slides up from the bottom edge with a spring and closes with a faster one. A drag that dismisses the sheet continues with the speed of the finger. Back moves the sheet from the largest detent to the next smaller one before it closes the sheet.
+- Views: the sheet moves like BottomSheetDialog in Views, where the window rises a little while it fades in.
+
+There is one difference to Compose. If the spring overshoots the largest detent, the sheet stops at the top, while Compose stretches the sheet over the gap.
+
+### Docked sheets
+
+`page.setBottomSheet(sheet)` docks a sheet at the bottom of a page instead, like BottomSheetScaffold in Compose. On iOS it is like a sheet without a dimmed background, which UIKit calls largestUndimmedDetentIdentifier:
 
 ```java
-page.setBottomSheet(new BottomSheet("Nearby modules").detents(Detent.height(96), Detent.MEDIUM, Detent.LARGE));
+page.setBottomSheet(new BottomSheet("Nearby modules").setDetents(Detent.height(96), Detent.MEDIUM, Detent.LARGE));
 ```
 
 The style classes, stylesheets, and accent of a `BottomSheet` apply to all of the sheet, so `dark-scheme` makes one sheet dark. Its surface, handle, and footer stay in place in the scroll pane around the content. That pane has the sheet's style classes too, which gives one sheet its own look:
@@ -97,10 +162,24 @@ The actions are the list `getActions()` of `Action`, and `action` adds to it. `A
 
 ```java
 new ActionSheet("Arm", "3 modules")
-        .action("Share", this::share)
-        .action("Delete", this::delete, ActionStyle.DESTRUCTIVE)
+        .addAction("Share", this::share)
+        .addAction("Delete", this::delete, ActionStyle.DESTRUCTIVE)
         .show(button);
 ```
+
+![ActionSheet](../images/controls/dialogs-and-snackbars--sheets.png)
+
+The look depends on the platform:
+
+- iOS: a popover that points at the button, like the action sheet of UIAlertController in iOS 27. It is 240 pt wide and has no Cancel button. It grows out of the arrow and shrinks back into it while fading.
+- iOS with `setCentered(true)`: a card in the middle of the screen with the title, the message, and the actions as stacked capsules, with Cancel last. The card zooms in from 120 % and fades, like an alert.
+- Android: the modal bottom sheet of Material, with the actions as rows and without Cancel. It can also be dismissed by dragging it down.
+
+With Reduce Motion both forms on iOS only fade.
+
+`getActions()` is the list of the actions, and `addAction` adds to it. `ActionStyle.DESTRUCTIVE` draws an action in red. `ActionStyle.DISABLED` grays it out and ignores taps, like a disabled UIAlertAction.
+
+`ActionSheet.confirm(button, title, message, action, run, styles...)` asks the user to confirm a single action. On iOS this is an action sheet that points at the button. Material has no action sheet, so on Android it is `SceneDialog.confirm`. The method returns the `Overlay` that was opened.
 
 ## SceneDialog
 
@@ -122,10 +201,10 @@ SceneDialog.confirm(shell, "Delete arm?", "Its modules stay connected.", this::d
 
 ### Blocking progress
 
-`SceneDialog.progress(shell, text)` shows a spinner beside the text, without buttons, for work the user waits for. It matches Android's deprecated ProgressDialog and a Compose AlertDialog with a CircularProgressIndicator. UIKit has no such dialog. Back and a tap on the scrim do not close it. The app closes it with `hide()` when the work is done. For a spinner in the app's own look, for example over the whole page without a card, the app shows its own overlay with `MobileRoot.showOverlay` instead. Back does not close that overlay either, and it stays when the content of the root changes.
+`SceneDialog.showProgress(shell, text)` shows a spinner beside the text, without buttons, for work the user waits for. It matches Android's deprecated ProgressDialog and a Compose AlertDialog with a CircularProgressIndicator. UIKit has no such dialog. Back and a tap on the scrim do not close it. The app closes it with `hide()` when the work is done. For a spinner in the app's own look, for example over the whole page without a card, the app shows its own overlay with `MobileRoot.showOverlay` instead. Back does not close that overlay either, and it stays when the content of the root changes.
 
 ```java
-var progress = SceneDialog.progress(shell, "Updating firmware");
+var progress = SceneDialog.showProgress(shell, "Updating firmware");
 update(() -> progress.hide());
 ```
 
@@ -151,12 +230,44 @@ The CSS property `-mobile-side` (`top` or `bottom`) sets the edge. A snackbar ta
 The action is a text button showing `actionText` that fires `onAction`. `action(text, runnable)` sets both. `dismissActionVisible` adds Compose's close icon after it. A tapped action closes the snackbar, then runs. `show(from, onResult)` also reports the outcome once, like Compose's SnackbarResult: `ACTION_PERFORMED` after the action ran, or `DISMISSED` when it timed out, was swiped away or hidden, or was replaced by another one. It reports when it starts to leave, before its exit animation. An undo can therefore delete for good on `DISMISSED` without a listener on the snackbar's parent.
 
 ```java
-new Snackbar("Arm deleted").action("Undo", this::restore).show(shell, result -> {
+new Snackbar("Arm deleted").setAction("Undo", this::restore).show(shell, result -> {
     if (result == Snackbar.Result.DISMISSED) {
         deleteForGood();
     }
 });
 ```
+
+![Snackbar](../images/controls/dialogs-and-snackbars--snackbars.png)
+
+The look depends on the platform:
+
+- iOS: a light banner like a notification that slides down from below the status bar, because iOS has no snackbar
+- Android: the snackbar of Material, a bar in the inverse colors above the tab bar or the floating action button (FAB). It fades in while it grows
+
+A swipe dismisses the snackbar, and back leaves it open, as on Android. A finger on the bar keeps it open, and the time starts over once the finger lifts.
+
+### Action and result
+
+`setAction(text, runnable)` shows a text button and sets both `actionText` and `onAction`. `dismissActionVisible` adds a close icon after it, as in Compose. A tap on the action closes the snackbar and then runs the action.
+
+`show(from, onResult)` also reports once how the snackbar went away, similar to SnackbarResult in Compose:
+
+- `ACTION_PERFORMED`: the user tapped the action. The result is reported after the action has run.
+- `DISMISSED`: the snackbar timed out, was swiped away, was hidden, or was replaced by another one.
+
+The result arrives when the snackbar starts to close, before the exit animation. In the example above, the app deletes the arm for good once the user can no longer undo it.
+
+### Several snackbars
+
+A root shows only one snackbar at a time. A new one waits until all earlier ones are gone, like the queue of SnackbarHostState in Compose. With the Views motion scheme on Android, a new snackbar closes the current one instead, and only the newest one waits, like SnackbarManager in Views.
+
+### Position
+
+The CSS property `-mobile-snackbar-side` (`top` or `bottom`) selects the edge. The banner on iOS slides in from that edge. At the top on Android the snackbar sits below the top app bar of the page, and at the bottom on iOS it sits above the tab bar.
+
+A snackbar uses the stylesheets of the node passed to `show` and of the parents of that node. For example, a page with controls at the bottom can move its snackbars with `.snackbar { -mobile-snackbar-side: top; }` in the stylesheet of the page.
+
+A snackbar at the top uses the larger value of the top and the bottom padding as the distance to the edge. On Android the bottom padding is 16 px, so a top padding of 24 px results in a distance of 24 px, and a top padding of 8 px has no effect.
 
 ## PhotoViewer
 

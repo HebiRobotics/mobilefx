@@ -22,9 +22,10 @@ static OnQuery onQuery;
 static OnSnapshot onSnapshot;
 static OnMarker onMarker;
 
-// A marker of the map: its id, its index in the markers (the first lowest), the icon's id or 0 for MapKit's pin, the
-// anchor in fractions of the icon, and whether it is draggable and hidden. A hidden marker is off the map
-@interface MobilefxMarker : MKPointAnnotation
+// A marker of the map. The order is the index in the markers, and 0 is the lowest. The icon is the id of an icon, or 0
+// for the default pin, and the anchor is in fractions of the icon. A hidden marker stays on the map, but the view is
+// hidden.
+@interface MobileFxMarker : MKPointAnnotation
 @property (nonatomic) int marker;
 @property (nonatomic) int order;
 @property (nonatomic) int icon;
@@ -33,12 +34,13 @@ static OnMarker onMarker;
 @property (nonatomic) BOOL hidden;
 @end
 
-@implementation MobilefxMarker
+@implementation MobileFxMarker
 @end
 
-// A shape of the map: its kind (0 polyline, 1 polygon, 2 circle), its overlay (nil before its points), and its style
-// once set, with colors as 0xAARRGGBB, alpha 0 for none, and the stroke's width [pt]
-@interface MobilefxShape : NSObject
+// A shape of the map. The kind is 0 polyline, 1 polygon, or 2 circle, and the overlay is nil until the points or the
+// circle are set. The style applies once styled is set. Colors are 0xAARRGGBB with an alpha of 0 for none, and the
+// stroke width is in points.
+@interface MobileFxShape : NSObject
 @property (nonatomic) int kind;
 @property (nonatomic, strong) id<MKOverlay> overlay;
 @property (nonatomic) BOOL styled;
@@ -47,21 +49,22 @@ static OnMarker onMarker;
 @property (nonatomic) int fill;
 @end
 
-@implementation MobilefxShape
+@implementation MobileFxShape
 @end
 
-// Main thread only: MapKit's map with a camera in Google's zoom levels, kept until its first layout gives it a size.
-// It is its own delegate and reads the camera back into the image with handle: one move started, moves per frame,
-// and one idle per change of the region. Its taps and long presses go to the image until the close
-@interface MobilefxMapView : MKMapView <MKMapViewDelegate>
+// Main thread only: the map of MapKit with a camera in the zoom levels of Google Maps. A camera waits for the first
+// layout, which gives the map a size. The map is also the delegate and sends the camera to the image with the handle:
+// one move started, one move per frame, and one idle per change of the region. Taps and long presses also go to the
+// image until the close.
+@interface MobileFxMapView : MKMapView <MKMapViewDelegate>
 - (instancetype)initWithHandle:(void *)handle;
 - (void)close;
 - (void)moveToCenter:(CLLocationCoordinate2D)center zoom:(double)zoom heading:(double)heading pitch:(double)pitch
             animated:(BOOL)animated sequence:(int64_t)sequence;
-- (void)showType:(int)type;
+- (void)setType:(int)type;
 - (void)showTraffic:(BOOL)shown;
 - (void)showPointsOfInterest:(BOOL)shown;
-- (void)limitZoomFrom:(double)min to:(double)max;
+- (void)setMinZoom:(double)min maxZoom:(double)max;
 // the queries, answered through onQuery and onSnapshot until the close
 - (void)sendVisibleRegion:(int64_t)request;
 - (void)sendPointOf:(CLLocationCoordinate2D)position request:(int64_t)request;
@@ -84,8 +87,8 @@ static OnMarker onMarker;
 - (void)setShape:(int)shape stroke:(int)stroke width:(double)width fill:(int)fill;
 @end
 
-// Whether one of the recognizers is in a touch, which only the user's gesture starts
-static BOOL touching(NSArray<UIGestureRecognizer *> *recognizers) {
+// Whether one of the recognizers is in a touch, which means that the user started the gesture
+static BOOL isInTouch(NSArray<UIGestureRecognizer *> *recognizers) {
     for (UIGestureRecognizer *recognizer in recognizers) {
         if (recognizer.state == UIGestureRecognizerStateBegan || recognizer.state == UIGestureRecognizerStateChanged) {
             return YES;
@@ -94,12 +97,12 @@ static BOOL touching(NSArray<UIGestureRecognizer *> *recognizers) {
     return NO;
 }
 
-// The delegate of a map's tap and long press. Both recognize together with MapKit's own gestures, and neither takes
-// a touch on an annotation's view
-@interface MobilefxPressDelegate : NSObject <UIGestureRecognizerDelegate>
+// The delegate for the tap and long press of a map. Both recognize together with the gestures of MapKit, and neither
+// takes a touch on the view of an annotation.
+@interface MobileFxPressDelegate : NSObject <UIGestureRecognizerDelegate>
 @end
 
-@implementation MobilefxPressDelegate
+@implementation MobileFxPressDelegate
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer
         shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other {
@@ -140,12 +143,13 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// The target of a marker drag's display link. The link holds it strongly, and its tick holds the map weakly
-@interface MobilefxFrames : NSObject
+// The target of the display link for a marker drag. The link holds the target strongly, but the tick only holds the map
+// weakly.
+@interface MobileFxDisplayLinkTarget : NSObject
 @property (nonatomic, copy) void (^tick)(CADisplayLink *link);
 @end
 
-@implementation MobilefxFrames
+@implementation MobileFxDisplayLinkTarget
 
 - (void)ticked:(CADisplayLink *)link {
     self.tick(link);
@@ -153,10 +157,10 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 
 @end
 
-@implementation MobilefxMapView {
+@implementation MobileFxMapView {
     void *_handle;
     BOOL _closed;
-    MobilefxPressDelegate *_presses; // the recognizers' delegate is weak
+    MobileFxPressDelegate *_presses; // the recognizers' delegate is weak
     BOOL _pending;
     CLLocationCoordinate2D _center;
     double _zoom;
@@ -166,22 +170,22 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     int64_t _sequence; // the sequence of the last move applied, 0 before any
     int _quiet; // inside the steps of a move, whose region changes are not the camera's
     BOOL _moving; // between a move started and its idle
-    BOOL _dragging; // a marker between its drag's start and end, whose touch is not a press on the map
-    CADisplayLink *_dragFrames; // the dragged marker's position per frame, nil without a drag
-    MobilefxMarker *_dragged; // the dragged marker, nil without a drag
-    CLLocationCoordinate2D _dragAt; // the dragged marker's position last sent
-    BOOL _selecting; // a selection from the app, whose didSelect is not a click
-    BOOL _reshowing; // a selected marker taken off the map and back, whose deselection does not count
+    BOOL _dragging; // between the start and end of a marker drag, whose touch is not a press on the map
+    CADisplayLink *_dragFrames; // sends the position of the dragged marker on every frame, nil without a drag
+    MobileFxMarker *_dragged; // the dragged marker, nil without a drag
+    CLLocationCoordinate2D _dragAt; // the last position that was sent for the dragged marker
+    BOOL _selecting; // the app is selecting a marker, so didSelect is not a click
+    BOOL _reshowing; // a selected marker is being replaced on the map, so its deselection does not count
     int _type; // 0 standard, 1 imagery, 2 hybrid, else standard
     BOOL _traffic;
     BOOL _hidesPointsOfInterest;
     double _minZoom; // NaN for MapKit's own
     double _maxZoom;
-    NSMutableDictionary<NSNumber *, MobilefxMarker *> *_markers;
-    NSMutableArray<NSNumber *> *_markerOrder; // the markers' ids, the first lowest
+    NSMutableDictionary<NSNumber *, MobileFxMarker *> *_markers;
+    NSMutableArray<NSNumber *> *_markerOrder; // the marker ids, starting with the lowest marker
     NSMutableDictionary<NSNumber *, UIImage *> *_icons;
-    NSMutableArray<NSNumber *> *_shapeOrder; // the shapes' ids, the first lowest
-    NSMutableDictionary<NSNumber *, MobilefxShape *> *_shapes;
+    NSMutableArray<NSNumber *> *_shapeOrder; // the shape ids, starting with the lowest shape
+    NSMutableDictionary<NSNumber *, MobileFxShape *> *_shapes;
 }
 
 - (instancetype)initWithHandle:(void *)handle {
@@ -196,7 +200,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         _shapeOrder = [NSMutableArray array];
         _shapes = [NSMutableDictionary dictionary];
         self.delegate = self;
-        _presses = [[MobilefxPressDelegate alloc] init];
+        _presses = [[MobileFxPressDelegate alloc] init];
         UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapped:)];
         tap.cancelsTouchesInView = NO;
         tap.delegate = _presses;
@@ -316,8 +320,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         return;
     }
     _moving = YES;
-    [self sendCamera:0 gesture:touching(self.gestureRecognizers)
-            || touching(self.subviews.firstObject.gestureRecognizers)];
+    [self sendCamera:0 gesture:isInTouch(self.gestureRecognizers)
+            || isInTouch(self.subviews.firstObject.gestureRecognizers)];
 }
 
 - (void)mapViewDidChangeVisibleRegion:(MKMapView *)mapView {
@@ -332,13 +336,13 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         [self sendCamera:2 gesture:NO];
     }
     if (_quiet == 0 && (!isnan(_minZoom) || !isnan(_maxZoom))) {
-        [self limitZoom];
+        [self updateZoomRange];
     }
 }
 
-// From iOS 16 a configuration per type, which carries the traffic and the points of interest where the type has
-// them, and the map's own type and properties before it
-- (void)configure {
+// iOS 16 and later have a configuration per type, which includes the traffic and the points of interest if the type has
+// them. Older versions set the type and the properties on the map.
+- (void)updateConfiguration {
     MKPointOfInterestFilter *filter = _hidesPointsOfInterest
             ? MKPointOfInterestFilter.filterExcludingAllCategories : nil;
     if (@available(iOS 16.0, *)) {
@@ -362,30 +366,31 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-- (void)showType:(int)type {
+- (void)setType:(int)type {
     _type = type;
-    [self configure];
+    [self updateConfiguration];
 }
 
 - (void)showTraffic:(BOOL)shown {
     _traffic = shown;
-    [self configure];
+    [self updateConfiguration];
 }
 
 - (void)showPointsOfInterest:(BOOL)shown {
     _hidesPointsOfInterest = !shown;
-    [self configure];
+    [self updateConfiguration];
 }
 
-- (void)limitZoomFrom:(double)min to:(double)max {
+- (void)setMinZoom:(double)min maxZoom:(double)max {
     _minZoom = min;
     _maxZoom = max;
-    [self limitZoom];
+    [self updateZoomRange];
 }
 
-// MapKit limits the camera's distance [m], which scales with 2^-zoom at a given latitude and view size. So the zoom
-// levels convert at the current camera, again at each idle. Nothing while a move waits for a size
-- (void)limitZoom {
+// MapKit limits the distance of the camera [m], which scales with 2^-zoom at a given latitude and view size. The zoom
+// levels are therefore converted at the current camera, and again at each idle. Does nothing while a move waits for a
+// size.
+- (void)updateZoomRange {
     CGSize size = self.bounds.size;
     if (_pending || size.width <= 0 || size.height <= 0) {
         return;
@@ -588,7 +593,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 // its bottom center, shown
 - (void)addMarker:(int)marker at:(CLLocationCoordinate2D)position index:(int)index {
     [self removeMarker:marker];
-    MobilefxMarker *annotation = [[MobilefxMarker alloc] init];
+    MobileFxMarker *annotation = [[MobileFxMarker alloc] init];
     annotation.marker = marker;
     annotation.coordinate = position;
     annotation.anchor = CGPointMake(0.5, 1.0);
@@ -599,9 +604,9 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 }
 
 - (void)removeMarker:(int)marker {
-    MobilefxMarker *annotation = _markers[@(marker)];
+    MobileFxMarker *annotation = _markers[@(marker)];
     if (annotation != nil) {
-        [self endDragOf:annotation left:YES];
+        [self endDragOf:annotation removed:YES];
         [_markers removeObjectForKey:@(marker)];
         [_markerOrder removeObject:@(marker)];
         [self removeAnnotation:annotation];
@@ -612,7 +617,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 // The z-priority of each marker's view as its position, after an add or remove
 - (void)orderMarkers {
     for (NSUInteger i = 0; i < _markerOrder.count; i++) {
-        MobilefxMarker *annotation = _markers[_markerOrder[i]];
+        MobileFxMarker *annotation = _markers[_markerOrder[i]];
         annotation.order = (int) i;
         [self viewForAnnotation:annotation].zPriority = i;
     }
@@ -622,13 +627,13 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 - (void)selectMarker:(int)marker {
     if (marker == 0) {
         for (id<MKAnnotation> annotation in self.selectedAnnotations) {
-            if ([annotation isKindOfClass:[MobilefxMarker class]]) {
+            if ([annotation isKindOfClass:[MobileFxMarker class]]) {
                 [self deselectAnnotation:annotation animated:YES];
             }
         }
         return;
     }
-    MobilefxMarker *annotation = _markers[@(marker)];
+    MobileFxMarker *annotation = _markers[@(marker)];
     if (annotation != nil && !annotation.hidden) {
         _selecting = YES;
         [self selectAnnotation:annotation animated:YES];
@@ -639,7 +644,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 // 0 position [deg] and 1 anchor in a and b, 2 draggable and 3 visible for a not 0, 4 the icon with the id a, MapKit's
 // pin for 0. Both change the marker's view in place. Only a change between pin and icon needs another view
 - (void)setMarker:(int)marker property:(int)property a:(double)a b:(double)b {
-    MobilefxMarker *annotation = _markers[@(marker)];
+    MobileFxMarker *annotation = _markers[@(marker)];
     if (annotation == nil) {
         return;
     }
@@ -647,7 +652,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         case 0: annotation.coordinate = CLLocationCoordinate2DMake(a, b); return;
         case 1: annotation.anchor = CGPointMake(a, b); break;
         case 2: annotation.draggable = a != 0; break;
-        case 3: annotation.hidden = a == 0; [self hide:annotation]; return;
+        case 3: annotation.hidden = a == 0; [self updateVisibilityOf:annotation]; return;
         case 4: annotation.icon = (int) a; break;
         default: return;
     }
@@ -655,7 +660,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     if (property == 4 && view != nil) {
         UIImage *image = annotation.icon == 0 ? nil : _icons[@(annotation.icon)];
         if ((image == nil) != [view isKindOfClass:[MKMarkerAnnotationView class]]) {
-            [self reshow:annotation];
+            [self replaceViewOf:annotation];
             return;
         }
         if (image != nil) {
@@ -663,13 +668,13 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         }
     }
     if (view != nil) {
-        [self dress:view as:annotation];
+        [self applyMarker:annotation toView:view];
     }
 }
 
 // 5 title, whose label VoiceOver reads too, and 6 snippet, both in the callout, nil for none
 - (void)setMarker:(int)marker property:(int)property text:(NSString *)text {
-    MobilefxMarker *annotation = _markers[@(marker)];
+    MobileFxMarker *annotation = _markers[@(marker)];
     if (annotation == nil) {
         return;
     }
@@ -689,20 +694,21 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     [_icons removeObjectForKey:@(icon)];
 }
 
-// The marker's view hidden or shown. Hiding ends its drag and deselects it once
-- (void)hide:(MobilefxMarker *)annotation {
+// Hides or shows the view of the marker. Hiding also ends the drag and deselects the marker.
+- (void)updateVisibilityOf:(MobileFxMarker *)annotation {
     [self viewForAnnotation:annotation].hidden = annotation.hidden;
     if (annotation.hidden) {
-        [self endDragOf:annotation left:YES];
+        [self endDragOf:annotation removed:YES];
         [self deselectAnnotation:annotation animated:NO];
     }
 }
 
-// The marker off the map and back for a view of the other kind, which ends its drag. A selected one stays selected
-- (void)reshow:(MobilefxMarker *)annotation {
+// Takes the marker off the map and adds it again, so it gets a view of the other kind. This ends the drag, but a
+// selected marker stays selected.
+- (void)replaceViewOf:(MobileFxMarker *)annotation {
     BOOL selected = [self.selectedAnnotations containsObject:annotation];
     _reshowing = selected;
-    [self endDragOf:annotation left:YES];
+    [self endDragOf:annotation removed:YES];
     [self removeAnnotation:annotation];
     [self addAnnotation:annotation];
     if (selected) {
@@ -713,8 +719,9 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     _reshowing = NO;
 }
 
-// The callout, drag and label of the marker on its view, and an icon's anchor as the offset of its center [pt]
-- (void)dress:(MKAnnotationView *)view as:(MobilefxMarker *)annotation {
+// Sets the callout, drag, order, and label of the marker on the view. For an icon, the anchor becomes the offset of the
+// center [pt].
+- (void)applyMarker:(MobileFxMarker *)annotation toView:(MKAnnotationView *)view {
     view.canShowCallout = YES;
     view.draggable = annotation.draggable;
     view.zPriority = annotation.order;
@@ -729,10 +736,10 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 // MapKit's pin for a marker without an icon, its image for one with an icon, and MapKit's own view for the user's
 // location
 - (MKAnnotationView *)mapView:(MKMapView *)mapView viewForAnnotation:(id<MKAnnotation>)annotation {
-    if (![annotation isKindOfClass:[MobilefxMarker class]]) {
+    if (![annotation isKindOfClass:[MobileFxMarker class]]) {
         return nil;
     }
-    MobilefxMarker *marker = (MobilefxMarker *) annotation;
+    MobileFxMarker *marker = (MobileFxMarker *) annotation;
     UIImage *image = marker.icon == 0 ? nil : _icons[@(marker.icon)];
     NSString *identifier = image == nil ? @"pin" : @"icon";
     MKAnnotationView *view = [mapView dequeueReusableAnnotationViewWithIdentifier:identifier];
@@ -747,7 +754,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         view.image = image;
     }
     view.hidden = marker.hidden;
-    [self dress:view as:marker];
+    [self applyMarker:marker toView:view];
     return view;
 }
 
@@ -776,23 +783,23 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
                 view.dragState = MKAnnotationViewDragStateDragging;
             }
             _dragging = YES;
-            _dragged = (MobilefxMarker *) view.annotation;
+            _dragged = (MobileFxMarker *) view.annotation;
             [self sendMarker:1 of:view.annotation];
-            [self followDragOf:view];
+            [self startDragFramesOf:view];
             break;
         case MKAnnotationViewDragStateEnding:
         case MKAnnotationViewDragStateCanceling:
             view.dragState = MKAnnotationViewDragStateNone;
-            [self endDragOf:view.annotation left:NO];
+            [self endDragOf:view.annotation removed:NO];
             break;
         default:
             break;
     }
 }
 
-// The drag of the marker ended, once, by MapKit's drop or by the marker leaving the map, for which MapKit may end no
-// drag. Keeps the position last sent
-- (void)endDragOf:(id<MKAnnotation>)annotation left:(BOOL)left {
+// Ends the drag of the marker once, either by the drop or because the marker leaves the map. MapKit may not end the
+// drag of a marker that leaves, so the marker keeps the position that was sent last.
+- (void)endDragOf:(id<MKAnnotation>)annotation removed:(BOOL)removed {
     if (!_dragging || annotation != _dragged) {
         return;
     }
@@ -800,22 +807,22 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     [_dragFrames invalidate];
     _dragFrames = nil;
     _dragged = nil;
-    if (left) {
-        ((MobilefxMarker *) annotation).coordinate = _dragAt;
+    if (removed) {
+        ((MobileFxMarker *) annotation).coordinate = _dragAt;
     }
     [self sendMarker:3 of:annotation];
 }
 
-// A drag each frame the view's anchor moved, from a display link on the main run loop until the drag's end or the
-// close. The link holds neither the map nor the view, and stops itself once the map is gone
-- (void)followDragOf:(MKAnnotationView *)view {
+// Sends a drag on every frame in which the anchor of the view has moved. The display link is on the main run loop until
+// the drag ends or the map closes. It holds neither the map nor the view, and it stops once the map is gone.
+- (void)startDragFramesOf:(MKAnnotationView *)view {
     [_dragFrames invalidate];
     _dragAt = [self anchorOf:view];
-    MobilefxFrames *frames = [[MobilefxFrames alloc] init];
-    __weak MobilefxMapView *weakSelf = self;
+    MobileFxDisplayLinkTarget *frames = [[MobileFxDisplayLinkTarget alloc] init];
+    __weak MobileFxMapView *weakSelf = self;
     __weak MKAnnotationView *weakView = view;
     frames.tick = ^(CADisplayLink *link) {
-        MobilefxMapView *map = weakSelf;
+        MobileFxMapView *map = weakSelf;
         if (map == nil) {
             [link invalidate];
         } else {
@@ -856,10 +863,10 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 // The marker event of the type at the position, 2 for a drag. Nothing for the user's location, a removed marker, or
 // once closed
 - (void)sendMarker:(int)type of:(id<MKAnnotation>)annotation at:(CLLocationCoordinate2D)position {
-    if (_closed || ![annotation isKindOfClass:[MobilefxMarker class]]) {
+    if (_closed || ![annotation isKindOfClass:[MobileFxMarker class]]) {
         return;
     }
-    MobilefxMarker *marker = (MobilefxMarker *) annotation;
+    MobileFxMarker *marker = (MobileFxMarker *) annotation;
     if (_markers[@(marker.marker)] != marker) {
         return;
     }
@@ -874,14 +881,14 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 // A new shape of the kind at the index of the shapes, without an overlay until its points or circle arrive
 - (void)addShape:(int)shape kind:(int)kind at:(int)index {
     [self removeShape:shape];
-    MobilefxShape *holder = [[MobilefxShape alloc] init];
+    MobileFxShape *holder = [[MobileFxShape alloc] init];
     holder.kind = kind;
     _shapes[@(shape)] = holder;
     [_shapeOrder insertObject:@(shape) atIndex:MIN((NSUInteger) MAX(index, 0), _shapeOrder.count)];
 }
 
 - (void)removeShape:(int)shape {
-    MobilefxShape *holder = _shapes[@(shape)];
+    MobileFxShape *holder = _shapes[@(shape)];
     if (holder == nil) {
         return;
     }
@@ -894,7 +901,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 
 // A polyline's one ring or a polygon's outline and then its holes, as latitude, longitude pairs [deg]
 - (void)setShape:(int)shape points:(NSData *)latLon ringSizes:(NSData *)ringSizes {
-    MobilefxShape *holder = _shapes[@(shape)];
+    MobileFxShape *holder = _shapes[@(shape)];
     NSUInteger rings = ringSizes.length / sizeof(int);
     if (holder == nil || holder.kind == 2 || rings == 0) {
         return;
@@ -910,7 +917,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         coordinates[i] = CLLocationCoordinate2DMake(values[2 * i], values[2 * i + 1]);
     }
     if (holder.kind == 0) {
-        [self place:holder overlay:[MKPolyline polylineWithCoordinates:coordinates count:(NSUInteger) sizes[0]]];
+        [self replaceOverlayOf:holder with:[MKPolyline polylineWithCoordinates:coordinates count:(NSUInteger) sizes[0]]];
     } else {
         NSMutableArray<MKPolygon *> *holes = [NSMutableArray array];
         NSUInteger start = (NSUInteger) sizes[0];
@@ -918,7 +925,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
             [holes addObject:[MKPolygon polygonWithCoordinates:coordinates + start count:(NSUInteger) sizes[r]]];
             start += (NSUInteger) sizes[r];
         }
-        [self place:holder overlay:[MKPolygon polygonWithCoordinates:coordinates count:(NSUInteger) sizes[0]
+        [self replaceOverlayOf:holder with:[MKPolygon polygonWithCoordinates:coordinates count:(NSUInteger) sizes[0]
                                                     interiorPolygons:holes]];
     }
     free(coordinates);
@@ -926,15 +933,15 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 
 // A circle's center [deg] and radius [m]
 - (void)setShape:(int)shape center:(CLLocationCoordinate2D)center radius:(double)radius {
-    MobilefxShape *holder = _shapes[@(shape)];
+    MobileFxShape *holder = _shapes[@(shape)];
     if (holder != nil && holder.kind == 2) {
-        [self place:holder overlay:[MKCircle circleWithCenterCoordinate:center radius:radius]];
+        [self replaceOverlayOf:holder with:[MKCircle circleWithCenterCoordinate:center radius:radius]];
     }
 }
 
 // The style on the shape's live renderer, which draws again
 - (void)setShape:(int)shape stroke:(int)stroke width:(double)width fill:(int)fill {
-    MobilefxShape *holder = _shapes[@(shape)];
+    MobileFxShape *holder = _shapes[@(shape)];
     if (holder == nil) {
         return;
     }
@@ -944,20 +951,20 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     holder.fill = fill;
     MKOverlayRenderer *renderer = holder.overlay == nil ? nil : [self rendererForOverlay:holder.overlay];
     if ([renderer isKindOfClass:[MKOverlayPathRenderer class]]) {
-        [self style:(MKOverlayPathRenderer *) renderer as:holder];
+        [self applyStyleOf:holder toRenderer:(MKOverlayPathRenderer *) renderer];
         [renderer setNeedsDisplay];
     }
 }
 
-// The overlay in place of the shape's old one, which MapKit cannot change, at the shape's position among ours
-- (void)place:(MobilefxShape *)holder overlay:(id<MKOverlay>)overlay {
+// Replaces the overlay of the shape at the same position in the drawing order, because MapKit can't change an overlay
+- (void)replaceOverlayOf:(MobileFxShape *)holder with:(id<MKOverlay>)overlay {
     if (holder.overlay != nil) {
         [self removeOverlay:holder.overlay];
     }
     holder.overlay = overlay;
     NSUInteger index = 0;
     for (NSNumber *shape in _shapeOrder) {
-        MobilefxShape *other = _shapes[shape];
+        MobileFxShape *other = _shapes[shape];
         if (other == holder) {
             break;
         }
@@ -978,8 +985,8 @@ static UIColor *color(int argb) {
                             blue:(argb & 0xFF) / 255.0 alpha:alpha / 255.0];
 }
 
-// The shape's style on its renderer, MapKit's own until one is set
-- (void)style:(MKOverlayPathRenderer *)renderer as:(MobilefxShape *)holder {
+// Applies the style of the shape to the renderer, which keeps the defaults of MapKit until a style is set
+- (void)applyStyleOf:(MobileFxShape *)holder toRenderer:(MKOverlayPathRenderer *)renderer {
     if (!holder.styled) {
         return;
     }
@@ -1001,9 +1008,9 @@ static UIColor *color(int argb) {
     } else {
         return [[MKOverlayRenderer alloc] initWithOverlay:overlay];
     }
-    for (MobilefxShape *holder in _shapes.objectEnumerator) {
+    for (MobileFxShape *holder in _shapes.objectEnumerator) {
         if (holder.overlay == overlay) {
-            [self style:renderer as:holder];
+            [self applyStyleOf:holder toRenderer:renderer];
             break;
         }
     }
@@ -1028,13 +1035,14 @@ int mobilefx_maps_create(void *handle, int dark, OnCamera cameraUpcall, OnPress 
     onSnapshot = snapshotUpcall;
     onMarker = markerUpcall;
     return mobile_platform_native_view_add(^UIView *{
-        MKMapView *view = [[MobilefxMapView alloc] initWithHandle:handle];
+        MKMapView *view = [[MobileFxMapView alloc] initWithHandle:handle];
         view.overrideUserInterfaceStyle = dark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
         return view;
     }, ^(UIView *view) {
         ((MKMapView *) view).delegate = nil;
-        [(MobilefxMapView *) view close];
-        // A close from inside one of the delegate's callbacks returns into it, so the view lives until the next turn
+        [(MobileFxMapView *) view close];
+        // A close from inside a delegate callback returns into that callback, so the view has to live until the next
+        // turn
         dispatch_async(dispatch_get_main_queue(), ^{
             (void) view;
         });
@@ -1050,7 +1058,7 @@ int mobilefx_maps_create(void *handle, int dark, OnCamera cameraUpcall, OnPress 
 void mobilefx_maps_move_camera(int viewId, double latitudeDeg, double longitudeDeg, double zoom, double bearingDeg,
         double tiltDeg, int durationMs, int64_t sequence) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map moveToCenter:CLLocationCoordinate2DMake(latitudeDeg, longitudeDeg) zoom:zoom heading:bearingDeg
                     pitch:tiltDeg animated:durationMs > 0 sequence:sequence];
     });
@@ -1059,8 +1067,8 @@ void mobilefx_maps_move_camera(int viewId, double latitudeDeg, double longitudeD
 // Called by MapView.setType0 from any thread: 1 satellite, 2 hybrid, else standard, also for terrain
 void mobilefx_maps_set_type(int viewId, int type) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
-        [map showType:type];
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
+        [map setType:type];
     });
 }
 
@@ -1095,7 +1103,7 @@ void mobilefx_maps_show_user_location(int viewId, int shown) {
 // interest, 4 scroll, 5 zoom, 6 rotate, and 7 pitch gestures, on for 1
 void mobilefx_maps_set_option(int viewId, int option, int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         BOOL shown = on != 0;
         switch (option) {
             case 0: map.showsCompass = shown; break;
@@ -1115,8 +1123,8 @@ void mobilefx_maps_set_option(int viewId, int option, int on) {
 // MapKit's own
 void mobilefx_maps_set_zoom_range(int viewId, double min, double max) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
-        [map limitZoomFrom:min to:max];
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
+        [map setMinZoom:min maxZoom:max];
     });
 }
 
@@ -1151,7 +1159,7 @@ void mobilefx_maps_set_description(int viewId, const char *text) {
 // Called by MapView.visibleRegion0 from any thread, answered on the main thread, nothing once closed
 void mobilefx_maps_visible_region(int viewId, int64_t request) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map sendVisibleRegion:request];
     });
 }
@@ -1159,7 +1167,7 @@ void mobilefx_maps_visible_region(int viewId, int64_t request) {
 // Called by MapView.toLocal0 from any thread, answered on the main thread, nothing once closed
 void mobilefx_maps_to_local(int viewId, int64_t request, double latitude, double longitude) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map sendPointOf:CLLocationCoordinate2DMake(latitude, longitude) request:request];
     });
 }
@@ -1168,7 +1176,7 @@ void mobilefx_maps_to_local(int viewId, int64_t request, double latitude, double
 // on the main thread, nothing once closed
 void mobilefx_maps_from_local(int viewId, int64_t request, double x, double y) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map sendPositionAt:CGPointMake(x, y) request:request];
     });
 }
@@ -1177,7 +1185,7 @@ void mobilefx_maps_from_local(int viewId, int64_t request, double x, double y) {
 // nothing once closed
 void mobilefx_maps_snapshot(int viewId, int64_t request) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map sendSnapshot:request];
     });
 }
@@ -1188,7 +1196,7 @@ void mobilefx_maps_snapshot(int viewId, int64_t request) {
 // of the markers, the first lowest. Nothing once closed
 void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double longitude, int index) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map addMarker:marker at:CLLocationCoordinate2DMake(latitude, longitude) index:index];
     });
 }
@@ -1196,7 +1204,7 @@ void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double lo
 // Called by MapView.removeMarker0 from any thread, nothing once closed
 void mobilefx_maps_remove_marker(int viewId, int marker) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map removeMarker:marker];
     });
 }
@@ -1205,7 +1213,7 @@ void mobilefx_maps_remove_marker(int viewId, int marker) {
 // once closed
 void mobilefx_maps_select_marker(int viewId, int marker) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map selectMarker:marker];
     });
 }
@@ -1213,7 +1221,7 @@ void mobilefx_maps_select_marker(int viewId, int marker) {
 // Called by MapView.setMarker0 from any thread: 0 position, 1 anchor, 2 draggable, 3 visible, 4 icon
 void mobilefx_maps_set_marker(int viewId, int marker, int property, double a, double b) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map setMarker:marker property:property a:a b:b];
     });
 }
@@ -1222,7 +1230,7 @@ void mobilefx_maps_set_marker(int viewId, int marker, int property, double a, do
 void mobilefx_maps_set_marker_text(int viewId, int marker, int property, const char *text) {
     NSString *string = mobile_platform_copy_string(text);
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map setMarker:marker property:property text:string];
     });
 }
@@ -1246,7 +1254,7 @@ void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width
     UIImage *image = [UIImage imageWithCGImage:pixels scale:scale orientation:UIImageOrientationUp];
     CGImageRelease(pixels);
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map addIcon:icon image:image];
     });
 }
@@ -1254,7 +1262,7 @@ void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width
 // Called by MapView.removeIcon0 from any thread once no marker shows the icon
 void mobilefx_maps_remove_icon(int viewId, int icon) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map removeIcon:icon];
     });
 }
@@ -1265,7 +1273,7 @@ void mobilefx_maps_remove_icon(int viewId, int icon) {
 // 2 circle) at the index of the shapes, the first lowest. Nothing once closed
 void mobilefx_maps_add_shape(int viewId, int shape, int kind, int index) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map addShape:shape kind:kind at:index];
     });
 }
@@ -1273,7 +1281,7 @@ void mobilefx_maps_add_shape(int viewId, int shape, int kind, int index) {
 // Called by MapView.removeShape0 from any thread, nothing once closed
 void mobilefx_maps_remove_shape(int viewId, int shape) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map removeShape:shape];
     });
 }
@@ -1288,7 +1296,7 @@ void mobilefx_maps_set_shape_points(int viewId, int shape, const double *latLon,
     NSData *values = [NSData dataWithBytes:latLon length:points * 2 * sizeof(double)];
     NSData *sizes = [NSData dataWithBytes:ringSizes length:(size_t) MAX(rings, 0) * sizeof(int)];
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map setShape:shape points:values ringSizes:sizes];
     });
 }
@@ -1296,7 +1304,7 @@ void mobilefx_maps_set_shape_points(int viewId, int shape, const double *latLon,
 // Called by MapView.setCircle0 from any thread: the center [deg] and radius [m], nothing once closed
 void mobilefx_maps_set_circle(int viewId, int shape, double latitude, double longitude, double radius) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map setShape:shape center:CLLocationCoordinate2DMake(latitude, longitude) radius:radius];
     });
 }
@@ -1305,7 +1313,7 @@ void mobilefx_maps_set_circle(int viewId, int shape, double latitude, double lon
 // stroke's width [pt], which are scene px, nothing once closed
 void mobilefx_maps_set_shape_style(int viewId, int shape, int stroke, double strokeWidth, int fill) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
         [map setShape:shape stroke:stroke width:strokeWidth fill:fill];
     });
 }

@@ -26,12 +26,12 @@ final class LargeContentPress {
     /**
      * Once per shell, with the tabs as the shell keeps them
      */
-    static void follow(Region tabBar, List<Shell.Tab> tabs) {
+    static void install(Region tabBar, List<Shell.Tab> tabs) {
         var press = new LargeContentPress(tabBar, tabs);
-        tabBar.addEventFilter(MouseEvent.MOUSE_PRESSED, press::pressed);
-        tabBar.addEventFilter(MouseEvent.MOUSE_DRAGGED, press::dragged);
-        tabBar.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> press.released());
-        // another gesture took over the touch, but not the cancel this press fires as the viewer shows
+        tabBar.addEventFilter(MouseEvent.MOUSE_PRESSED, press::onMousePressed);
+        tabBar.addEventFilter(MouseEvent.MOUSE_DRAGGED, press::onMouseDragged);
+        tabBar.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> press.onMouseReleased());
+        // cancels if another gesture takes over the touch, but not for the event that show() fires
         tabBar.addEventFilter(Gestures.CANCELED, event -> {
             if (!Gestures.isCanceling(press)) {
                 press.cancel();
@@ -45,13 +45,13 @@ final class LargeContentPress {
         longPress.setOnFinished(event -> show());
     }
 
-    private void pressed(MouseEvent event) {
+    private void onMousePressed(MouseEvent event) {
         cancel();
-        if (event.getButton() != MouseButton.PRIMARY || MobileTheme.getPlatform() != MobileOs.IOS
-                || !FontScaleTables.isAccessibilityCategory(MobileTheme.fontScale()) || !(event.getTarget() instanceof Node node)) {
+        if (event.getButton() != MouseButton.PRIMARY || !MobileTheme.getPlatform().isIos()
+                || !FontScaleTables.isAccessibilityCategory(MobileTheme.getFontScale()) || !(event.getTarget() instanceof Node node)) {
             return;
         }
-        tab = tabOf(node);
+        tab = findTab(node);
         if (tab != null) {
             target = node;
             start = new Point2D(event.getSceneX(), event.getSceneY());
@@ -59,7 +59,7 @@ final class LargeContentPress {
         }
     }
 
-    private void dragged(MouseEvent event) {
+    private void onMouseDragged(MouseEvent event) {
         if (tab == null) {
             return;
         }
@@ -70,7 +70,7 @@ final class LargeContentPress {
             }
             return;
         }
-        var under = tabAt(event.getSceneX());
+        var under = findNearestTab(event.getSceneX());
         if (under != null && under != tab) {
             tab.button.pseudoClassStateChanged(Gestures.ACTIVE, false);
             tab = under;
@@ -79,7 +79,7 @@ final class LargeContentPress {
         }
     }
 
-    private void released() {
+    private void onMouseReleased() {
         var selected = viewer.isShowing() ? tab : null;
         cancel();
         if (selected != null) {
@@ -110,7 +110,7 @@ final class LargeContentPress {
     }
 
     // the tab whose button holds the node
-    private Shell.Tab tabOf(Node node) {
+    private Shell.Tab findTab(Node node) {
         for (; node != null && node != tabBar; node = node.getParent()) {
             for (var tab : tabs) {
                 if (tab.button == node) {
@@ -121,8 +121,8 @@ final class LargeContentPress {
         return null;
     }
 
-    // the tab of the bar under the finger's x, else the nearest, since the finger may leave the bar
-    private Shell.Tab tabAt(double sceneX) {
+    // the tab at the horizontal position of the finger, otherwise the closest one, because the finger may leave the bar
+    private Shell.Tab findNearestTab(double sceneX) {
         Shell.Tab nearest = null;
         double distance = Double.POSITIVE_INFINITY;
         for (var tab : tabs) {
@@ -130,7 +130,7 @@ final class LargeContentPress {
             if (button.getParent() != tabBar || !button.isVisible() || button.isMouseTransparent()) {
                 continue;
             }
-            var bounds = Nodes.sceneBounds(button);
+            var bounds = Nodes.getSceneBounds(button);
             double off = Math.max(0, Math.max(bounds.getMinX() - sceneX, sceneX - bounds.getMaxX()));
             if (off < distance) {
                 distance = off;

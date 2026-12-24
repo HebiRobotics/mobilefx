@@ -7,7 +7,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import us.hebi.mobilefx.controls.MobileOs;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -44,17 +44,17 @@ public class SamplerAutoExportWindowTest {
         var screen = SamplerExport.screen;
         var pages = SamplerExport.autoPages;
         var sizes = SamplerExport.autoSizes;
-        SamplerExport.screen = () -> new Rectangle2D(0, 0, SamplerPages.PHONE_WIDTH, 900);
+        SamplerExport.screen = () -> new Rectangle2D(0, 0, Samples.PHONE_WIDTH, 900);
         // the start and the window matter here, not the pages
-        SamplerExport.autoPages = () -> List.of(SamplerPages.all().get(0));
+        SamplerExport.autoPages = () -> List.of(Samples.getAll().get(0));
         SamplerExport.autoSizes = List.of(TextSize.DEFAULT);
         System.setProperty(AUTO_EXPORT, "fd738e28.zip");
         try {
             var root = startAndroidDark(MobileOs.ANDROID, new Insets(26, 0, 0, 0));
-            FxTester.waitOut(javafx.util.Duration.seconds(1));
+            FxTestToolkit.waitFor(javafx.util.Duration.seconds(1));
             assertFalse(Files.exists(directory.resolve("fd738e28.zip.part")), "not at a smaller window's size");
 
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var scene = root.getScene();
                 SamplerExport.screen = () -> new Rectangle2D(0, 0, scene.getWidth(), scene.getHeight());
                 // the navigation bar's inset after the start, as on an S20
@@ -69,7 +69,7 @@ public class SamplerAutoExportWindowTest {
                 });
                 root.requestLayout();
             });
-            FxTester.waitFor(() -> isWritten(zip));
+            FxTestToolkit.waitFor(() -> isWritten(zip));
             try (var file = new ZipFile(zip.toFile())) {
                 var manifest = new String(file.getInputStream(file.getEntry("snapshots.json")).readAllBytes(), StandardCharsets.UTF_8);
                 assertTrue(manifest.contains("    \"window\": \"393x852\",\n"), manifest);

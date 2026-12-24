@@ -12,12 +12,12 @@ public final class FakeMediaPlayers {
         return new MediaPlayer(source, 1000);
     }
 
-    public static void ready(MediaPlayer player, long durationMs) {
-        player.ready(durationMs);
+    public static void reportReady(MediaPlayer player, long durationMs) {
+        player.handlePrepared(durationMs);
     }
 
     public static void time(MediaPlayer player, long positionMs) {
-        player.timeChanged(positionMs);
+        player.handleTimeChanged(positionMs);
     }
 
     private FakeMediaPlayers() {

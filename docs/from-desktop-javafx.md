@@ -27,7 +27,7 @@ A phone has only one surface, so nothing opens in a window of its own.
 - `ContextMenu`, `MenuButton`, `ChoiceBox`, `ComboBox`, `DatePicker`, and `Tooltip` keep their API. When there is a _MobileRoot_ above them, they show inside the scene by themselves. Their `isShowing()` then stays false, but the handlers from `onShowing` to `onHidden` still run.
 - The app's own `Popup` or `PopupControl` becomes an overlay on the root (`MobileRoot.showOverlay`) or a `Popover`.
 - There is no `MenuBar`. Actions go into a `TopAppBar` or into a `BottomAppBar`. A `TopAppBar` moves whatever does not fit into an overflow menu.
-- `ToolBar`, `SplitPane`, and `ColorPicker` are not styled. Instead, `TopAppBar` and `BottomAppBar`, `ListDetailPage`, and `ColorGrid` take their places.
+- `ToolBar`, `SplitPane`, and `ColorPicker` are not styled. Instead, `TopAppBar` and `BottomAppBar`, `ListDetailPage`, and `ColorGridPicker` take their places.
 
 ## Input
 
@@ -42,7 +42,7 @@ A phone has only one surface, so nothing opens in a window of its own.
 
 A desktop app runs until the user closes it. A phone app is put into the background all the time, and the system may end a background app without notice.
 
-- `MobileApplication` has `background()`, `foreground()`, `active()`, and `inactive()`. Save what must survive in `background()`. `stop()` may never be called on a phone.
+- `MobileApplication` has `onBackground()`, `onForeground()`, `onActive()`, and `onInactive()`. Save what must survive in `onBackground()`. `stop()` may never be called on a phone.
 - Nothing runs in the background. There is no background service or fetch. iOS suspends the app soon after the user leaves it, and the app continues when the user comes back. On Android the process may keep running, but animations, an `AnimationTimer`, and layout pause until the app is visible again. `Platform.runLater` still runs.
 - Animations continue where they stopped. The time in the background does not count for a `Timeline`, a transition, or the `now` of an `AnimationTimer`. Compare `now` with `MobileFx.animationNanos()`. `System.nanoTime()` does not stop when the app goes into the background. For a stopwatch or anything else that has to count the time in the background, use `Instant.now()`. `System.nanoTime()` stops while the phone sleeps.
 - Android's back button or back gesture arrives at `MobileApplication.back(root)`, which by default closes the topmost overlay or pops a page.

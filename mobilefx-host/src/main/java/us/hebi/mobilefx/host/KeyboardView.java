@@ -2,7 +2,7 @@ package us.hebi.mobilefx.host;
 
 import javafx.scene.Node;
 import us.hebi.mobilefx.controls.InputTraits.Capitalization;
-import us.hebi.mobilefx.controls.InputTraits.Keys;
+import us.hebi.mobilefx.controls.InputTraits.KeyboardType;
 import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
 
 /**
@@ -14,20 +14,21 @@ import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
 interface KeyboardView {
 
     // the layout of those keys, with iOS's accessory over them, again with another while showing
-    void show(Keys keys, ReturnKey returnKey, Capitalization capitalization, boolean accessory);
+    void show(KeyboardType keys, ReturnKey returnKey, Capitalization capitalization, boolean accessory);
 
     void hide();
 
-    // the node's text or caret, which the app may have changed, e.g. emptied, for the automatic shift
-    void textChanged();
+    // the text or caret of the node has changed, e.g. because the app cleared the text, so the automatic shift has to
+    // update
+    void onTextChanged();
 
-    // [scene px] of the keys, without the safe area below them, 0 until they have a layout, which calls resized
-    double height();
+    // [scene px] height of the keys without the safe area below. 0 before the first layout, which then calls resized
+    double getHeight();
 
     // whether the keys float at the node, which overlap nothing, as the iPad's popover pads
-    boolean popover();
+    boolean isPopover();
 
     // whether the node is part of the keys, e.g. a key or the scrim around a popover
-    boolean holds(Node node);
+    boolean isPartOfKeys(Node node);
 
 }

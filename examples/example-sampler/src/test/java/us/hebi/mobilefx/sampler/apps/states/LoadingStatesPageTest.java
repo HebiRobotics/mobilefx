@@ -11,7 +11,7 @@ import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.sampler.apps.states.LoadingStatesPage.State;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -26,19 +26,19 @@ public class LoadingStatesPageTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.ANDROID, ColorScheme.DARK);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
+        FxTestToolkit.useTheme(MobileOs.ANDROID, ColorScheme.DARK);
+        FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @Test
     public void switcherTogglesLoadedLoadingOfflineAndError() throws Exception {
         var page = page(show());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // Initial Loaded state
             assertEquals(State.LOADED, page.getState());
             assertFalse(page.getSkeleton().isLoading());
@@ -72,7 +72,7 @@ public class LoadingStatesPageTest {
     @Test
     public void retryRecoversFromErrorToLoaded() throws Exception {
         var page = page(show());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             page.setState(State.ERROR);
             assertTrue(page.getErrorState().isVisible());
             var retryButton = assertInstanceOf(Button.class, page.getErrorState().getAction());
@@ -86,7 +86,7 @@ public class LoadingStatesPageTest {
     @Test
     public void pullToRefreshUpdatesCounter() throws Exception {
         var page = page(show());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(0, page.getRefreshCount());
             assertTrue(page.refresh());
             assertEquals(1, page.getRefreshCount());
@@ -98,7 +98,7 @@ public class LoadingStatesPageTest {
     }
 
     private static LoadingStatesPage page(Shell shell) {
-        return FxTester.runAndWait(() -> (LoadingStatesPage) shell.getCurrentPage());
+        return FxTestToolkit.runAndWait(() -> (LoadingStatesPage) shell.getCurrentPage());
     }
 
 }

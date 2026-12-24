@@ -61,8 +61,8 @@ public final class DalvikMapView {
 
     // Whether a new map is Google's rather than the plain surface: the app has an API key, and the device has Play
     // services
-    static boolean available(Context context) {
-        return hasKey(context) && GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
+    static boolean isAvailable(Context context) {
+        return hasApiKey(context) && GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
                 == ConnectionResult.SUCCESS;
     }
 
@@ -73,17 +73,17 @@ public final class DalvikMapView {
         int id = MobileNativeViews.add(new MobileNativeViews.Factory() {
             @Override
             public View create(Activity activity) {
-                if (!hasKey(activity)) {
+                if (!hasApiKey(activity)) {
                     Log.i(TAG, "no Maps API key, the map is a plain surface");
-                    return surface(activity, state.dark);
+                    return createPlaceholder(activity, state.dark);
                 }
                 int status = MapsInitializer.initialize(activity);
                 if (status != 0) { // ConnectionResult.SUCCESS
                     Log.i(TAG, "no Play services for the map (" + status + "), the map is a plain surface");
-                    return surface(activity, state.dark);
+                    return createPlaceholder(activity, state.dark);
                 }
-                MapView view = new MapView(activity, new GoogleMapOptions().mapColorScheme(colorScheme(state.dark)));
-                follow(activity, view, state);
+                MapView view = new MapView(activity, new GoogleMapOptions().mapColorScheme(getColorScheme(state.dark)));
+                startLifecycle(activity, view, state);
                 state.view = view;
                 view.getMapAsync(state);
                 return view;
@@ -96,10 +96,10 @@ public final class DalvikMapView {
             }
 
             @Override
-            public void lost(View view) {
+            public void onLost(View view) {
                 state.lost = true;
-                state.markersLost();
-                state.shapesLost();
+                state.forgetMarkers();
+                state.forgetShapes();
             }
         });
         // on the UI thread ahead of the id's later calls, which post there too
@@ -116,7 +116,7 @@ public final class DalvikMapView {
     // surface or once closed
     static void moveCamera(int id, double latitudeDeg, double longitudeDeg, double zoom,
             double bearingDeg, double tiltDeg, int durationMs, long sequence) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             float tilt = (float) Math.max(0, Math.min(90, tiltDeg));
             final CameraPosition camera = new CameraPosition(
                     new LatLng(latitudeDeg, longitudeDeg), (float) zoom, tilt, (float) bearingDeg);
@@ -133,7 +133,7 @@ public final class DalvikMapView {
                         } else {
                             map.moveCamera(update);
                         }
-                        state.send(3, false);
+                        state.sendCamera(3, false);
                     }
                 });
             } else {
@@ -146,7 +146,7 @@ public final class DalvikMapView {
     // Shows the map of the id as the type once it is ready, on any thread: 1 satellite, 2 hybrid, 3 terrain, else
     // normal. Nothing for a surface or once closed
     static void setType(final int id, final int type) {
-        whenReady(id, "type", new OnMapReadyCallback() {
+        runWhenReady(id, "type", new OnMapReadyCallback() {
             @Override
             public void onMapReady(GoogleMap map) {
                 map.setMapType(type == 1 ? GoogleMap.MAP_TYPE_SATELLITE
@@ -158,27 +158,26 @@ public final class DalvikMapView {
 
     // Shows the map of the id light or dark once it is ready, a surface at once, on any thread. Nothing once closed
     static void setDark(int id, boolean dark) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             state.dark = dark;
             View view = MobileNativeViews.get(id);
             if (view instanceof MapView) {
                 ((MapView) view).getMapAsync(new OnMapReadyCallback() {
                     @Override
                     public void onMapReady(GoogleMap map) {
-                        map.setMapColorScheme(colorScheme(dark));
+                        map.setMapColorScheme(getColorScheme(dark));
                     }
                 });
             } else if (view != null) {
-                view.setBackgroundColor(surfaceColor(dark));
+                view.setBackgroundColor(getSurfaceColor(dark));
             }
         });
     }
 
-    // Shows or hides the user's location as Google's dot on the map of the id once it is ready, on any thread, without
-    // Google's button. Only once the location is permitted, tried again when the activity resumes, nothing for a
-    // surface or once closed
-    static void showUserLocation(final int id, final boolean shown) {
-        whenReady(id, "userLocation", new OnMapReadyCallback() {
+    // Shows or hides the location of the user as the dot of Google Maps, without the location button. This requires the
+    // location permission. Without the permission it is tried again when the activity resumes
+    static void setUserLocationShown(final int id, final boolean shown) {
+        runWhenReady(id, "userLocation", new OnMapReadyCallback() {
             @Override
             public void onMapReady(GoogleMap map) {
                 map.getUiSettings().setMyLocationButtonEnabled(false);
@@ -201,7 +200,7 @@ public final class DalvikMapView {
     // Keeps the logo, attribution, and controls of the map of the id inside the insets [dp] once it is ready, on any
     // thread. Nothing for a surface or once closed
     static void setPadding(final int id, final double top, final double right, final double bottom, final double left) {
-        whenReady(id, "padding", new OnMapReadyCallback() {
+        runWhenReady(id, "padding", new OnMapReadyCallback() {
             @Override
             public void onMapReady(GoogleMap map) {
                 View view = MobileNativeViews.get(id); // the current view in a replay
@@ -223,7 +222,7 @@ public final class DalvikMapView {
     // traffic, 3 points of interest (as a style that hides them), 4 scroll, 5 zoom, 6 rotate and 7 tilt gestures.
     // Nothing for a surface or once closed
     static void setOption(final int id, final int option, final boolean on) {
-        whenReady(id, "option" + option, new OnMapReadyCallback() {
+        runWhenReady(id, "option" + option, new OnMapReadyCallback() {
             @Override
             public void onMapReady(GoogleMap map) {
                 switch (option) {
@@ -244,7 +243,7 @@ public final class DalvikMapView {
     // Keeps the camera of the map of the id within the zoom levels once it is ready, on any thread, NaN for Google's
     // own. Nothing for a surface or once closed
     static void setZoomRange(final int id, final double min, final double max) {
-        whenReady(id, "zoomRange", new OnMapReadyCallback() {
+        runWhenReady(id, "zoomRange", new OnMapReadyCallback() {
             @Override
             public void onMapReady(GoogleMap map) {
                 map.resetMinMaxZoomPreference();
@@ -262,7 +261,7 @@ public final class DalvikMapView {
     // for NaN. Nothing for a surface or once closed
     static void setCameraBounds(final int id, final double south, final double west, final double north,
             final double east) {
-        whenReady(id, "cameraBounds", new OnMapReadyCallback() {
+        runWhenReady(id, "cameraBounds", new OnMapReadyCallback() {
             @Override
             public void onMapReady(GoogleMap map) {
                 map.setLatLngBoundsForCameraTarget(Double.isNaN(south) ? null
@@ -274,7 +273,7 @@ public final class DalvikMapView {
     // Describes the map of the id to screen readers once it is ready, on any thread, empty for none. Nothing for a
     // surface or once closed
     static void setDescription(final int id, final String text) {
-        whenReady(id, "description", new OnMapReadyCallback() {
+        runWhenReady(id, "description", new OnMapReadyCallback() {
             @Override
             public void onMapReady(GoogleMap map) {
                 map.setContentDescription(text);
@@ -288,7 +287,7 @@ public final class DalvikMapView {
     // to the map of the id, on any thread, kept with its options for a view created again. Nothing for a surface or
     // once closed
     static void addMarker(int id, int marker, double latitude, double longitude, int index) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             MarkerOptions options = new MarkerOptions().position(new LatLng(latitude, longitude));
             state.markerOptions.put(marker, options);
             state.markerOrder.add(Math.max(0, Math.min(index, state.markerOrder.size())), marker);
@@ -299,7 +298,7 @@ public final class DalvikMapView {
 
     // Removes the marker of the id from the map of the id, on any thread. Nothing once closed
     static void removeMarker(int id, int marker) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             state.markerOptions.remove(marker);
             state.markerIcons.remove(marker);
             state.markerOrder.remove(Integer.valueOf(marker));
@@ -317,7 +316,7 @@ public final class DalvikMapView {
     // Opens the info window of the marker of the id on the map of the id, on any thread, 0 closes the open one. A
     // marker not on a ready map yet opens once it is added. Nothing once closed
     static void selectMarker(int id, int marker) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             Marker previous = state.markers.get(state.selected);
             state.selected = marker;
             if (marker != 0) {
@@ -331,9 +330,9 @@ public final class DalvikMapView {
         });
     }
 
-    // Sets a property of the marker of the id on the map of the id, on any thread: 0 position [deg] and 1 anchor in a
-    // and b, 2 draggable and 3 visible for a 1, 4 the icon of the id a, Google's pin for 0. Nothing once closed
-    static void setMarker(final int id, final int marker, final int property, final double a, final double b) {
+    // Sets a property of a marker: 0 position [deg] in a and b, 1 anchor in a and b, 2 draggable if a is 1, 3 visible
+    // if a is 1, and 4 the icon with the id a, or the default pin for 0
+    static void setMarkerProperty(final int id, final int marker, final int property, final double a, final double b) {
         changeMarker(id, marker, new MarkerChange() {
             @Override
             void apply(State state, MarkerOptions options, Marker googleMarker) {
@@ -365,7 +364,7 @@ public final class DalvikMapView {
                     case 4:
                         state.markerIcons.put(marker, (int) a);
                         if (googleMarker != null) {
-                            googleMarker.setIcon(state.descriptor((int) a));
+                            googleMarker.setIcon(state.getIconDescriptor((int) a));
                         }
                         break;
                     default:
@@ -406,12 +405,12 @@ public final class DalvikMapView {
         Bitmap pixels = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888);
         final Bitmap bitmap = Bitmap.createScaledBitmap(pixels, Math.max(1, (int) Math.round(width * density / scale)),
                 Math.max(1, (int) Math.round(height * density / scale)), true);
-        onState(id, state -> state.icons.put(icon, bitmap));
+        runWithState(id, state -> state.icons.put(icon, bitmap));
     }
 
     // Drops the icon of the id of the map of the id, which no marker shows anymore, on any thread
     static void removeIcon(int id, int icon) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             state.icons.remove(icon);
             state.descriptors.remove(icon);
         });
@@ -420,7 +419,7 @@ public final class DalvikMapView {
     // The change to the options of the marker of the id on the map of the id and to its Google marker, null until the
     // map is ready, on the UI thread. Nothing once closed or for a removed marker
     private static void changeMarker(int id, int marker, MarkerChange change) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             MarkerOptions options = state.markerOptions.get(marker);
             if (options != null) {
                 change.apply(state, options, state.markers.get(marker));
@@ -434,10 +433,10 @@ public final class DalvikMapView {
 
     }
 
-    // The callback with the Google map of the id once it is ready, on the UI thread, kept in the map's state as the
-    // last of its key for a view created again. Nothing for a surface or once closed
-    private static void whenReady(int id, String key, OnMapReadyCallback callback) {
-        onState(id, state -> {
+    // Runs the callback with the Google map once it is ready. The last callback of each key is kept for a view that is
+    // created again
+    private static void runWhenReady(int id, String key, OnMapReadyCallback callback) {
+        runWithState(id, state -> {
             state.changes.put(key, callback);
             View view = MobileNativeViews.get(id);
             if (view instanceof MapView) {
@@ -449,7 +448,7 @@ public final class DalvikMapView {
     }
 
     // On the UI thread later: the action with the state of the map of the id. Nothing once closed
-    private static void onState(int id, Consumer<State> action) {
+    private static void runWithState(int id, Consumer<State> action) {
         MAIN.post(() -> {
             State state = STATES.get(id);
             if (state != null) {
@@ -463,7 +462,7 @@ public final class DalvikMapView {
     // Adds a shape of the id, 0 polyline, 1 polygon or 2 circle, at the index of the shapes of the map of the id, the
     // first lowest, with Google's defaults, on any thread, kept for a view created again. Nothing once closed
     static void addShape(int id, int shape, int kind, int index) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             Shape added = new Shape(kind);
             state.shapes.put(shape, added);
             state.shapeOrder.add(Math.max(0, Math.min(index, state.shapeOrder.size())), shape);
@@ -474,7 +473,7 @@ public final class DalvikMapView {
 
     // Removes the shape of the id from the map of the id, on any thread. Nothing once closed
     static void removeShape(int id, int shape) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             Shape removed = state.shapes.remove(shape);
             if (removed == null) {
                 return;
@@ -537,7 +536,7 @@ public final class DalvikMapView {
     // The change to the shape of the id on the map of the id, then shown on its Google shape once the map is ready, on
     // the UI thread. Nothing once closed or for a removed shape
     private static void changeShape(int id, int shape, ShapeChange change) {
-        onState(id, state -> {
+        runWithState(id, state -> {
             Shape changed = state.shapes.get(shape);
             if (changed != null) {
                 change.apply(changed);
@@ -617,7 +616,7 @@ public final class DalvikMapView {
         }
 
         // the z-index of the Google shape once it is on a map
-        void order(int zIndex) {
+        void setZIndex(int zIndex) {
             this.zIndex = zIndex;
             if (google instanceof Polyline) {
                 ((Polyline) google).setZIndex(zIndex);
@@ -658,10 +657,10 @@ public final class DalvikMapView {
 
     // ================== QUERIES ==================
 
-    // Answers the request with the corners [deg] of the map of the id once it is ready, on any thread: near left, near
-    // right, far left and far right, each latitude and longitude. None for a surface, nothing once closed
-    static void visibleRegion(final int id, final long request) {
-        query(id, request, new Query() {
+    // Answers the request with the visible corners [deg]: near left, near right, far left, and far right, each as
+    // latitude and longitude. A plain surface answers with null
+    static void requestVisibleRegion(final int id, final long request) {
+        runQuery(id, request, new Query() {
             @Override
             double[] answer(GoogleMap map, float density) {
                 VisibleRegion region = map.getProjection().getVisibleRegion();
@@ -672,10 +671,10 @@ public final class DalvikMapView {
         });
     }
 
-    // Answers the request with the point [dp] of the view of the id that shows the position [deg] once it is ready, on
-    // any thread. None for a surface, nothing once closed
-    static void toLocal(final int id, final long request, final double latitude, final double longitude) {
-        query(id, request, new Query() {
+    // Answers the request with the point [dp] in the view that shows the position [deg]. A plain surface answers with
+    // null
+    static void requestPoint(final int id, final long request, final double latitude, final double longitude) {
+        runQuery(id, request, new Query() {
             @Override
             double[] answer(GoogleMap map, float density) {
                 Point point = map.getProjection().toScreenLocation(new LatLng(latitude, longitude));
@@ -684,10 +683,9 @@ public final class DalvikMapView {
         });
     }
 
-    // Answers the request with the position [deg] the view of the id shows at the point [dp] once it is ready, on any
-    // thread. None for a surface, nothing once closed
-    static void fromLocal(final int id, final long request, final double x, final double y) {
-        query(id, request, new Query() {
+    // Answers the request with the position [deg] at the point [dp] in the view. A plain surface answers with null
+    static void requestCoordinate(final int id, final long request, final double x, final double y) {
+        runQuery(id, request, new Query() {
             @Override
             double[] answer(GoogleMap map, float density) {
                 LatLng position = map.getProjection().fromScreenLocation(
@@ -697,10 +695,9 @@ public final class DalvikMapView {
         });
     }
 
-    // Answers the request with the ARGB pixels of the map of the id once it is ready and its tiles have loaded, on any
-    // thread. None for a surface, nothing once closed
-    static void snapshot(int id, long request) {
-        onState(id, state -> {
+    // Answers the request with the ARGB pixels of the map once the tiles have loaded. A plain surface answers with null
+    static void requestSnapshot(int id, long request) {
+        runWithState(id, state -> {
             View view = MobileNativeViews.get(id);
             if (!(view instanceof MapView)) {
                 nativeSnapshot(state.handle, request, null, 0, 0);
@@ -739,10 +736,10 @@ public final class DalvikMapView {
         });
     }
 
-    // The query's answer once the Google map of the id is ready, on the UI thread, none for a surface or the view gone
-    // with its activity. Nothing once closed
-    private static void query(int id, long request, Query query) {
-        onState(id, state -> {
+    // Answers the query once the Google map is ready. The answer is null for a plain surface, or if the view was
+    // removed together with the activity
+    private static void runQuery(int id, long request, Query query) {
+        runWithState(id, state -> {
             final View view = MobileNativeViews.get(id);
             if (!(view instanceof MapView)) {
                 nativeQuery(state.handle, request, null);
@@ -767,18 +764,18 @@ public final class DalvikMapView {
 
     // The view starts in the activity's current state, resumed, and follows it until it leaves its window, which a
     // close does, or the activity is destroyed
-    private static void follow(final Activity activity, final MapView view, final State state) {
+    private static void startLifecycle(final Activity activity, final MapView view, final State state) {
         view.onCreate(null);
         view.onStart();
         view.onResume();
         final Application application = activity.getApplication();
-        final Lifecycle lifecycle = new Lifecycle(activity, view, state);
+        final LifecycleCallbacks lifecycle = new LifecycleCallbacks(activity, view, state);
         application.registerActivityLifecycleCallbacks(lifecycle);
         application.registerComponentCallbacks(lifecycle);
         view.addOnAttachStateChangeListener(lifecycle);
     }
 
-    private static boolean hasKey(Context context) {
+    private static boolean hasApiKey(Context context) {
         try {
             ApplicationInfo info = context.getPackageManager()
                     .getApplicationInfo(context.getPackageName(), PackageManager.GET_META_DATA);
@@ -789,18 +786,18 @@ public final class DalvikMapView {
         }
     }
 
-    private static int colorScheme(boolean dark) {
+    private static int getColorScheme(boolean dark) {
         return dark ? MapColorScheme.DARK : MapColorScheme.LIGHT;
     }
 
-    private static View surface(Context context, boolean dark) {
+    private static View createPlaceholder(Context context, boolean dark) {
         View view = new View(context);
-        view.setBackgroundColor(surfaceColor(dark));
+        view.setBackgroundColor(getSurfaceColor(dark));
         return view;
     }
 
-    // Material 3's surface
-    private static int surfaceColor(boolean dark) {
+    // the surface color of Material 3
+    private static int getSurfaceColor(boolean dark) {
         return dark ? 0xFF141218 : 0xFFFEF7FF;
     }
 
@@ -857,24 +854,24 @@ public final class DalvikMapView {
                 }
                 if (camera != null) {
                     map.moveCamera(CameraUpdateFactory.newCameraPosition(camera));
-                    send(3, false);
+                    sendCamera(3, false);
                 }
             }
         }
 
         @Override
         public void onCameraMoveStarted(int reason) {
-            send(0, reason == REASON_GESTURE);
+            sendCamera(0, reason == REASON_GESTURE);
         }
 
         @Override
         public void onCameraMove() {
-            send(1, false);
+            sendCamera(1, false);
         }
 
         @Override
         public void onCameraIdle() {
-            send(2, false);
+            sendCamera(2, false);
         }
 
         @Override
@@ -892,19 +889,20 @@ public final class DalvikMapView {
             }
         }
 
-        // 0 move started, 1 move, 2 idle, 3 a move applied, with the last move's sequence and the corners of the area
-        // inside the padding, none without a size
-        private void send(int type, boolean gesture) {
+        // 0 move started, 1 move, 2 idle, 3 a move was applied. Includes the sequence of the last move and the corners
+        // of the area inside the padding, which are null if the view has no size
+        private void sendCamera(int type, boolean gesture) {
             if (closed || map == null) {
                 return;
             }
             camera = map.getCameraPosition();
             nativeCamera(handle, type, camera.target.latitude, camera.target.longitude, camera.zoom, camera.bearing,
-                    camera.tilt, gesture, sequence, corners());
+                    camera.tilt, gesture, sequence, computeCorners());
         }
 
-        // near left, near right, far left and far right, each x and y [dp], latitude and longitude, null without a size
-        private double[] corners() {
+        // near left, near right, far left, and far right, each as x and y [dp], latitude, and longitude. Null if the
+        // view has no size
+        private double[] computeCorners() {
             if (view == null || view.getWidth() <= 0 || view.getHeight() <= 0) {
                 return null;
             }
@@ -913,14 +911,14 @@ public final class DalvikMapView {
             int right = view.getWidth() - paddingRight;
             int top = paddingTop;
             int bottom = view.getHeight() - paddingBottom;
-            corner(0, left, bottom, density);
-            corner(1, right, bottom, density);
-            corner(2, left, top, density);
-            corner(3, right, top, density);
+            computeCorner(0, left, bottom, density);
+            computeCorner(1, right, bottom, density);
+            computeCorner(2, left, top, density);
+            computeCorner(3, right, top, density);
             return corners;
         }
 
-        private void corner(int index, int x, int y, float density) {
+        private void computeCorner(int index, int x, int y, float density) {
             LatLng position = map.getProjection().fromScreenLocation(new Point(x, y));
             corners[4 * index] = x / density;
             corners[4 * index + 1] = y / density;
@@ -1004,7 +1002,7 @@ public final class DalvikMapView {
                 return;
             }
             Integer icon = markerIcons.get(id);
-            options.icon(icon == null ? null : descriptor(icon));
+            options.icon(icon == null ? null : getIconDescriptor(icon));
             Marker marker = markerMap.addMarker(options);
             if (marker != null) {
                 marker.setTag(id);
@@ -1015,8 +1013,9 @@ public final class DalvikMapView {
             }
         }
 
-        // Google's icon of the id once a map is ready, which BitmapDescriptorFactory needs. Null for 0 or a removed one
-        BitmapDescriptor descriptor(int icon) {
+        // The Google icon for the id. Requires a map that is ready, because BitmapDescriptorFactory needs it. Null for
+        // 0 or a removed icon
+        BitmapDescriptor getIconDescriptor(int icon) {
             BitmapDescriptor descriptor = descriptors.get(icon);
             Bitmap bitmap = icons.get(icon);
             if (descriptor == null && bitmap != null) {
@@ -1038,7 +1037,7 @@ public final class DalvikMapView {
         }
 
         // the view's markers went with it, the next one adds them from the options
-        void markersLost() {
+        void forgetMarkers() {
             markerMap = null;
             markers.clear();
             descriptors.clear();
@@ -1050,31 +1049,31 @@ public final class DalvikMapView {
         private void addShapes(GoogleMap map) {
             shapeMap = map;
             for (int i = 0; i < shapeOrder.size(); i++) {
-                shapes.get(shapeOrder.get(i)).add(map, i, density());
+                shapes.get(shapeOrder.get(i)).add(map, i, getDensity());
             }
         }
 
         // the shape on the map once it is ready, ordered by orderShapes
         void addShape(Shape shape) {
             if (shapeMap != null) {
-                shape.add(shapeMap, 0, density());
+                shape.add(shapeMap, 0, getDensity());
             }
         }
 
-        // the density [px/dp] of the current view, the system's for a surface
-        private float density() {
+        // the density [px/dp] of the current view, or of the system for a plain surface
+        private float getDensity() {
             return (view == null ? Resources.getSystem() : view.getResources()).getDisplayMetrics().density;
         }
 
         // the z-index of each shape as its position, after an add or remove
         void orderShapes() {
             for (int i = 0; i < shapeOrder.size(); i++) {
-                shapes.get(shapeOrder.get(i)).order(i);
+                shapes.get(shapeOrder.get(i)).setZIndex(i);
             }
         }
 
         // the view's shapes went with it, the next one adds them again
-        void shapesLost() {
+        void forgetShapes() {
             shapeMap = null;
             for (Shape shape : shapes.values()) {
                 shape.google = null;
@@ -1121,11 +1120,11 @@ public final class DalvikMapView {
 
     }
 
-    // MapView's lifecycle calls for one activity, until the view is destroyed
-    private static final class Lifecycle implements Application.ActivityLifecycleCallbacks, ComponentCallbacks,
+    // Forwards the lifecycle of an activity to a MapView until the view is destroyed
+    private static final class LifecycleCallbacks implements Application.ActivityLifecycleCallbacks, ComponentCallbacks,
             View.OnAttachStateChangeListener {
 
-        Lifecycle(Activity activity, MapView view, State state) {
+        LifecycleCallbacks(Activity activity, MapView view, State state) {
             this.activity = activity;
             this.view = view;
             this.state = state;

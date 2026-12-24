@@ -24,14 +24,14 @@ public final class MobileNatives {
     /**
      * First line of a native's plain-Java stub. Throws on a phone, since its image should have linked the native
      */
-    public static void missing() {
-        if (inImage()) {
+    public static void requireLinked() {
+        if (isInImage()) {
             throw new IllegalStateException("native not linked");
         }
     }
 
-    // True in a phone's image, where a C string can be made
-    private static boolean inImage() {
+    // True in an image on a phone, where a C string can be made
+    private static boolean isInImage() {
         return MobilePlatform.isAndroid() || MobilePlatform.isIos();
     }
 
@@ -40,14 +40,14 @@ public final class MobileNatives {
      * plain Java methods accept without reading it
      */
     public static CCharPointerHolder toCString(CharSequence string) {
-        return inImage() ? CTypeConversion.toCString(string) : JVM_HOLDER;
+        return isInImage() ? CTypeConversion.toCString(string) : JVM_HOLDER;
     }
 
     /**
      * @return CTypeConversion.toCStrings in an image, on a JVM a holder of null as in toCString
      */
     public static CCharPointerPointerHolder toCStrings(CharSequence[] strings) {
-        return inImage() ? CTypeConversion.toCStrings(strings) : JVM_POINTER_HOLDER;
+        return isInImage() ? CTypeConversion.toCStrings(strings) : JVM_POINTER_HOLDER;
     }
 
     /** A C function that writes a UTF-8 string into chars and returns its length, 0 for none */
@@ -61,7 +61,7 @@ public final class MobileNatives {
      * @return what the writer wrote into a buffer of capacity bytes, null for none and on a JVM
      */
     public static String toJavaString(int capacity, CharsWriter writer) {
-        if (!inImage()) {
+        if (!isInImage()) {
             return null;
         }
         byte[] chars = new byte[capacity];
@@ -84,7 +84,7 @@ public final class MobileNatives {
      * it writes again into a buffer of that length. Null for none and on a JVM
      */
     public static byte[] toJavaBytes(int capacity, BytesWriter writer) {
-        if (!inImage()) {
+        if (!isInImage()) {
             return null;
         }
         byte[] bytes = new byte[capacity];
@@ -104,14 +104,14 @@ public final class MobileNatives {
     }
 
     // On HotSpot, Word is not a CCharPointer, so the holders' get() returns null
-    private static <T extends PointerBase> T nullPointer() {
+    private static <T extends PointerBase> T getNullPointer() {
         return ImageInfo.inImageCode() ? WordFactory.nullPointer() : null;
     }
 
     private static final CCharPointerHolder JVM_HOLDER = new CCharPointerHolder() {
         @Override
         public CCharPointer get() {
-            return nullPointer();
+            return getNullPointer();
         }
 
         @Override
@@ -122,7 +122,7 @@ public final class MobileNatives {
     private static final CCharPointerPointerHolder JVM_POINTER_HOLDER = new CCharPointerPointerHolder() {
         @Override
         public CCharPointerPointer get() {
-            return nullPointer();
+            return getNullPointer();
         }
 
         @Override

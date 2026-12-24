@@ -16,7 +16,7 @@ import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -60,7 +60,7 @@ public class SnapshotWriterTest {
     @FxTest
     public void writesTree() throws Exception {
         try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("tree"))) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 snapshots.write("root", region());
                 snapshots.setDirectory("ios-light");
                 snapshots.write("home", region());
@@ -78,7 +78,7 @@ public class SnapshotWriterTest {
         var defaultLocale = Locale.getDefault();
         Locale.setDefault(Locale.GERMANY);
         try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("scale"))) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 snapshots.setScale(2);
                 snapshots.write("two", region());
                 snapshots.setScale(2.625);
@@ -99,7 +99,7 @@ public class SnapshotWriterTest {
     @FxTest
     public void cutsARootToItsScene() throws Exception {
         try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("root"))) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var root = new Pane(box(-8, 10, Color.LIME), box(10, 5, Color.RED), box(25, 20, Color.BLUE));
                 root.setBackground(Background.fill(Color.WHITE));
                 new Scene(root, 30, 20);
@@ -120,8 +120,8 @@ public class SnapshotWriterTest {
     public void hidesNativeViewHoles() throws Exception {
         var hole = new Rectangle[1];
         try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("native-view"))) {
-            FxTester.runAndWait(() -> {
-                var view = new NativeView(new NativeView.Handle() {
+            FxTestToolkit.runAndWait(() -> {
+                var view = new NativeView(new NativeView.Peer() {
                     @Override
                     public void setFrame(double x, double y, double width, double height) {
                     }
@@ -168,7 +168,7 @@ public class SnapshotWriterTest {
     @FxTest
     public void cutsAWideNodeToItsScene() throws Exception {
         try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("wide"))) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var page = new Pane(box(0, 20, Color.RED), box(20, 30, Color.BLUE));
                 new Scene(new Group(page), 30, 20);
                 snapshots.setScale(2);
@@ -184,7 +184,7 @@ public class SnapshotWriterTest {
     }
 
     @FxTest
-    public void writesLargeNodeInTiles() throws Exception {
+    public void writesLargeNodeInBands() throws Exception {
         var colors = new ArrayList<Color>();
         for (int i = 0; i < 10; i++) {
             colors.add(Color.rgb(25 * i, 255 - 25 * i, i % 2 * 255));
@@ -192,7 +192,7 @@ public class SnapshotWriterTest {
         int bandLimit = SnapshotWriter.bandLimit;
         SnapshotWriter.bandLimit = 150;
         try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("tiles"))) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var bands = new VBox();
                 for (var color : colors) {
                     var band = new Region();
@@ -225,8 +225,8 @@ public class SnapshotWriterTest {
     }
 
     @FxTest
-    public void tilesStaleNodeAsWhole() throws Exception {
-        assertTilesAsWhole("stale", 2, () -> {
+    public void bandsOfAStaleNodeEqualTheWhole() throws Exception {
+        assertBandsAsWhole("stale", 2, () -> {
             var top = box(0, 20, Color.RED);
             var bottom = box(0, 20, Color.BLUE);
             var column = new VBox(top, bottom);
@@ -241,7 +241,7 @@ public class SnapshotWriterTest {
 
     @FxTest
     public void tilesOffsetNodeAsWhole() throws Exception {
-        assertTilesAsWhole("offset", 3, () -> {
+        assertBandsAsWhole("offset", 3, () -> {
             var shapes = new Group(new Rectangle(10, 30, Color.RED), new Rectangle(4, 6, 10, 30));
             shapes.relocate(11.0 / 3, 7.25);
             new Scene(new Group(shapes));
@@ -251,7 +251,7 @@ public class SnapshotWriterTest {
 
     @FxTest
     public void tilesFractionalNodeAsWhole() throws Exception {
-        assertTilesAsWhole("fraction", 3, () -> {
+        assertBandsAsWhole("fraction", 3, () -> {
             var rectangle = new Rectangle(22.0 / 3, 101.0 / 3, Color.RED);
             new Scene(new Group(rectangle));
             return rectangle;
@@ -260,7 +260,7 @@ public class SnapshotWriterTest {
 
     @FxTest
     public void tilesNarrowNodeAsWhole() throws Exception {
-        assertTilesAsWhole("narrow", 1, () -> {
+        assertBandsAsWhole("narrow", 1, () -> {
             var shapes = new Group(new Rectangle(12, 70, Color.RED), new Rectangle(2.5, 3.25, 6, 60));
             new Scene(new Group(shapes));
             return shapes;
@@ -269,7 +269,7 @@ public class SnapshotWriterTest {
 
     @FxTest
     public void tilesWideNodeAsWhole() throws Exception {
-        assertTilesAsWhole("wide", 1, () -> {
+        assertBandsAsWhole("wide", 1, () -> {
             var shapes = new Group(new Rectangle(70, 20, Color.RED), new Rectangle(5.5, 3.25, 60, 12));
             new Scene(new Group(shapes));
             return shapes;
@@ -279,7 +279,7 @@ public class SnapshotWriterTest {
     @FxTest
     public void opaqueFillHidesTranslucentContent() throws Exception {
         for (double scale : new double[]{1, 3}) {
-            assertTilesAsWhole("translucent-" + (int) scale, scale, () -> {
+            assertBandsAsWhole("translucent-" + (int) scale, scale, () -> {
                 var shapes = new Group(new Rectangle(20, 40, Color.rgb(255, 0, 0, 0.5)),
                         new Circle(10.3, 20.7, 6, Color.rgb(0, 0, 255, 0.3)));
                 shapes.setOpacity(0.6);
@@ -297,7 +297,7 @@ public class SnapshotWriterTest {
         try (var wholeZip = SnapshotWriter.toZip(whole); var tilesZip = SnapshotWriter.toZip(tiles)) {
             wholeZip.setTimestamp(DOS_EPOCH);
             tilesZip.setTimestamp(DOS_EPOCH);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 wholeZip.setScale(2);
                 wholeZip.write("home", region());
                 SnapshotWriter.bandLimit = 16;
@@ -348,7 +348,7 @@ public class SnapshotWriterTest {
     @FxTest
     public void namesTheme() {
         var names = new ArrayList<String>();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             MobileTheme.install();
             try {
                 for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -533,7 +533,7 @@ public class SnapshotWriterTest {
         int bandLimit = SnapshotWriter.bandLimit;
         SnapshotWriter.bandLimit = 8;
         try (var snapshots = SnapshotWriter.toZip(out)) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 snapshots.setScale(1);
                 for (int i = 0; i < colors.size(); i++) {
                     snapshots.write("page" + i, page(colors.get(i), 20 + i % 2 * 10, 30));
@@ -570,7 +570,7 @@ public class SnapshotWriterTest {
         int bandLimit = SnapshotWriter.bandLimit;
         SnapshotWriter.bandLimit = 8;
         try (var snapshots = SnapshotWriter.toZip(out)) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 snapshots.setScale(1);
                 var broken = new Region() {
                     @Override
@@ -619,7 +619,7 @@ public class SnapshotWriterTest {
         var snapshots = SnapshotWriter.toZip(out);
         snapshots.setScale(1);
         snapshots.setDirectory("ios-light");
-        FxTester.runAndWait(() -> snapshots.write("home", region()));
+        FxTestToolkit.runAndWait(() -> snapshots.write("home", region()));
         var failure = assertThrows(IllegalStateException.class, () -> snapshots.write("image", new WritableImage(6, 4)));
         assertTrue(failure.getMessage().contains("ios-light/home.png"), failure.getMessage());
         assertInstanceOf(UncheckedIOException.class, failure.getCause());
@@ -631,7 +631,7 @@ public class SnapshotWriterTest {
     public void closeStoresEveryPage() throws Exception {
         var out = new ByteArrayOutputStream();
         var snapshots = SnapshotWriter.toZip(out);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             snapshots.setScale(2);
             for (int i = 0; i < 5; i++) {
                 snapshots.write("page" + i, region());
@@ -670,7 +670,7 @@ public class SnapshotWriterTest {
     }
 
     private static void writePages(SnapshotWriter snapshots) {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (String directory : List.of("ios-light", "android-dark")) {
                 snapshots.setDirectory(directory);
                 snapshots.setScale(1);
@@ -681,10 +681,10 @@ public class SnapshotWriterTest {
         });
     }
 
-    private static void assertTilesAsWhole(String name, double scale, Supplier<Node> node) throws Exception {
+    private static void assertBandsAsWhole(String name, double scale, Supplier<Node> node) throws Exception {
         int bandLimit = SnapshotWriter.bandLimit;
         try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("as-whole"))) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 snapshots.setScale(scale);
                 snapshots.write(name + "-whole.png", node.get());
                 SnapshotWriter.bandLimit = 16;

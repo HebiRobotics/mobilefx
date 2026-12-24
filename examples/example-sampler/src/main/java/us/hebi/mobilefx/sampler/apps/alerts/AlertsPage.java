@@ -53,10 +53,10 @@ public final class AlertsPage extends Page {
         filters.selectedIndexProperty().addListener((obs, old, index) -> filter());
         VBox.setMargin(filters, new Insets(8, 16, 8, 16));
         for (Alert alert : ALERTS) {
-            rows.add(new AlertRow(alert, this::open, this::done, this::swipedRead));
+            rows.add(new AlertRow(alert, this::open, this::markAsDone, this::removeIfNoLongerShown));
         }
         filter();
-        setContent(new PullToRefresh(Page.groupedScrollPane(content), this::refresh));
+        setContent(new PullToRefresh(Page.createGroupedScrollPane(content), this::refresh));
     }
 
     SearchBar getSearch() {
@@ -80,35 +80,35 @@ public final class AlertsPage extends Page {
 
     boolean refresh() {
         if (incoming < INCOMING.size()) {
-            rows.addFirst(new AlertRow(INCOMING.get(incoming++), this::open, this::done, this::swipedRead));
+            rows.addFirst(new AlertRow(INCOMING.get(incoming++), this::open, this::markAsDone, this::removeIfNoLongerShown));
             filter();
         }
         return true;
     }
 
     private void open(AlertRow row) {
-        row.setRead();
+        row.setRead(true);
         filter();
         var alert = row.getAlert();
         var robot = new ListItem(alert.robot(), alert.time());
-        robot.setLeading(new Avatar(alert.robot(), SamplePhotos.avatar(alert.robot())));
-        var subject = TextRole.HEADLINE.label(alert.subject());
-        var text = TextRole.BODY.label(alert.text());
+        robot.setLeading(new Avatar(alert.robot(), SamplePhotos.getAvatar(alert.robot())));
+        var subject = TextRole.HEADLINE.createLabel(alert.subject());
+        var text = TextRole.BODY.createLabel(alert.text());
         subject.setWrapText(true);
         text.setWrapText(true);
         var details = new VBox(8, subject, text);
         details.setPadding(new Insets(16));
-        var page = new Page(alert.robot(), Page.groupedScrollPane(new VBox(new ListGroup(null, robot), details)));
+        var page = new Page(alert.robot(), Page.createGroupedScrollPane(new VBox(new ListGroup(null, robot), details)));
         page.setTabBarVisible(false);
         getShell().push(page);
     }
 
-    private void done(AlertRow row) {
+    private void markAsDone(AlertRow row) {
         row.dismiss(() -> {
             int index = rows.indexOf(row);
             rows.remove(index);
             filter();
-            new Snackbar("Marked as done").action("Undo", () -> row.insert(() -> {
+            new Snackbar("Marked as done").setAction("Undo", () -> row.insert(() -> {
                 rows.add(index, row);
                 filter();
             })).show(getShell());
@@ -116,7 +116,7 @@ public final class AlertsPage extends Page {
     }
 
     // a row read under Unread leaves the list as a done one does
-    private void swipedRead(AlertRow row) {
+    private void removeIfNoLongerShown(AlertRow row) {
         if (!row.matches(Filter.values()[filters.getSelectedIndex()], "")) {
             row.dismiss(this::filter);
         }

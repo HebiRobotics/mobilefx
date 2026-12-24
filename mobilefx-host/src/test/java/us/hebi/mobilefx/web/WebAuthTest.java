@@ -4,7 +4,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,14 +21,14 @@ public class WebAuthTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @BeforeEach
     public void createEngine() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             view = new WebView(1000);
-            engine = view.engine();
+            engine = view.getEngine();
         });
     }
 
@@ -58,11 +58,11 @@ public class WebAuthTest {
     @Test
     public void answerGivenLater() {
         var events = new ArrayList<WebAuthEvent>();
-        var answers = FxTester.runAndWait(() -> {
+        var answers = FxTestToolkit.runAndWait(() -> {
             view.setOnHttpAuthRequest(events::add);
             return request("example.com", "users");
         });
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(List.of(), answers);
             events.get(0).proceed("user", "later");
             assertEquals(List.of("proceed user later"), answers);
@@ -88,13 +88,13 @@ public class WebAuthTest {
     @FxTest
     public void missingHandlerOrClosedEngineCancels() {
         assertEquals(List.of("cancel"), request("example.com", null));
-        engine.httpAuthRequested(1, "example.com", null);
+        engine.handleHttpAuthRequested(1, "example.com", null);
         var events = new ArrayList<WebAuthEvent>();
         view.setOnHttpAuthRequest(events::add);
-        engine.httpAuthRequested(2, "example.com", "users");
+        engine.handleHttpAuthRequested(2, "example.com", "users");
         view.close();
         events.get(0).proceed("user", "passwd");
-        engine.httpAuthRequested(3, "example.com", "users");
+        engine.handleHttpAuthRequested(3, "example.com", "users");
         assertEquals(1, events.size());
     }
 
@@ -110,7 +110,7 @@ public class WebAuthTest {
                 throw failure;
             });
             assertEquals(List.of("cancel"), request("example.com", null));
-            engine.httpAuthRequested(1, "example.com", null);
+            engine.handleHttpAuthRequested(1, "example.com", null);
             assertEquals(List.of(failure, failure), reported);
         } finally {
             thread.setUncaughtExceptionHandler(previous);

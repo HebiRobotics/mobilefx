@@ -55,7 +55,7 @@ public class EmptyState extends VBox {
      */
     public static EmptyState loading() {
         var state = new EmptyState();
-        state.setTitle(Strings.get("empty-state.loading"));
+        state.setTitle(Messages.get("empty-state.loading"));
         state.getChildren().addFirst(new ProgressIndicator());
         return state;
     }
@@ -66,9 +66,9 @@ public class EmptyState extends VBox {
      */
     public static EmptyState search(String query) {
         String title = query == null || query.isEmpty()
-                ? Strings.get("empty-state.search.title")
-                : Strings.format("empty-state.search.query", query);
-        return new EmptyState(Icons.SEARCH, title, Strings.get("empty-state.search.text"));
+                ? Messages.get("empty-state.search.title")
+                : Messages.format("empty-state.search.query", query);
+        return new EmptyState(Icons.SEARCH, title, Messages.get("empty-state.search.text"));
     }
 
     public final ObjectProperty<Icon> iconProperty() {

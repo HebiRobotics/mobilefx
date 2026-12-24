@@ -19,39 +19,39 @@ import javafx.scene.input.TouchPoint;
  */
 public class Drag {
 
-    public interface Listener {
+    public interface DragListener {
 
         /**
          * @param local position in the node's coordinates
          */
-        void pressed(Point2D local);
+        void onPressed(Point2D local);
 
-        void dragged(Point2D local);
+        void onDragged(Point2D local);
 
-        void released();
+        void onReleased();
 
     }
 
     /**
-     * Follows the finger on the node from the press and gives the node the style class tappable, as
-     * {@link Gestures#target} does
+     * Calls the listener from the press of a finger on the node until the finger lifts. The node gets the style class
+     * tappable, the same as with {@link Gestures#install}.
      */
-    public static Drag install(Node node, Listener listener) {
+    public static Drag install(Node node, DragListener listener) {
         node.getStyleClass().add(Gestures.TAPPABLE);
-        mark(node);
+        markDraggable(node);
         return new Drag(node, listener);
     }
 
     /**
-     * Tells {@link #isWithin} that the node follows a finger with handlers of its own, such as a slider's skin
+     * Tells {@link #isInDraggable} that the node follows a finger with other handlers, such as the ones of a slider skin
      */
-    static void mark(Node node) {
+    static void markDraggable(Node node) {
         mark(node, Boolean.TRUE);
     }
 
     /**
-     * As {@link #mark(Node)}, by an owner such as a skin. The owner removes the mark with
-     * {@code getProperties().remove(Drag.class, owner)}, which leaves the mark of the next skin in place
+     * Same as {@link #markDraggable(Node)} with an owner, such as a skin. The owner removes the mark with
+     * {@code getProperties().remove(Drag.class, owner)}, which leaves the mark of the next skin in place.
      */
     static void mark(Node node, Object owner) {
         node.getProperties().put(Drag.class, owner);
@@ -61,7 +61,7 @@ public class Drag {
      * Whether the node or one of its parents follows a finger itself, such as a slider that the edge swipe back
      * leaves alone
      */
-    static boolean isWithin(Node node) {
+    static boolean isInDraggable(Node node) {
         for (var parent = node; parent != null; parent = parent.getParent()) {
             if (parent.getProperties().containsKey(Drag.class)) {
                 return true;
@@ -75,50 +75,51 @@ public class Drag {
     }
 
     /**
-     * Ends the current drag without a release, such as when the page goes away under a finger
+     * Ends the current drag before the finger lifts, such as when the page goes away. The listener still gets
+     * {@link DragListener#onReleased()}.
      */
     public void cancel() {
         if (isActive()) {
             pointer = NONE;
             node.pseudoClassStateChanged(Gestures.ACTIVE, false);
-            listener.released();
+            listener.onReleased();
         }
     }
 
-    private Drag(Node node, Listener listener) {
+    private Drag(Node node, DragListener listener) {
         this.node = node;
         this.listener = listener;
-        node.addEventHandler(TouchEvent.TOUCH_PRESSED, this::touchPressed);
-        node.addEventHandler(TouchEvent.TOUCH_MOVED, this::touchMoved);
-        node.addEventHandler(TouchEvent.TOUCH_RELEASED, this::touchReleased);
-        node.addEventHandler(MouseEvent.MOUSE_PRESSED, this::mousePressed);
-        node.addEventHandler(MouseEvent.MOUSE_DRAGGED, this::mouseDragged);
-        node.addEventHandler(MouseEvent.MOUSE_RELEASED, this::mouseReleased);
+        node.addEventHandler(TouchEvent.TOUCH_PRESSED, this::onTouchPressed);
+        node.addEventHandler(TouchEvent.TOUCH_MOVED, this::onTouchMoved);
+        node.addEventHandler(TouchEvent.TOUCH_RELEASED, this::onTouchReleased);
+        node.addEventHandler(MouseEvent.MOUSE_PRESSED, this::onMousePressed);
+        node.addEventHandler(MouseEvent.MOUSE_DRAGGED, this::onMouseDragged);
+        node.addEventHandler(MouseEvent.MOUSE_RELEASED, this::onMouseReleased);
     }
 
-    private void touchPressed(TouchEvent event) {
+    private void onTouchPressed(TouchEvent event) {
         event.consume();
         // a second finger on the same control is ignored, and a touch takes over from a synthesized mouse press
         if (pointer == NONE || pointer == MOUSE) {
-            press(event.getTouchPoint().getId(), local(event.getTouchPoint()));
+            press(event.getTouchPoint().getId(), toLocal(event.getTouchPoint()));
         }
     }
 
-    private void touchMoved(TouchEvent event) {
+    private void onTouchMoved(TouchEvent event) {
         event.consume();
         if (event.getTouchPoint().getId() == pointer) {
-            listener.dragged(local(event.getTouchPoint()));
+            listener.onDragged(toLocal(event.getTouchPoint()));
         }
     }
 
-    private void touchReleased(TouchEvent event) {
+    private void onTouchReleased(TouchEvent event) {
         event.consume();
         if (event.getTouchPoint().getId() == pointer) {
             release();
         }
     }
 
-    private void mousePressed(MouseEvent event) {
+    private void onMousePressed(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
@@ -128,14 +129,14 @@ public class Drag {
         }
     }
 
-    private void mouseDragged(MouseEvent event) {
+    private void onMouseDragged(MouseEvent event) {
         if (pointer == MOUSE) {
             event.consume();
-            listener.dragged(new Point2D(event.getX(), event.getY()));
+            listener.onDragged(new Point2D(event.getX(), event.getY()));
         }
     }
 
-    private void mouseReleased(MouseEvent event) {
+    private void onMouseReleased(MouseEvent event) {
         if (pointer == MOUSE && event.getButton() == MouseButton.PRIMARY) {
             event.consume();
             release();
@@ -145,21 +146,21 @@ public class Drag {
     private void press(int id, Point2D local) {
         pointer = id;
         node.pseudoClassStateChanged(Gestures.ACTIVE, true);
-        listener.pressed(local);
+        listener.onPressed(local);
     }
 
     private void release() {
         pointer = NONE;
         node.pseudoClassStateChanged(Gestures.ACTIVE, false);
-        listener.released();
+        listener.onReleased();
     }
 
-    private Point2D local(TouchPoint point) {
+    private Point2D toLocal(TouchPoint point) {
         return node.sceneToLocal(point.getSceneX(), point.getSceneY());
     }
 
     private final Node node;
-    private final Listener listener;
+    private final DragListener listener;
     private int pointer = NONE;
 
     private static final int NONE = Integer.MIN_VALUE;

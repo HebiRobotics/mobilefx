@@ -111,8 +111,8 @@ public class TimePickerDialog extends SceneDialog {
         }
         hour.getStyleClass().add("hour");
         minute.getStyleClass().add("minute");
-        hour.setOnAction(event -> select(false));
-        minute.setOnAction(event -> select(true));
+        hour.setOnAction(event -> setShowingMinutes(false));
+        minute.setOnAction(event -> setShowingMinutes(true));
         for (var half : new ToggleButton[]{am, pm}) {
             half.getStyleClass().addAll("half", TextRole.LABEL_LARGE.getStyleClass());
             half.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
@@ -121,11 +121,11 @@ public class TimePickerDialog extends SceneDialog {
             VBox.setVgrow(half, Priority.ALWAYS);
             HBox.setHgrow(half, Priority.ALWAYS);
         }
-        am.setOnAction(event -> togglePeriod(false));
-        pm.setOnAction(event -> togglePeriod(true));
+        am.setOnAction(event -> setAfternoon(false));
+        pm.setOnAction(event -> setAfternoon(true));
         for (var toggle : new Pane[]{period, periodRow}) {
             toggle.getStyleClass().add("period");
-            toggle.setAccessibleText(Strings.get("time.period"));
+            toggle.setAccessibleText(Messages.get("time.period"));
         }
         display.getChildren().setAll(hour, separator(), minute);
         display.getStyleClass().add("display");
@@ -137,14 +137,14 @@ public class TimePickerDialog extends SceneDialog {
 
         hourField.getStyleClass().addAll("hour-field", TextRole.TIME_INPUT.getStyleClass());
         minuteField.getStyleClass().addAll("minute-field", TextRole.TIME_INPUT.getStyleClass());
-        hourField.setAccessibleText(Strings.get("time.hour-field"));
-        minuteField.setAccessibleText(Strings.get("time.minute-field"));
+        hourField.setAccessibleText(Messages.get("time.hour-field"));
+        minuteField.setAccessibleText(Messages.get("time.minute-field"));
         for (var field : new TextField[]{hourField, minuteField}) {
             field.getStyleClass().add("time-field");
-            InputTraits.setKeyboard(field, InputTraits.Keys.NUMBER);
-            field.setTextFormatter(new TextFormatter<String>(TimePickerDialog::twoDigits));
+            InputTraits.setKeyboardType(field, InputTraits.KeyboardType.NUMBER);
+            field.setTextFormatter(new TextFormatter<String>(TimePickerDialog::filterTwoDigits));
         }
-        hourField.textProperty().addListener((obs, old, text) -> typedHour(text, old));
+        hourField.textProperty().addListener((obs, old, text) -> onHourTyped(text, old));
         minuteField.textProperty().addListener((obs, old, text) -> typedMinute(text));
         hourField.focusedProperty().addListener((obs, old, focused) -> {
             if (focused) {
@@ -171,10 +171,10 @@ public class TimePickerDialog extends SceneDialog {
         pane.setMode(mode);
         pane.setHeader(header);
         pane.setContent(body);
-        pane.getButtonTypes().addAll(new ButtonType(Strings.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE), ButtonType.OK);
+        pane.getButtonTypes().addAll(new ButtonType(Messages.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE), ButtonType.OK);
 
-        dial.hourProperty().addListener(obs -> fromDial());
-        dial.minuteProperty().addListener(obs -> fromDial());
+        dial.hourProperty().addListener(obs -> updateValue());
+        dial.minuteProperty().addListener(obs -> updateValue());
         dial.showingMinutesProperty().addListener(obs -> updateSelection());
         dial.use24HourProperty().bind(use24Hour);
         dial.minuteStepProperty().bind(minuteStep);
@@ -277,11 +277,11 @@ public class TimePickerDialog extends SceneDialog {
 
     private void updateMode() {
         boolean picker = getDisplayMode() != DisplayMode.INPUT;
-        title.setText(Strings.get(picker ? "time.title" : "time.input-title"));
+        title.setText(Messages.get(picker ? "time.title" : "time.input-title"));
         // the pane's title for a screen reader. The header node shows in its place.
         getDialogPane().setHeaderText(title.getText());
         mode.setIcon(picker ? Icons.KEYBOARD : Icons.SCHEDULE);
-        mode.setAccessibleText(Strings.get(picker ? "time.to-input" : "time.to-clock"));
+        mode.setAccessibleText(Messages.get(picker ? "time.to-input" : "time.to-clock"));
         if (picker) {
             boolean typing = hourField.isFocused() || minuteField.isFocused();
             arrange();
@@ -340,9 +340,9 @@ public class TimePickerDialog extends SceneDialog {
         int shownHour = use24Hour ? time.getHour() : time.getHour() % 12 == 0 ? 12 : time.getHour() % 12;
         hour.setText(String.format("%02d", shownHour));
         minute.setText(String.format("%02d", time.getMinute()));
-        hour.setAccessibleText(Strings.get("time.hour-selection") + ", "
-                + Strings.format(use24Hour ? "time.hour-24h-suffix" : "time.hour-suffix", shownHour));
-        minute.setAccessibleText(Strings.get("time.minute-selection") + ", " + Strings.format("time.minute-suffix", time.getMinute()));
+        hour.setAccessibleText(Messages.get("time.hour-selection") + ", "
+                + Messages.format(use24Hour ? "time.hour-24h-suffix" : "time.hour-suffix", shownHour));
+        minute.setAccessibleText(Messages.get("time.minute-selection") + ", " + Messages.format("time.minute-suffix", time.getMinute()));
         am.setSelected(time.getHour() < 12);
         pm.setSelected(time.getHour() >= 12);
         // at the end of the row, in the horizontal layout under the selectors with its halves side by side
@@ -371,15 +371,15 @@ public class TimePickerDialog extends SceneDialog {
             }
             syncing = false;
         }
-        hourSupport.setText(Strings.get(!hourError ? "time.hour" : use24Hour ? "time.hour-error-24h" : "time.hour-error"));
-        minuteSupport.setText(Strings.get(minuteError ? "time.minute-error" : "time.minute"));
+        hourSupport.setText(Messages.get(!hourError ? "time.hour" : use24Hour ? "time.hour-error-24h" : "time.hour-error"));
+        minuteSupport.setText(Messages.get(minuteError ? "time.minute-error" : "time.minute"));
         hourSupport.getParent().pseudoClassStateChanged(ERROR, hourError);
         minuteSupport.getParent().pseudoClassStateChanged(ERROR, minuteError);
         updateSelection();
     }
 
-    // a tap on the selected one keeps it selected
-    private void select(boolean minutes) {
+    // a tap on the selected button would deselect it
+    private void setShowingMinutes(boolean minutes) {
         dial.setShowingMinutes(minutes);
         updateSelection();
     }
@@ -389,14 +389,14 @@ public class TimePickerDialog extends SceneDialog {
         minute.setSelected(dial.isShowingMinutes());
     }
 
-    private void fromDial() {
+    private void updateValue() {
         if (!syncing) {
             setValue(LocalTime.of(dial.getHour(), dial.getMinute()));
         }
     }
 
     // Compose's PeriodToggleImpl: the other half of the day, in input mode only for a valid hour
-    private void togglePeriod(boolean afternoon) {
+    private void setAfternoon(boolean afternoon) {
         var time = getValue();
         if (!(getDisplayMode() == DisplayMode.INPUT && hourError) && time.getHour() >= 12 != afternoon) {
             setValue(time.plusHours(12));
@@ -404,9 +404,10 @@ public class TimePickerDialog extends SceneDialog {
         update();
     }
 
-    // Compose's TimeInputTransformation for the hour. An empty field is the first hour of the half day. A valid hour
-    // is the value. Two digits, or a 12 hour clock's 2 to 9, go on to the minutes. Otherwise the field shows an error.
-    private void typedHour(String text, String old) {
+    // As TimeInputTransformation in Compose for the hour. An empty field counts as the first hour of the half day, or
+    // as 0 on a 24 hour clock. A valid hour sets the value, and any other hour shows an error. The focus moves on to
+    // the minutes after two digits, or after a 2 to 9 on a 12 hour clock.
+    private void onHourTyped(String text, String old) {
         if (syncing || typing) {
             return;
         }
@@ -453,7 +454,7 @@ public class TimePickerDialog extends SceneDialog {
     }
 
     // Digits only, at most two, and a digit typed into a full field replaces it
-    private static TextFormatter.Change twoDigits(TextFormatter.Change change) {
+    private static TextFormatter.Change filterTwoDigits(TextFormatter.Change change) {
         String text = change.getControlNewText();
         if (!text.chars().allMatch(Character::isDigit)) {
             return null;
@@ -500,13 +501,13 @@ public class TimePickerDialog extends SceneDialog {
 
     }
 
-    // A half of the AM/PM toggle on one line as Compose's PeriodToggleAutoSize. Its label is at the role's size or,
-    // where that does not fit, the largest of 1 sp steps down to 6 sp. If the label is still too wide at 6 sp,
-    // Compose's first line shows from the text's start: the words that fit, or the graphemes of the first word. A Text
-    // graphic, which the skin never clips or ellipsizes.
-    private static class Half extends ToggleButton {
+    // A half of the AM/PM toggle with a single line of text, as PeriodToggleAutoSize in Compose. A label that does not
+    // fit shrinks in steps of 1 sp down to 6 sp. If it is still too wide, only the start of the text shows, like the
+    // first line in Compose. This is as many words as fit, or as many graphemes if the first word does not fit. The
+    // label is a Text graphic, because the skin never clips or shortens a graphic.
+    private static class PeriodButton extends ToggleButton {
 
-        Half() {
+        PeriodButton() {
             label.textProperty().bind(textProperty());
             label.fontProperty().bind(fontProperty());
             label.fillProperty().bind(textFillProperty());
@@ -521,7 +522,7 @@ public class TimePickerDialog extends SceneDialog {
             double room = getWidth() - snappedLeftInset() - snappedRightInset();
             double width = label.getLayoutBounds().getWidth();
             double size = getFont().getSize();
-            double sp = MobileTheme.fontScale();
+            double sp = MobileTheme.getFontScale();
             double fitted = size;
             while (width * fitted / size > room && fitted - sp >= MIN_SP * sp) {
                 fitted -= sp;
@@ -577,8 +578,8 @@ public class TimePickerDialog extends SceneDialog {
     // package-private for the tests
     final ToggleButton hour = new ToggleButton();
     final ToggleButton minute = new ToggleButton();
-    final ToggleButton am = new Half();
-    final ToggleButton pm = new Half();
+    final ToggleButton am = new PeriodButton();
+    final ToggleButton pm = new PeriodButton();
     final VBox period = new VBox(am, pm);
     final HBox periodRow = new HBox();
     final ClockDial dial = new ClockDial();
@@ -614,7 +615,7 @@ public class TimePickerDialog extends SceneDialog {
             super.set(time == null ? LocalTime.MIDNIGHT : time.truncatedTo(ChronoUnit.MINUTES));
         }
     };
-    private final BooleanProperty use24Hour = new SimpleBooleanProperty(this, "use24Hour", TimePicker.localeUses24Hour());
+    private final BooleanProperty use24Hour = new SimpleBooleanProperty(this, "use24Hour", TimePicker.is24HourLocale());
     private final IntegerProperty minuteStep = new SimpleIntegerProperty(this, "minuteStep", 1);
     private final ObjectProperty<DisplayMode> displayMode = new ObjectPropertyBase<>(DisplayMode.PICKER) {
         @Override

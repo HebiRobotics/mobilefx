@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
  * -mobile-motion. UIKit's 1 s cycle is 500 ms on, four steps down over 150 ms, 200 ms off, and four steps up.
  * Android's is 500 ms on and off. Every change turns it back on. It is hidden while a range is selected, which
  * {@link SelectionHandles} mark. On the phones it is also hidden while the software keyboard is down, as a native
- * field that is not the first responder has none ({@link MobileTheme.Host#setSystemKeyboardOwner}). TextFieldSkin
+ * field that is not the first responder has none ({@link SystemServices#setSystemKeyboardOwner}). TextFieldSkin
  * and TextAreaSkin keep the caret private and bind its color to the text fill. It is the only path whose stroke they
  * bind.
  *
@@ -39,13 +39,13 @@ final class Caret {
      * The caret under the skin's nodes, or null while there is none yet. TextAreaSkin's comes with the skin of its
      * scroll pane
      */
-    static Caret find(TextInputControl control, List<Node> skinNodes, ObservableValue<Motion.Scheme> motion) {
+    static Caret create(TextInputControl control, List<Node> skinNodes, ObservableValue<Motion.Style> motion) {
         Path path = findPath(skinNodes);
         return path == null ? null : new Caret(control, path, motion);
     }
 
     @SuppressWarnings("unchecked")
-    private Caret(TextInputControl control, Path path, ObservableValue<Motion.Scheme> motion) {
+    private Caret(TextInputControl control, Path path, ObservableValue<Motion.Style> motion) {
         this.control = control;
         this.path = path;
         this.motion = motion;
@@ -56,7 +56,7 @@ final class Caret {
         ((StyleableProperty<Paint>) path.strokeProperty()).applyStyle(null, path.getStroke());
         path.getStyleClass().add("caret");
         control.getProperties().put(Caret.class, path);
-        var displayed = displayCaret(control);
+        var displayed = findDisplayCaretProperty(control);
         List<Observable> dependencies = new ArrayList<>(List.of(control.focusedProperty(), control.anchorProperty(),
                 control.caretPositionProperty(), control.disabledProperty(), control.editableProperty(), blink));
         if (displayed != null) {
@@ -74,7 +74,7 @@ final class Caret {
         control.caretPositionProperty().addListener(restart);
         control.anchorProperty().addListener(restart);
         control.textProperty().addListener(restart);
-        focusChanged();
+        onFocusChanged();
     }
 
     void dispose() {
@@ -91,14 +91,14 @@ final class Caret {
         control.getProperties().remove(Caret.class, path);
     }
 
-    // of a text control with a mobile skin, or of an editable box's editor, without a selector lookup per keyboard
-    // pulse
-    static Node pathOf(Node focused) {
+    // The caret of a text control with a mobile skin, or of the editor in an editable box. The property avoids a
+    // selector lookup in every pulse of the keyboard.
+    static Node findCaretPath(Node focused) {
         return focused instanceof TextInputControl ? (Node) focused.getProperties().get(Caret.class) : focused.lookup(".caret");
     }
 
-    // the keyboard owner is static on the phones, so it holds no page while the control is not focused
-    private void focusChanged() {
+    // The keyboard owner is static on the phones, so listening only while focused keeps it from holding on to the page
+    private void onFocusChanged() {
         if (keyboard != null) {
             keyboard.removeListener(restart);
             if (control.isFocused()) {
@@ -112,7 +112,7 @@ final class Caret {
         stopBlink();
         blink.set(1);
         if (isEditing()) {
-            steps = motion.getValue() == Motion.Scheme.ANDROID ? ANDROID_BLINK : IOS_BLINK;
+            steps = motion.getValue().isAndroid() ? ANDROID_BLINK : IOS_BLINK;
             step = 0;
             cycleStart = ControlClock.nanos();
             schedule();
@@ -131,7 +131,7 @@ final class Caret {
         blinkStep.start(Duration.millis(delay / 1e6));
     }
 
-    private void stepped() {
+    private void showNextBlinkStep() {
         blink.set(steps[step][1]);
         if (++step == steps.length) {
             step = 0;
@@ -146,7 +146,7 @@ final class Caret {
 
     // TextInputControlSkin's -fx-display-caret, through the CSS the control merges from the skin
     @SuppressWarnings("unchecked")
-    static ObservableBooleanValue displayCaret(TextInputControl control) {
+    static ObservableBooleanValue findDisplayCaretProperty(TextInputControl control) {
         for (CssMetaData<? extends Styleable, ?> metaData : control.getCssMetaData()) {
             if (metaData.getProperty().equals("-fx-display-caret")) {
                 var property = ((CssMetaData<TextInputControl, Boolean>) metaData).getStyleableProperty(control);
@@ -175,22 +175,22 @@ final class Caret {
 
     private final TextInputControl control;
     private final Path path;
-    private final ObservableValue<Motion.Scheme> motion;
+    private final ObservableValue<Motion.Style> motion;
     private final ObservableValue<Node> keyboard = MobileTheme.getSystemKeyboardOwner(); // null on the desktop
     private final DoubleProperty blink = new SimpleDoubleProperty(1);
     // FX thread only, the platform's blink steps and the current position in them
     private double[][] steps;
     private int step;
     private long cycleStart;
-    private final Delay blinkStep = new Delay(this::stepped);
+    private final Delay blinkStep = new Delay(this::showNextBlinkStep);
     private final InvalidationListener restart = obs -> restart();
-    private final InvalidationListener focusChanged = obs -> focusChanged();
+    private final InvalidationListener focusChanged = obs -> onFocusChanged();
 
     // the time in ms from the start of a cycle and the opacity from then on. The last one ends the cycle
     private static final double[][] ANDROID_BLINK = {{500, 0}, {1000, 1}};
-    private static final double[][] IOS_BLINK = iosSteps();
+    private static final double[][] IOS_BLINK = createIosBlinkSteps();
 
-    private static double[][] iosSteps() {
+    private static double[][] createIosBlinkSteps() {
         double on = 500, off = 200, step = 150.0 / 4;
         var steps = new double[10][];
         for (int i = 0; i <= 4; i++) {

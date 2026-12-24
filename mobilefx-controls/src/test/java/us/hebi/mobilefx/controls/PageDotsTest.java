@@ -6,7 +6,7 @@ import javafx.scene.control.Pagination;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,8 +21,8 @@ public class PageDotsTest {
 
     @FxTest
     public void dotsWithoutArrowsOrNumbers() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var pagination = new Pagination(5, 1);
             pagination.setPageFactory(index -> new Label("Page " + index));
             var root = new StackPane(pagination);

@@ -24,10 +24,10 @@ class SettingsPage extends VBox {
             MobileSettings.putInt("count", 42);
             MobileSettings.putLong("big", 5_000_000_000L);
             MobileSettings.putDouble("scale", 1.5);
-            say("put name, dark, count, big, scale");
+            showResult("put name, dark, count, big, scale");
         });
         Button get = new Button("Get");
-        get.setOnAction(event -> say("name " + MobileSettings.getString("name", "<none>")
+        get.setOnAction(event -> showResult("name " + MobileSettings.getString("name", "<none>")
                 + ", dark " + MobileSettings.getBoolean("dark", false)
                 + ", count " + MobileSettings.getInt("count", -1)
                 + ", big " + MobileSettings.getLong("big", -1)
@@ -35,25 +35,25 @@ class SettingsPage extends VBox {
                 + ", big as int " + MobileSettings.getInt("big", -1)
                 + ", name as long " + MobileSettings.getLong("name", -1)));
         Button keys = new Button("Keys");
-        keys.setOnAction(event -> say("keys " + MobileSettings.getKeys()
+        keys.setOnAction(event -> showResult("keys " + MobileSettings.getKeys()
                 + ", contains name " + MobileSettings.contains("name")
                 + ", contains gone " + MobileSettings.contains("gone")));
         Button remove = new Button("Remove name");
         remove.setOnAction(event -> {
             MobileSettings.remove("name");
-            say("removed name, contains name " + MobileSettings.contains("name"));
+            showResult("removed name, contains name " + MobileSettings.contains("name"));
         });
         Button clear = new Button("Clear");
         clear.setOnAction(event -> {
             MobileSettings.clear();
-            say("cleared, keys " + MobileSettings.getKeys());
+            showResult("cleared, keys " + MobileSettings.getKeys());
         });
 
         said.setWrapText(true);
         getChildren().addAll(new FlowPane(12, 12, put, get, keys, remove, clear), said);
     }
 
-    private void say(String text) {
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }

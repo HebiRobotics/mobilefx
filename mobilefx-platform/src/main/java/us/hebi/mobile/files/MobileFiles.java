@@ -145,7 +145,7 @@ public final class MobileFiles {
         long request = lastPick.incrementAndGet();
         picks.put(request, pick);
         if (show.applyAsInt(request) == 0) {
-            pickDone(request);
+            completePick(request);
         }
         return pick.result;
     }
@@ -169,10 +169,10 @@ public final class MobileFiles {
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPickDone(IsolateThread thread, long request) {
-        pickDone(request);
+        completePick(request);
     }
 
-    private static void pickDone(long request) {
+    private static void completePick(long request) {
         Pick pick = picks.remove(request);
         if (pick != null) {
             pick.result.complete(Collections.unmodifiableList(pick.copies));
@@ -188,28 +188,28 @@ public final class MobileFiles {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // 0 when no picker is shown. In that case onPickDone is not called
     private static int pick0(CCharPointer directory, CCharPointerPointer extensions, int count, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // 0 when no picker is shown. In that case onPickDone is not called
     private static int pickPhotos0(CCharPointer directory, int maxCount, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static void share0(CCharPointerPointer paths, int count, CCharPointer subject) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void shareText0(CCharPointer text, CCharPointer subject) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }

@@ -41,7 +41,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -68,8 +68,8 @@ public class MobileThemeTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
@@ -78,26 +78,26 @@ public class MobileThemeTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.Host.setSystemDark(null);
-            MobileTheme.Host.setSystemReducedMotion(null);
-            MobileTheme.Host.setSystemFontScale(null);
+        FxTestToolkit.runAndWait(() -> {
+            SystemServices.setSystemDark(null);
+            SystemServices.setSystemReducedMotion(null);
+            SystemServices.setSystemFontScale(null);
         });
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @FxTest
     public void systemSafeAreaFollowsItsSource() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var source = new SimpleObjectProperty<>(new Insets(59, 0, 34, 0));
             try {
-                MobileTheme.Host.setSystemSafeArea(source);
+                SystemServices.setSystemSafeArea(source);
                 assertEquals(source.get(), MobileTheme.getSystemSafeArea());
                 source.set(new Insets(0, 59, 21, 59));
                 assertEquals(source.get(), MobileTheme.systemSafeAreaProperty().get(), "as the source changes");
                 assertFalse(MobileTheme.systemSafeAreaProperty() instanceof ObjectProperty, "read-only");
             } finally {
-                MobileTheme.Host.setSystemSafeArea(null);
+                SystemServices.setSystemSafeArea(null);
             }
             assertNull(MobileTheme.getSystemSafeArea());
         });
@@ -106,23 +106,23 @@ public class MobileThemeTest {
     // the menus' safe area is the sheets' and popovers': the shell's, else the system's, also for an empty one outside a frame
     @FxTest
     public void menusShareTheShellsSafeArea() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = new Shell();
             var node = new StackPane();
             shell.getChildren().add(node);
             var system = new Insets(59, 0, 34, 0);
             try {
-                MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(system));
+                SystemServices.setSystemSafeArea(new SimpleObjectProperty<>(system));
                 assertEquals(system, MobileTheme.getSafeArea(node), "the system's");
                 shell.safeAreaProperty().set(new Insets(30, 0, 40, 0));
                 assertEquals(new Insets(30, 0, 40, 0), MobileTheme.getSafeArea(node), "the app's");
                 shell.safeAreaProperty().set(Insets.EMPTY);
                 assertEquals(system, MobileTheme.getSafeArea(node), "an empty one falls through");
-                assertEquals(Shell.safeArea(node), MobileTheme.getSafeArea(node));
+                assertEquals(Shell.findSafeArea(node), MobileTheme.getSafeArea(node));
                 new StackPane(new MobileRoot(shell));
                 assertEquals(Insets.EMPTY, MobileTheme.getSafeArea(node), "none under a root in a frame");
             } finally {
-                MobileTheme.Host.setSystemSafeArea(null);
+                SystemServices.setSystemSafeArea(null);
             }
             shell.safeAreaProperty().set(null);
             assertEquals(Insets.EMPTY, MobileTheme.getSafeArea(node), "none without either");
@@ -132,90 +132,90 @@ public class MobileThemeTest {
     @FxTest
     public void appearanceSwitchesLive() throws Exception {
         var label = new Label("plain");
-        var scene = FxTester.showScene(() -> new Scene(new StackPane(label)), 300, 200);
-        FxTester.waitForEvents();
-        assertEquals(FxTester.runAndWait(() -> Platform.getPreferences().getColorScheme()),
-                FxTester.runAndWait(() -> scene.getPreferences().getColorScheme()), "SYSTEM leaves it to the platform");
+        var scene = FxTestToolkit.showScene(() -> new Scene(new StackPane(label)), 300, 200);
+        FxTestToolkit.waitForEvents();
+        assertEquals(FxTestToolkit.runAndWait(() -> Platform.getPreferences().getColorScheme()),
+                FxTestToolkit.runAndWait(() -> scene.getPreferences().getColorScheme()), "SYSTEM leaves it to the platform");
 
-        FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
-        FxTester.waitForEvents();
-        assertEquals(ColorScheme.DARK, FxTester.runAndWait(() -> scene.getPreferences().getColorScheme()));
+        FxTestToolkit.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+        FxTestToolkit.waitForEvents();
+        assertEquals(ColorScheme.DARK, FxTestToolkit.runAndWait(() -> scene.getPreferences().getColorScheme()));
         assertTrue(brightness(label) > 0.5, "light text in dark");
 
-        FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT));
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT));
+        FxTestToolkit.waitForEvents();
         assertTrue(brightness(label) < 0.5, "dark text in light");
 
         // the phones, where glass has no preferences
         var systemDark = new SimpleBooleanProperty(true);
-        FxTester.runAndWait(() -> {
-            MobileTheme.Host.setSystemDark(systemDark);
+        FxTestToolkit.runAndWait(() -> {
+            SystemServices.setSystemDark(systemDark);
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
         });
-        FxTester.waitForEvents();
-        assertEquals(ColorScheme.DARK, FxTester.runAndWait(() -> scene.getPreferences().getColorScheme()));
-        FxTester.runAndWait(() -> systemDark.set(false));
-        FxTester.waitForEvents();
-        assertEquals(ColorScheme.LIGHT, FxTester.runAndWait(() -> scene.getPreferences().getColorScheme()));
+        FxTestToolkit.waitForEvents();
+        assertEquals(ColorScheme.DARK, FxTestToolkit.runAndWait(() -> scene.getPreferences().getColorScheme()));
+        FxTestToolkit.runAndWait(() -> systemDark.set(false));
+        FxTestToolkit.waitForEvents();
+        assertEquals(ColorScheme.LIGHT, FxTestToolkit.runAndWait(() -> scene.getPreferences().getColorScheme()));
         assertTrue(brightness(label) < 0.5);
-        FxTester.runAndWait(() -> MobileTheme.Host.setSystemDark(null));
+        FxTestToolkit.runAndWait(() -> SystemServices.setSystemDark(null));
     }
 
     // what the theme draws, for an app's own colors: the property and :dark on the root, also for SYSTEM
     @FxTest
     public void darkFollowsTheAppearance() throws Exception {
-        var scene = FxTester.showScene(() -> new Scene(new StackPane(new Label("plain"))), 300, 200);
+        var scene = FxTestToolkit.showScene(() -> new Scene(new StackPane(new Label("plain"))), 300, 200);
         var systemDark = new SimpleBooleanProperty(false);
         try {
-            FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM));
-            assertDark(scene, FxTester.runAndWait(() -> Platform.getPreferences().getColorScheme() == ColorScheme.DARK),
+            FxTestToolkit.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM));
+            assertDark(scene, FxTestToolkit.runAndWait(() -> Platform.getPreferences().getColorScheme() == ColorScheme.DARK),
                     "SYSTEM without a source is the platform's");
-            FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+            FxTestToolkit.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
             assertDark(scene, true, "DARK");
-            FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT));
+            FxTestToolkit.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT));
             assertDark(scene, false, "LIGHT");
-            FxTester.runAndWait(() -> {
-                MobileTheme.Host.setSystemDark(systemDark);
+            FxTestToolkit.runAndWait(() -> {
+                SystemServices.setSystemDark(systemDark);
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             });
             assertDark(scene, false, "SYSTEM light");
-            FxTester.runAndWait(() -> systemDark.set(true));
+            FxTestToolkit.runAndWait(() -> systemDark.set(true));
             assertDark(scene, true, "SYSTEM dark");
-            FxTester.runAndWait(() -> systemDark.set(false));
+            FxTestToolkit.runAndWait(() -> systemDark.set(false));
             assertDark(scene, false, "SYSTEM light again");
-            FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+            FxTestToolkit.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
             assertDark(scene, true, "DARK over a light system");
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
-                MobileTheme.Host.setSystemDark(null);
+                SystemServices.setSystemDark(null);
             });
         }
     }
 
     @FxTest
     public void fakeHostSetsTheSystemDark() throws Exception {
-        var scene = FxTester.showScene(() -> new Scene(new StackPane(new Label("plain"))), 300, 200);
-        boolean platformDark = FxTester.runAndWait(() -> Platform.getPreferences().getColorScheme() == ColorScheme.DARK);
-        var host = FxTester.runAndWait(() -> {
+        var scene = FxTestToolkit.showScene(() -> new Scene(new StackPane(new Label("plain"))), 300, 200);
+        boolean platformDark = FxTestToolkit.runAndWait(() -> Platform.getPreferences().getColorScheme() == ColorScheme.DARK);
+        var host = FxTestToolkit.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             return FakeHost.install();
         });
         try {
-            FxTester.runAndWait(() -> host.setDark(!platformDark));
+            FxTestToolkit.runAndWait(() -> host.setDark(!platformDark));
             assertDark(scene, !platformDark, "the fake system's");
-            FxTester.runAndWait(() -> host.setDark(platformDark));
+            FxTestToolkit.runAndWait(() -> host.setDark(platformDark));
             assertDark(scene, platformDark, "as it changes");
-            FxTester.runAndWait(() -> host.setDark(!platformDark));
+            FxTestToolkit.runAndWait(() -> host.setDark(!platformDark));
         } finally {
-            FxTester.runAndWait(host::close);
+            FxTestToolkit.runAndWait(host::close);
         }
         assertDark(scene, platformDark, "the platform's again after close");
     }
 
     private static void assertDark(Scene scene, boolean dark, String message) {
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(dark, MobileTheme.isDark(), message);
             assertEquals(dark, MobileTheme.darkProperty().get(), message);
             assertEquals(dark, scene.getRoot().getPseudoClassStates().contains(PseudoClass.getPseudoClass("dark")), message);
@@ -224,8 +224,8 @@ public class MobileThemeTest {
 
     // the icons of Android's system bars on a light app under a dark system were white on white
     @FxTest
-    public void appearanceTellsTheSystem() {
-        var told = FxTester.runAndWait(() -> {
+    public void appearanceIsSentToTheSystem() {
+        var told = FxTestToolkit.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             List<MobileTheme.Appearance> appearances;
             try (var host = FakeHost.install()) {
@@ -239,40 +239,40 @@ public class MobileThemeTest {
         });
         assertEquals(List.of(MobileTheme.Appearance.SYSTEM, MobileTheme.Appearance.LIGHT,
                 MobileTheme.Appearance.DARK, MobileTheme.Appearance.SYSTEM), told);
-        FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM));
+        FxTestToolkit.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM));
     }
 
     @FxTest
     public void animationsBecomeReducedMotion() throws Exception {
         var label = new Label("plain");
-        var scene = FxTester.showScene(() -> new Scene(new StackPane(label)), 300, 200);
-        FxTester.waitForEvents();
-        assertEquals(FxTester.runAndWait(() -> Platform.getPreferences().isReducedMotion()),
-                FxTester.runAndWait(() -> scene.getPreferences().isReducedMotion()), "SYSTEM leaves it to the platform");
+        var scene = FxTestToolkit.showScene(() -> new Scene(new StackPane(label)), 300, 200);
+        FxTestToolkit.waitForEvents();
+        assertEquals(FxTestToolkit.runAndWait(() -> Platform.getPreferences().isReducedMotion()),
+                FxTestToolkit.runAndWait(() -> scene.getPreferences().isReducedMotion()), "SYSTEM leaves it to the platform");
 
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
-        FxTester.waitForEvents();
-        assertTrue(FxTester.runAndWait(() -> scene.getPreferences().isReducedMotion()));
-        assertFalse(FxTester.runAndWait(() -> Motion.isOn(label)));
+        FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
+        FxTestToolkit.waitForEvents();
+        assertTrue(FxTestToolkit.runAndWait(() -> scene.getPreferences().isReducedMotion()));
+        assertFalse(FxTestToolkit.runAndWait(() -> Motion.isAnimated(label)));
 
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL));
-        FxTester.waitForEvents();
-        assertTrue(FxTester.runAndWait(() -> Motion.isOn(label)));
+        FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL));
+        FxTestToolkit.waitForEvents();
+        assertTrue(FxTestToolkit.runAndWait(() -> Motion.isAnimated(label)));
 
         // the phones, where glass has no preferences
         var systemReduced = new SimpleBooleanProperty(true);
-        FxTester.runAndWait(() -> {
-            MobileTheme.Host.setSystemReducedMotion(systemReduced);
+        FxTestToolkit.runAndWait(() -> {
+            SystemServices.setSystemReducedMotion(systemReduced);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
         });
-        FxTester.waitForEvents();
-        assertTrue(FxTester.runAndWait(() -> scene.getPreferences().isReducedMotion()));
-        assertTrue(FxTester.runAndWait(() -> Motion.isReduced(label)));
-        FxTester.runAndWait(() -> systemReduced.set(false));
-        FxTester.waitForEvents();
-        assertFalse(FxTester.runAndWait(() -> scene.getPreferences().isReducedMotion()));
-        assertFalse(FxTester.runAndWait(() -> Motion.isReduced(label)));
-        FxTester.runAndWait(() -> MobileTheme.Host.setSystemReducedMotion(null));
+        FxTestToolkit.waitForEvents();
+        assertTrue(FxTestToolkit.runAndWait(() -> scene.getPreferences().isReducedMotion()));
+        assertTrue(FxTestToolkit.runAndWait(() -> Motion.isReduced(label)));
+        FxTestToolkit.runAndWait(() -> systemReduced.set(false));
+        FxTestToolkit.waitForEvents();
+        assertFalse(FxTestToolkit.runAndWait(() -> scene.getPreferences().isReducedMotion()));
+        assertFalse(FxTestToolkit.runAndWait(() -> Motion.isReduced(label)));
+        FxTestToolkit.runAndWait(() -> SystemServices.setSystemReducedMotion(null));
     }
 
     // FULL moves, REDUCED leaves out stretches and zooms, CROSS_FADE also fades pages and sheets, OFF changes at once,
@@ -281,53 +281,53 @@ public class MobileThemeTest {
     @FxTest
     public void levelsOfTheAnimations() throws Exception {
         var label = new Label("plain");
-        var scene = FxTester.showScene(() -> new Scene(new StackPane(label)), 300, 200);
+        var scene = FxTestToolkit.showScene(() -> new Scene(new StackPane(label)), 300, 200);
         var systemReduced = new SimpleBooleanProperty(false);
         var systemCrossFade = new SimpleBooleanProperty(false);
         try {
-            FxTester.runAndWait(() -> {
-                MobileTheme.Host.setSystemReducedMotion(systemReduced);
-                MobileTheme.Host.setSystemCrossFade(systemCrossFade);
+            FxTestToolkit.runAndWait(() -> {
+                SystemServices.setSystemReducedMotion(systemReduced);
+                SystemServices.setSystemCrossFade(systemCrossFade);
             });
             assertLevel(scene, label, MobileTheme.Animations.FULL, "SYSTEM without the system's reduced motion");
-            FxTester.runAndWait(() -> systemCrossFade.set(true));
+            FxTestToolkit.runAndWait(() -> systemCrossFade.set(true));
             assertLevel(scene, label, MobileTheme.Animations.FULL, "SYSTEM with cross-fade alone");
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 systemReduced.set(true);
                 systemCrossFade.set(false);
             });
             assertLevel(scene, label, MobileTheme.Animations.REDUCED, "SYSTEM on iOS");
-            FxTester.runAndWait(() -> systemCrossFade.set(true));
+            FxTestToolkit.runAndWait(() -> systemCrossFade.set(true));
             assertLevel(scene, label, MobileTheme.Animations.CROSS_FADE, "SYSTEM on iOS with cross-fade");
-            FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+            FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
             assertLevel(scene, label, MobileTheme.Animations.OFF, "SYSTEM on Android");
 
             for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.FULL, MobileTheme.Animations.REDUCED,
                     MobileTheme.Animations.CROSS_FADE, MobileTheme.Animations.OFF}) {
-                FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(level));
+                FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(level));
                 assertLevel(scene, label, level, "whatever the system says, on Android");
-                FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+                FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
                 assertLevel(scene, label, level, "and on iOS");
-                FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+                FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
             }
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
-                MobileTheme.Host.setSystemReducedMotion(null);
-                MobileTheme.Host.setSystemCrossFade(null);
+                SystemServices.setSystemReducedMotion(null);
+                SystemServices.setSystemCrossFade(null);
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
         }
     }
 
     private static void assertLevel(Scene scene, Label label, MobileTheme.Animations level, String message) {
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var root = scene.getRoot().getPseudoClassStates();
             boolean reduced = level == MobileTheme.Animations.REDUCED || level == MobileTheme.Animations.CROSS_FADE;
             boolean crossFade = level == MobileTheme.Animations.CROSS_FADE;
             assertEquals(level != MobileTheme.Animations.FULL, scene.getPreferences().isReducedMotion(), level + " " + message);
-            assertEquals(level != MobileTheme.Animations.OFF, Motion.isOn(label), level + " " + message);
+            assertEquals(level != MobileTheme.Animations.OFF, Motion.isAnimated(label), level + " " + message);
             assertEquals(reduced, Motion.isReduced(label), level + " " + message);
             assertEquals(crossFade, Motion.isCrossFade(label), level + " " + message);
             assertEquals(reduced, root.contains(PseudoClass.getPseudoClass("motion-reduced")), level + " " + message);
@@ -344,23 +344,23 @@ public class MobileThemeTest {
         var inner = new Switch();
         var part = new StackPane(new VBox(inner));
         part.getStyleClass().add("views-part");
-        var scene = FxTester.showScene(() -> {
+        var scene = FxTestToolkit.showScene(() -> {
             var content = new Scene(new VBox(new StackPane(outer), part), 300, 200);
             content.getStylesheets().add("data:text/css;base64," + Base64.getEncoder().encodeToString(
                     ".views-part, .views-part * { -mobile-motion-scheme: views; }".getBytes(StandardCharsets.UTF_8)));
             return content;
         }, 300, 200);
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 MobileTheme.setPlatform(MobileOs.ANDROID);
                 MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
             });
             assertEquals(MobileTheme.AndroidMotion.STANDARD, MobileTheme.androidMotionProperty().get(), "the default");
             for (var scheme : List.of(MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE,
                     MobileTheme.AndroidMotion.VIEWS, MobileTheme.AndroidMotion.STANDARD)) {
-                FxTester.runAndWait(() -> MobileTheme.androidMotionProperty().set(scheme));
-                FxTester.waitForEvents();
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> MobileTheme.androidMotionProperty().set(scheme));
+                FxTestToolkit.waitForEvents();
+                FxTestToolkit.runAndWait(() -> {
                     var root = scene.getRoot().getPseudoClassStates();
                     for (var each : MobileTheme.AndroidMotion.values()) {
                         assertEquals(each == scheme, root.contains(PseudoClass.getPseudoClass("motion-" + each.name().toLowerCase())),
@@ -371,12 +371,12 @@ public class MobileThemeTest {
                     assertEquals(MobileTheme.AndroidMotion.VIEWS, ((SwitchSkin) inner.getSkin()).getMotionScheme(), scheme + " the app's part");
                 });
             }
-            FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> assertTrue(scene.getRoot().getPseudoClassStates().contains(PseudoClass.getPseudoClass("motion-standard")),
+            FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> assertTrue(scene.getRoot().getPseudoClassStates().contains(PseudoClass.getPseudoClass("motion-standard")),
                     "also on iOS, whose motion ignores it"));
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 MobileTheme.androidMotionProperty().set(MobileTheme.AndroidMotion.STANDARD);
                 MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
                 MobileTheme.setPlatform(MobileOs.IOS);
@@ -388,21 +388,21 @@ public class MobileThemeTest {
     @FxTest
     public void platformSwapsTheStylesheet() throws Exception {
         var button = new Button("plain");
-        var scene = FxTester.showScene(() -> new Scene(new StackPane(button)), 300, 200);
-        FxTester.waitForEvents();
+        var scene = FxTestToolkit.showScene(() -> new Scene(new StackPane(button)), 300, 200);
+        FxTestToolkit.waitForEvents();
         assertEquals(MobileTheme.getStylesheet(MobileOs.IOS), Application.getUserAgentStylesheet());
         assertTrue(scene.getRoot().getPseudoClassStates().contains(PseudoClass.getPseudoClass("ios")));
-        double iosHeight = FxTester.runAndWait(() -> button.getHeight());
+        double iosHeight = FxTestToolkit.runAndWait(() -> button.getHeight());
 
-        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        FxTestToolkit.waitForEvents();
         assertTrue(Application.getUserAgentStylesheet().endsWith("/android.css"), Application.getUserAgentStylesheet());
         assertTrue(scene.getRoot().getPseudoClassStates().contains(PseudoClass.getPseudoClass("android")));
         assertFalse(scene.getRoot().getPseudoClassStates().contains(PseudoClass.getPseudoClass("ios")));
         assertEquals(44, iosHeight, 0.5, "iOS touch target");
-        assertEquals(48, FxTester.runAndWait(() -> button.getHeight()), 0.5, "Android touch target");
+        assertEquals(48, FxTestToolkit.runAndWait(() -> button.getHeight()), 0.5, "Android touch target");
 
-        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         assertThrows(IllegalArgumentException.class, () -> MobileTheme.setPlatform(MobileOs.DESKTOP));
         assertThrows(IllegalArgumentException.class, () -> MobileTheme.platformProperty().set(MobileOs.DESKTOP));
         assertEquals(MobileOs.IOS, MobileTheme.getPlatform(), "the property checks as the setter");
@@ -416,27 +416,27 @@ public class MobileThemeTest {
                 () -> new RadioButton("radio"), MobileThemeTest::elevated, () -> new ProgressBar(0.5), ProgressBar::new,
                 () -> new ProgressIndicator(0.5), ProgressIndicator::new, Slider::new, TextField::new, PasswordField::new,
                 TimePicker::new, MobileThemeTest::dialogPane);
-        var swapped = FxTester.runAndWait(() -> kinds.stream().map(Supplier::get).toList());
+        var swapped = FxTestToolkit.runAndWait(() -> kinds.stream().map(Supplier::get).toList());
         var button = swapped.get(0);
         var toggle = swapped.get(1);
         var radio = swapped.get(2);
-        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
         try {
-            var scene = FxTester.showScene(() -> new Scene(new VBox(new VBox(swapped.toArray(Node[]::new)))), 400, 800);
-            FxTester.waitForEvents();
+            var scene = FxTestToolkit.showScene(() -> new Scene(new VBox(new VBox(swapped.toArray(Node[]::new)))), 400, 800);
+            FxTestToolkit.waitForEvents();
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
-                FxTester.waitForEvents();
-                boolean ios = platform == MobileOs.IOS;
-                assertEquals(ios ? ButtonSkin.class : RippleButtonSkin.class, FxTester.runAndWait(() -> ((Button) button).getSkin().getClass()), platform.name());
-                assertEquals(ios ? ToggleButtonSkin.class : RippleToggleButtonSkin.class, FxTester.runAndWait(() -> ((ToggleButton) toggle).getSkin().getClass()), platform.name());
-                assertEquals(ios ? CheckmarkRadioButtonSkin.class : RadioButtonSkin.class, FxTester.runAndWait(() -> ((RadioButton) radio).getSkin().getClass()), platform.name());
+                FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(platform));
+                FxTestToolkit.waitForEvents();
+                boolean ios = platform.isIos();
+                assertEquals(ios ? ButtonSkin.class : RippleButtonSkin.class, FxTestToolkit.runAndWait(() -> ((Button) button).getSkin().getClass()), platform.name());
+                assertEquals(ios ? ToggleButtonSkin.class : RippleToggleButtonSkin.class, FxTestToolkit.runAndWait(() -> ((ToggleButton) toggle).getSkin().getClass()), platform.name());
+                assertEquals(ios ? CheckmarkRadioButtonSkin.class : RadioButtonSkin.class, FxTestToolkit.runAndWait(() -> ((RadioButton) radio).getSkin().getClass()), platform.name());
 
-                var fresh = FxTester.runAndWait(() -> kinds.stream().map(Supplier::get).toList());
+                var fresh = FxTestToolkit.runAndWait(() -> kinds.stream().map(Supplier::get).toList());
                 var page = (Pane) scene.getRoot();
-                FxTester.runAndWait(() -> page.getChildren().add(new VBox(fresh.toArray(Node[]::new))));
-                FxTester.waitForEvents();
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> page.getChildren().add(new VBox(fresh.toArray(Node[]::new))));
+                FxTestToolkit.waitForEvents();
+                FxTestToolkit.runAndWait(() -> {
                     for (int i = 0; i < kinds.size(); i++) {
                         var was = parts(swapped.get(i));
                         var now = parts(fresh.get(i));
@@ -448,46 +448,46 @@ public class MobileThemeTest {
                 });
             }
         } finally {
-            FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+            FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         }
     }
 
     // a stock style class on another control picks a skin of the wrong type. JavaFX logs that and keeps the stock skin
     @FxTest
     public void otherControlsStyleClassKeepsTheStockSkin() throws Exception {
-        var button = FxTester.runAndWait(() -> {
+        var button = FxTestToolkit.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
             var created = new Button("button");
             created.getStyleClass().add("menu-button");
             return created;
         });
         try {
-            FxTester.showScene(() -> new Scene(new MobileRoot(new VBox(button))), 300, 200);
-            FxTester.waitForEvents();
-            assertEquals(ButtonSkin.class, FxTester.runAndWait(() -> button.getSkin().getClass()));
+            FxTestToolkit.showScene(() -> new Scene(new MobileRoot(new VBox(button))), 300, 200);
+            FxTestToolkit.waitForEvents();
+            assertEquals(ButtonSkin.class, FxTestToolkit.runAndWait(() -> button.getSkin().getClass()));
         } finally {
-            FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+            FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         }
     }
 
     // a DatePicker as a new one on the platform: UIDatePicker's compact style takes no text, Android's field does
     @FxTest
     public void platformRemakesTheDatePicker() throws Exception {
-        var picker = FxTester.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 18)));
-        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        var picker = FxTestToolkit.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 18)));
+        FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         try {
-            FxTester.showScene(() -> new Scene(new VBox(picker)), 300, 200);
-            FxTester.waitForEvents();
+            FxTestToolkit.showScene(() -> new Scene(new VBox(picker)), 300, 200);
+            FxTestToolkit.waitForEvents();
             for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
-                FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
-                FxTester.waitForEvents();
-                boolean ios = platform == MobileOs.IOS;
-                assertInstanceOf(CalendarDatePickerSkin.class, FxTester.runAndWait(picker::getSkin), platform.name());
-                assertEquals(!ios, FxTester.runAndWait(picker::isEditable), platform.name());
-                assertEquals(ios, FxTester.runAndWait(() -> picker.getEditor().isMouseTransparent()), platform.name());
+                FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(platform));
+                FxTestToolkit.waitForEvents();
+                boolean ios = platform.isIos();
+                assertInstanceOf(CalendarDatePickerSkin.class, FxTestToolkit.runAndWait(picker::getSkin), platform.name());
+                assertEquals(!ios, FxTestToolkit.runAndWait(picker::isEditable), platform.name());
+                assertEquals(ios, FxTestToolkit.runAndWait(() -> picker.getEditor().isMouseTransparent()), platform.name());
             }
         } finally {
-            FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+            FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         }
     }
 
@@ -496,28 +496,28 @@ public class MobileThemeTest {
     public void fontScaleSizesTheRoles() throws Exception {
         var row = new ListItem();
         row.setTitle("title");
-        var scene = FxTester.showScene(() -> new Scene(new StackPane(row)), 300, 200);
-        var host = FxTester.runAndWait(() -> FakeHost.install());
+        var scene = FxTestToolkit.showScene(() -> new Scene(new StackPane(row)), 300, 200);
+        var host = FxTestToolkit.runAndWait(() -> FakeHost.install());
         try {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-                FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
-                FxTester.waitForEvents();
-                int base = TextRole.BODY.basePx(platform);
+                FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(platform));
+                FxTestToolkit.waitForEvents();
+                int base = TextRole.BODY.getBasePx(platform);
                 assertEquals(base, titleSize(row), platform + " at 1.0");
 
-                FxTester.runAndWait(() -> host.setFontScale(1.3));
-                FxTester.waitForEvents();
-                assertEquals(Math.round(FontScaleTables.px(platform, TextRole.BODY, 1.3)), titleSize(row), platform + " at 1.3");
+                FxTestToolkit.runAndWait(() -> host.setFontScale(1.3));
+                FxTestToolkit.waitForEvents();
+                assertEquals(Math.round(FontScaleTables.computeFontSize(platform, TextRole.BODY, 1.3)), titleSize(row), platform + " at 1.3");
 
-                FxTester.runAndWait(() -> host.setFontScale(1));
-                FxTester.waitForEvents();
+                FxTestToolkit.runAndWait(() -> host.setFontScale(1));
+                FxTestToolkit.waitForEvents();
                 assertEquals(base, titleSize(row), platform + " back at 1.0");
                 assertEquals(MobileTheme.getStylesheet(platform), Application.getUserAgentStylesheet(), platform + " at 1.0");
             }
-            assertEquals(List.of(), FxTester.runAndWait(() -> List.copyOf(scene.getStylesheets())), "no sheet of its own");
+            assertEquals(List.of(), FxTestToolkit.runAndWait(() -> List.copyOf(scene.getStylesheets())), "no sheet of its own");
             assertThrows(IllegalArgumentException.class, () -> host.setFontScale(0));
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 host.close();
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
@@ -529,21 +529,21 @@ public class MobileThemeTest {
     public void fontScaleSizesTheControls() throws Exception {
         var label = new Label("label");
         var button = new Button("button");
-        FxTester.showScene(() -> new Scene(new VBox(label, button)), 300, 200);
-        var host = FxTester.runAndWait(() -> FakeHost.install());
+        FxTestToolkit.showScene(() -> new Scene(new VBox(label, button)), 300, 200);
+        var host = FxTestToolkit.runAndWait(() -> FakeHost.install());
         try {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     host.setFontScale(1.3);
                 });
-                FxTester.waitForEvents();
-                assertEquals(Math.round(FontScaleTables.px(platform, TextRole.BODY, 1.3)), fontSize(label), platform + " label");
-                assertEquals(Math.round(FontScaleTables.px(platform, TextRole.BUTTON, 1.3)), fontSize(button), platform + " button");
-                FxTester.runAndWait(() -> host.setFontScale(1));
+                FxTestToolkit.waitForEvents();
+                assertEquals(Math.round(FontScaleTables.computeFontSize(platform, TextRole.BODY, 1.3)), fontSize(label), platform + " label");
+                assertEquals(Math.round(FontScaleTables.computeFontSize(platform, TextRole.BUTTON, 1.3)), fontSize(button), platform + " button");
+                FxTestToolkit.runAndWait(() -> host.setFontScale(1));
             }
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 host.close();
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
@@ -573,8 +573,8 @@ public class MobileThemeTest {
         var bar = new TopAppBar("title");
         bar.getActions().add(new IconButton(Icons.ADD, () -> {
         }));
-        FxTester.showScene(() -> new Scene(new VBox(bar, search, row, checked, detail, field, pane)), 400, 600);
-        var host = FxTester.runAndWait(() -> FakeHost.install());
+        FxTestToolkit.showScene(() -> new Scene(new VBox(bar, search, row, checked, detail, field, pane)), 400, 600);
+        var host = FxTestToolkit.runAndWait(() -> FakeHost.install());
         var symbols = List.of(".list-item > .accessory .icon", ".list-item > .leading > .icon", ".titled-pane .arrow-button > .icon",
                 ".search-icon", ".top-app-bar .icon-button > .icon", ".list-item > .accessory.checkmark .icon",
                 ".list-item > .accessory.detail .icon", ".form-field .leading > .icon", ".form-field .trailing .icon");
@@ -582,23 +582,23 @@ public class MobileThemeTest {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 var sizes = new LinkedHashMap<String, List<Double>>();
                 for (double scale : new double[]{1, 2, 3}) {
-                    FxTester.runAndWait(() -> {
+                    FxTestToolkit.runAndWait(() -> {
                         MobileTheme.setPlatform(platform);
                         host.setFontScale(scale);
                     });
-                    FxTester.waitForEvents();
+                    FxTestToolkit.waitForEvents();
                     for (var symbol : symbols) {
-                        var icon = (Region) FxTester.runAndWait(() -> pane.getScene().getRoot().lookup(symbol));
-                        sizes.computeIfAbsent(symbol, key -> new ArrayList<>()).add(FxTester.runAndWait(icon::getPrefWidth));
+                        var icon = (Region) FxTestToolkit.runAndWait(() -> pane.getScene().getRoot().lookup(symbol));
+                        sizes.computeIfAbsent(symbol, key -> new ArrayList<>()).add(FxTestToolkit.runAndWait(icon::getPrefWidth));
                     }
                     for (var target : List.of(".accessory.detail > .icon-button", ".form-field .trailing > .icon-button")) {
-                        var button = (Region) FxTester.runAndWait(() -> pane.getScene().getRoot().lookup(target));
-                        var icon = (Region) FxTester.runAndWait(() -> button.lookup(".icon"));
-                        assertTrue(FxTester.runAndWait(() -> button.getWidth() >= icon.getWidth()), platform + " " + target + " holds its icon at " + scale);
+                        var button = (Region) FxTestToolkit.runAndWait(() -> pane.getScene().getRoot().lookup(target));
+                        var icon = (Region) FxTestToolkit.runAndWait(() -> button.lookup(".icon"));
+                        assertTrue(FxTestToolkit.runAndWait(() -> button.getWidth() >= icon.getWidth()), platform + " " + target + " holds its icon at " + scale);
                     }
                 }
                 sizes.forEach((symbol, size) -> {
-                    if (platform == MobileOs.ANDROID || symbol.equals(".form-field .leading > .icon")) {
+                    if (platform.isAndroid() || symbol.equals(".form-field .leading > .icon")) {
                         assertEquals(List.of(24.0, 24.0, 24.0), size, platform + " " + symbol);
                     } else if (symbol.startsWith(".top-app-bar")) {
                         assertTrue(size.get(1) > size.get(0) && size.get(2).equals(size.get(1)), platform + " " + symbol + " " + size);
@@ -606,10 +606,10 @@ public class MobileThemeTest {
                         assertTrue(size.get(1) > size.get(0) && size.get(2) > size.get(1), platform + " " + symbol + " " + size);
                     }
                 });
-                FxTester.runAndWait(() -> host.setFontScale(1));
+                FxTestToolkit.runAndWait(() -> host.setFontScale(1));
             }
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 host.close();
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
@@ -621,25 +621,25 @@ public class MobileThemeTest {
     public void appRuleBeatsThemeAtScale() throws Exception {
         var row = new ListItem();
         row.setTitle("title");
-        FxTester.runAndWait(() -> row.getTitleLabel().getStyleClass().add("my-title"));
-        FxTester.showScene(() -> {
+        FxTestToolkit.runAndWait(() -> row.getTitleLabel().getStyleClass().add("my-title"));
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(new StackPane(row));
             scene.getStylesheets().add("data:text/css;base64," + Base64.getEncoder().encodeToString(
                     ".my-title { -fx-font-size: 24px; }".getBytes(StandardCharsets.UTF_8)));
             return scene;
         }, 300, 200);
-        var host = FxTester.runAndWait(() -> FakeHost.install());
+        var host = FxTestToolkit.runAndWait(() -> FakeHost.install());
         try {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     host.setFontScale(1.3);
                 });
-                FxTester.waitForEvents();
+                FxTestToolkit.waitForEvents();
                 assertEquals(24, titleSize(row), platform + " at 1.3");
             }
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 host.close();
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
@@ -649,27 +649,27 @@ public class MobileThemeTest {
     // a font from code wins over the theme's size of the control, as over any user-agent rule
     @FxTest
     public void setFontSurvivesScale() throws Exception {
-        var button = FxTester.runAndWait(() -> {
+        var button = FxTestToolkit.runAndWait(() -> {
             var plain = new Button("button");
             plain.setFont(Font.font(30));
             return plain;
         });
-        FxTester.showScene(() -> new Scene(new VBox(button)), 300, 200);
-        var host = FxTester.runAndWait(() -> FakeHost.install());
+        FxTestToolkit.showScene(() -> new Scene(new VBox(button)), 300, 200);
+        var host = FxTestToolkit.runAndWait(() -> FakeHost.install());
         try {
-            FxTester.runAndWait(() -> host.setFontScale(1.3));
-            FxTester.waitForEvents();
+            FxTestToolkit.runAndWait(() -> host.setFontScale(1.3));
+            FxTestToolkit.waitForEvents();
             assertEquals(30, fontSize(button), "at 1.3");
         } finally {
-            FxTester.runAndWait(host::close);
+            FxTestToolkit.runAndWait(host::close);
         }
     }
 
     // the scaled theme is a data: URI without a base, so nothing in it may resolve against the theme's location
     @Test
-    public void themesResolveNothing() throws Exception {
+    public void themesContainNoUrlOrImport() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            String name = MobileTheme.themeResource(platform);
+            String name = MobileTheme.getStylesheetPath(platform);
             String css;
             try (var in = Objects.requireNonNull(MobileTheme.class.getResourceAsStream(name), name)) {
                 css = new String(in.readAllBytes(), StandardCharsets.UTF_8);
@@ -690,11 +690,11 @@ public class MobileThemeTest {
     public void fontReplacesTheThemesFonts() throws Exception {
         var label = new Label("label");
         label.getStyleClass().add("type-label-large");
-        FxTester.showScene(() -> new Scene(new VBox(label)), 300, 200);
-        var host = FxTester.runAndWait(() -> FakeHost.install());
+        FxTestToolkit.showScene(() -> new Scene(new VBox(label)), 300, 200);
+        var host = FxTestToolkit.runAndWait(() -> FakeHost.install());
         try {
             for (double scale : List.of(1.0, 1.3)) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     MobileTheme.setPlatform(MobileOs.ANDROID);
                     host.setFontScale(scale);
                 });
@@ -702,7 +702,7 @@ public class MobileThemeTest {
                 long medium = count(sheet(MobileOs.ANDROID, scale), "Roboto Medium");
                 long regular = count(sheet(MobileOs.ANDROID, scale), "Roboto");
                 assertTrue(medium > 0 && regular > 0, medium + " medium and " + regular + " regular rules at " + scale);
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     MobileTheme.setFontFamily("X", "X Medium");
                 });
                 String android = sheet(MobileOs.ANDROID, scale);
@@ -712,23 +712,23 @@ public class MobileThemeTest {
                 assertFalse(ios.contains("\"System\"") || ios.contains("\"Roboto"), "iOS at " + scale);
                 assertTrue(ios.contains("-fx-font-family: \"X\";"), "iOS at " + scale);
 
-                FxTester.runAndWait(() -> MobileTheme.setFontFamily("Inter", null));
+                FxTestToolkit.runAndWait(() -> MobileTheme.setFontFamily("Inter", null));
                 assertEquals(medium + regular, count(sheet(MobileOs.ANDROID, scale), "Inter"),
                         "Android's regular and medium rules at " + scale);
 
-                FxTester.runAndWait(() -> MobileTheme.setFontFamily("Roboto", null));
-                FxTester.waitForEvents();
-                assertEquals("Roboto", FxTester.runAndWait(() -> label.getFont().getFamily()), "at " + scale);
-                FxTester.runAndWait(() -> MobileTheme.setFontFamily("Roboto", "Roboto Medium"));
-                FxTester.waitForEvents();
-                assertEquals("Roboto Medium", FxTester.runAndWait(() -> label.getFont().getFamily()), "at " + scale);
-                FxTester.runAndWait(() -> MobileTheme.setFontFamily(null, null));
-                FxTester.waitForEvents();
-                assertEquals("Roboto Medium", FxTester.runAndWait(() -> label.getFont().getFamily()), "at " + scale);
+                FxTestToolkit.runAndWait(() -> MobileTheme.setFontFamily("Roboto", null));
+                FxTestToolkit.waitForEvents();
+                assertEquals("Roboto", FxTestToolkit.runAndWait(() -> label.getFont().getFamily()), "at " + scale);
+                FxTestToolkit.runAndWait(() -> MobileTheme.setFontFamily("Roboto", "Roboto Medium"));
+                FxTestToolkit.waitForEvents();
+                assertEquals("Roboto Medium", FxTestToolkit.runAndWait(() -> label.getFont().getFamily()), "at " + scale);
+                FxTestToolkit.runAndWait(() -> MobileTheme.setFontFamily(null, null));
+                FxTestToolkit.waitForEvents();
+                assertEquals("Roboto Medium", FxTestToolkit.runAndWait(() -> label.getFont().getFamily()), "at " + scale);
                 assertTrue(sheet(MobileOs.ANDROID, scale).contains("\"Roboto Medium\""), "restored at " + scale);
             }
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 host.close();
                 MobileTheme.setFontFamily(null, null);
                 MobileTheme.setPlatform(MobileOs.IOS);
@@ -750,14 +750,14 @@ public class MobileThemeTest {
     @FxTest
     public void sheetFollowsTheMediumFamily() throws Exception {
         try {
-            FxTester.runAndWait(() -> MobileTheme.setFontFamily("X", "X Medium"));
+            FxTestToolkit.runAndWait(() -> MobileTheme.setFontFamily("X", "X Medium"));
             String medium = sheet(MobileOs.ANDROID, 1);
-            FxTester.runAndWait(() -> MobileTheme.setFontFamily("X", "X Semibold"));
+            FxTestToolkit.runAndWait(() -> MobileTheme.setFontFamily("X", "X Semibold"));
             String semibold = sheet(MobileOs.ANDROID, 1);
             assertTrue(medium.contains("\"X Medium\""));
             assertTrue(semibold.contains("\"X Semibold\"") && !semibold.contains("\"X Medium\""));
         } finally {
-            FxTester.runAndWait(() -> MobileTheme.setFontFamily(null, null));
+            FxTestToolkit.runAndWait(() -> MobileTheme.setFontFamily(null, null));
         }
     }
 
@@ -768,21 +768,21 @@ public class MobileThemeTest {
         accentProbe.setStyle("-fx-background-color: -color-primary;");
         var neutralProbe = new Region();
         neutralProbe.setStyle("-fx-background-color: -color-surface;");
-        var scene = FxTester.showScene(() -> new Scene(new VBox(accentProbe, neutralProbe)), 300, 200);
+        var scene = FxTestToolkit.showScene(() -> new Scene(new VBox(accentProbe, neutralProbe)), 300, 200);
         try {
             for (var platform : List.of(MobileOs.ANDROID, MobileOs.IOS)) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT);
                 });
-                FxTester.waitForEvents();
+                FxTestToolkit.waitForEvents();
                 var stockAccent = fill(accentProbe);
                 var stockNeutral = fill(neutralProbe);
 
-                FxTester.runAndWait(() -> MobileTheme.setAccent(Color.web("#E96E38")));
-                FxTester.waitForEvents();
+                FxTestToolkit.runAndWait(() -> MobileTheme.setAccent(Color.web("#E96E38")));
+                FxTestToolkit.waitForEvents();
                 assertNotEquals(stockAccent, fill(accentProbe), platform + " accent");
-                if (platform == MobileOs.ANDROID) {
+                if (platform.isAndroid()) {
                     assertEquals(Color.web("#a53c05"), fill(accentProbe), "primary");
                     assertNotEquals(stockNeutral, fill(neutralProbe), "the tinted surface");
                 } else {
@@ -790,14 +790,14 @@ public class MobileThemeTest {
                     assertEquals(stockNeutral, fill(neutralProbe), "the system's neutrals");
                 }
 
-                FxTester.runAndWait(() -> MobileTheme.setAccent(null));
-                FxTester.waitForEvents();
+                FxTestToolkit.runAndWait(() -> MobileTheme.setAccent(null));
+                FxTestToolkit.waitForEvents();
                 assertEquals(stockAccent, fill(accentProbe), platform + " stock accent");
                 assertEquals(stockNeutral, fill(neutralProbe), platform + " stock neutral");
             }
-            assertEquals(0, FxTester.runAndWait(() -> scene.getStylesheets().size()), "the accent's sheet is gone");
+            assertEquals(0, FxTestToolkit.runAndWait(() -> scene.getStylesheets().size()), "the accent's sheet is gone");
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 MobileTheme.setAccent(null);
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
                 MobileTheme.setPlatform(MobileOs.IOS);
@@ -810,29 +810,29 @@ public class MobileThemeTest {
     public void accentDarkSeedsTheDarkScheme() throws Exception {
         var accentProbe = new Region();
         accentProbe.setStyle("-fx-background-color: -color-primary;");
-        FxTester.showScene(() -> new Scene(new VBox(accentProbe)), 300, 200);
+        FxTestToolkit.showScene(() -> new Scene(new VBox(accentProbe)), 300, 200);
         var light = Color.web("#E96E38");
         var dark = Color.web("#3a7bd5");
         try {
             for (var platform : List.of(MobileOs.ANDROID, MobileOs.IOS)) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     MobileTheme.setAccent(light, dark);
                     MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT);
                 });
-                FxTester.waitForEvents();
+                FxTestToolkit.waitForEvents();
                 assertEquals(primary(platform, false, light), fill(accentProbe), platform + " light from the light seed");
-                FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
-                FxTester.waitForEvents();
+                FxTestToolkit.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+                FxTestToolkit.waitForEvents();
                 assertEquals(primary(platform, true, dark), fill(accentProbe), platform + " dark from the dark seed");
 
-                FxTester.runAndWait(() -> MobileTheme.setAccent(light, null));
-                FxTester.waitForEvents();
+                FxTestToolkit.runAndWait(() -> MobileTheme.setAccent(light, null));
+                FxTestToolkit.waitForEvents();
                 assertEquals(primary(platform, true, light), fill(accentProbe), platform + " dark from the one seed");
             }
         } finally {
-            FxTester.runAndWait(() -> {
-                MobileTheme.setAccent(null, null);
+            FxTestToolkit.runAndWait(() -> {
+                MobileTheme.clearAccent();
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
@@ -842,11 +842,11 @@ public class MobileThemeTest {
     private static Color primary(MobileOs platform, boolean dark, Color seed) {
         int argb = 0xff000000 | (int) Math.round(seed.getRed() * 255) << 16 | (int) Math.round(seed.getGreen() * 255) << 8
                 | (int) Math.round(seed.getBlue() * 255);
-        return Color.web(AccentSheet.tokens(platform, dark, argb).get("primary"));
+        return Color.web(AccentStylesheet.createTokens(platform, dark, argb).get("primary"));
     }
 
     private static Color fill(Region region) {
-        return FxTester.runAndWait(() -> (Color) region.getBackground().getFills().get(0).getFill());
+        return FxTestToolkit.runAndWait(() -> (Color) region.getBackground().getFills().get(0).getFill());
     }
 
     // On a system without Roboto the Android theme's text is in the bundled one, bold text in its Bold, and
@@ -858,18 +858,18 @@ public class MobileThemeTest {
         bold.setStyle("-fx-font-weight: bold;");
         var medium = new Label("medium");
         medium.setStyle("-fx-font-family: \"Roboto Medium\";");
-        FxTester.showScene(() -> new Scene(new VBox(plain, bold, medium)), 300, 200);
-        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
-        FxTester.waitForEvents();
+        FxTestToolkit.showScene(() -> new Scene(new VBox(plain, bold, medium)), 300, 200);
+        FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        FxTestToolkit.waitForEvents();
         try {
-            assertEquals("Roboto", FxTester.runAndWait(() -> plain.getFont().getName()));
-            assertEquals("Roboto Bold", FxTester.runAndWait(() -> bold.getFont().getName()));
-            assertEquals("Roboto Medium", FxTester.runAndWait(() -> medium.getFont().getName()));
+            assertEquals("Roboto", FxTestToolkit.runAndWait(() -> plain.getFont().getName()));
+            assertEquals("Roboto Bold", FxTestToolkit.runAndWait(() -> bold.getFont().getName()));
+            assertEquals("Roboto Medium", FxTestToolkit.runAndWait(() -> medium.getFont().getName()));
             var font = Font.font("Roboto", FontWeight.BOLD, 17);
             assertEquals("Roboto Bold", font.getName());
             assertEquals("Bold", font.getStyle());
         } finally {
-            FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+            FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         }
     }
 
@@ -879,30 +879,30 @@ public class MobileThemeTest {
         var plain = new Label("plain");
         var bold = new Label("bold");
         bold.setStyle("-fx-font-weight: bold;");
-        FxTester.showScene(() -> new Scene(new VBox(plain, bold)), 300, 200);
-        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
-        FxTester.waitForEvents();
-        boolean sf = MobileTheme.systemFontIsSf();
-        assertEquals(sf ? "System" : "Roboto", FxTester.runAndWait(() -> plain.getFont().getFamily()));
-        assertEquals(sf ? "System" : "Roboto", FxTester.runAndWait(() -> bold.getFont().getFamily()));
-        assertEquals(sf ? "System Bold" : "Roboto Bold", FxTester.runAndWait(() -> bold.getFont().getName()));
+        FxTestToolkit.showScene(() -> new Scene(new VBox(plain, bold)), 300, 200);
+        FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        FxTestToolkit.waitForEvents();
+        boolean sf = MobileTheme.isSystemFontSf();
+        assertEquals(sf ? "System" : "Roboto", FxTestToolkit.runAndWait(() -> plain.getFont().getFamily()));
+        assertEquals(sf ? "System" : "Roboto", FxTestToolkit.runAndWait(() -> bold.getFont().getFamily()));
+        assertEquals(sf ? "System Bold" : "Roboto Bold", FxTestToolkit.runAndWait(() -> bold.getFont().getName()));
     }
 
     private static double titleSize(ListItem row) {
-        return FxTester.runAndWait(() -> row.getTitleLabel().getFont().getSize());
+        return FxTestToolkit.runAndWait(() -> row.getTitleLabel().getFont().getSize());
     }
 
     private static String sheet(MobileOs platform, double scale) {
-        String uri = FontScaleSheet.of(platform, scale);
+        String uri = FontScaleStylesheet.of(platform, scale);
         return new String(Base64.getDecoder().decode(uri.substring(uri.indexOf(',') + 1)), StandardCharsets.UTF_8);
     }
 
     private static double fontSize(Labeled labeled) {
-        return FxTester.runAndWait(() -> labeled.getFont().getSize());
+        return FxTestToolkit.runAndWait(() -> labeled.getFont().getSize());
     }
 
     private static double brightness(Labeled labeled) {
-        return FxTester.runAndWait(() -> ((Color) labeled.getTextFill()).getBrightness());
+        return FxTestToolkit.runAndWait(() -> ((Color) labeled.getTextFill()).getBrightness());
     }
 
     // Material's raised button, which casts a shadow on Android only

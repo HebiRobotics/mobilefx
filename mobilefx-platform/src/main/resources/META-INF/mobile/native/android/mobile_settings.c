@@ -26,7 +26,7 @@ static int copyBytes(JNIEnv *dalvikEnv, jbyteArray array, char *bytes, int capac
 int mobile_settings_kind(char *key) {
     int attached;
     jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("kind", "(Landroid/content/Context;Ljava/lang/String;)I", &id, &attached);
+    JNIEnv *dalvikEnv = findDalvik("getKind", "(Landroid/content/Context;Ljava/lang/String;)I", &id, &attached);
     if (dalvikEnv == NULL) {
         return 0;
     }
@@ -187,7 +187,7 @@ void mobile_settings_flush(void) {
 int mobile_settings_keys(char *chars, int capacity) {
     int attached;
     jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("keys", "(Landroid/content/Context;)[B", &id, &attached);
+    JNIEnv *dalvikEnv = findDalvik("getKeys", "(Landroid/content/Context;)[B", &id, &attached);
     if (dalvikEnv == NULL) {
         return -1;
     }

@@ -48,18 +48,20 @@ static inline const char *mobile_platform_utf8(NSString *string) {
 
 @class UIOpenURLContext;
 
-// Hands the files that another app opened this one with to the image's file open listeners (see
-// MobilePlatform.addFileOpenListener), all files of a call together. The contexts are a scene's openURLContexts, or
-// the urlContexts of its connection options after a start by the open. Copies each original under its security
-// scope, or moves the copy the system left in Documents/Inbox, into "opened" in the temp directory. Then calls the
-// entry point mobile_platform_opened with those that could be copied, in no order, since the set has none. A URL
-// that is not a file, of a custom scheme, goes unchanged to the URL open listeners (MobilePlatform.addUrlOpenListener).
-// Returns at once, on the main thread.
-void mobile_platform_open_url_contexts(NSSet<UIOpenURLContext *> *contexts);
+// Passes on the files and URLs that another app opened this one with. The contexts are the openURLContexts of a scene,
+// or the urlContexts of its connection options if the open started the app. Returns immediately. Main thread only.
+// Files go to the file open listeners of the image (MobilePlatform.addFileOpenListener), all files of a call together.
+// Each original is copied under its security scope into "opened" in the temp directory. A copy that the system left in
+// Documents/Inbox is moved there instead. The entry point mobile_platform_opened then gets the files that could be
+// copied. Their order is undefined, because a set has no order.
+// A URL that is not a file, such as one with a custom scheme, goes unchanged to the URL open listeners
+// (MobilePlatform.addUrlOpenListener).
+void mobile_platform_handle_open_url_contexts(NSSet<UIOpenURLContext *> *contexts);
 
-// The same for a single URL, of a file or a universal link's (an NSUserActivity's webpageURL). Returns at once, on the
-// main thread for a file and on any thread for other URLs.
-void mobile_platform_open_url(NSURL *url, bool inPlace);
+// The same for a single URL, which is a file or a universal link (the webpageURL of an NSUserActivity). inPlace is the
+// openInPlace option of the URL. The file is copied if it is true and moved if it is false. Other URLs ignore it.
+// Returns immediately. Call it on the main thread for a file, and on any thread for other URLs.
+void mobile_platform_handle_open_url(NSURL *url, bool inPlace);
 
 // The app delegate's calls about remote notifications, for MobilePush of mobilefx-incubator. MobileFxHost's app
 // delegate makes them, and so does glass's after the JavaFX launch, through mobilefx_host.m. A host with an app

@@ -7,9 +7,9 @@ import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.media.MediaView.Fit;
+import us.hebi.mobilefx.media.MediaView.ContentMode;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -25,37 +25,37 @@ public class MediaViewTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void cropKeepsTheRatioForThePrefSize() {
         var player = new MediaPlayer("file:/clip.mp4", 1005);
         var view = new MediaView(player);
-        player.videoSize(1920, 1080);
-        view.setFit(Fit.CROP);
+        player.handleVideoSizeChanged(1920, 1080);
+        view.setContentMode(ContentMode.CROP);
         assertEquals(Orientation.HORIZONTAL, view.getContentBias());
         assertEquals(168.75, view.prefHeight(300));
-        view.setFit(Fit.STRETCH);
+        view.setContentMode(ContentMode.STRETCH);
         assertNull(view.getContentBias());
         assertEquals(1080, view.prefHeight(300));
     }
 
     @Test
     public void prefSizeIsTheMedia() throws Exception {
-        var player = FxTester.runAndWait(() -> new MediaPlayer("file:/clip.mp4", 1001));
-        var view = FxTester.runAndWait(() -> new MediaView(player));
-        var scene = FxTester.showScene(() -> new Scene(new StackPane(view), 300, 400), 300, 400);
-        FxTester.runAndWait(() -> {
-            FxTester.layoutPulse(scene);
+        var player = FxTestToolkit.runAndWait(() -> new MediaPlayer("file:/clip.mp4", 1001));
+        var view = FxTestToolkit.runAndWait(() -> new MediaView(player));
+        var scene = FxTestToolkit.showScene(() -> new Scene(new StackPane(view), 300, 400), 300, 400);
+        FxTestToolkit.runAndWait(() -> {
+            FxTestToolkit.runLayoutPulse(scene);
             assertTrue(view.getStyleClass().containsAll(List.of("native-view", "media-view")));
             assertFalse(view.isInteractive(), "taps go to the nodes over it");
             assertFalse(view.isNativeAccessibility(), "one element with the accessibleText");
             assertEquals(300, view.getWidth(), "the whole area");
             assertNull(view.getContentBias());
 
-            player.videoSize(1920, 1080);
-            FxTester.layoutPulse(scene);
+            player.handleVideoSizeChanged(1920, 1080);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(400, view.getHeight(), "the native letterboxes");
             assertEquals(Orientation.HORIZONTAL, view.getContentBias());
             assertEquals(1920, view.prefWidth(-1));
@@ -101,25 +101,25 @@ public class MediaViewTest {
     @FxTest
     public void fullscreenFollowsThePlatform() {
         var view = new MediaView();
-        assertFalse(view.isFullscreen());
-        assertFalse(view.fullscreenProperty() instanceof BooleanProperty, "read-only");
-        view.enterFullscreen();
-        assertFalse(view.isFullscreen(), "nothing on the desktop");
+        assertFalse(view.isFullScreen());
+        assertFalse(view.fullScreenProperty() instanceof BooleanProperty, "read-only");
+        view.enterFullScreen();
+        assertFalse(view.isFullScreen(), "nothing on the desktop");
 
         var changes = new int[1];
-        view.fullscreenProperty().addListener((obs, was, is) -> changes[0]++);
-        view.fullscreenChanged(true);
-        view.fullscreenChanged(true);
-        assertTrue(view.isFullscreen());
+        view.fullScreenProperty().addListener((obs, was, is) -> changes[0]++);
+        view.handleFullScreenChanged(true);
+        view.handleFullScreenChanged(true);
+        assertTrue(view.isFullScreen());
         assertEquals(1, changes[0]);
-        view.fullscreenChanged(false);
-        assertFalse(view.isFullscreen());
+        view.handleFullScreenChanged(false);
+        assertFalse(view.isFullScreen());
 
-        view.fullscreenChanged(true);
+        view.handleFullScreenChanged(true);
         view.close();
-        assertFalse(view.isFullscreen(), "false again after close");
-        view.fullscreenChanged(true);
-        assertFalse(view.isFullscreen(), "nothing once closed");
+        assertFalse(view.isFullScreen(), "false again after close");
+        view.handleFullScreenChanged(true);
+        assertFalse(view.isFullScreen(), "nothing once closed");
     }
 
     @Test

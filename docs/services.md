@@ -67,11 +67,35 @@ When the system could not carry out a call, the call fails with a `MobileService
 - `UNAVAILABLE`: the phone, its OS version, or the desktop does not have the feature. The incubator services (store, push, notifications, and Bluetooth LE) fail with it wherever `isAvailable()` returns false.
 - `FAILED`: the system tried and did not succeed. The message is the system's, for a log.
 
-A wrong argument or a call in the wrong state, such as a second sign-in while one shows, is a bug in the caller and stays an `IllegalArgumentException` or `IllegalStateException`.
+- `isAvailable()` returns false, permission checks return `DENIED`, and start methods return false.
+- Futures complete right away. The pickers of `MobileFiles` return an empty list, and `MobilePictures.takePicture` and `MobileBrowser.authenticate` return null. `MobileCamera.takePicture` fails with an `IllegalStateException`.
 
 **Time.** Sensor samples and locations carry the time of the system's monotonic clock, `MobilePlatform.clockNanos()`, so they can be related to each other. On a phone this clock is not the same as `System.nanoTime()`. A camera frame carries the system's timestamp and its time source. The source is either the same clock or unknown. Timestamps from an unknown source are only comparable with frames within the same recording.
 
-The JavaFX classes take a `javafx.util.Duration`. The services that do not need JavaFX take a timeout as a `long` and a `TimeUnit`, as `java.util.concurrent` does. Their sample times are `long` nanoseconds on that shared clock. Rates are in Hz or frames per second, as each system defines them.
+### Canceled screens
+
+When the user closes a screen of the system without a result, the future completes normally with an empty list or with null. This applies to the pickers of `MobileFiles`, `MobilePictures.takePicture`, and `MobileBrowser.authenticate`. `MobileCamera.takePicture` shows no screen, so it can't be canceled by the user and only completes with a file or an exception.
+
+### Failures
+
+Problems that an app can check before a call are reported as return values, such as a missing permission or a feature that the phone does not have. Depending on the method this is a `PermissionStatus`, `isAvailable()`, a `start()` that returns false, or a result that is null or empty. A permission request never fails. If the user denies it, the future completes with `DENIED` or `BLOCKED`.
+
+A call that the system could not carry out fails with a `MobileServiceException`. `MobileSecureStorage.putString` and `putBytes` throw it directly. The other calls complete their future with it, possibly wrapped in a `CompletionException`. `getReason()` returns one of the following:
+
+- `NOT_PERMITTED`: the permission is not granted. `checkPermission()` tells whether a request would still ask the user.
+- `DISABLED`: the user turned the feature off in the system settings.
+- `UNAVAILABLE`: the feature does not exist on this phone, on this OS version, or on the desktop. Push, notifications, and Bluetooth LE fail with this reason whenever `isAvailable()` returns false, and the store does so on the desktop.
+- `FAILED`: the system tried and did not succeed. The message comes from the system and is meant for a log.
+
+Mistakes of the caller throw or complete with an `IllegalArgumentException` or `IllegalStateException`. Examples are a wrong argument, or a second sign-in while another one is showing.
+
+### Time
+
+Sensor samples and locations have timestamps of the monotonic clock of the system, so they can be compared with each other. `MobilePlatform.clockNanos()` returns the current time of this clock. On a phone it is not the same clock as `System.nanoTime()`.
+
+A camera frame has a timestamp and the source of the timestamp. The source is either the same clock or unknown. Timestamps from an unknown source can only be compared within the same recording.
+
+The JavaFX classes take a `javafx.util.Duration`. The services work without JavaFX, so they take a timeout as a `long` and a `TimeUnit`, like `java.util.concurrent`. Sample times are `long` nanoseconds, and rates are in Hz or frames per second.
 
 ## What a build declares
 
@@ -84,14 +108,13 @@ Every build writes `target/mobile/mobile-metadata-report.json`, which lists each
 _MobilePlatform_ is the base. It covers what the system reports about the app and the phone.
 
 - **Directories**: `getSupportDirectory()` for files that should stay, `getCacheDirectory()` for files the system may clear, `getTempDirectory()`, and `getDocumentsDirectory()` for the user's files. On iOS the documents can show in the Files app, and on Android the documents directory is the support directory.
-- **App state**: `getAppState()` and `addAppStateListener`, with the states `ACTIVE`, `INACTIVE`, and `BACKGROUND`. A _MobileApplication_ gets the changes through its `foreground`, `active`, `inactive`, and `background` methods. These start only after the app was active once, so an app sent to the background before that gets no `background` call.
+- **App state**: `getAppState()` and `addAppStateListener`, with the states `ACTIVE`, `INACTIVE`, and `BACKGROUND`. A _MobileApplication_ gets the changes through its `onForeground`, `onActive`, `onInactive`, and `onBackground` methods. These start only after the app was active once, so an app sent to the background before that gets no `onBackground` call.
 - **Device and app**: `getDeviceKind()` (phone or tablet), `getDeviceModel()`, `getOsName()`, `getOsVersion()`, `getAppVersion()`, and `getAppBuild()`.
-- **Display**: `getScreenWidth()`, `getScreenHeight()`, `getScreenDensity()`, `getFontScale()`, `isLandscape()`, `getDisplayRotation()`, `isDark()`, `isReducedMotion()`, `isCrossFade()` for iOS's Prefer Cross-Fade Transitions, and `isShowPasswords()` for Android's Show passwords setting, which is always on for iOS. Changes come through `addDisplayListener`. An FX app binds to the properties of `MobileFx` instead.
-- **Power**: `getBatteryLevel()`, `getBatteryState()`, and `getThermalState()`, with `addPowerListener`.
-- **Control**: `setOrientationLock`, `setKeepScreenOn`, `setAppearance`, and `haptic`. The haptics include tap, selection, success, error, and more, and they follow the system's touch feedback setting.
-- **Links and files**: `openUrl` opens a URL in the browser or in the app that the system has for it. `addUrlOpenListener` receives the URLs that open this app, and `addFileOpenListener` receives the files handed over by another app, as copies in the temp directory. The files of one share arrive in one call, as a list. The app still declares the schemes and file types itself, in its manifest and `Info.plist`, as described in [The JavaFX host](host.md).
-- **Formats**: `is24HourFormat()`, and `getDateTimePattern` for iOS's own date patterns.
-- **Language**: on a phone the default locale is the first of the phone's languages declared by the app in `mobile.app.languages`, or English when it declares none, also in an app without JavaFX. The format locale stays the phone's, as [The JavaFX host](host.md) describes.
+- **Display**: `getScreenWidth()`, `getScreenHeight()`, `getScreenDensity()`, `getFontScale()`, `isLandscape()`, `getDisplayRotation()`, `isSystemDark()`, and `isReducedMotion()`. `isCrossFade()` is the "Prefer Cross-Fade Transitions" setting of iOS. `isShowPasswords()` is the "Show passwords" setting of Android and always true on iOS. `addDisplayListener` reports changes. FX apps bind to the properties of `MobileFx` instead.
+- **Power**: `getBatteryLevel()`, `getBatteryState()`, and `getThermalState()`. `addPowerListener` reports changes.
+- **Control**: `setOrientationLock`, `setKeepScreenOn`, `setAppearance`, and `playHaptic`. There are haptics for a tap, a selection, success, an error, and more. On Android they follow the touch feedback setting of the system.
+- **Links and files**: `openUrl` opens a URL in the browser or in the app that is registered for it. `addUrlOpenListener` receives the URLs that open this app. `addFileOpenListener` receives files from other apps as copies in the temp directory, and files that were shared together arrive in a single call. The app has to declare the schemes and file types in its manifest and `Info.plist`, as described in [The JavaFX host](host.md#files-and-links).
+- **Formats**: `is24HourFormat()`, and `getDateTimePattern` for the date and time patterns of iOS.
 
 On the desktop, the support directory is the system's folder for app data under `mobile.app.name`, or the working directory when that property is not set. The documents directory is the user's home. The device getters, `getOsName()`, and `getOsVersion()` are empty, the screen is 0 by 0, and the battery level is NaN. The control calls do nothing, and `openUrl` opens the desktop's browser.
 
@@ -138,7 +161,7 @@ MobileSensors.start(Sensor.ACCELEROMETER, 200);
 while (running) {
     int count = MobileSensors.read(samples, 100, TimeUnit.MILLISECONDS);
     for (int i = 0; i < count; i++) {
-        consume(samples.sensor(i), samples.nanos(i), samples.value(i, 0), samples.value(i, 1), samples.value(i, 2));
+        consume(samples.getSensor(i), samples.getTimestampNanos(i), samples.getValue(i, 0), samples.getValue(i, 1), samples.getValue(i, 2));
     }
 }
 ```
@@ -157,7 +180,7 @@ The preview is a platform view below the app's scene. `CameraView` from `mobilef
 
 ```java
 MobileCamera.requestPermission().thenAcceptAsync(status -> {
-    if (status == PermissionStatus.GRANTED && MobileCamera.startPreview()) {
+    if (status.isGranted() && MobileCamera.startPreview()) {
         content.getChildren().add(new CameraView());
     }
 }, Platform::runLater);
@@ -171,7 +194,21 @@ The preview shows the whole frame letterboxed, and `setPreviewFill(true)` makes 
 
 The module brings Android's `CAMERA` permission and iOS's camera usage description. It also brings `RECORD_AUDIO` and the microphone's usage description when the app records or asks for the microphone. The app sets their wording in its `Info.plist`. The microphone has its own `checkMicrophonePermission()` and `requestMicrophonePermission()`.
 
-On the desktop, `isAvailable()` is false, the permission is `DENIED`, `startPreview()` returns false, `startRecording` throws an `IllegalStateException`, and `takeStill` fails with one.
+`startRecording(file, fps, audio, listener)` records the running camera. `stopRecording()` ends the recording and returns once the file is complete. The listener receives the capture time of every frame in the file. It gets called on the camera thread of the system, so it must not block.
+
+`addFailureListener` reports when a recording could not start or when the camera stops delivering frames. For example, another app may have taken the camera, the permission may have been revoked, or the app went to the background.
+
+### Still pictures
+
+`takePicture(file)` writes a JPEG from the running camera. The pixels are rotated to be upright for the display rotation at the time of the call, so the file has no EXIF rotation. Other metadata such as the capture time, the camera settings, and the location is kept.
+
+The future completes on the camera thread of the system once the file is written. It fails with an `IllegalStateException` if the preview is not running, and with a `MobileServiceException` of reason `FAILED` if the capture failed.
+
+### Permissions
+
+The build adds the `CAMERA` permission on Android and the camera usage description on iOS. If the app records or asks for the microphone, it also adds `RECORD_AUDIO` and the usage description of the microphone. The texts that the user sees can be changed in the `Info.plist` of the app. The microphone has separate methods, `checkMicrophonePermission()` and `requestMicrophonePermission()`.
+
+On the desktop, `isAvailable()` is false, the permission is `DENIED`, and `startPreview()` returns false. `startRecording` reports `INTERNAL` to the failure listeners, and `takePicture` fails with an `IllegalStateException`.
 
 ## MobilePictures
 
@@ -193,7 +230,7 @@ _MobileLocation_ reports the location while the app is in use, at about one fix 
 
 ```java
 MobileLocation.requestPermission().thenAcceptAsync(status -> {
-    MobileLocation.addListener(fix -> show(fix.getLatitude(), fix.getLongitude(), fix.getHorizontalAccuracy()), Platform::runLater);
+    MobileLocation.addLocationListener(fix -> show(fix.getLatitude(), fix.getLongitude(), fix.getHorizontalAccuracy()), Platform::runLater);
     if (!MobileLocation.start()) {
         say("no location: enabled " + MobileLocation.isEnabled() + ", permission " + MobileLocation.checkPermission());
     }
@@ -335,7 +372,7 @@ MobileAudio.requestPermission().thenAccept(status -> {
 
 `start` returns the format given by the system. Its rate may differ from the one requested. The format's processing option selects what the system does to the sound: `RAW` by default, for measurements, or `VOICE` with echo cancellation and noise suppression, for calls. `getReadNanos()` is the capture time of the first frame of the last read, on the `MobilePlatform.clockNanos()` clock. `getDroppedFrames()` counts the frames that did not fit into the ring buffer because the app read too rarely.
 
-When the system ends the capture, for example because a headset was plugged in or out or the audio route changed, the next read restarts it in the same format. A listener from `addListener` is called with the new format when the rate changed, or with null when the restart failed. `read` then returns -1, as it does whenever no capture runs. On iOS an interruption such as a phone call usually ends the capture this way, because the call still holds the microphone when the next read tries to restart it. The app starts the capture again later.
+When the system ends the capture, for example because a headset was plugged in or out or the audio route changed, the next read restarts it in the same format. A listener from `addFormatListener` is called with the new format when the rate changed, or with null when the restart failed. `read` then returns -1, as it does whenever no capture runs. On iOS an interruption such as a phone call usually ends the capture this way, because the call still holds the microphone when the next read tries to restart it. The app starts the capture again later.
 
 `record(file, encoding)` writes the running capture into a file while the app keeps reading. It uses the capture's format and does not start a capture of its own. Only one recording runs at a time:
 
@@ -464,16 +501,16 @@ _MobileNotifications_ schedules local notifications shown by the system at a giv
 
 ```java
 MobileNotifications.requestPermission().thenAccept(status -> { ... });
-MobileNotifications.schedule(LocalNotification.builder().id("tea").title("Tea").body("It is ready")
-        .time(Instant.now().plus(Duration.ofMinutes(4))).payload("tea").build());
+MobileNotifications.schedule(LocalNotification.builder().setId("tea").setTitle("Tea").setBody("It is ready")
+        .setTime(Instant.now().plus(Duration.ofMinutes(4))).setPayload("tea").build());
 MobileNotifications.addTapListener((id, payload) -> open(payload), Platform::runLater);
 ```
 
 The id identifies a notification for `cancel(id)` and `getPending()`, and scheduling a pending id replaces that notification. A time in the past shows the notification right away. `schedule` never asks for the permission. Without the permission its future fails with `NOT_PERMITTED`, and while `isEnabled()` is false it fails with `DISABLED`. Android 13 and later ask for `POST_NOTIFICATIONS`. Below 13 there is nothing to ask, and `isEnabled()`, the user's switch for the app, is the only sign that notifications show. iOS asks for alerts and sounds, without badges.
 
-The tap that started the app is the launch tap. `getLaunchTap()` in `main` returns it once, with the notification's id and payload, and null after that. Later taps go to the tap listeners. Taps that arrive before the first listener is added wait for it, like the URLs of `addUrlOpenListener`. Each tap reaches the app once, through one of the two.
+The tap that started the app is the launch tap. `takeLaunchTap()` in `main` returns it once, with the notification's id and payload, and null after that. Later taps go to the tap listeners. Taps that arrive before the first listener is added wait for it, like the URLs of `addUrlOpenListener`. Each tap reaches the app once, through one of the two.
 
-On Android the notification opens the app's launch activity directly, and `MobileHost.opened` passes the tap on, as it does for a URL. The activity is opened with `CLEAR_TOP` and `SINGLE_TOP`, so a running activity gets the tap in `onNewIntent` instead of starting again. Whatever the app shows on top of it closes, so an open picker or permission request ends as cancelled or denied.
+On Android the notification opens the app's launch activity directly, and `MobileHost.deliverIntent` passes the tap on, as it does for a URL. The activity is opened with `CLEAR_TOP` and `SINGLE_TOP`, so a running activity gets the tap in `onNewIntent` instead of starting again. Whatever the app shows on top of it closes, so an open picker or permission request ends as cancelled or denied.
 
 On iOS the platform becomes the notification center's delegate when the image starts. To get the launch tap it must do so before the launch ends, so a host with its own `main.swift` starts the image in `didFinishLaunching`, as `MobileFxHost` does. iOS also shows a notification as a banner while the app is in front.
 
@@ -483,7 +520,35 @@ On Android a notification goes to a channel, and the user switches notifications
 
 Android keeps the pending notifications in the app's preferences and schedules them again after a reboot, an app update, and a change of the clock or the time zone. This uses a receiver declared by the build together with `RECEIVE_BOOT_COMPLETED`. Neither the rescheduling nor showing a notification starts the image. A force stop drops the alarms, and they come back with the next start of the app or the phone. Repeats, actions, badges, images, and grouping are not supported yet.
 
-On the desktop `isAvailable()` is false, `schedule` fails with `UNAVAILABLE`, `getPending()` is empty and `cancel` does nothing.
+`getAndClearLaunchTap()` returns the id and the payload of the tap that opened the app. It returns the tap only once, and null if there is none. An app typically calls it in `main`.
+
+Later taps go to the tap listeners. Taps that arrive before the first listener was added are kept for it, like the URLs of `addUrlOpenListener`. If several taps are waiting, `getAndClearLaunchTap()` returns the latest one and drops the others.
+
+On Android the tap opens the launch activity, and `MobileHost.deliverIntent` passes the tap on, like it does for a URL. A running activity stays, but everything on top of it is closed. For example, an open picker or permission request ends as canceled or denied.
+
+On iOS the platform becomes the delegate of the notification center when the image starts. A host with a custom `main.swift` has to start the image in `didFinishLaunching`, as `MobileFxHost` does. Otherwise the launch tap gets lost.
+
+#### Exact times on Android
+
+By default Android shows a notification within a few minutes of the given time, also in Doze. A notification with `setExact(true)` is shown on time if `canScheduleExact()` is true when it gets scheduled. iOS always shows notifications on time.
+
+On Android 12 and later, exact times need the `SCHEDULE_EXACT_ALARM` permission. Android 12 and 13 grant it when the app is installed, and Android 14 denies it for new installs. The user can grant it on the page that `openExactAlarmSettings()` opens. Revoking it drops the exact alarms of the app.
+
+The build only declares the permission for apps that call `setExact`, `canScheduleExact`, or `openExactAlarmSettings`. It never declares `USE_EXACT_ALARM`, which Play reserves for alarm clocks and calendars.
+
+#### Channels on Android
+
+Every notification on Android belongs to a channel, and users can turn each channel on or off. `createChannel(id, name, importance)` creates one, and `LocalNotification.Builder.setChannel(id)` selects it. The importance can't be changed later.
+
+Notifications without a channel go to a default channel that the first schedule creates. It has the English name "Notifications", because the platform has no translations.
+
+#### Icon on Android
+
+The small icon is the drawable `mobile_notification_icon` in `res/drawable` of the app. It has to be a white shape on a transparent background. Without it Android shows the app icon as a white square, and the app logs this once.
+
+The drawable is only looked up by name, so a release build that shrinks resources would remove it. To keep it, list it in `res/raw/keep.xml` with `tools:keep="@drawable/mobile_notification_icon"`.
+
+On the desktop, `isAvailable()` is false, `schedule` fails with `UNAVAILABLE`, `getPending()` is empty, and `cancel` does nothing.
 
 ### MobilePush
 
@@ -498,11 +563,26 @@ MobilePush.addMessageListener(message -> show(message.getData()), Platform::runL
 
 Data messages reach the app on Android also in the background. A message that arrives while the image is not running, because the app was killed but not force stopped, is kept and goes to the first message listener at the next start. On iOS a data message is a background push: `content-available` 1 with the `apns-push-type` background. It reaches the app while it runs, in the background only with `remote-notification` in the app's `UIBackgroundModes`, and iOS throttles them.
 
-The system shows a message with a notification while the app is not in front. Such a message reaches the app only when the user taps the notification, as a `PushMessage` with `isTapped()`. While the app is in front, such a message goes to the listeners and nothing is shown. The tapped message that started the app is the launch message. `getLaunchMessage()` returns it once, like `getLaunchTap()`.
+The system shows a message with a notification while the app is not in front. Such a message reaches the app only when the user taps the notification, as a `PushMessage` with `isTapped()`. While the app is in front, such a message goes to the listeners and nothing is shown. The tapped message that started the app is the launch message. `takeLaunchMessage()` returns it once, like `takeLaunchTap()`.
 
-On Android the tap opens the launch activity and `MobileHost.opened` passes it on. A link in the notification goes on to the URL open listeners. On iOS the notification center's delegate, shared with `MobileNotifications`, passes the tap on. Firebase opens the launch activity with `FLAG_ACTIVITY_CLEAR_TOP`. The library cannot change that. An app with push therefore needs `android:launchMode="singleTask"` or `singleTop` on its launch activity, as the services example has. Otherwise a tap while the app runs creates the activity again and restarts JavaFX in it. A tapped message has a title and a body only on iOS. On Android Firebase hands over only the data.
+On Android the tap opens the launch activity and `MobileHost.deliverIntent` passes it on. A link in the notification goes on to the URL open listeners. On iOS the notification center's delegate, shared with `MobileNotifications`, passes the tap on. Firebase opens the launch activity with `FLAG_ACTIVITY_CLEAR_TOP`. The library cannot change that. An app with push therefore needs `android:launchMode="singleTask"` or `singleTop` on its launch activity, as the services example has. Otherwise a tap while the app runs creates the activity again and restarts JavaFX in it. A tapped message has a title and a body only on iOS. On Android Firebase hands over only the data.
 
-Android needs the app's Firebase project, but not the google-services plugin or its JSON file. Four values of the project's `google-services.json` go into the image build arguments:
+#### Data messages
+
+- Android: data messages also reach the app in the background. If a message arrives while the image is not running, it is kept for the first message listener at the next start. This does not work after a force stop.
+- iOS: a data message is a background push with `content-available` 1 and the `apns-push-type` background. It only reaches a running app. In the background this also requires `remote-notification` in the `UIBackgroundModes` of the app, and iOS throttles these messages.
+
+#### Messages with a notification
+
+If the app is in front, the message goes to the listeners and nothing is shown. Otherwise the system shows the notification, and the message only reaches the app if the user taps on it. `isTapped()` is true for such a `PushMessage`.
+
+`getAndClearLaunchMessage()` returns the tapped message that opened the app. It returns the message only once, like `getAndClearLaunchTap()`. On Android a tapped message only contains the data, because Firebase does not provide the title and the body. A link in the notification goes to the URL open listeners.
+
+#### Setup for Android
+
+An app with push needs `android:launchMode="singleTask"` or `singleTop` on its launch activity, as in `example-services`. Otherwise a tap while the app is running creates the activity again and restarts JavaFX. The reason is that Firebase opens the launch activity with `FLAG_ACTIVITY_CLEAR_TOP`, which the library can't change.
+
+The app also needs a Firebase project, but not the google-services plugin or the JSON file. Four values from the `google-services.json` of the project go into the image build arguments:
 
 - `mobilesdk_app_id` as `-Dmobile.push.firebase.applicationId`
 - `current_key` as `-Dmobile.push.firebase.apiKey`

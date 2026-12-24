@@ -30,10 +30,10 @@ public final class MobileFxLauncher {
         }
         HostApplication.app = app;
         HostApplication.systemSettings = HostBridge::setSystemSettings;
-        GtkTouch.prepare();
+        GtkTouch.setTouchProperties();
         if (DesktopKeyboard.isEnabled()) {
             HostBridge.setSystemKeyboard();
-            TextInput.watch();
+            TextInput.install();
         }
         Application.launch(HostApplication.class, args);
     }
@@ -44,13 +44,13 @@ public final class MobileFxLauncher {
     private static void launch(Class<?> mainClass) throws ReflectiveOperationException {
         if (MobilePlatform.isAndroid()) {
             setAndroidProperties();
-            AndroidStageBounds.watch();
-            TextInput.watch();
-            ScreenReader.watch();
+            AndroidStageBounds.install();
+            TextInput.install();
+            ScreenReader.install();
         } else if (MobilePlatform.isIos()) {
             setIosProperties();
-            TextInput.watch();
-            ScreenReader.watch();
+            TextInput.install();
+            ScreenReader.install();
         }
         // MobileLinkFeature registers the image's main class and its main
         mainClass.getMethod("main", String[].class).invoke(null, (Object) new String[0]);

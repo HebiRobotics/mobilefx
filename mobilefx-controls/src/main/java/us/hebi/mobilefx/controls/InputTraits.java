@@ -6,10 +6,14 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The software keyboard's settings of a node, after UIKit's UITextInputTraits: which keys it offers, its return key,
- * corrections, capitalization, what the system fills in, and whether iOS shows a bar with Done over the keys. The host
- * reads them each time the node gets the focus, so a change takes effect from the next time. In FXML they are
- * attributes of the node, as GridPane's are, for example {@code <TextField InputTraits.keyboard="NUMBER"/>}.
+ * Settings for the software keyboard of a node: the keys, the return key, corrections, capitalization, autofill, and
+ * whether iOS shows a bar with a Done button above the keys. The host reads the settings each time the node gets the
+ * focus, so a change takes effect the next time.
+ * <p>
+ * In FXML the settings are attributes of the node, like the ones of GridPane, for example
+ * {@code <TextField InputTraits.keyboardType="NUMBER"/>}.
+ * <p>
+ * Similar to UITextInputTraits in UIKit.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -21,7 +25,7 @@ public final class InputTraits {
      * The keys a software keyboard offers for a node's text. They do not limit what the node accepts
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
-    public enum Keys {
+    public enum KeyboardType {
         /**
          * No software keyboard, for a node with the app's own keys
          */
@@ -133,16 +137,16 @@ public final class InputTraits {
      * password field. A control whose text is a number, a date, or a code sets its own, such as an editable Spinner, a
      * DatePicker, a OneTimeCodeField, and a field with one of the InputMasks.
      */
-    public static void setKeyboard(Node node, Keys keys) {
+    public static void setKeyboardType(Node node, KeyboardType keys) {
         if (keys != null) {
-            node.getProperties().put(Keys.class, keys);
+            node.getProperties().put(KeyboardType.class, keys);
         } else {
-            node.getProperties().remove(Keys.class);
+            node.getProperties().remove(KeyboardType.class);
         }
     }
 
-    public static Keys getKeyboard(Node node) {
-        return node.getProperties().get(Keys.class) instanceof Keys set ? set : null;
+    public static KeyboardType getKeyboardType(Node node) {
+        return node.getProperties().get(KeyboardType.class) instanceof KeyboardType set ? set : null;
     }
 
     /**
@@ -162,7 +166,7 @@ public final class InputTraits {
 
     /**
      * Whether a node's keyboard corrects and predicts words, UIKit's autocorrectionType and Compose's
-     * autoCorrectEnabled. Null for the default, which is on for {@link Keys#TEXT} and off for all other keys. Off also
+     * autoCorrectEnabled. Null for the default, which is on for {@link KeyboardType#TEXT} and off for all other keys. Off also
      * turns off iOS's spell checking, smart quotes, and dashes, and Android's suggestions.
      */
     public static void setAutocorrect(Node node, Boolean autocorrect) {
@@ -179,7 +183,7 @@ public final class InputTraits {
 
     /**
      * What a node's keyboard starts in upper case, null for the default. The default is
-     * {@link Capitalization#CHARACTERS} for {@link Keys#CHARACTERS}. For {@link Keys#TEXT} it is the platform's:
+     * {@link Capitalization#CHARACTERS} for {@link KeyboardType#CHARACTERS}. For {@link KeyboardType#TEXT} it is the platform's:
      * sentences on iOS, and none on Android as in Compose. Android capitalizes the text keys only.
      */
     public static void setCapitalization(Node node, Capitalization capitalization) {
@@ -195,8 +199,8 @@ public final class InputTraits {
     }
 
     /**
-     * What a node's text is, null for the default. The keys {@link Keys#PASSWORD}, {@link Keys#PHONE},
-     * {@link Keys#EMAIL}, {@link Keys#URL}, and {@link Keys#ONE_TIME_CODE} set their own, the others none. iOS offers
+     * What a node's text is, null for the default. The keys {@link KeyboardType#PASSWORD}, {@link KeyboardType#PHONE},
+     * {@link KeyboardType#EMAIL}, {@link KeyboardType#URL}, and {@link KeyboardType#ONE_TIME_CODE} set their own, the others none. iOS offers
      * saved passwords only to an app with the associated domains entitlement of its website.
      */
     public static void setContentType(Node node, ContentType contentType) {
@@ -212,21 +216,24 @@ public final class InputTraits {
     }
 
     /**
-     * A bar over a node's software keyboard with Done, which puts the keyboard down and leaves the focus as set by
-     * {@link #setBlurOnKeyboardHide}. iOS only, since Android's keyboards have their action key. Null for the default,
-     * which shows the bar for the keys without a return key: {@link Keys#NUMBER}, {@link Keys#DECIMAL},
-     * {@link Keys#PHONE}, and {@link Keys#ONE_TIME_CODE}. On the iPad the last has the full keyboard and no bar.
+     * Sets whether the software keyboard on iOS has a bar with a Done button above the keys. Done closes the keyboard,
+     * and {@link #setClearFocusOnKeyboardHide} sets whether the node also loses the focus. Android ignores this setting
+     * because the keyboards already have an action key.
+     * <p>
+     * Null resets it to the default, which shows the bar for the keys without a return key:
+     * {@link KeyboardType#NUMBER}, {@link KeyboardType#DECIMAL}, {@link KeyboardType#PHONE}, and
+     * {@link KeyboardType#ONE_TIME_CODE}. The iPad shows the full keyboard for a one-time code, so there is no bar.
      */
-    public static void setKeyboardAccessory(Node node, Boolean accessory) {
+    public static void setKeyboardDoneBar(Node node, Boolean accessory) {
         if (accessory != null) {
-            node.getProperties().put(KEYBOARD_ACCESSORY, accessory);
+            node.getProperties().put(KEYBOARD_DONE_BAR, accessory);
         } else {
-            node.getProperties().remove(KEYBOARD_ACCESSORY);
+            node.getProperties().remove(KEYBOARD_DONE_BAR);
         }
     }
 
-    public static Boolean getKeyboardAccessory(Node node) {
-        return node.getProperties().get(KEYBOARD_ACCESSORY) instanceof Boolean set ? set : null;
+    public static Boolean getKeyboardDoneBar(Node node) {
+        return node.getProperties().get(KEYBOARD_DONE_BAR) instanceof Boolean set ? set : null;
     }
 
     /**
@@ -235,7 +242,7 @@ public final class InputTraits {
      * responder with its keyboard. It is off for Android, where the field keeps the focus. A messenger's composer
      * on Android sets it to true, for example. Read when the keyboard goes down.
      */
-    public static void setBlurOnKeyboardHide(Node node, Boolean blur) {
+    public static void setClearFocusOnKeyboardHide(Node node, Boolean blur) {
         if (blur != null) {
             node.getProperties().put(BLUR_ON_KEYBOARD_HIDE, blur);
         } else {
@@ -243,13 +250,13 @@ public final class InputTraits {
         }
     }
 
-    public static Boolean getBlurOnKeyboardHide(Node node) {
+    public static Boolean getClearFocusOnKeyboardHide(Node node) {
         return node.getProperties().get(BLUR_ON_KEYBOARD_HIDE) instanceof Boolean set ? set : null;
     }
 
     static boolean blursOnKeyboardHide(Node node) {
-        Boolean set = getBlurOnKeyboardHide(node);
-        return set != null ? set : MobileTheme.getPlatform() == MobileOs.IOS;
+        Boolean set = getClearFocusOnKeyboardHide(node);
+        return set != null ? set : MobileTheme.getPlatform().isIos();
     }
 
     /**
@@ -271,9 +278,9 @@ public final class InputTraits {
         return node.getProperties().get(KEYBOARD_DISMISS_MODE) instanceof KeyboardDismissMode set ? set : null;
     }
 
-    static KeyboardDismissMode keyboardDismissMode(Node node) {
+    static KeyboardDismissMode getEffectiveKeyboardDismissMode(Node node) {
         KeyboardDismissMode set = getKeyboardDismissMode(node);
-        return set != null ? set : MobileTheme.getPlatform() == MobileOs.IOS ? KeyboardDismissMode.ON_DRAG : KeyboardDismissMode.NONE;
+        return set != null ? set : MobileTheme.getPlatform().isIos() ? KeyboardDismissMode.ON_DRAG : KeyboardDismissMode.NONE;
     }
 
     /**
@@ -332,7 +339,7 @@ public final class InputTraits {
     private InputTraits() {
     }
 
-    private static final Object KEYBOARD_ACCESSORY = new Object(); // in a node's properties
+    private static final Object KEYBOARD_DONE_BAR = new Object(); // in the properties of a node
     private static final Object AUTOCORRECT = new Object();
     private static final Object BLUR_ON_KEYBOARD_HIDE = new Object();
     private static final Object KEYBOARD_DISMISS_MODE = new Object();

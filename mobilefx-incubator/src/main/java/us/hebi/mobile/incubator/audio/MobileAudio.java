@@ -95,11 +95,11 @@ public final class MobileAudio {
         Objects.requireNonNull(format, "format");
         synchronized (LOCK) {
             stop();
-            if (MobilePlatform.isMobile() && checkPermission() != PermissionStatus.GRANTED) {
+            if (MobilePlatform.isMobile() && !checkPermission().isGranted()) {
                 return null;
             }
             requested = format;
-            started = open(format);
+            started = startCapture(format);
             return started;
         }
     }
@@ -138,13 +138,13 @@ public final class MobileAudio {
         Objects.requireNonNull(encoding, "encoding");
         AudioFormat format;
         synchronized (LOCK) {
-            format = recordable();
+            format = getRecordableFormat();
         }
         // an encoder takes tens of ms to open, and reads need not wait for it
-        AudioSink sink = open(file, format, encoding);
+        AudioSink sink = openSink(file, format, encoding);
         synchronized (LOCK) {
             try {
-                if (!format.equals(recordable())) {
+                if (!format.equals(getRecordableFormat())) {
                     throw new IllegalStateException("the capture changed to " + started + " while " + file + " opened");
                 }
                 AudioRecording opened = new AudioRecording(file, format, encoding, sink);
@@ -182,12 +182,12 @@ public final class MobileAudio {
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for the
      *                 thread that noticed
      */
-    public static void addListener(FormatListener listener, Executor executor) {
+    public static void addFormatListener(FormatListener listener, Executor executor) {
         listeners.add(listener, executor);
     }
 
     /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
-    public static void removeListener(FormatListener listener) {
+    public static void removeFormatListener(FormatListener listener) {
         listeners.remove(listener);
     }
 
@@ -221,7 +221,7 @@ public final class MobileAudio {
                     return -1;
                 }
                 if (interrupted0() != 0) {
-                    changed = reopen();
+                    changed = restartCapture();
                 }
                 now = started;
                 if (now != null) {
@@ -233,7 +233,7 @@ public final class MobileAudio {
                 }
             }
             if (changed) {
-                tell(now);
+                notifyFormatListeners(now);
             }
             if (now == null) {
                 return -1;
@@ -264,8 +264,8 @@ public final class MobileAudio {
         }
     }
 
-    // With LOCK: the running capture's format, when nothing else records
-    private static AudioFormat recordable() {
+    // With LOCK: the format of the running capture. Fails if another recording is open
+    private static AudioFormat getRecordableFormat() {
         if (started == null) {
             throw new IllegalStateException("no capture running");
         }
@@ -276,11 +276,11 @@ public final class MobileAudio {
     }
 
     // The sink of a recording, on the caller's thread
-    private static AudioSink open(Path file, AudioFormat format, AudioRecording.Encoding encoding) {
+    private static AudioSink openSink(Path file, AudioFormat format, AudioRecording.Encoding encoding) {
         if (encoding == AudioRecording.Encoding.AAC && !MobilePlatform.isMobile()) {
             throw new MobileServiceException(Reason.UNAVAILABLE, "the desktop has no AAC encoder");
         }
-        if (encoding == AudioRecording.Encoding.AAC && !AacSink.hasRate(format.getSampleRate())) {
+        if (encoding == AudioRecording.Encoding.AAC && !AacSink.isSupportedRate(format.getSampleRate())) {
             throw new MobileServiceException(Reason.UNAVAILABLE, "AAC has no rate of " + format.getSampleRate() + " Hz");
         }
         try {
@@ -297,7 +297,7 @@ public final class MobileAudio {
         boolean more;
         synchronized (LOCK) {
             if (taking == recording && taking.isRecording() && interrupted0() != 0) {
-                changed = reopen();
+                changed = restartCapture();
                 now = started;
             }
             taking.kept.flip();
@@ -308,14 +308,14 @@ public final class MobileAudio {
                 int channels = taking.getFormat().getChannels();
                 int frames = readRecorded(into, into.remaining() / channels, channels);
                 into.position(into.position() + frames * channels);
-                taking.dropped(recordDropped0());
+                taking.setDroppedFrames(recordDropped0());
             }
             if (taking.isPaused()) {
                 into.clear().limit(0);
             }
         }
         if (changed) {
-            tell(now);
+            notifyFormatListeners(now);
         }
         return more;
     }
@@ -329,8 +329,8 @@ public final class MobileAudio {
         }
     }
 
-    // A recording's close after its thread finished, so another may start
-    static void closed(AudioRecording closing) {
+    // Called once a recording is closed and its thread is done, so that another recording may start
+    static void releaseRecording(AudioRecording closing) {
         synchronized (LOCK) {
             if (closing == recording) {
                 recording = null;
@@ -343,7 +343,7 @@ public final class MobileAudio {
         if (recording != null && recording.isRecording()) {
             recordEnd0();
             keepRecorded();
-            recording.ended();
+            recording.markEnded();
         }
     }
 
@@ -356,34 +356,34 @@ public final class MobileAudio {
             int channels = recording.getFormat().getChannels();
             int frames = readRecorded(kept, kept.remaining() / channels, channels);
             kept.position(kept.position() + frames * channels);
-            recording.lost(recordSkip0());
-            recording.dropped(recordDropped0());
+            recording.addLostFrames(recordSkip0());
+            recording.setDroppedFrames(recordDropped0());
         }
     }
 
     // With LOCK: the format the system gave, null when it did not start
-    private static AudioFormat open(AudioFormat format) {
+    private static AudioFormat startCapture(AudioFormat format) {
         int sampleRate = start0(format.getSampleRate(), format.getChannels(), format.getProcessing().ordinal());
         return sampleRate > 0 ? new AudioFormat(sampleRate, format.getChannels(), format.getProcessing()) : null;
     }
 
-    // With LOCK: starts the capture again after the system ended it. True when the format changed and the listeners
-    // are to be told outside LOCK. A recording continues in the same format and ends in another
-    static boolean reopen() {
+    // With LOCK: starts the capture again after the system ended it. Returns true if the format changed, and the caller
+    // then notifies the listeners outside of LOCK. A recording continues in the same format and ends in another
+    static boolean restartCapture() {
         AudioFormat before = started;
         stop0();
         keepRecorded();
-        AudioFormat now = open(requested);
+        AudioFormat now = startCapture(requested);
         started = now;
         if (recording != null && recording.isRecording() && !recording.getFormat().equals(now)) {
             recordEnd0();
-            recording.ended();
+            recording.markEnded();
         }
         return !Objects.equals(before, now);
     }
 
     // Without LOCK, so a listener may call into MobileAudio and close a recording
-    private static void tell(AudioFormat now) {
+    private static void notifyFormatListeners(AudioFormat now) {
         listeners.deliver(listener -> listener.onFormat(now));
     }
 
@@ -419,7 +419,7 @@ public final class MobileAudio {
 
     static final Object LOCK = new Object();
     private static final long POLL_NANOS = 1_000_000;
-    private static final MobilePermission ANDROID_MICROPHONE = MobilePermission.android("android.permission.RECORD_AUDIO");
+    private static final MobilePermission ANDROID_MICROPHONE = MobilePermission.ofAndroid("android.permission.RECORD_AUDIO");
     private static final MobilePermission IOS_MICROPHONE = MobilePermission.of(() -> permission0(), request -> request0(request));
     private static final Listeners<FormatListener> listeners = new Listeners<>();
     private static AudioFormat requested;
@@ -445,12 +445,12 @@ public final class MobileAudio {
 
     // Copies up to frames out of the ring and returns their number
     private static int read0(VoidPointer samples, int frames) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static long readNanos0() {
-        return DesktopAudioLine.readNanos();
+        return DesktopAudioLine.getReadNanos();
     }
 
     private static long droppedFrames0() {
@@ -474,7 +474,7 @@ public final class MobileAudio {
 
     // Copies up to frames out of the file ring and returns their number
     private static int recordRead0(VoidPointer samples, int frames) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
@@ -490,19 +490,19 @@ public final class MobileAudio {
 
     // The memory of a direct buffer, freed with the buffer
     static long address0(ShortBuffer direct) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // iOS only: the ordinal of PermissionStatus
     private static int permission0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return PermissionStatus.GRANTED.ordinal();
     }
 
     // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows
     private static int request0(long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 1;
     }
 
@@ -538,7 +538,7 @@ final class MobileAudioSubstitutions {
     private static native long droppedFrames0();
 
     @Substitute
-    @CFunction("mobile_audio_interrupted")
+    @CFunction("mobile_audio_is_interrupted")
     private static native int interrupted0();
 
     @Substitute
@@ -558,7 +558,7 @@ final class MobileAudioSubstitutions {
     private static native long recordDropped0();
 
     @Substitute
-    @CFunction("mobile_audio_record_skip")
+    @CFunction("mobile_audio_record_discard")
     private static native long recordSkip0();
 
     @Substitute
@@ -588,7 +588,7 @@ final class MobileAudioIos {
     private static native int permission0();
 
     @Substitute
-    @CFunction("mobile_audio_request")
+    @CFunction("mobile_audio_request_permission")
     private static native int request0(long request);
 
 }

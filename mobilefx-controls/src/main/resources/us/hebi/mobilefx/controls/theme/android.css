@@ -3257,7 +3257,7 @@ Text {
   -fx-text-fill: -color-on-secondary-container;
 }
 
-.shell:compact .top-app-bar > .title {
+.shell:compact-height .top-app-bar > .title {
   -fx-min-height: 48px;
 }
 
@@ -4836,11 +4836,11 @@ Text {
 }
 
 .combo-box, .choice-box {
-  -mobile-width: widest;
+  -mobile-sizing-strategy: widest;
 }
 
 .combo-box:editable {
-  -mobile-width: widest;
+  -mobile-sizing-strategy: widest;
 }
 
 .context-menu .menu-item:disabled > .label {
@@ -5301,7 +5301,7 @@ Text {
 }
 
 .snackbar {
-  -mobile-side: bottom;
+  -mobile-snackbar-side: bottom;
   -color-snackbar-bg: -color-inverse-surface;
   -color-snackbar-fg: -color-inverse-on-surface;
   -color-snackbar-action: -color-inverse-primary;
@@ -5717,17 +5717,17 @@ Text {
   -fx-text-fill: -color-content-disabled;
 }
 
-.color-grid > .outline {
+.color-grid-picker > .outline {
   -fx-border-color: -color-outline;
   -fx-border-width: 1px;
   -fx-border-insets: -1px;
 }
 
-.color-grid > .swatch {
+.color-grid-picker > .swatch {
   -fx-pref-width: 28px;
   -fx-pref-height: 28px;
 }
-.color-grid > .swatch:selected {
+.color-grid-picker > .swatch:selected {
   -fx-border-color: -color-surface, -color-on-surface;
   -fx-border-width: 2px, 2px;
   -fx-border-insets: 2px, 0;
@@ -5877,7 +5877,7 @@ Text {
 }
 .date-picker {
   -fx-skin: "us.hebi.mobilefx.controls.CalendarDatePickerSkin";
-  -mobile-width: widest;
+  -mobile-sizing-strategy: widest;
 }
 
 .scene-dialog.date-picker-dialog > .dialog-pane {
@@ -7421,7 +7421,7 @@ Text {
     -color-keyboard-callout-shadow: transparent;
   }
 }
-.slow-paths-overlay > .label {
+.slow-path-outlines > .label {
   -fx-font-size: 10px;
   -fx-text-fill: white;
   -fx-background-color: #D32F2F;

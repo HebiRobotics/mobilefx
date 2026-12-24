@@ -56,7 +56,7 @@ final class ProgressLoop {
         };
         showing = control.sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
         showing.addListener(update);
-        treeVisible = treeVisible(control);
+        treeVisible = createTreeVisibleBinding(control);
         treeVisible.addListener(update);
         running.addListener(update);
         // the skin places its parts in its first layout, as it is not done constructing yet
@@ -66,7 +66,7 @@ final class ProgressLoop {
     /**
      * Of the cycle from 0 to 1, only meaningful while running
      */
-    double fraction() {
+    double getFraction() {
         return fraction;
     }
 
@@ -77,7 +77,7 @@ final class ProgressLoop {
     /**
      * The duration of one cycle
      */
-    Duration cycle() {
+    Duration getCycle() {
         return transition.getCycleDuration();
     }
 
@@ -99,10 +99,10 @@ final class ProgressLoop {
         running.removeListener(update);
     }
 
-    // the node and every parent above it, the stock skins' treeShowing without NodeHelper
-    private static ObservableValue<Boolean> treeVisible(Node node) {
+    // whether the node and all parents are visible, similar to treeShowing in the stock skins but without NodeHelper
+    private static ObservableValue<Boolean> createTreeVisibleBinding(Node node) {
         return node.visibleProperty().flatMap(visible -> visible
-                ? node.parentProperty().flatMap(ProgressLoop::treeVisible).orElse(true)
+                ? node.parentProperty().flatMap(ProgressLoop::createTreeVisibleBinding).orElse(true)
                 : null).orElse(false);
     }
 

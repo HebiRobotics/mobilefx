@@ -255,10 +255,10 @@ public final class MobileConnectivity {
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onState(IsolateThread thread, int flags) {
-        update(NetworkState.of(flags));
+        deliverState(NetworkState.of(flags));
     }
 
-    static void update(NetworkState state) {
+    static void deliverState(NetworkState state) {
         synchronized (lock) {
             // a state that was on its way when the last listener was removed
             if (listeners.isEmpty()) {
@@ -291,13 +291,13 @@ public final class MobileConnectivity {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // The bits of NetworkState.of, -1 when iOS had no path in time. On the desktop from the network interfaces
     private static int state0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         try {
             Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
             while (interfaces != null && interfaces.hasMoreElements()) {
@@ -313,11 +313,11 @@ public final class MobileConnectivity {
     }
 
     private static void start0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void stop0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }

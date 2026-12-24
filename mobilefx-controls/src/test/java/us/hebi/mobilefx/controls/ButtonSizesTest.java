@@ -15,7 +15,7 @@ import javafx.scene.paint.Paint;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -33,14 +33,14 @@ public class ButtonSizesTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void smallAndLargeCapsules() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
-                boolean ios = platform == MobileOs.IOS;
+            FxTestToolkit.runAndWait(() -> {
+                boolean ios = platform.isIos();
                 var regular = new Button("Regular");
                 var small = new Button("Small");
                 small.getStyleClass().add("small");
@@ -71,11 +71,11 @@ public class ButtonSizesTest {
     // UIButton.Configuration's title wraps at the word when the button gets less than its one-line width, AX5 here
     @FxTest
     public void titleWrapsInANarrowColumn() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var button = new Button("Press and hold for a preview");
             var root = new VBox(button);
             var scene = new Scene(root, 200, 600);
-            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.IOS, 3.12));
+            scene.setUserAgentStylesheet(FontScaleStylesheet.of(MobileOs.IOS, 3.12));
             root.applyCss();
             root.applyCss();
             root.layout();
@@ -90,26 +90,26 @@ public class ButtonSizesTest {
     // at the default text size and the largest: the bar gives them their width and squeezes the title
     @FxTest
     public void barTextButtonsStayOnOneLine() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                for (double scale : new double[]{1, platform == MobileOs.IOS ? 3.12 : 2}) {
+                for (double scale : new double[]{1, platform.isIos() ? 3.12 : 2}) {
                     var bar = new TopAppBar("A long title for the selected items");
                     var cancel = new Button("Cancel");
                     cancel.getStyleClass().add(Styles.FLAT);
                     var delete = new Button("Delete");
                     delete.getStyleClass().add(Styles.FLAT);
-                    bar.setNavigation(cancel);
+                    bar.setNavigationIcon(cancel);
                     bar.getActions().add(delete);
                     var root = new VBox(bar);
                     var scene = new Scene(root, 320, 700);
-                    scene.setUserAgentStylesheet(FontScaleSheet.of(platform, scale));
+                    scene.setUserAgentStylesheet(FontScaleStylesheet.of(platform, scale));
                     root.applyCss();
                     root.applyCss();
                     root.layout();
                     for (Button button : new Button[]{cancel, delete}) {
                         String name = platform + " " + scale + " " + button.getText();
                         var text = (Text) button.lookup(".text");
-                        var bounds = bar.sceneToLocal(Nodes.sceneBounds(button));
+                        var bounds = bar.sceneToLocal(Nodes.getSceneBounds(button));
                         assertTrue(button.isVisible(), name);
                         assertTrue(text.getLayoutBounds().getHeight() < 2 * button.getFont().getSize(), name + " height " + text.getLayoutBounds().getHeight());
                         assertEquals(button.prefHeight(-1), button.prefHeight(button.getWidth()), 0.5, name);
@@ -123,7 +123,7 @@ public class ButtonSizesTest {
     // UIButton.Configuration.filled disabled is gray, an accent button takes the plain button's disabled fill and label
     @FxTest
     public void disabledAccentGoesGrayOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var plain = new Button("Plain");
             var accent = new Button("Accent");
             accent.getStyleClass().add(Styles.ACCENT);
@@ -133,7 +133,7 @@ public class ButtonSizesTest {
             accent.setDisable(true);
             var root = new VBox(plain, accent, enabled);
             var scene = new Scene(root, 393, 400);
-            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.IOS, 1));
+            scene.setUserAgentStylesheet(FontScaleStylesheet.of(MobileOs.IOS, 1));
             root.applyCss();
             root.layout();
             assertEquals(fills(plain), fills(accent));
@@ -146,7 +146,7 @@ public class ButtonSizesTest {
     // the other styles take the plain button's gray too, each beats its own colors
     @FxTest
     public void disabledStylesGoGrayOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var plain = disabled(null);
             var styled = List.of(disabled(Styles.TONAL), disabled(Styles.SUCCESS), disabled(Styles.DESTRUCTIVE),
                     disabled("outlined"), disabled(Styles.ELEVATED), disabled("accent outlined"),
@@ -154,7 +154,7 @@ public class ButtonSizesTest {
             var root = new VBox(plain);
             root.getChildren().addAll(styled);
             var scene = new Scene(root, 393, 600);
-            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.IOS, 1));
+            scene.setUserAgentStylesheet(FontScaleStylesheet.of(MobileOs.IOS, 1));
             root.applyCss();
             root.layout();
             for (Button button : styled) {
@@ -168,7 +168,7 @@ public class ButtonSizesTest {
     // Compose's disabled buttons: one color pair for the filled styles, another for the tonal ones, no faded button
     @FxTest
     public void disabledButtonsTakeComposeColorsOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var plain = disabled(null);
             var tonal = disabled(Styles.TONAL);
             var accent = disabled(Styles.ACCENT);
@@ -179,7 +179,7 @@ public class ButtonSizesTest {
             enabled.getStyleClass().add(Styles.ACCENT);
             var root = new VBox(plain, tonal, accent, success, destructive, elevated, enabled);
             var scene = new Scene(root, 393, 600);
-            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 1));
+            scene.setUserAgentStylesheet(FontScaleStylesheet.of(MobileOs.ANDROID, 1));
             root.applyCss();
             root.layout();
             assertEquals(fills(plain), fills(tonal));
@@ -199,7 +199,7 @@ public class ButtonSizesTest {
     // a style's outlined and flat buttons take the outlined and flat looks
     @FxTest
     public void disabledCombinationsTakeTheirLook() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var outlined = disabled("outlined");
                 var flat = disabled(Styles.FLAT);
@@ -210,7 +210,7 @@ public class ButtonSizesTest {
                 root.getChildren().addAll(outlinedCombos);
                 root.getChildren().addAll(flatCombos);
                 var scene = new Scene(root, 393, 800);
-                scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 1));
+                scene.setUserAgentStylesheet(FontScaleStylesheet.of(platform, 1));
                 root.applyCss();
                 root.layout();
                 for (Button button : outlinedCombos) {
@@ -231,7 +231,7 @@ public class ButtonSizesTest {
     // of the same filled button
     @FxTest
     public void disabledOutlinedKeepsItsOutlineOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var outlined = List.of(disabled("outlined"), disabled("accent outlined"),
                     disabled("outlined small"), disabled("outlined large"));
             var filled = List.of(disabled(null), disabled(Styles.ACCENT), disabled(Styles.SMALL), disabled(Styles.LARGE));
@@ -239,7 +239,7 @@ public class ButtonSizesTest {
             root.getChildren().addAll(outlined);
             root.getChildren().addAll(filled);
             var scene = new Scene(root, 393, 800);
-            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 1));
+            scene.setUserAgentStylesheet(FontScaleStylesheet.of(MobileOs.ANDROID, 1));
             root.applyCss();
             root.layout();
             for (int i = 0; i < outlined.size(); i++) {
@@ -260,7 +260,7 @@ public class ButtonSizesTest {
     // Compose's outlined button draws a 1 dp outline in outlineVariant around its capsule, at the size of the plain button
     @FxTest
     public void outlinedHasItsOutlineOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var outlined = List.of(button("outlined"), button("accent outlined"),
                     button("outlined small"), button("outlined large"));
             var plain = List.of(button(null), button(Styles.ACCENT), button(Styles.SMALL), button(Styles.LARGE));
@@ -268,7 +268,7 @@ public class ButtonSizesTest {
             root.getChildren().addAll(outlined);
             root.getChildren().addAll(plain);
             var scene = new Scene(root, 393, 800);
-            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 1));
+            scene.setUserAgentStylesheet(FontScaleStylesheet.of(MobileOs.ANDROID, 1));
             root.applyCss();
             root.layout();
             for (int i = 0; i < outlined.size(); i++) {
@@ -289,7 +289,7 @@ public class ButtonSizesTest {
     // the menu buttons' outline, at the size of the plain menu button with the same text
     @FxTest
     public void outlinedMenuButtonsHaveTheOutlineOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var outlined = List.<ButtonBase>of(new MenuButton("Menu"), new SplitMenuButton());
             var plain = List.<ButtonBase>of(new MenuButton("Menu"), new SplitMenuButton());
             for (var button : outlined) {
@@ -301,7 +301,7 @@ public class ButtonSizesTest {
             root.getChildren().addAll(outlined);
             root.getChildren().addAll(plain);
             var scene = new Scene(root, 393, 800);
-            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 1));
+            scene.setUserAgentStylesheet(FontScaleStylesheet.of(MobileOs.ANDROID, 1));
             root.applyCss();
             root.layout();
             for (int i = 0; i < outlined.size(); i++) {
@@ -331,9 +331,9 @@ public class ButtonSizesTest {
     // iOS's outlined, elevated and plain buttons as UIButton.Configuration's bordered and gray, a gray fill under the label, Android's stays the surface
     @FxTest
     public void outlinedIsBorderedOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                boolean ios = platform == MobileOs.IOS;
+                boolean ios = platform.isIos();
                 var outlined = new Button("Outlined");
                 outlined.getStyleClass().add("outlined");
                 var elevated = new Button("Elevated");
@@ -385,7 +385,7 @@ public class ButtonSizesTest {
     // the drawn capsule, round at its ends, in the middle of the target
     private static void assertCapsule(ButtonBase button, double height, double target, String platform) {
         String name = platform + " " + button.getText();
-        var capsule = Skins.drawn(button);
+        var capsule = Skins.getDrawnBounds(button);
         assertEquals(height, capsule.getHeight(), 0.5, name);
         assertEquals(target, button.getHeight(), 0.5, name);
         assertEquals((target - height) / 2, capsule.getMinY(), 0.5, name);

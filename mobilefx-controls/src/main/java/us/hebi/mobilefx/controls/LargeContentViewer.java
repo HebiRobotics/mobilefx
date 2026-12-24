@@ -27,7 +27,7 @@ final class LargeContentViewer extends Region {
         getChildren().add(card);
         motion.setOnFinished(event -> {
             if (leaving) {
-                leave();
+                remove();
             }
         });
     }
@@ -80,12 +80,12 @@ final class LargeContentViewer extends Region {
 
     private void play(double opacity, double scale, Duration duration) {
         motion.stop();
-        if (!Motion.isOn(this)) {
+        if (!Motion.isAnimated(this)) {
             card.setOpacity(opacity);
             card.setScaleX(scale);
             card.setScaleY(scale);
             if (leaving) {
-                leave();
+                remove();
             }
             return;
         }
@@ -96,7 +96,7 @@ final class LargeContentViewer extends Region {
         motion.playFromStart();
     }
 
-    private void leave() {
+    private void remove() {
         leaving = false;
         tab = null;
         MobileRoot.of(this).hide(MobileRoot.Layer.TOOLTIP, this);

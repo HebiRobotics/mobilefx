@@ -11,7 +11,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -28,12 +28,12 @@ public class SystemOverlayTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void rejectsOverlayPickingOnBounds() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var root = root(new StackPane());
             assertThrows(IllegalArgumentException.class, () -> root.showSystemOverlay(new Region()));
         });
@@ -41,7 +41,7 @@ public class SystemOverlayTest {
 
     @FxTest
     public void showsAboveAllOverlays() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var button = new Button("Open");
             var content = new StackPane(button);
             var root = root(content);

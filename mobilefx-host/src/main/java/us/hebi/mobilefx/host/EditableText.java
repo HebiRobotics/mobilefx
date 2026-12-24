@@ -36,7 +36,7 @@ public interface EditableText {
      * iOS's inline prediction, the part of the composed text of the next replace that the keyboard offers
      * to complete the word with, usually shown like a placeholder. An empty range for none
      */
-    default void predicted(int start, int end) {
+    default void setPrediction(int start, int end) {
     }
 
     /**

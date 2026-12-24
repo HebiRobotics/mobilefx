@@ -11,7 +11,7 @@ final class NativeHello {
 
     static native String hello();
 
-    static native int callers();
+    static native int countCallers();
 
     private NativeHello() {
     }

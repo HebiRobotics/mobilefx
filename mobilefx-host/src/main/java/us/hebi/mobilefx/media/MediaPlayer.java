@@ -75,18 +75,18 @@ public final class MediaPlayer implements AutoCloseable {
      */
     public MediaPlayer(String source, Map<String, String> headers) {
         checkThread();
-        MediaSources.check(source);
+        MediaSources.checkSource(source);
         this.headers = MediaSources.checkHeaders(headers);
         String url = toUrl(source);
         this.source = source;
         ObjectHandle player = PLAYERS.create(this);
         try (var url0 = MobileNatives.toCString(url);
-             var headers0 = MobileNatives.toCString(MediaSources.headerLines(this.headers))) {
+             var headers0 = MobileNatives.toCString(MediaSources.formatHeaders(this.headers))) {
             id = create0(player, url0.get(), headers0.get());
         }
         if (id == 0) {
             PLAYERS.destroy(player);
-            Platform.runLater(() -> failed(MediaException.Type.OPERATION_UNSUPPORTED.ordinal(), "no media player on the desktop"));
+            Platform.runLater(() -> handleFailed(MediaException.Type.OPERATION_UNSUPPORTED.ordinal(), "no media player on the desktop"));
         }
     }
 
@@ -102,7 +102,7 @@ public final class MediaPlayer implements AutoCloseable {
     /** Plays from the current time, or from the start once the media ended without looping */
     public void play() {
         checkThread();
-        if (!usable()) {
+        if (!isUsable()) {
             return;
         }
         if (ended) {
@@ -114,7 +114,7 @@ public final class MediaPlayer implements AutoCloseable {
 
     public void pause() {
         checkThread();
-        if (!usable()) {
+        if (!isUsable()) {
             return;
         }
         pause0(id);
@@ -126,7 +126,7 @@ public final class MediaPlayer implements AutoCloseable {
      */
     public void seek(Duration time) {
         checkThread();
-        if (!usable() || time == null || time.isUnknown() || getDuration().isIndefinite()) {
+        if (!isUsable() || time == null || time.isUnknown() || getDuration().isIndefinite()) {
             return;
         }
         double millis = time.toMillis();
@@ -148,7 +148,7 @@ public final class MediaPlayer implements AutoCloseable {
             return;
         }
         closed = true;
-        rested();
+        removeBackgroundListener();
         if (id != 0) {
             close0(id);
         }
@@ -330,7 +330,7 @@ public final class MediaPlayer implements AutoCloseable {
         return id;
     }
 
-    void ready(long durationMs) {
+    void handlePrepared(long durationMs) {
         if (closed || prepared) {
             return;
         }
@@ -339,14 +339,14 @@ public final class MediaPlayer implements AutoCloseable {
         updateState();
     }
 
-    void videoSize(int width, int height) {
+    void handleVideoSizeChanged(int width, int height) {
         if (!closed) {
             videoWidth.set(width);
             videoHeight.set(height);
         }
     }
 
-    void stateChanged(int state) {
+    void handleStateChanged(int state) {
         if (closed) {
             return;
         }
@@ -356,25 +356,25 @@ public final class MediaPlayer implements AutoCloseable {
                 MobileFx.appStateProperty().addListener(background);
             }
         } else if (this.state != 0) {
-            rested();
+            removeBackgroundListener();
         }
         this.state = state;
         updateState();
     }
 
-    void timeChanged(long positionMs) {
+    void handleTimeChanged(long positionMs) {
         if (!closed) {
             currentTime.set(Duration.millis(positionMs));
         }
     }
 
-    void bufferChanged(long bufferedMs) {
+    void handleBufferChanged(long bufferedMs) {
         if (!closed) {
             bufferedTime.set(Duration.millis(bufferedMs));
         }
     }
 
-    void ended() {
+    void handleEnded() {
         if (closed) {
             return;
         }
@@ -382,24 +382,24 @@ public final class MediaPlayer implements AutoCloseable {
         run(onEndOfMedia.get());
     }
 
-    void failed(int type, String message) {
+    void handleFailed(int type, String message) {
         if (closed || error.get() != null) {
             return;
         }
-        error.set(new MediaException(MediaException.type(type), message));
-        rested();
+        error.set(new MediaException(MediaException.toType(type), message));
+        removeBackgroundListener();
         updateState();
     }
 
-    static double nativeVolume(double volume, boolean muted) {
+    static double computeNativeVolume(double volume, boolean muted) {
         return muted || !(volume > 0) ? 0 : Math.min(volume, 1);
     }
 
-    static boolean sendsRate(double rate) {
+    static boolean isValidRate(double rate) {
         return rate > 0;
     }
 
-    private boolean usable() {
+    private boolean isUsable() {
         return !closed && error.get() == null && id != 0;
     }
 
@@ -409,7 +409,7 @@ public final class MediaPlayer implements AutoCloseable {
     }
 
     // the player no longer makes sound, so it does not need to pause in the background
-    private void rested() {
+    private void removeBackgroundListener() {
         if (active) {
             active = false;
             MobileFx.appStateProperty().removeListener(background);
@@ -425,8 +425,8 @@ public final class MediaPlayer implements AutoCloseable {
 
     private void sendVolume() {
         checkThread();
-        if (usable()) {
-            setVolume0(id, nativeVolume(getVolume(), isMuted()));
+        if (isUsable()) {
+            setVolume0(id, computeNativeVolume(getVolume(), isMuted()));
         }
     }
 
@@ -467,7 +467,7 @@ public final class MediaPlayer implements AutoCloseable {
         @Override
         protected void invalidated() {
             checkThread();
-            if (usable() && sendsRate(get())) {
+            if (isUsable() && isValidRate(get())) {
                 setRate0(id, Math.min(get(), MAX_RATE));
             }
         }
@@ -488,7 +488,7 @@ public final class MediaPlayer implements AutoCloseable {
         @Override
         protected void invalidated() {
             checkThread();
-            if (usable()) {
+            if (isUsable()) {
                 setLooping0(id, get() ? 1 : 0);
             }
         }
@@ -497,7 +497,7 @@ public final class MediaPlayer implements AutoCloseable {
         @Override
         protected void invalidated() {
             checkThread();
-            if (usable()) {
+            if (isUsable()) {
                 setMixWithOthers0(id, get() ? 1 : 0);
             }
         }
@@ -519,10 +519,10 @@ public final class MediaPlayer implements AutoCloseable {
 
     // ================== UPCALLS ==================
 
-    // On the OS's main thread, which is the FX thread on iOS
-    private static void onFx(ObjectHandle handle, Consumer<MediaPlayer> event) {
+    // Called on the main thread of the OS, which is the FX thread on iOS
+    private static void runOnFx(ObjectHandle handle, Consumer<MediaPlayer> event) {
         MediaPlayer player = PLAYERS.get(handle);
-        FxThread.onFx(() -> {
+        FxThread.runOnFx(() -> {
             if (!player.isClosed()) {
                 event.accept(player);
             }
@@ -532,44 +532,44 @@ public final class MediaPlayer implements AutoCloseable {
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPlayerReady(IsolateThread thread, ObjectHandle handle, long durationMs) {
-        onFx(handle, player -> player.ready(durationMs));
+        runOnFx(handle, player -> player.handlePrepared(durationMs));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPlayerVideoSize(IsolateThread thread, ObjectHandle handle, int width, int height) {
-        onFx(handle, player -> player.videoSize(width, height));
+        runOnFx(handle, player -> player.handleVideoSizeChanged(width, height));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPlayerState(IsolateThread thread, ObjectHandle handle, int state) {
-        onFx(handle, player -> player.stateChanged(state));
+        runOnFx(handle, player -> player.handleStateChanged(state));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPlayerTime(IsolateThread thread, ObjectHandle handle, long positionMs) {
-        onFx(handle, player -> player.timeChanged(positionMs));
+        runOnFx(handle, player -> player.handleTimeChanged(positionMs));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPlayerBuffer(IsolateThread thread, ObjectHandle handle, long bufferedMs) {
-        onFx(handle, player -> player.bufferChanged(bufferedMs));
+        runOnFx(handle, player -> player.handleBufferChanged(bufferedMs));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPlayerEnd(IsolateThread thread, ObjectHandle handle) {
-        onFx(handle, MediaPlayer::ended);
+        runOnFx(handle, MediaPlayer::handleEnded);
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPlayerError(IsolateThread thread, ObjectHandle handle, int type, CCharPointer message) {
         String message0 = CTypeConversion.toJavaString(message);
-        onFx(handle, player -> player.failed(type, message0));
+        runOnFx(handle, player -> player.handleFailed(type, message0));
     }
 
     // the native close's last step
@@ -584,40 +584,40 @@ public final class MediaPlayer implements AutoCloseable {
     // the id of a new player that passes the handle to its upcalls, 0 on the desktop. The headers are "Name: value"
     // lines, empty for none
     private static int create0(ObjectHandle handle, CCharPointer url, CCharPointer headers) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static void play0(int id) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void pause0(int id) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void seek0(int id, long positionMs) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setRate0(int id, double rate) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setVolume0(int id, double volume) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setLooping0(int id, int looping) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setMixWithOthers0(int id, int mix) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void close0(int id) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }

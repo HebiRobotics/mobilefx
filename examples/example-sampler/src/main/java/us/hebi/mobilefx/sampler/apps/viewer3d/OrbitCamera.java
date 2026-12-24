@@ -87,13 +87,13 @@ final class OrbitCamera {
     }
 
     /** The camera's rotation in the scene: its x to the right of the view, y down it and z where it looks */
-    Orientation getOrientation() {
-        return orbitOrientation(azimuth.get(), elevation.get(), roll.get());
+    Quaternion getOrientation() {
+        return computeOrientation(azimuth.get(), elevation.get(), roll.get());
     }
 
     /** Turns around the pivot by a drag of the pixels: the model follows the finger, also while it levels */
     void orbit(double dx, double dy) {
-        if (levelling != null) {
+        if (leveling != null) {
             levelAzimuth += DEGREES_PER_PIXEL * dx;
             levelElevation = Math.clamp(levelElevation + DEGREES_PER_PIXEL * dy, MIN_ELEVATION, MAX_ELEVATION);
             return;
@@ -132,34 +132,34 @@ final class OrbitCamera {
      * Turns straight to any rotation of the camera around the pivot as the phone tilts, also over the top, rolled, and
      * below the floor
      */
-    void lookAlong(Orientation view) {
+    void lookAlong(Quaternion view) {
         stop();
-        cancelLevelling();
-        show(view);
+        cancelLeveling();
+        setOrientation(view);
     }
 
     /**
      * After a tilt, glides from where it left the view to the nearest view of the turntable, upright and within its
      * elevation. Without animations it gets there at once.
      */
-    void level() {
+    void returnToUpright() {
         var from = getOrientation();
-        levelAzimuth = azimuth.get() + Math.IEEEremainder(headingOf(from) - azimuth.get(), 360);
+        levelAzimuth = azimuth.get() + Math.IEEEremainder(computeHeading(from) - azimuth.get(), 360);
         levelElevation = Math.clamp(elevation.get(), MIN_ELEVATION, MAX_ELEVATION);
         if (roll.get() == 0 && levelElevation == elevation.get()) {
             return;
         }
         stop();
-        cancelLevelling();
+        cancelLeveling();
         if (MobileTheme.getAnimations() == MobileTheme.Animations.OFF) {
-            finishLevelling();
+            finishLeveling();
             return;
         }
         var progress = new SimpleDoubleProperty();
-        progress.addListener((obs, old, at) -> show(from.toward(orbitOrientation(levelAzimuth, levelElevation, 0), at.doubleValue())));
+        progress.addListener((obs, old, at) -> setOrientation(from.interpolate(computeOrientation(levelAzimuth, levelElevation, 0), at.doubleValue())));
         var timeline = new Timeline(new KeyFrame(LEVEL, new KeyValue(progress, 1, Interpolator.EASE_OUT)));
-        timeline.setOnFinished(event -> finishLevelling());
-        levelling = timeline;
+        timeline.setOnFinished(event -> finishLeveling());
+        leveling = timeline;
         timeline.play();
     }
 
@@ -168,7 +168,7 @@ final class OrbitCamera {
      * view looks. Looking straight down it is where the view's top points, and looking straight up the opposite. In
      * between it blends both.
      */
-    static double headingOf(Orientation view) {
+    static double computeHeading(Quaternion view) {
         var ahead = view.apply(0, 0, 1);
         var up = view.apply(0, -1, 0);
         double steep = Math.clamp((Math.abs(ahead.getY()) - STEEP) / (1 - STEEP), 0, 1);
@@ -179,35 +179,38 @@ final class OrbitCamera {
         return Math.toDegrees(Math.atan2(x, z));
     }
 
-    // as the transforms: the azimuth about the vertical, then the elevation, then the roll about the view's axis
-    private static Orientation orbitOrientation(double azimuth, double elevation, double roll) {
-        return Orientation.about(azimuth, 0, 1, 0).times(Orientation.about(-elevation, 1, 0, 0)).times(Orientation.about(roll, 0, 0, 1));
+    // in the same order as the transforms: the azimuth about the vertical, then the elevation, and then the roll about
+    // the view direction
+    private static Quaternion computeOrientation(double azimuth, double elevation, double roll) {
+        return Quaternion.createRotation(azimuth, 0, 1, 0)
+                .multiply(Quaternion.createRotation(-elevation, 1, 0, 0))
+                .multiply(Quaternion.createRotation(roll, 0, 0, 1));
     }
 
     // the angles of the rotation, exact also next to straight up or down, where the azimuth stays and the roll turns
-    private void show(Orientation view) {
+    private void setOrientation(Quaternion view) {
         var ahead = view.apply(0, 0, 1);
         double look = Math.hypot(ahead.getX(), ahead.getZ());
         double toward = look < 1e-9 ? azimuth.get() : Math.toDegrees(Math.atan2(ahead.getX(), ahead.getZ()));
         double az = azimuth.get() + Math.IEEEremainder(toward - azimuth.get(), 360);
         double el = Math.toDegrees(Math.atan2(ahead.getY(), look));
-        var right = orbitOrientation(az, el, 0).inverse().times(view).apply(1, 0, 0);
+        var right = computeOrientation(az, el, 0).invert().multiply(view).apply(1, 0, 0);
         azimuth.set(az);
         elevation.set(el);
         roll.set(Math.toDegrees(Math.atan2(right.getY(), right.getX())));
     }
 
-    private void finishLevelling() {
-        cancelLevelling();
+    private void finishLeveling() {
+        cancelLeveling();
         azimuth.set(levelAzimuth);
         elevation.set(levelElevation);
         roll.set(0);
     }
 
-    private void cancelLevelling() {
-        if (levelling != null) {
-            levelling.stop();
-            levelling = null;
+    private void cancelLeveling() {
+        if (leveling != null) {
+            leveling.stop();
+            leveling = null;
         }
     }
 
@@ -224,8 +227,8 @@ final class OrbitCamera {
     /** Circles the pivot at a steady pace until anything else moves it or {@link #stop()} */
     void spin() {
         stop();
-        if (levelling != null) {
-            finishLevelling();
+        if (leveling != null) {
+            finishLeveling();
         }
         animation = new Timeline(new KeyFrame(SPIN, new KeyValue(azimuth, azimuth.get() + 360, Interpolator.LINEAR)));
         animation.setCycleCount(Animation.INDEFINITE);
@@ -238,7 +241,7 @@ final class OrbitCamera {
     }
 
     boolean isAnimating() {
-        return animation != null || levelling != null;
+        return animation != null || leveling != null;
     }
 
     /** Leaves a move or the spin where it is */
@@ -252,7 +255,7 @@ final class OrbitCamera {
 
     private void moveTo(double toAzimuth, double toElevation, double toDistance, Duration duration, Interpolator curve) {
         stop();
-        cancelLevelling();
+        cancelLeveling();
         azimuth.set(toAzimuth + Math.IEEEremainder(azimuth.get() - toAzimuth, 360));
         if (MobileTheme.getAnimations() == MobileTheme.Animations.OFF) {
             jump(toAzimuth, toElevation, toDistance);
@@ -314,7 +317,7 @@ final class OrbitCamera {
     private Timeline animation;
     // after a tilt, apart from the animation so that a finger can turn it on the way: the glide, and the view it ends
     // at [deg]
-    private Timeline levelling;
+    private Timeline leveling;
     private double levelAzimuth;
     private double levelElevation;
 

@@ -120,12 +120,12 @@ public final class ScanResult {
         this.clockNanos = clockNanos;
     }
 
-    // The natives' comma separated UUIDs, iOS's 16 and 32 bit ones in their short form. Leaves out empty and invalid
-    // ones
-    static List<UUID> uuids(String joined) {
+    // The comma separated UUIDs from the native code. iOS has 16 and 32 bit UUIDs in the short form. Skips empty and
+    // invalid entries
+    static List<UUID> parseUuids(String joined) {
         List<UUID> uuids = new ArrayList<>();
         for (String text : joined.split(",")) {
-            UUID uuid = uuid(text);
+            UUID uuid = parseUuid(text);
             if (uuid != null) {
                 uuids.add(uuid);
             }
@@ -133,8 +133,8 @@ public final class ScanResult {
         return uuids;
     }
 
-    // One of the natives' UUIDs, also iOS's short form. Null for none
-    static UUID uuid(String text) {
+    // One UUID from the native code, which may be in the short form of iOS. Null if it is empty or invalid
+    static UUID parseUuid(String text) {
         try {
             if (text.length() == 4) {
                 return UUID.fromString("0000" + text + BASE_UUID);
@@ -149,8 +149,9 @@ public final class ScanResult {
         return null;
     }
 
-    // The natives' packing: per company its id and the data's length as two little endian 16 bit numbers, then the data
-    static Map<Integer, byte[]> manufacturerData(byte[] packed) {
+    // The format of the native code: for each company the id and the length as little endian 16 bit numbers, then the
+    // data
+    static Map<Integer, byte[]> parseManufacturerData(byte[] packed) {
         Map<Integer, byte[]> data = new LinkedHashMap<>();
         int i = 0;
         while (i + 4 <= packed.length) {

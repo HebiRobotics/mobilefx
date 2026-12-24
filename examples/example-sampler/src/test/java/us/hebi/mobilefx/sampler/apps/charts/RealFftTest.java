@@ -20,7 +20,7 @@ public class RealFftTest {
             for (int i = 0; i < samples.length; i++) {
                 samples[i] = (float) Math.sin(2 * Math.PI * bin * i / samples.length);
             }
-            fft.powerSpectrum(samples, power);
+            fft.computePowerSpectrum(samples, power);
             // |X| = N/2 for a unit sine
             assertEquals(512.0 * 512.0, power[bin], 512.0 * 512.0 * 1e-4, "bin " + bin);
             for (int k = 0; k < power.length; k++) {
@@ -39,7 +39,7 @@ public class RealFftTest {
         for (int i = 0; i < samples.length; i++) {
             samples[i] = 1 + ((i & 1) == 0 ? 0.5f : -0.5f);
         }
-        fft.powerSpectrum(samples, power);
+        fft.computePowerSpectrum(samples, power);
         assertEquals(16.0 * 16.0, power[0], 1e-3, "dc");
         assertEquals(8.0 * 8.0, power[8], 1e-3, "nyquist");
         for (int k = 1; k < 8; k++) {
@@ -59,7 +59,7 @@ public class RealFftTest {
             energy += samples[i] * samples[i];
         }
         float[] power = new float[n / 2 + 1];
-        fft.powerSpectrum(samples, power);
+        fft.computePowerSpectrum(samples, power);
 
         double spectral = 0;
         for (int k = 0; k <= n / 2; k++) {

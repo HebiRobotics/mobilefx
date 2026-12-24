@@ -9,8 +9,8 @@
 typedef void (*OnToken)(void *thread, char *token, char *error);
 typedef void (*OnMessage)(void *thread, char *record, int tapped, int foreground);
 
-// A field of MobileNotifications.encode in the image: the length in UTF-16 units, a colon, and the chars, nil as -1:
-static void field(NSMutableString *record, NSString *value) {
+// The field format of FieldCodec in the image: the length in UTF-16 units, a colon, and the chars. nil is -1:
+static void appendField(NSMutableString *record, NSString *value) {
     if (value == nil) {
         [record appendString:@"-1:"];
     } else {
@@ -43,16 +43,16 @@ static NSString *recordOf(NSDictionary *userInfo) {
     if ([alert isKindOfClass:NSDictionary.class]) {
         id title = alert[@"title"];
         id body = alert[@"body"];
-        field(record, [title isKindOfClass:NSString.class] ? title : nil);
-        field(record, [body isKindOfClass:NSString.class] ? body : nil);
+        appendField(record, [title isKindOfClass:NSString.class] ? title : nil);
+        appendField(record, [body isKindOfClass:NSString.class] ? body : nil);
     } else {
-        field(record, nil);
-        field(record, [alert isKindOfClass:NSString.class] ? alert : nil);
+        appendField(record, nil);
+        appendField(record, [alert isKindOfClass:NSString.class] ? alert : nil);
     }
     for (id key in userInfo) {
         if (![key isEqual:@"aps"]) {
-            field(record, stringOf(key));
-            field(record, stringOf(userInfo[key]));
+            appendField(record, stringOf(key));
+            appendField(record, stringOf(userInfo[key]));
         }
     }
     return record;

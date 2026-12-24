@@ -35,7 +35,7 @@ public class Motion {
      * {@link #isCrossFade} tell what changes. False with {@link MobileTheme.Animations#OFF}, for a reduced motion
      * preference set by the app on the scene itself, and outside of a scene.
      */
-    public static boolean isOn(Node node) {
+    public static boolean isAnimated(Node node) {
         var scene = node.getScene();
         return scene != null && (!scene.getPreferences().isReducedMotion() || isReduced(node));
     }
@@ -60,57 +60,75 @@ public class Motion {
     }
 
     /**
-     * The phone's system. The shell follows its back gesture whatever the theme. Android, otherwise iOS, and on the
-     * desktop the one that {@link MobileOs#family} plays. Scrolling past an edge, swipe rows, and the motion of the
-     * controls' look come from -mobile-motion ({@link Scheme}). Also the default of the themes' per-platform CSS
-     * properties in a scene without a theme.
+     * Whether the app runs on Android. On the desktop this depends on the system that {@link MobileOs#getDefaultPlatform}
+     * simulates. The shell uses it for the back gesture, which does not depend on the theme. It is also the default for
+     * the platform-specific CSS properties of the themes in a scene without a theme. Scrolling past an edge, swipe
+     * rows, and the animations of the controls use -mobile-motion instead ({@link Style}).
      */
-    static final boolean ANDROID = MobileOs.family() == MobileOs.ANDROID;
+    static final boolean ANDROID = MobileOs.getDefaultPlatform().isAndroid();
 
     /**
      * The value of -mobile-motion, which the themes set on every node: UIKit's springs
      * or Material 3's durations and curves for switches, pages, sheets, carets and the like
      */
-    public enum Scheme {
+    public enum Style {
         IOS,
-        ANDROID
+        ANDROID;
+
+        /** Whether it moves like UIKit */
+        public boolean isIos() {
+            return this == IOS;
+        }
+
+        /** Whether it moves like Material 3 */
+        public boolean isAndroid() {
+            return this == ANDROID;
+        }
+
     }
 
     /**
      * -mobile-motion for a styleable's CSS metadata, inherited, by default the phone's system
      *
-     * @param property the styleable's own property, from {@link #styleProperty}, null for a skin's once the
-     *                 control has another skin
+     * @param property returns the property that was created with {@link #createStyleProperty}. For a skin it returns null
+     *                 once the control has a different skin.
      */
-    static <S extends Styleable> CssMetaData<S, Scheme> styleMetaData(Function<S, StyleableObjectProperty<Scheme>> property) {
-        return Css.enumeration("-mobile-motion", Scheme.class, DEFAULT_STYLE, true, property);
+    static <S extends Styleable> CssMetaData<S, Style> createStyleMetaData(Function<S, StyleableObjectProperty<Style>> property) {
+        return Css.createEnum("-mobile-motion", Style.class, DEFAULT_STYLE, true, property);
     }
 
     /**
      * @param bean the styleable, or for a skin's property the skin
      */
-    static StyleableObjectProperty<Scheme> styleProperty(Object bean, CssMetaData<? extends Styleable, Scheme> metaData) {
-        return new SimpleStyleableObjectProperty<>(metaData, bean, "motion", DEFAULT_STYLE);
+    static StyleableObjectProperty<Style> createStyleProperty(Object bean, CssMetaData<? extends Styleable, Style> metaData) {
+        return new SimpleStyleableObjectProperty<>(metaData, bean, "motion", DEFAULT_STYLE) {
+            // JavaFX sets null for "none" in a stylesheet
+            @Override
+            public Style get() {
+                Style style = super.get();
+                return style == null ? DEFAULT_STYLE : style;
+            }
+        };
     }
 
     /**
      * -mobile-motion-scheme for a styleable's CSS metadata, inherited, by default STANDARD. The themes set it on every
      * node from {@link MobileTheme#androidMotionProperty()}. Only android's motion reads it.
      *
-     * @param property as for {@link #styleMetaData}
+     * @param property same as for {@link #createStyleMetaData}
      */
-    static <S extends Styleable> CssMetaData<S, MobileTheme.AndroidMotion> schemeMetaData(
+    static <S extends Styleable> CssMetaData<S, MobileTheme.AndroidMotion> createSchemeMetaData(
             Function<S, StyleableObjectProperty<MobileTheme.AndroidMotion>> property) {
-        return Css.enumeration("-mobile-motion-scheme", MobileTheme.AndroidMotion.class, MobileTheme.AndroidMotion.STANDARD, true,
+        return Css.createEnum("-mobile-motion-scheme", MobileTheme.AndroidMotion.class, MobileTheme.AndroidMotion.STANDARD, true,
                 property);
     }
 
-    static StyleableObjectProperty<MobileTheme.AndroidMotion> schemeProperty(Object bean,
+    static StyleableObjectProperty<MobileTheme.AndroidMotion> createSchemeProperty(Object bean,
             CssMetaData<? extends Styleable, MobileTheme.AndroidMotion> metaData) {
         return new SimpleStyleableObjectProperty<>(metaData, bean, "motionScheme", MobileTheme.AndroidMotion.STANDARD);
     }
 
-    private static final Scheme DEFAULT_STYLE = ANDROID ? Scheme.ANDROID : Scheme.IOS;
+    private static final Style DEFAULT_STYLE = ANDROID ? Style.ANDROID : Style.IOS;
 
     private Motion() {
     }
@@ -293,9 +311,9 @@ public class Motion {
     static final Duration SCRIM_IN = Duration.millis(400);
     static final Duration SCRIM_OUT = Duration.millis(350);
     static final Interpolator SHEET_CLOSING = Interpolator.SPLINE(0.34, 0.10, 0.49, 0.34);
-    // a modal drawer or side sheet in and the side sheet out, SideSheetDialog's window animations with the emphasized
-    // curve (m3_side_sheet_enter_from_right, exit_to_right), not measured. The drawer goes out like a released one,
-    // see settleDuration
+    // A modal drawer or side sheet opens, and a side sheet closes. These are the window animations of SideSheetDialog
+    // with the emphasized curve (m3_side_sheet_enter_from_right, exit_to_right), not measured. The drawer closes in the
+    // same way as after a released drag, see computeSettleDuration.
     static final Duration SIDE_SHEET_OPEN = Duration.millis(275);
     static final Duration SIDE_SHEET_CLOSE = Duration.millis(275);
     // a menu expands from its edge at the control while it fades in, not measured
@@ -416,7 +434,7 @@ public class Motion {
         /**
          * @return null for {@link MobileTheme.AndroidMotion#VIEWS}, whose durations and curves stay
          */
-        Spring spring(MobileTheme.AndroidMotion scheme, boolean reduced) {
+        Spring getSpring(MobileTheme.AndroidMotion scheme, boolean reduced) {
             return switch (scheme) {
                 case STANDARD -> reduced ? standardReduced : standard;
                 case EXPRESSIVE -> reduced ? expressiveReduced : expressive;
@@ -427,8 +445,8 @@ public class Motion {
         /**
          * For the node's reduced motion ({@link #isReduced})
          */
-        Spring spring(MobileTheme.AndroidMotion scheme, Node node) {
-            return spring(scheme, isReduced(node));
+        Spring getSpring(MobileTheme.AndroidMotion scheme, Node node) {
+            return getSpring(scheme, isReduced(node));
         }
 
         private final Spring standard;
@@ -445,7 +463,7 @@ public class Motion {
      * @param distance [px] the bar moves
      * @param height   [px] of the whole bar
      */
-    static Duration topAppBarSnap(double distance, double height) {
+    static Duration computeTopAppBarSnapDuration(double distance, double height) {
         return Duration.millis(Math.min(600, (int) ((distance / height + 1) * 150)));
     }
 
@@ -467,7 +485,7 @@ public class Motion {
     /**
      * A linear fade of the node's opacity
      */
-    static FadeTransition fade(Node node, double from, double to, Duration duration) {
+    static FadeTransition createFade(Node node, double from, double to, Duration duration) {
         var fade = new FadeTransition(duration, node);
         fade.setFromValue(from);
         fade.setToValue(to);
@@ -475,8 +493,8 @@ public class Motion {
         return fade;
     }
 
-    /** A transition that hands each interpolated fraction to the frame */
-    static Transition transition(Duration duration, Interpolator interpolator, DoubleConsumer frame) {
+    /** Creates a transition that calls the consumer with the interpolated fraction of each frame */
+    static Transition createTransition(Duration duration, Interpolator interpolator, DoubleConsumer frame) {
         return new Transition() {
             {
                 setCycleDuration(duration);
@@ -491,36 +509,37 @@ public class Motion {
     }
 
     /**
-     * How long a spring takes from rest to its target, for the key frames and transitions that play it with
-     * {@link #curve}
+     * Returns how long a spring takes to move from rest to the target. Key frames and transitions use this duration to
+     * play the spring with {@link #createCurve}.
      */
-    static Duration duration(Spring spring) {
-        return Duration.seconds(spring.settleTime(1, 0, CURVE_PRECISION));
+    static Duration computeDuration(Spring spring) {
+        return Duration.seconds(spring.computeSettleTime(1, 0, CURVE_PRECISION));
     }
 
     /**
      * @param spring null for the duration of the Views scheme
      */
-    static Duration duration(Spring spring, Duration eased) {
-        return spring != null ? duration(spring) : eased;
+    static Duration computeDuration(Spring spring, Duration eased) {
+        return spring != null ? computeDuration(spring) : eased;
     }
 
     /**
      * @param spring null for the curve of the Views scheme
      */
-    static Interpolator curve(Spring spring, Interpolator eased) {
-        return spring != null ? curve(spring) : eased;
+    static Interpolator createCurve(Spring spring, Interpolator eased) {
+        return spring != null ? createCurve(spring) : eased;
     }
 
     /**
-     * A spring from rest as a curve over {@link #duration}, which may pass 1 where the spring overshoots
+     * Converts a spring that starts at rest to a curve over the {@link #computeDuration}. The curve can go above 1 if the
+     * spring overshoots.
      */
-    static Interpolator curve(Spring spring) {
-        double seconds = duration(spring).toSeconds();
+    static Interpolator createCurve(Spring spring) {
+        double seconds = computeDuration(spring).toSeconds();
         return new Interpolator() {
             @Override
             protected double curve(double t) {
-                return t >= 1 ? 1 : 1 - spring.displacement(1, 0, t * seconds);
+                return t >= 1 ? 1 : 1 - spring.computeDisplacement(1, 0, t * seconds);
             }
 
             @Override
@@ -537,8 +556,8 @@ public class Motion {
         @Override
         protected double curve(double t) {
             return t < EMPHASIZED_JOINT_X
-                    ? cubic(t, 0, 0, 0.05, 0, 0.133333, 0.06, EMPHASIZED_JOINT_X, 0.4)
-                    : cubic(t, EMPHASIZED_JOINT_X, 0.4, 0.208333, 0.82, 0.25, 1, 1, 1);
+                    ? computeCubicY(t, 0, 0, 0.05, 0, 0.133333, 0.06, EMPHASIZED_JOINT_X, 0.4)
+                    : computeCubicY(t, EMPHASIZED_JOINT_X, 0.4, 0.208333, 0.82, 0.25, 1, 1, 1);
         }
 
         @Override
@@ -587,7 +606,7 @@ public class Motion {
      * @param width           of the parent, which scales the way that a fling covers
      * @param range           how far the view can move at most
      */
-    static Duration settleDuration(double pixels, double pixelsPerSecond, double width, double range) {
+    static Duration computeSettleDuration(double pixels, double pixelsPerSecond, double width, double range) {
         pixels = Math.abs(pixels);
         if (pixels == 0) {
             return Duration.ZERO;
@@ -614,8 +633,8 @@ public class Motion {
      * @param stride   [px] of an item
      * @param minFling [px/s] from which an Android release snaps on in its direction
      */
-    static double pageTarget(Scheme style, double at, double velocity, double stride, double minFling) {
-        if (style == Scheme.IOS) {
+    static double computePageTarget(Style style, double at, double velocity, double stride, double minFling) {
+        if (style.isIos()) {
             double projected = at + velocity * PAGING_DECELERATION_SECONDS;
             return Math.max(Math.floor(at), Math.min(Math.ceil(at), Math.round(projected)));
         } else if (Math.abs(velocity * stride) > minFling) {
@@ -626,7 +645,7 @@ public class Motion {
     }
 
     // y at x on the cubic from (x0, y0) to (x3, y3), whose x increases monotonically
-    private static double cubic(double x, double x0, double y0, double x1, double y1, double x2, double y2, double x3, double y3) {
+    private static double computeCubicY(double x, double x0, double y0, double x1, double y1, double x2, double y2, double x3, double y3) {
         double lo = 0, hi = 1, s = 0.5;
         for (int i = 0; i < 40; i++) {
             s = (lo + hi) / 2;

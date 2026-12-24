@@ -21,10 +21,16 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.ArrayList;
 
 /**
- * BottomAppBar as Material 3's flexible bottom app bar. On iOS it is UIToolbar. It holds up to four actions of a page
- * at the bottom, in place of the tab bar ({@link Page#setBottomBar}). The actions spread over the bar. On Android the
- * page's FAB sits over the content above the bar, as Compose's Scaffold places it. On iOS the FAB's action is the last
- * one. The row ("items") carries the bar's height. On Android the bar's own padding is the shell's safe area.
+ * Shows up to four actions of a page at the bottom of the screen. It replaces the tab bar while the page is showing,
+ * see {@link Page#setBottomAppBar}. The actions spread over the width of the bar.
+ * <p>
+ * On Android the FAB of the page is over the content above the bar, as in a Scaffold in Compose. On iOS the action of
+ * the FAB is the last item of the bar.
+ * <p>
+ * The row with the style class "items" sets the height of the bar. On Android the padding of the bar itself is the safe
+ * area of the shell.
+ * <p>
+ * Similar to the flexible bottom app bar in Material 3 and to UIToolbar in UIKit.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -52,7 +58,11 @@ public class BottomAppBar extends StackPane {
         actions.addListener((ListChangeListener<Node>) change -> rebuild());
         scrollBehavior.addListener(obs -> {
             exit.clamp();
-            settleWith();
+            if (getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS) {
+                addBarSettleIfNeeded();
+            } else {
+                removeBarSettle();
+            }
         });
     }
 
@@ -79,7 +89,7 @@ public class BottomAppBar extends StackPane {
     // again by the chrome once it has shown or hidden the bar.
     void moveFab() {
         if (fab != null) {
-            fab.setTranslateY(toolbar || !isVisible() ? 0 : -exit.getHeightOffset());
+            fab.setTranslateY(!material || !isVisible() ? 0 : -exit.getHeightOffset());
         }
     }
 
@@ -99,12 +109,12 @@ public class BottomAppBar extends StackPane {
     }
 
     /**
-     * @param toolbar true for UIToolbar with the FAB's action as its last item, false for Material's bar, whose FAB
-     *                stays over the content
+     * @param material true for Material's bar, whose FAB stays over the content, false for UIToolbar with the FAB's
+     *                 action as its last item
      */
-    void arrange(boolean toolbar) {
-        if (this.toolbar != toolbar) {
-            this.toolbar = toolbar;
+    void setMaterial(boolean material) {
+        if (this.material != material) {
+            this.material = material;
             rebuild();
             exit.clamp();
         }
@@ -112,30 +122,31 @@ public class BottomAppBar extends StackPane {
 
     // Material's EXIT_ALWAYS bar, which floats over the end of the page, so the page runs on under it into the room
     // it leaves
-    boolean exits() {
-        return !toolbar && getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS;
+    boolean isExitAlways() {
+        return material && getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS;
     }
 
     // The page's ScrollPane followed by EXIT_ALWAYS, set once by the shell. Null once the bar left the page
-    void exitWith(ScrollPane scroll) {
-        if (exit.getScroll() != null) {
+    void setExitScroll(ScrollPane scroll) {
+        if (exit.getExitScroll() != null) {
             if (scroll != null) {
                 return;
             }
-            Scrolling.removeBarSettle(exit.getScroll(), this);
+            removeBarSettle();
         }
-        exit.follow(scroll);
-        settleWith();
+        exit.setExitScroll(scroll);
+        addBarSettleIfNeeded();
     }
 
-    private void settleWith() {
-        if (exit.getScroll() == null) {
-            return;
+    private void addBarSettleIfNeeded() {
+        if (exit.getExitScroll() != null && getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS) {
+            FingerScroller.install(exit.getExitScroll()).addBarSnapHandler(this, this::settle);
         }
-        if (getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS) {
-            Scrolling.install(exit.getScroll()).onBarSettle(this, this::settle);
-        } else {
-            Scrolling.removeBarSettle(exit.getScroll(), this);
+    }
+
+    private void removeBarSettle() {
+        if (exit.getExitScroll() != null) {
+            FingerScroller.removeBarSnapHandler(exit.getExitScroll(), this);
         }
     }
 
@@ -164,8 +175,8 @@ public class BottomAppBar extends StackPane {
         return exit.getHeightOffset();
     }
 
-    // and the shell's layout, which puts a snackbar above the bar at its current place
-    private void moved() {
+    // also requests a layout of the shell, which places a snackbar above the current position of the bar
+    private void onHeightOffsetChanged() {
         applyHeightOffset();
         requestLayout();
     }
@@ -184,18 +195,18 @@ public class BottomAppBar extends StackPane {
         var children = new ArrayList<Node>();
         for (Node action : actions) {
             if (!children.isEmpty()) {
-                children.add(space());
+                children.add(createSpacer());
             }
             children.add(action);
         }
-        if (fab != null && toolbar) {
-            children.add(space());
-            children.add(fab.toolbarButton());
+        if (fab != null && !material) {
+            children.add(createSpacer());
+            children.add(fab.getToolbarButton());
         }
         items.getChildren().setAll(children);
     }
 
-    private static Region space() {
+    private static Region createSpacer() {
         var space = new Region();
         space.setPickOnBounds(false);
         HBox.setHgrow(space, Priority.ALWAYS);
@@ -205,9 +216,9 @@ public class BottomAppBar extends StackPane {
     private final HBox items = new HBox();
     private final ObservableList<Node> actions = FXCollections.observableArrayList();
     private FloatingActionButton fab;
-    private boolean toolbar;
+    private boolean material = true;
     private final ObjectProperty<ScrollBehavior> scrollBehavior = new SimpleObjectProperty<>(this, "scrollBehavior", ScrollBehavior.PINNED);
-    private final ExitAlways exit = new ExitAlways(this, this::exits, this::moved);
+    private final ExitAlwaysBehavior exit = new ExitAlwaysBehavior(this, this::isExitAlways, this::onHeightOffsetChanged);
     private final Rectangle barClip = new Rectangle();
     // package-private for the tests, see settle
     final Animation barFling = exit.fling;

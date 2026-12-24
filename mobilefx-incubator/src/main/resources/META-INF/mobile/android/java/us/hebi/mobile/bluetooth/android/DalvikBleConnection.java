@@ -75,7 +75,7 @@ public final class DalvikBleConnection {
                 return;
             }
             connections.put(connection, opened);
-            DalvikBluetooth.updateReceiver(context);
+            DalvikBluetooth.registerReceiverIfNeeded(context);
         });
     }
 
@@ -113,21 +113,21 @@ public final class DalvikBleConnection {
         queue(connection, subscribe);
     }
 
-    // From any thread: 512 with response, which Android splits into a long write. Without response what the MTU
-    // allows, at most the 512 bytes that an attribute holds
-    static int maxWriteLength(int connection, boolean withResponse) {
+    // From any thread. With response the limit is 512, and Android splits the value into a long write. Without response
+    // it depends on the MTU, but an attribute never holds more than 512 bytes
+    static int getMaxWriteLength(int connection, boolean withResponse) {
         DalvikBleConnection open = connections.get(connection);
         return open == null ? 0 : withResponse ? MAX_VALUE : Math.min(MAX_VALUE, open.mtu - ATT_HEADER);
     }
 
     // Android drops its clients without a callback when the adapter goes off, so DalvikBluetooth's receiver ends them
-    static void adapterOff() {
+    static void endAllConnections() {
         for (DalvikBleConnection open : new ArrayList<>(connections.values())) {
-            open.ended("Bluetooth was switched off");
+            open.reportEnd("Bluetooth was switched off");
         }
     }
 
-    static boolean any() {
+    static boolean hasConnections() {
         return !connections.isEmpty();
     }
 
@@ -139,7 +139,7 @@ public final class DalvikBleConnection {
                 return;
             }
             open.operations.add(operation);
-            open.next();
+            open.startNextOperation();
         });
     }
 
@@ -151,8 +151,8 @@ public final class DalvikBleConnection {
         this.adapter = adapter;
     }
 
-    // Starts the next operation while none runs and the MTU is known, and answers those that cannot start
-    private void next() {
+    // Starts the next operation if none is running and the MTU is known. Operations that can't start fail immediately
+    private void startNextOperation() {
         while (running == null && !mtuAsked && !operations.isEmpty()) {
             Operation operation = operations.poll();
             String refused;
@@ -230,8 +230,8 @@ public final class DalvikBleConnection {
         }
     }
 
-    // The running operation of the kind is done
-    private void done(int kind, int status, byte[] value) {
+    // Completes the running operation if it is of this kind
+    private void completeOperation(int kind, int status, byte[] value) {
         Operation operation = running;
         if (operation == null || operation.kind != kind && !(kind == WRITE && operation.kind == WRITE_WITHOUT_RESPONSE)) {
             return;
@@ -243,7 +243,7 @@ public final class DalvikBleConnection {
         } else {
             nativeResult(id, operation.request, FAILED, null, "GATT status " + status);
         }
-        next();
+        startNextOperation();
     }
 
     // Frees the client slot, which Android does not do on a disconnect
@@ -256,11 +256,11 @@ public final class DalvikBleConnection {
         operations.clear();
         running = null;
         packetIds.clear();
-        DalvikBluetooth.updateReceiver(context);
+        DalvikBluetooth.unregisterReceiverIfUnused(context);
     }
 
-    // The device, the system, or the adapter ended the connection, and the image is told once
-    private void ended(String reason) {
+    // Called when the device, the system, or the adapter ended the connection. Reports it to the image once
+    private void reportEnd(String reason) {
         boolean was = connected;
         connections.remove(id);
         release();
@@ -272,8 +272,8 @@ public final class DalvikBleConnection {
         }
     }
 
-    // "service:characteristic/bits,...;..." with BleCharacteristic's bits
-    private static byte[] services(BluetoothGatt gatt) {
+    // "service:characteristic/bits,...;..." with the bits of BleCharacteristic
+    private static byte[] encodeServices(BluetoothGatt gatt) {
         StringBuilder text = new StringBuilder();
         for (BluetoothGattService service : gatt.getServices()) {
             text.append(text.length() == 0 ? "" : ";").append(service.getUuid()).append(':');
@@ -292,8 +292,8 @@ public final class DalvikBleConnection {
         return text.toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    // The time first, then the packet into the ring
-    private void notified(BluetoothGatt from, BluetoothGattCharacteristic characteristic, byte[] value) {
+    // Takes the time first and then writes the packet into the ring
+    private void writeNotification(BluetoothGatt from, BluetoothGattCharacteristic characteristic, byte[] value) {
         long nanos = SystemClock.elapsedRealtimeNanos();
         int index = packetIds.indexOfKey(characteristic.getInstanceId());
         if (from == gatt && index >= 0 && value != null) {
@@ -322,7 +322,7 @@ public final class DalvikBleConnection {
             if (newState != BluetoothGatt.STATE_DISCONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                 return;
             }
-            ended("GATT status " + status);
+            reportEnd("GATT status " + status);
         }
 
         // Also when the device asks for another MTU later
@@ -340,13 +340,13 @@ public final class DalvikBleConnection {
                 DalvikBluetooth.handler.removeCallbacks(mtuUnanswered);
                 reportConnected();
             }
-            next();
+            startNextOperation();
         }
 
         @Override
         public void onServicesDiscovered(BluetoothGatt from, int status) {
             if (from == gatt) {
-                done(DISCOVER, status, status == BluetoothGatt.GATT_SUCCESS ? services(from) : null);
+                completeOperation(DISCOVER, status, status == BluetoothGatt.GATT_SUCCESS ? encodeServices(from) : null);
             }
         }
 
@@ -355,7 +355,7 @@ public final class DalvikBleConnection {
         public void onCharacteristicRead(BluetoothGatt from, BluetoothGattCharacteristic characteristic, byte[] value,
                                          int status) {
             if (from == gatt) {
-                done(READ, status, value);
+                completeOperation(READ, status, value);
             }
         }
 
@@ -363,7 +363,7 @@ public final class DalvikBleConnection {
         @SuppressWarnings("deprecation")
         public void onCharacteristicRead(BluetoothGatt from, BluetoothGattCharacteristic characteristic, int status) {
             if (from == gatt) {
-                done(READ, status, characteristic.getValue());
+                completeOperation(READ, status, characteristic.getValue());
             }
         }
 
@@ -371,14 +371,14 @@ public final class DalvikBleConnection {
         @Override
         public void onCharacteristicWrite(BluetoothGatt from, BluetoothGattCharacteristic characteristic, int status) {
             if (from == gatt) {
-                done(WRITE, status, new byte[0]);
+                completeOperation(WRITE, status, new byte[0]);
             }
         }
 
         @Override
         public void onDescriptorWrite(BluetoothGatt from, BluetoothGattDescriptor descriptor, int status) {
             if (from == gatt) {
-                done(SUBSCRIBE, status, new byte[0]);
+                completeOperation(SUBSCRIBE, status, new byte[0]);
             }
         }
 
@@ -386,14 +386,14 @@ public final class DalvikBleConnection {
         @Override
         public void onCharacteristicChanged(BluetoothGatt from, BluetoothGattCharacteristic characteristic,
                                             byte[] value) {
-            notified(from, characteristic, value);
+            writeNotification(from, characteristic, value);
         }
 
         // before Android 13 the characteristic's value may already be the next notification's
         @Override
         @SuppressWarnings("deprecation")
         public void onCharacteristicChanged(BluetoothGatt from, BluetoothGattCharacteristic characteristic) {
-            notified(from, characteristic, characteristic.getValue());
+            writeNotification(from, characteristic, characteristic.getValue());
         }
 
     };
@@ -419,7 +419,7 @@ public final class DalvikBleConnection {
         @Override
         public void run() {
             if (mtuAsked && connections.get(id) == DalvikBleConnection.this) {
-                ended("the device did not answer the MTU request");
+                reportEnd("the device did not answer the MTU request");
             }
         }
 
@@ -431,7 +431,7 @@ public final class DalvikBleConnection {
         @Override
         public void run() {
             if (running != null && connections.get(id) == DalvikBleConnection.this) {
-                ended("the device did not answer " + describe(running));
+                reportEnd("the device did not answer " + describe(running));
             }
         }
 
@@ -484,7 +484,7 @@ public final class DalvikBleConnection {
 
     }
 
-    // The image's connections that have a GATT client, read by maxWriteLength from any thread
+    // The connections that have a GATT client, by the number of the image. getMaxWriteLength reads them from any thread
     private static final Map<Integer, DalvikBleConnection> connections = new ConcurrentHashMap<>();
 
     private final int id;

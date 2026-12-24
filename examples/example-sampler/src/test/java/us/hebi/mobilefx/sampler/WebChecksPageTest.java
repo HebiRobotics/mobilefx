@@ -7,7 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.sampler.WebChecksPage.Check;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -23,21 +23,21 @@ public class WebChecksPageTest {
 
     @Test
     public void everyRowOpensAndBackClosesItsView() throws Exception {
-        var shell = FxTester.runAndWait(WebChecksPage::create);
-        var root = FxTester.runAndWait(() -> new MobileRoot(shell));
-        FxTester.showScene(() -> new Scene(root), 393, 852);
-        FxTester.waitForEvents();
-        var rows = FxTester.runAndWait(() -> shell.getCurrentPage().getContent().lookupAll(".list-item").stream()
+        var shell = FxTestToolkit.runAndWait(WebChecksPage::create);
+        var root = FxTestToolkit.runAndWait(() -> new MobileRoot(shell));
+        FxTestToolkit.showScene(() -> new Scene(root), 393, 852);
+        FxTestToolkit.waitForEvents();
+        var rows = FxTestToolkit.runAndWait(() -> shell.getCurrentPage().getContent().lookupAll(".list-item").stream()
                 .map(ListItem.class::cast).toList());
         assertEquals(22, rows.size());
         for (var row : rows) {
-            var check = FxTester.runAndWait(() -> {
+            var check = FxTestToolkit.runAndWait(() -> {
                 row.getOnAction().handle(new ActionEvent());
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 return (Check) shell.getCurrentPage();
             });
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(row.getTitle(), check.getTopAppBar().getTitle());
                 assertFalse(check.getWebView().isClosed(), row.getTitle() + " open");
                 if (!row.getTitle().startsWith("Cookies") && !row.getTitle().startsWith("Open native")
@@ -46,10 +46,10 @@ public class WebChecksPageTest {
                     assertEquals("load FAILED no web view on the desktop", check.getResult().getText(), row.getTitle());
                 }
                 assertTrue(shell.back());
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
             });
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> assertTrue(check.getWebView().isClosed(),
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> assertTrue(check.getWebView().isClosed(),
                     row.getTitle() + " closed"));
         }
     }

@@ -38,11 +38,12 @@ import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PhotoViewer;
 import us.hebi.mobilefx.controls.SegmentedControl;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
-import us.hebi.mobilefx.sampler.LookMenu;
-import us.hebi.mobilefx.sampler.SamplerPages;
+import us.hebi.mobilefx.sampler.AppearanceButton;
+import us.hebi.mobilefx.sampler.DemoButtons;
 import us.hebi.mobilefx.sampler.apps.video.VideoPage;
 
 import java.nio.file.Path;
@@ -67,7 +68,13 @@ import java.util.function.Consumer;
  * desktop has no camera and says so.
  */
 @Reachable(resources = "camera.css")
-final class CameraPage extends Page {
+public final class CameraPage extends Page {
+
+    public static Shell create() {
+        var shell = new Shell();
+        shell.addTab("Native Camera", Icons.CAMERA, new CameraPage());
+        return shell;
+    }
 
     CameraPage() {
         super("Native Camera");
@@ -166,12 +173,12 @@ final class CameraPage extends Page {
     @Override
     public void onHide() {
         shown = false;
-        pause();
+        stopCamera();
     }
 
     @Override
     public void onRemoved() {
-        pause();
+        stopCamera();
     }
 
     // the viewfinder with a new camera view under its controls, or the page that says why there is none
@@ -187,9 +194,9 @@ final class CameraPage extends Page {
         setKeepScreenOn(value);
         if (value) {
             setContent(content);
-            resume();
+            openPreview();
         } else {
-            pause();
+            stopCamera();
             setContent(new Region());
         }
     }
@@ -281,13 +288,13 @@ final class CameraPage extends Page {
             horizon.setRotate(shownRoll);
             readout.setText(String.format(Locale.ROOT, "%.1f°", Math.abs(shownRoll)));
         }
-        if (!levelled && Math.abs(shownRoll) <= LEVEL) {
-            levelled = true;
+        if (!leveled && Math.abs(shownRoll) <= LEVEL) {
+            leveled = true;
             onLevel.run();
-        } else if (levelled && Math.abs(shownRoll) > UNLEVEL) {
-            levelled = false;
+        } else if (leveled && Math.abs(shownRoll) > UNLEVEL) {
+            leveled = false;
         }
-        level.pseudoClassStateChanged(LEVEL_STATE, levelled);
+        level.pseudoClassStateChanged(LEVEL_STATE, leveled);
     }
 
     private static double smooth(double last, double degrees) {
@@ -301,9 +308,9 @@ final class CameraPage extends Page {
             if (!shown) {
                 return;
             }
-            if (status == PermissionStatus.GRANTED && MobileCamera.startPreview()) {
+            if (status.isGranted() && MobileCamera.startPreview()) {
                 if (live) {
-                    resume();
+                    openPreview();
                 } else {
                     setLive(true);
                 }
@@ -320,7 +327,7 @@ final class CameraPage extends Page {
     }
 
     // a new view of the camera and the level from the accelerometer
-    private void resume() {
+    private void openPreview() {
         if (preview == null) {
             preview = new CameraView();
             content.getChildren().addFirst(preview);
@@ -333,7 +340,7 @@ final class CameraPage extends Page {
     }
 
     // the recording finished, the camera and the accelerometer stopped, and the view closed
-    private void pause() {
+    private void stopCamera() {
         if (recording) {
             stopRecording();
         }
@@ -387,7 +394,7 @@ final class CameraPage extends Page {
         fade.setFromValue(0.7);
         fade.setToValue(0);
         fade.playFromStart();
-        MobileCamera.takeStill(cacheFile(".jpg")).whenCompleteAsync((saved, error) -> {
+        MobileCamera.takePicture(createCacheFilePath(".jpg")).whenCompleteAsync((saved, error) -> {
             if (error != null) {
                 new Snackbar("No photo: " + (error.getCause() == null ? error : error.getCause()).getMessage()).show(getShell());
             } else {
@@ -402,7 +409,7 @@ final class CameraPage extends Page {
             new Snackbar("No video: the camera is not running").show(getShell());
             return;
         }
-        var file = cacheFile(".mp4");
+        var file = createCacheFilePath(".mp4");
         recording = true;
         shutter.pseudoClassStateChanged(RECORDING, true);
         shutter.setAccessibleText("Stop recording");
@@ -414,10 +421,10 @@ final class CameraPage extends Page {
             if (recording) {
                 recordingFile = file;
                 seconds = 0;
-                elapsed.setText(time(0));
+                elapsed.setText(formatTime(0));
                 Nodes.setShown(elapsed, true);
                 clock.playFromStart();
-                MobileCamera.startRecording(file, VIDEO_FPS, status == PermissionStatus.GRANTED, RECORDING_LISTENER);
+                MobileCamera.startRecording(file, VIDEO_FPS, status.isGranted(), RECORDING_LISTENER);
             }
         }, Platform::runLater);
     }
@@ -440,11 +447,11 @@ final class CameraPage extends Page {
     }
 
     private void tick() {
-        elapsed.setText(time(++seconds));
+        elapsed.setText(formatTime(++seconds));
     }
 
-    // a recording ends with the camera
-    private void failed(MobileCamera.Failure failure) {
+    // a camera failure also ends the recording
+    private void onFailure(MobileCamera.Failure failure) {
         if (recording) {
             stopRecording();
         }
@@ -483,11 +490,11 @@ final class CameraPage extends Page {
         viewer.show(thumbnail);
     }
 
-    private static Path cacheFile(String extension) {
+    private static Path createCacheFilePath(String extension) {
         return MobilePlatform.getCacheDirectory().resolve("camera-" + FILE_TIME.format(LocalDateTime.now()) + extension);
     }
 
-    private static String time(int seconds) {
+    private static String formatTime(int seconds) {
         return String.format(Locale.ROOT, "● %02d:%02d", seconds / 60, seconds % 60);
     }
 
@@ -515,8 +522,8 @@ final class CameraPage extends Page {
 
     }
 
-    // the fixed ticks at the sides, the horizon turning between them and the angle below
-    private StackPane level() {
+    // fixed ticks at the sides, the horizon that turns between them, and the angle below
+    private StackPane createLevel() {
         var left = new Region();
         var right = new Region();
         left.getStyleClass().add("camera-level-tick");
@@ -582,7 +589,7 @@ final class CameraPage extends Page {
     private final Grid grid = new Grid();
     private final Region horizon = new Region();
     private final Label readout = new Label("0.0°");
-    private final StackPane level = level();
+    private final StackPane level = createLevel();
     private final Region flash = new Region();
     private final BorderPane overlay = new BorderPane();
     private final IconButton close = new IconButton(Icons.CLOSE, button -> MobileRoot.of(button).back());
@@ -590,8 +597,8 @@ final class CameraPage extends Page {
     });
     private final IconButton fill = new IconButton(FILL, () -> {
     });
-    private final IconButton look = LookMenu.create();
-    private final IconButton info = new IconButton(Icons.INFO, SamplerPages::showInfo);
+    private final IconButton look = AppearanceButton.create();
+    private final IconButton info = new IconButton(Icons.INFO, DemoButtons::showInfo);
     private final Label elapsed = new Label();
     private final SegmentedControl mode = new SegmentedControl("Photo", "Video");
     private final Button shutter = new Button();
@@ -601,15 +608,15 @@ final class CameraPage extends Page {
     });
     private final Timeline clock = new Timeline(new KeyFrame(Duration.seconds(1), event -> tick()));
     private final AtomicBoolean pending = new AtomicBoolean();
-    private final Consumer<MobileCamera.Failure> onFailure = this::failed;
-    private Runnable onLevel = () -> MobilePlatform.haptic(MobilePlatform.Haptic.SELECTION);
+    private final Consumer<MobileCamera.Failure> onFailure = this::onFailure;
+    private Runnable onLevel = () -> MobilePlatform.playHaptic(MobilePlatform.Haptic.SELECTION);
     private volatile double ax;
     private volatile double ay;
     private volatile double az;
     private double smoothed = Double.NaN;
     private double roll = Double.NaN;
     private double shownRoll = Double.NaN;
-    private boolean levelled;
+    private boolean leveled;
     private boolean live;
     private boolean shown;
     private boolean sensing;

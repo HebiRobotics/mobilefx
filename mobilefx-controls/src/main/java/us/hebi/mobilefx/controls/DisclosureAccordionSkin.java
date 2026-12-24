@@ -26,8 +26,8 @@ public class DisclosureAccordionSkin extends SkinBase<Accordion> {
 
     public DisclosureAccordionSkin(Accordion control) {
         super(control);
-        watch();
-        registerListChangeListener(control.getPanes(), change -> watch());
+        updatePanes();
+        registerListChangeListener(control.getPanes(), change -> updatePanes());
     }
 
     @Override
@@ -74,8 +74,8 @@ public class DisclosureAccordionSkin extends SkinBase<Accordion> {
         }
     }
 
-    // the panes open only as the expanded pane sets, as the stock skin starts them
-    private void watch() {
+    // only the expanded pane starts open, as in the stock skin
+    private void updatePanes() {
         watched.forEach(pane -> pane.expandedProperty().removeListener(onExpanded));
         watched.clear();
         for (TitledPane pane : getSkinnable().getPanes()) {
@@ -86,7 +86,7 @@ public class DisclosureAccordionSkin extends SkinBase<Accordion> {
         getChildren().setAll(watched);
     }
 
-    private void expandedChanged(TitledPane pane, boolean expanded) {
+    private void onExpandedChanged(TitledPane pane, boolean expanded) {
         var accordion = getSkinnable();
         var open = accordion.getExpandedPane();
         if (expanded) {
@@ -101,7 +101,7 @@ public class DisclosureAccordionSkin extends SkinBase<Accordion> {
 
     private final List<TitledPane> watched = new ArrayList<>();
     private final ChangeListener<Boolean> onExpanded = (obs, was, expanded) -> {
-        expandedChanged((TitledPane) ((ReadOnlyProperty<?>) obs).getBean(), expanded);
+        onExpandedChanged((TitledPane) ((ReadOnlyProperty<?>) obs).getBean(), expanded);
     };
 
 }

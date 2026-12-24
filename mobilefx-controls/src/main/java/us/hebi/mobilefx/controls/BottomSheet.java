@@ -32,13 +32,21 @@ import java.util.Objects;
 import java.util.function.ToDoubleFunction;
 
 /**
- * BottomSheet: a sheet that slides over the bottom of the screen, shown by {@link #show}. On iOS it is
- * UISheetPresentationController's sheet, in an iPad's window a form or page sheet ({@link Sizing}): a card in the
- * middle, or above the bottom where it has a choice of detents. On Android it is Material 3's modal bottom sheet. It
- * holds grouped actions (the selection's action sheet), a message with buttons (a confirmation), a list that scrolls
- * below a fixed top (Add robot), or {@link #content(Node)} of its own. It rests at its {@link #detents(Detent...)}, as
- * tall as its content by default. {@link Page#setBottomSheet} docks it on a page instead, as the standard bottom sheet
- * of Compose's BottomSheetScaffold.
+ * Shows actions, choices, a message, or other content on top of the current page. The sheet slides up from the bottom
+ * of the screen and can be dismissed by dragging it down, by tapping on the dimmed background (scrim), or by navigating
+ * back.
+ * <p>
+ * The sheet is as tall as the content by default, and {@link #setDetents(Detent...)} sets other heights where the sheet
+ * can rest.
+ * <p>
+ * On an iPad the sheet is a card in the middle of the window or just above the bottom, 580 px wide with
+ * {@link Sizing#FORM} and 936 px wide with {@link Sizing#PAGE}.
+ * <p>
+ * {@link Page#setBottomSheet} docks a sheet at the bottom of a page instead. A docked sheet has no scrim and can't be
+ * dismissed.
+ * <p>
+ * Similar to UISheetPresentationController in UIKit and to the modal bottom sheet in Compose. A docked sheet is similar
+ * to BottomSheetScaffold in Compose.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -114,11 +122,11 @@ public class BottomSheet extends VBox implements Overlay {
          * Ascending by their height where the sheet shows. Among detents of the same height, LARGE comes above CONTENT
          * above MEDIUM above a fixed one
          */
-        static Comparator<Detent> byHeight(ToDoubleFunction<Detent> resolved) {
-            return Comparator.comparingDouble(resolved).thenComparingInt(Detent::rank).thenComparingDouble(Detent::getHeight);
+        static Comparator<Detent> createHeightComparator(ToDoubleFunction<Detent> resolved) {
+            return Comparator.comparingDouble(resolved).thenComparingInt(Detent::getRank).thenComparingDouble(Detent::getHeight);
         }
 
-        private int rank() {
+        private int getRank() {
             return this == LARGE ? 3 : this == CONTENT ? 2 : this == MEDIUM ? 1 : 0;
         }
 
@@ -143,34 +151,34 @@ public class BottomSheet extends VBox implements Overlay {
 
     public BottomSheet() {
         getStyleClass().add("bottom-sheet");
-        getProperties().put(SheetContent.class, new SheetContent() {
+        getProperties().put(SheetContentListener.class, new SheetContentListener() {
             @Override
-            public void shownChanged() {
+            public void onShownChanged() {
                 overlayState.update();
             }
 
             @Override
-            public void removed() {
+            public void onRemoved() {
                 overlayState.fireHidden();
             }
 
             @Override
-            public void dismissed() {
-                overlayState.dismissed();
+            public void onDismissed() {
+                overlayState.markDismissed();
             }
 
             @Override
-            public void handedOver() {
+            public void onHandedOver() {
                 overlayState.runAfterHidden();
             }
         });
         var grab = new Region() {
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-                if (attribute == AccessibleAttribute.VALUE_STRING && MobileTheme.getPlatform() == MobileOs.IOS) {
+                if (attribute == AccessibleAttribute.VALUE_STRING && MobileTheme.getPlatform().isIos()) {
                     var detent = getSelectedDetent();
-                    boolean part = detent == Detent.MEDIUM || detent != null && detent != Detent.LARGE && !detent.equals(largestDetent());
-                    return Strings.get(part ? "sheet.half.ios" : "sheet.full.ios");
+                    boolean part = detent == Detent.MEDIUM || detent != null && detent != Detent.LARGE && !detent.equals(getLargestDetent());
+                    return Messages.get(part ? "sheet.half.ios" : "sheet.full.ios");
                 }
                 return super.queryAccessibleAttribute(attribute, parameters);
             }
@@ -179,7 +187,7 @@ public class BottomSheet extends VBox implements Overlay {
             public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
                 var sheet = action == AccessibleAction.FIRE ? ModalSheet.of(this) : null;
                 if (sheet != null) {
-                    sheet.grabbed();
+                    sheet.fireDragHandle();
                 } else {
                     super.executeAccessibleAction(action, parameters);
                 }
@@ -191,8 +199,8 @@ public class BottomSheet extends VBox implements Overlay {
         // UIKit's grabber with its detent.
         grab.setAccessibleRole(AccessibleRole.BUTTON);
         grab.accessibleTextProperty().bind(Bindings.createStringBinding(
-                () -> Strings.get(MobileTheme.getPlatform() == MobileOs.IOS ? "sheet.grabber.ios"
-                        : getSelectedDetent() != null && !getSelectedDetent().equals(largestDetent()) ? "sheet.expand.android" : "sheet.close.android"),
+                () -> Messages.get(MobileTheme.getPlatform().isIos() ? "sheet.grabber.ios"
+                        : getSelectedDetent() != null && !getSelectedDetent().equals(getLargestDetent()) ? "sheet.expand.android" : "sheet.close.android"),
                 selectedDetent, detents, MobileTheme.platformProperty()));
         selectedDetent.addListener(obs -> grab.notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE_STRING));
         titleLabel.getStyleClass().addAll("title", TextRole.TITLE_LARGE.getStyleClass());
@@ -233,18 +241,21 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
-     * A close button at the trailing end of the title row, as the circular X of an iOS sheet. On Android it is
-     * Material's close icon button. A tap runs the action and closes the sheet. A docked sheet stays.
+     * Shows a close button at the trailing end of the title row and sets the action that it runs. A tap closes the sheet
+     * and runs the action once the sheet is gone. A docked sheet stays open, so the action runs immediately. Calling this
+     * again replaces the action.
+     * <p>
+     * Similar to the circular X of an iOS sheet and to the close icon button in Material.
      */
-    public BottomSheet closeAction(Runnable action) {
+    public BottomSheet setCloseAction(Runnable action) {
         Objects.requireNonNull(action, "action");
         if (closeButton == null) {
             closeButton = new IconButton();
             closeButton.setIcon(Icons.CLOSE);
             closeButton.accessibleTextProperty().bind(Bindings.createStringBinding(
-                    () -> MobileTheme.getPlatform() == MobileOs.IOS ? null : Strings.get("sheet.close.android"),
+                    () -> MobileTheme.getPlatform().isIos() ? null : Messages.get("sheet.close.android"),
                     MobileTheme.platformProperty()));
-            header().getChildren().add(closeButton);
+            getOrCreateHeader().getChildren().add(closeButton);
             placeClose();
         }
         closeButton.setOnAction(event -> overlayState.hideThen(ModalSheet.of(this), action));
@@ -252,13 +263,15 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
-     * An action at the trailing end of the title row, as Done in the navigation bar of an iOS sheet. On Android it is
-     * Save in the top app bar of Material's full-screen dialog. The {@link #closeAction} button then moves to the
-     * leading end, as on both platforms.
+     * Sets the action at the trailing end of the title row. The {@link #setCloseAction} button then moves to the leading
+     * end, as it does on both platforms. Calling this again replaces the action.
+     * <p>
+     * Similar to Done in the navigation bar of an iOS sheet and to Save in the top app bar of a full-screen dialog in
+     * Material.
      */
-    public BottomSheet headerAction(Node node) {
+    public BottomSheet setHeaderAction(Node node) {
         Objects.requireNonNull(node, "node");
-        var row = header().getChildren();
+        var row = getOrCreateHeader().getChildren();
         row.remove(headerAction);
         row.add(node);
         headerAction = node;
@@ -266,7 +279,7 @@ public class BottomSheet extends VBox implements Overlay {
         return this;
     }
 
-    private HBox header() {
+    private HBox getOrCreateHeader() {
         if (header == null) {
             titleLabel.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(titleLabel, Priority.ALWAYS);
@@ -287,7 +300,7 @@ public class BottomSheet extends VBox implements Overlay {
         }
     }
 
-    public BottomSheet section(String name) {
+    public BottomSheet addSection(String name) {
         var label = new Label(name);
         label.getStyleClass().addAll("section", TextRole.TITLE_SMALL.getStyleClass());
         append(label);
@@ -297,14 +310,14 @@ public class BottomSheet extends VBox implements Overlay {
     /**
      * A row that closes the sheet and runs once the sheet has gone. On a docked sheet, which stays, it runs at once
      */
-    public BottomSheet action(Icon icon, String text, Runnable action, ActionStyle... styles) {
-        return action(icon, text, null, action, styles);
+    public BottomSheet addAction(Icon icon, String text, Runnable action, ActionStyle... styles) {
+        return addAction(icon, text, null, action, styles);
     }
 
     /**
      * @param hint a second line at the trailing end, also read as the row's help
      */
-    public BottomSheet action(Icon icon, String text, String hint, Runnable action, ActionStyle... styles) {
+    public BottomSheet addAction(Icon icon, String text, String hint, Runnable action, ActionStyle... styles) {
         Objects.requireNonNull(action, "action");
         return addRow(icon, text, hint, () -> overlayState.hideThen(ModalSheet.of(this), action), styles);
     }
@@ -341,7 +354,7 @@ public class BottomSheet extends VBox implements Overlay {
             hintLabel.setMinWidth(0);
             row.getChildren().add(hintLabel);
         }
-        Gestures.target(row).onTap(tap);
+        Gestures.install(row).onTap(tap);
         for (ActionStyle style : styles) {
             switch (style) {
                 case DESTRUCTIVE -> row.getStyleClass().add("destructive");
@@ -357,11 +370,11 @@ public class BottomSheet extends VBox implements Overlay {
      * One of several values to pick from, with the current one checked. A tap moves the check, closes the sheet, and
      * runs once the sheet has gone.
      */
-    public BottomSheet choice(String text, boolean selected, Runnable action) {
-        return choice(text, null, selected, action);
+    public BottomSheet addChoice(String text, boolean selected, Runnable action) {
+        return addChoice(text, null, selected, action);
     }
 
-    public BottomSheet choice(String text, String hint, boolean selected, Runnable action) {
+    public BottomSheet addChoice(String text, String hint, boolean selected, Runnable action) {
         Objects.requireNonNull(action, "action");
         var row = new Node[1];
         addRow(Icons.CHECK, text, hint, () -> {
@@ -380,7 +393,7 @@ public class BottomSheet extends VBox implements Overlay {
         return this;
     }
 
-    public BottomSheet message(String text) {
+    public BottomSheet addMessage(String text) {
         var label = new Label(text);
         label.getStyleClass().add("message");
         label.setWrapText(true);
@@ -388,8 +401,8 @@ public class BottomSheet extends VBox implements Overlay {
         return this;
     }
 
-    public BottomSheet buttons(Node... buttons) {
-        append(buttonRow("buttons", buttons));
+    public BottomSheet addButtons(Node... buttons) {
+        append(createButtonRow("buttons", buttons));
         return this;
     }
 
@@ -399,8 +412,8 @@ public class BottomSheet extends VBox implements Overlay {
      * UIKit's scroll edge effect. Material's sheet lets the content pass under without a line. Last for a screen
      * reader.
      */
-    public BottomSheet footer(Node... buttons) {
-        fill(footer, buttons);
+    public BottomSheet setFooter(Node... buttons) {
+        setButtons(footer, buttons);
         footer.setManaged(true);
         footer.setVisible(true);
         if (!getChildren().contains(footer.place)) {
@@ -409,14 +422,14 @@ public class BottomSheet extends VBox implements Overlay {
         return this;
     }
 
-    private static HBox buttonRow(String styleClass, Node... buttons) {
+    private static HBox createButtonRow(String styleClass, Node... buttons) {
         var row = new HBox();
         row.getStyleClass().add(styleClass);
-        fill(row, buttons);
+        setButtons(row, buttons);
         return row;
     }
 
-    private static void fill(HBox row, Node... buttons) {
+    private static void setButtons(HBox row, Node... buttons) {
         row.getChildren().setAll(buttons);
         for (Node button : buttons) {
             HBox.setHgrow(button, Priority.ALWAYS);
@@ -436,7 +449,7 @@ public class BottomSheet extends VBox implements Overlay {
      * Any node below what came before, as the content of Compose's ModalBottomSheet. On iOS it is the content of a
      * SwiftUI sheet. It spans the sheet edge to edge without the rows' inset and scrolls with the sheet.
      */
-    public BottomSheet content(Node node) {
+    public BottomSheet add(Node node) {
         append(Objects.requireNonNull(node, "node"));
         return this;
     }
@@ -445,7 +458,7 @@ public class BottomSheet extends VBox implements Overlay {
      * A list below what came before, which stays put while the list scrolls. The list fills the rest
      * of the sheet, and a drag down at its top drags the sheet.
      */
-    public BottomSheet scrollArea(Node content) {
+    public BottomSheet addScrollArea(Node content) {
         var scroll = new ScrollPane(Objects.requireNonNull(content, "content")) {
             // the sheet measures a node without a bias at no width. That counted a wrapped line as one and left the
             // list's end below a sheet that had room for it (sampler intros, on the phones)
@@ -455,7 +468,7 @@ public class BottomSheet extends VBox implements Overlay {
             }
         };
         scroll.getStyleClass().add("sheet-list");
-        Skins.verticalOnly(scroll);
+        Skins.setVerticalOnly(scroll);
         VBox.setVgrow(scroll, Priority.ALWAYS);
         append(scroll);
         scrollArea = scroll;
@@ -466,7 +479,7 @@ public class BottomSheet extends VBox implements Overlay {
      * The heights where the sheet rests, as UISheetPresentationController's detents. A drag moves it between them. A
      * drag up from below the largest expands it before its content scrolls. {@link Detent#CONTENT} alone by default.
      */
-    public BottomSheet detents(Detent... detents) {
+    public BottomSheet setDetents(Detent... detents) {
         if (detents.length == 0) {
             throw new IllegalArgumentException("A sheet rests at one detent at least");
         }
@@ -475,8 +488,8 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
-     * The detents as set by {@link #detents(Detent...)}, each once. The sheet orders them by their height where it
-     * shows. An empty list rests at {@link Detent#CONTENT}.
+     * The heights where the sheet can rest. {@link #setDetents(Detent...)} sets them without duplicates. The sheet sorts
+     * them by the actual height on the screen. If the list is empty, the sheet rests at {@link Detent#CONTENT}.
      */
     public final ObservableList<Detent> getDetents() {
         return detents;
@@ -609,16 +622,16 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     // the one that shows this sheet as its content, not one further up
-    private ModalSheet modal() {
+    private ModalSheet getModalSheet() {
         var sheet = ModalSheet.of(this);
         return sheet != null && sheet.getContent() == this ? sheet : null;
     }
 
-    // from the shown sheet, which knows their heights, else the whole sheet's or the last one
-    Detent largestDetent() {
-        var sheet = modal();
+    // An open sheet knows the actual heights. Otherwise this is LARGE, CONTENT, or the last detent in the list.
+    Detent getLargestDetent() {
+        var sheet = getModalSheet();
         if (sheet != null) {
-            return sheet.largestDetent();
+            return sheet.getLargestDetent();
         }
         return getDetents().contains(Detent.LARGE) ? Detent.LARGE
                 : getDetents().isEmpty() || getDetents().contains(Detent.CONTENT) ? Detent.CONTENT : getDetents().getLast();
@@ -628,22 +641,22 @@ public class BottomSheet extends VBox implements Overlay {
         return scrollArea;
     }
 
-    // [px] as tall as its content, without the viewport of a sheet that fills the screen
-    double contentHeight(double width) {
+    // [px] the height of the content alone, without the minimum height of a sheet that fills the screen
+    double computeContentHeight(double width) {
         return Math.max(super.computeMinHeight(width), computePrefHeight(width));
     }
 
     // as tall as its sheet's viewport while that fills the screen
     @Override
     protected double computeMinHeight(double width) {
-        var sheet = modal();
-        return Math.max(super.computeMinHeight(width), sheet == null ? 0 : sheet.fillHeight());
+        var sheet = getModalSheet();
+        return Math.max(super.computeMinHeight(width), sheet == null ? 0 : sheet.getMinContentHeight());
     }
 
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
-        var sheet = modal();
+        var sheet = getModalSheet();
         if (sheet != null) {
             sheet.pinFooter();
         }
@@ -657,7 +670,7 @@ public class BottomSheet extends VBox implements Overlay {
         return footer;
     }
 
-    // back into the sheet, those that no SheetFrame shows
+    // back into the sheet, those that no SheetChrome shows
     void placeRows() {
         for (var row : List.of(handle, footer)) {
             if (row.getParent() == null) {
@@ -668,8 +681,8 @@ public class BottomSheet extends VBox implements Overlay {
         }
     }
 
-    // A row that stays while the sheet's content scrolls. It shows in the sheet's SheetFrame, and its place keeps it free
-    // in the content. The place shows the row itself in a sheet without a SheetFrame, such as one in a page.
+    // A row that stays while the sheet's content scrolls. It shows in the sheet's SheetChrome, and its place keeps it free
+    // in the content. The place shows the row itself in a sheet without a SheetChrome, such as one in a page.
     private static final class PinnedRow extends HBox {
 
         PinnedRow() {
@@ -726,9 +739,9 @@ public class BottomSheet extends VBox implements Overlay {
     private final ObjectProperty<Sizing> sizing = new SimpleObjectProperty<>(this, "sizing", Sizing.FORM) {
         @Override
         protected void invalidated() {
-            var sheet = modal();
+            var sheet = getModalSheet();
             if (sheet != null) {
-                sheet.sizingChanged();
+                sheet.onSizingChanged();
             }
         }
     };

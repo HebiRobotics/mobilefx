@@ -123,23 +123,23 @@ public class SystemBarsPreview extends Control {
 
     // As MobileRoot.showSystemBarsPreview shows the system's bars while it is on a layer, then gives the safe area
     // back.
-    void follow(MobileOs system) {
+    void setUpFor(MobileOs system) {
         setStatusBarVisible(system == MobileOs.DESKTOP);
-        if (system == MobileOs.IOS) {
+        if (system.isIos()) {
             setNavigationMode(NavigationMode.THREE_BUTTON);
         }
         InvalidationListener navigationBar = obs -> setNavigationBarVisible(system == MobileOs.DESKTOP
-                || system == MobileOs.IOS && MobileTheme.getPlatform() == MobileOs.ANDROID);
+                || system.isIos() && MobileTheme.getPlatform().isAndroid());
         parentProperty().addListener((obs, previous, parent) -> {
             if (parent == null) {
-                if (system == MobileOs.IOS) {
+                if (system.isIos()) {
                     MobileTheme.bindSystemSafeArea(MobileTheme.getReportedSafeArea());
                 }
                 return;
             }
             navigationBar.invalidated(MobileTheme.platformProperty());
-            if (system == MobileOs.IOS) {
-                bindKeys();
+            if (system.isIos()) {
+                bindSafeAreaForButtons();
             }
         });
         // the theme only while on a window, as the static property would keep a scene the stage released
@@ -154,7 +154,7 @@ public class SystemBarsPreview extends Control {
         });
     }
 
-    private void bindKeys() {
+    private void bindSafeAreaForButtons() {
         var reported = MobileTheme.getReportedSafeArea();
         if (reported == null) {
             return;
@@ -164,7 +164,7 @@ public class SystemBarsPreview extends Control {
         // least its navigation_bar_width and no less than the iPhone's own side, with nothing at the bottom.
         MobileTheme.bindSystemSafeArea(Bindings.createObjectBinding(() -> {
             var insets = reported.getValue();
-            boolean keys = MobileTheme.getPlatform() == MobileOs.ANDROID && getNavigationMode() == NavigationMode.THREE_BUTTON;
+            boolean keys = MobileTheme.getPlatform().isAndroid() && getNavigationMode() == NavigationMode.THREE_BUTTON;
             if (insets == null || !keys) {
                 return insets;
             }
@@ -178,7 +178,7 @@ public class SystemBarsPreview extends Control {
     // for a scene without the theme's stylesheet
     @Override
     protected Skin<?> createDefaultSkin() {
-        return MobileTheme.getPlatform() == MobileOs.IOS
+        return MobileTheme.getPlatform().isIos()
                 ? new CupertinoSystemBarsPreviewSkin(this)
                 : new MaterialSystemBarsPreviewSkin(this);
     }

@@ -39,7 +39,7 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
         back.getStyleClass().add("back");
         leading.getStyleClass().add("leading");
         clear.getStyleClass().add("clear");
-        clear.setAccessibleText(Strings.get("search.clear"));
+        clear.setAccessibleText(Messages.get("search.clear"));
         Nodes.bindShown(clear, editor.textProperty().isNotEmpty());
         trailing.getStyleClass().add("trailing");
         Bindings.bindContent(trailing.getChildren(), control.getActions());
@@ -51,7 +51,7 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
         field.getChildren().addAll(leading, editor, clear, trailing);
         cancel.setIcon(Icons.CLOSE);
         cancel.getStyleClass().add("cancel");
-        cancel.setAccessibleText(Strings.get("icon.close"));
+        cancel.setAccessibleText(Messages.get("icon.close"));
         cancel.setOnAction(event -> {
             editor.clear();
             // also without a view, where the search only shows as the open cancel button
@@ -65,8 +65,8 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
         motionProperty().addListener(attached);
         field.addEventFilter(MouseEvent.MOUSE_CLICKED, tapped);
         editor.textProperty().addListener(typed);
-        swapLeading();
-        apply();
+        updateLeading();
+        updateSearchView();
     }
 
     @Override
@@ -79,7 +79,7 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
         field.removeEventFilter(MouseEvent.MOUSE_CLICKED, tapped);
         control.getEditor().textProperty().removeListener(typed);
         if (view != null) {
-            view.dismiss();
+            view.close();
             view = null;
         }
         Bindings.unbindContent(trailing.getChildren(), control.getActions());
@@ -92,17 +92,29 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
 
     // The row in the search view while the search is active and the bar has a root to show it on. On iOS only for an
     // app bar's search.
-    private void apply() {
+    private void updateSearchView() {
         var control = getSkinnable();
         row.pseudoClassStateChanged(SearchBar.EXPANDED, control.isExpanded());
         boolean shows = control.isExpanded() && control.getScene() != null && MobileRoot.of(control) != null
-                && (getMotion() != Motion.Scheme.IOS || isAppBarSearch(control));
-        if (shows && view == null) {
+                && (!getMotion().isIos() || isAppBarSearch(control));
+        if (shows) {
+            openSearchView();
+        } else {
+            closeSearchView();
+        }
+    }
+
+    private void openSearchView() {
+        if (view == null) {
             view = SearchView.show(this);
-        } else if (!shows && view != null) {
+        }
+    }
+
+    private void closeSearchView() {
+        if (view != null) {
             var leaving = view;
             view = null;
-            leaving.dismiss();
+            leaving.close();
         }
     }
 
@@ -121,8 +133,8 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
         return false;
     }
 
-    // the app's node in the magnifying glass's place
-    private void swapLeading() {
+    // the node of the app replaces the magnifying glass
+    private void updateLeading() {
         var node = getSkinnable().getLeading();
         leading.getChildren().set(0, node != null ? node : icon);
     }
@@ -131,7 +143,7 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
         if (!getSkinnable().isExpanded()) {
             dropFocus();
         }
-        apply();
+        updateSearchView();
     }
 
     // Compose's InputField expands on a click on the field and on typing into it while it has the focus. UIKit's
@@ -139,15 +151,15 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
     // control when its window shows.
     private void onTapped(MouseEvent event) {
         var target = event.getTarget();
-        if (event.isStillSincePress() && !within(back, target) && !within(getSkinnable().getLeading(), target)
-                && !within(clear, target) && !within(trailing, target)) {
+        if (event.isStillSincePress() && !isWithin(back, target) && !isWithin(getSkinnable().getLeading(), target)
+                && !isWithin(clear, target) && !isWithin(trailing, target)) {
             getSkinnable().setExpanded(true);
         }
     }
 
-    // The click that follows a tap on a button in the field, which handles its own. The back arrow's ended the search.
-    // A null part is none.
-    private static boolean within(Node part, Object target) {
+    // Whether the click hit a part of the field that handles its own taps. For example, the tap on the back arrow has
+    // already ended the search. False if the part is null.
+    private static boolean isWithin(Node part, Object target) {
         for (Node node = target instanceof Node hit ? hit : null; node != null; node = node.getParent()) {
             if (node == part) {
                 return true;
@@ -178,8 +190,8 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
         return row;
     }
 
-    // the row back from the search view
-    void takeBack() {
+    // moves the row from the search view back into the bar
+    void returnRowToBar() {
         if (row.getParent() != getSkinnable()) {
             getChildren().add(row);
         }
@@ -230,12 +242,12 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
 
         @Override
         protected double computeMinWidth(double height) {
-            return snappedLeftInset() + field.minWidth(-1) + cancelWidth() + snappedRightInset();
+            return snappedLeftInset() + field.minWidth(-1) + computeCancelWidth() + snappedRightInset();
         }
 
         @Override
         protected double computePrefWidth(double height) {
-            return snappedLeftInset() + field.prefWidth(-1) + cancelWidth() + snappedRightInset();
+            return snappedLeftInset() + field.prefWidth(-1) + computeCancelWidth() + snappedRightInset();
         }
 
         // without the 44 pt min height of the closed cancel button
@@ -246,7 +258,7 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
 
         @Override
         protected double computePrefHeight(double width) {
-            return snappedTopInset() + Math.max(fieldHeight(-1), cancelWidth() > 0 ? cancel.prefHeight(-1) : 0) + snappedBottomInset();
+            return snappedTopInset() + Math.max(computeFieldHeight(-1), computeCancelWidth() > 0 ? cancel.prefHeight(-1) : 0) + snappedBottomInset();
         }
 
         @Override
@@ -260,9 +272,9 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
             double y = snappedTopInset();
             double width = getWidth() - x - snappedRightInset();
             double height = getHeight() - y - snappedBottomInset();
-            double cancelWidth = snapSizeX(cancelWidth());
+            double cancelWidth = snapSizeX(computeCancelWidth());
             double fieldWidth = Math.max(0, width - cancelWidth);
-            double fieldHeight = snapSizeY(Math.min(height, fieldHeight(fieldWidth)));
+            double fieldHeight = snapSizeY(Math.min(height, computeFieldHeight(fieldWidth)));
             field.resizeRelocate(x, snapPositionY(y + (height - fieldHeight) / 2), fieldWidth, fieldHeight);
             double cancelHeight = snapSizeY(Math.min(height, cancel.prefHeight(-1)));
             cancel.resizeRelocate(x + fieldWidth, snapPositionY(y + (height - cancelHeight) / 2), cancelWidth, cancelHeight);
@@ -270,13 +282,13 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
             cancel.setVisible(cancelWidth > 0);
         }
 
-        // the theme's height on Android, at least that on iOS, where the capsule grows with the text
-        private double fieldHeight(double width) {
+        // The theme sets the pref height on Android and the min height on iOS, where the capsule grows with the text.
+        private double computeFieldHeight(double width) {
             return Math.max(field.minHeight(width), field.prefHeight(width));
         }
 
-        // its pref width up to the max width, which the theme sets and changes
-        private double cancelWidth() {
+        // the pref width, limited by the max width that the theme sets and changes
+        private double computeCancelWidth() {
             return Math.max(0, Math.min(cancel.prefWidth(-1), cancel.maxWidth(-1)));
         }
 
@@ -296,9 +308,9 @@ class SearchBarSkin extends MotionSkin<SearchBar> {
     private final HBox trailing = new HBox();
     private final IconButton cancel = new IconButton();
     private final Row row = new Row(field, cancel);
-    private final InvalidationListener swapped = obs -> swapLeading();
+    private final InvalidationListener swapped = obs -> updateLeading();
     private final InvalidationListener expanded = obs -> onExpanded();
-    private final InvalidationListener attached = obs -> apply();
+    private final InvalidationListener attached = obs -> updateSearchView();
     private final EventHandler<MouseEvent> tapped = this::onTapped;
     private final ChangeListener<String> typed = (obs, old, now) -> onTyped(old, now);
     private SearchView view;

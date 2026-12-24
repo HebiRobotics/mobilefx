@@ -50,7 +50,7 @@ public final class MobilePictures {
      * BLOCKED on iOS once the user denied it, since iOS asks only once. DENIED on the desktop
      */
     public static PermissionStatus checkPermission() {
-        return permission().check();
+        return getPermission().check();
     }
 
     /**
@@ -61,7 +61,7 @@ public final class MobilePictures {
      * host's main thread
      */
     public static CompletableFuture<PermissionStatus> requestPermission() {
-        return permission().request();
+        return getPermission().request();
     }
 
     /**
@@ -87,12 +87,12 @@ public final class MobilePictures {
             shown = takePicture0(pathChars.get(), request);
         }
         if (shown == 0) {
-            pictureDone(request, null);
+            completePicture(request, null);
         }
         return result;
     }
 
-    private static void pictureDone(long request, Path picture) {
+    private static void completePicture(long request, Path picture) {
         CompletableFuture<Path> result = requests.remove(request);
         if (result != null) {
             result.complete(picture);
@@ -103,17 +103,17 @@ public final class MobilePictures {
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPicture(IsolateThread thread, long request, CCharPointer path) {
-        pictureDone(request, path.isNull() ? null : Path.of(CTypeConversion.toJavaString(path)));
+        completePicture(request, path.isNull() ? null : Path.of(CTypeConversion.toJavaString(path)));
     }
 
-    // Android's camera app needs the permission only from an app whose manifest has it, read once
-    private static MobilePermission permission() {
+    // On Android the camera permission is only needed if the manifest of the app has it. The manifest is only read once
+    private static MobilePermission getPermission() {
         if (!MobilePlatform.isAndroid()) {
             return IOS_CAMERA;
         }
         MobilePermission permission = androidCamera;
         if (permission == null) {
-            androidCamera = permission = requestsCamera0() != 0 ? MobilePermission.android(CAMERA) : MobilePermission.android();
+            androidCamera = permission = requestsCamera0() != 0 ? MobilePermission.ofAndroid(CAMERA) : MobilePermission.ofAndroid();
         }
         return permission;
     }
@@ -129,31 +129,31 @@ public final class MobilePictures {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // 0 when no camera is shown. In that case onPicture is not called
     private static int takePicture0(CCharPointer path, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // Android only: 1 when the app's manifest has the camera permission
     private static int requestsCamera0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // iOS only: the ordinal of PermissionStatus
     private static int permission0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return PermissionStatus.DENIED.ordinal();
     }
 
     // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows later
     private static int request0(long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
@@ -181,7 +181,7 @@ final class MobilePicturesSubstitutions {
 final class MobilePicturesAndroid {
 
     @Substitute
-    @CFunction("mobile_pictures_requests_camera")
+    @CFunction("mobile_pictures_declares_camera_permission")
     private static native int requestsCamera0();
 
 }
@@ -196,7 +196,7 @@ final class MobilePicturesIos {
     private static native int permission0();
 
     @Substitute
-    @CFunction("mobile_pictures_request")
+    @CFunction("mobile_pictures_request_permission")
     private static native int request0(long request);
 
 }

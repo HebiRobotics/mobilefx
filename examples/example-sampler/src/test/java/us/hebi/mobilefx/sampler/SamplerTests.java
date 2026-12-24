@@ -21,7 +21,7 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,9 +39,9 @@ public final class SamplerTests {
      * Shows the shell on a phone of the size.
      */
     public static Shell show(Callable<Shell> create, double width, double height) throws Exception {
-        var shell = FxTester.runAndWait(create);
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
-        FxTester.waitForEvents();
+        var shell = FxTestToolkit.runAndWait(create);
+        FxTestToolkit.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
+        FxTestToolkit.waitForEvents();
         return shell;
     }
 
@@ -49,10 +49,10 @@ public final class SamplerTests {
      * Shows the shell on a phone of the size with the safe area, null for none.
      */
     public static Shell show(Callable<Shell> create, double width, double height, Insets safeArea) throws Exception {
-        var shell = FxTester.runAndWait(create);
-        FxTester.runAndWait(() -> shell.setSafeArea(safeArea));
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
-        FxTester.waitForEvents();
+        var shell = FxTestToolkit.runAndWait(create);
+        FxTestToolkit.runAndWait(() -> shell.setSafeArea(safeArea));
+        FxTestToolkit.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
+        FxTestToolkit.waitForEvents();
         return shell;
     }
 
@@ -109,13 +109,13 @@ public final class SamplerTests {
 
         @Override
         public void beforeAll(ExtensionContext context) throws Exception {
-            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-            FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
+            FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+            FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
         }
 
         @Override
         public void afterAll(ExtensionContext context) {
-            FxTester.resetTheme();
+            FxTestToolkit.resetTheme();
         }
 
     }

@@ -56,9 +56,9 @@ final class AndroidFallbackFont implements FontResource {
                 || (codePoint >= 0xE0020 && codePoint <= 0xE007F);
     }
 
-    // Glyphs that AndroidShapedLayout placed in one of Android's fonts
-    int handleOf(int font, int glyph, boolean color) {
-        return registry.handleOf(font, glyph, color);
+    // The code for a glyph that AndroidShapedLayout placed in one of the Android fonts
+    int getOrCreateHandle(int font, int glyph, boolean color) {
+        return registry.getOrCreateHandle(font, glyph, color);
     }
 
     @Override
@@ -73,7 +73,7 @@ final class AndroidFallbackFont implements FontResource {
 
     @Override
     public float getAdvance(int gc, float size) {
-        int[] metrics = isUnmeasured(gc) ? null : metricsAt(gc, size);
+        int[] metrics = isUnmeasured(gc) ? null : getGlyphMetrics(gc, size);
         return metrics == null ? 0 : metrics[0] / 64f;
     }
 
@@ -82,7 +82,7 @@ final class AndroidFallbackFont implements FontResource {
         if (retArr == null || retArr.length < 4) {
             retArr = new float[4];
         }
-        int[] metrics = isUnmeasured(gc) ? null : metricsAt(gc, size);
+        int[] metrics = isUnmeasured(gc) ? null : getGlyphMetrics(gc, size);
         if (metrics == null || metrics[3] == 0) {
             retArr[0] = retArr[1] = retArr[2] = retArr[3] = 0;
         } else {
@@ -95,8 +95,8 @@ final class AndroidFallbackFont implements FontResource {
         return retArr;
     }
 
-    // Advance x64, left, top, width and height at the size in px, null without a glyph. Measured once
-    private synchronized int[] metricsAt(int codePoint, float sizePx) {
+    // Advance x64, left, top, width, and height for the size in px. Null without a glyph. Measured once
+    private synchronized int[] getGlyphMetrics(int codePoint, float sizePx) {
         long key = ((long) codePoint << 32) | (Float.floatToIntBits(sizePx) & 0xFFFFFFFFL);
         int[] metrics = sizes.get(key);
         if (metrics == null) {
@@ -153,7 +153,7 @@ final class AndroidFallbackFont implements FontResource {
                     || Character.getType(codePoint) == Character.SURROGATE) {
                 return missingGlyph;
             }
-            return metricsAt(codePoint, LOOKUP_SIZE) != null ? codePoint : missingGlyph;
+            return getGlyphMetrics(codePoint, LOOKUP_SIZE) != null ? codePoint : missingGlyph;
         }
 
     }
@@ -281,8 +281,8 @@ final class AndroidFallbackFont implements FontResource {
 
     }
 
-    // A color glyph's image px per user unit, 1 for another font's strike. Prism passes the text's composite strike
-    static float colorScale(FontStrike strike, int glyphCode) {
+    // Image px of a color glyph per user unit, 1 for any other font. Prism passes the composite strike of the text
+    static float getColorScale(FontStrike strike, int glyphCode) {
         if (strike instanceof CompositeStrike composite) {
             strike = composite.getStrikeSlot(composite.getStrikeSlotForGlyph(glyphCode));
         }
@@ -301,25 +301,25 @@ final class AndroidFallbackFont implements FontResource {
             matrix = color ? null : strike.matrix;
         }
 
-        private GlyphImage image() {
+        private GlyphImage getImage() {
             synchronized (AndroidFallbackFont.this) {
                 if (image == null) {
                     image = code == CharToGlyphMapper.MISSING_GLYPH || isBlank(code)
                             ? blank
-                            : imageAt(code, sizePx, matrix, color);
+                            : getGlyphImage(code, sizePx, matrix, color);
                 }
                 return image;
             }
         }
 
-        private int[] metrics() {
-            return image().metrics;
+        private int[] getMetrics() {
+            return getImage().metrics;
         }
 
         @Override
         public byte[] getPixelData(int subPixel) {
             synchronized (AndroidFallbackFont.this) {
-                GlyphImage image = image();
+                GlyphImage image = getImage();
                 if (image.pixels == null) {
                     byte[] pixels = new byte[getWidth() * image.metrics[4]];
                     if (pixels.length > 0) {
@@ -360,13 +360,13 @@ final class AndroidFallbackFont implements FontResource {
 
         @Override
         public float getPixelXAdvance() {
-            float advance = metrics()[0] / 64f;
+            float advance = getMetrics()[0] / 64f;
             return matrix == null ? advance : advance * matrix[0];
         }
 
         @Override
         public float getPixelYAdvance() {
-            return matrix == null ? 0 : metrics()[0] / 64f * matrix[2];
+            return matrix == null ? 0 : getMetrics()[0] / 64f * matrix[2];
         }
 
         @Override
@@ -377,22 +377,22 @@ final class AndroidFallbackFont implements FontResource {
         // In bytes, as Prism's color path expects
         @Override
         public int getWidth() {
-            return metrics()[3] * (color ? 4 : 1);
+            return getMetrics()[3] * (color ? 4 : 1);
         }
 
         @Override
         public int getHeight() {
-            return metrics()[4];
+            return getMetrics()[4];
         }
 
         @Override
         public int getOriginX() {
-            return metrics()[1];
+            return getMetrics()[1];
         }
 
         @Override
         public int getOriginY() {
-            return metrics()[2];
+            return getMetrics()[2];
         }
 
         private final Strike strike;
@@ -404,15 +404,16 @@ final class AndroidFallbackFont implements FontResource {
 
     }
 
-    // Kept across strikes, which Prism holds weakly, so a strike made again draws nothing new
-    private synchronized GlyphImage imageAt(int code, float sizePx, float[] matrix, boolean color) {
+    // Kept across strikes, because Prism only has weak references to them. A new strike then does not need to draw the
+    // glyphs again
+    private synchronized GlyphImage getGlyphImage(int code, float sizePx, float[] matrix, boolean color) {
         String key = code + " " + sizePx + (matrix == null ? "" : " " + Arrays.toString(matrix));
         GlyphImage image = images.get(key);
         if (image == null) {
             if (GlyphRegistry.isHandle(code)) {
                 image = drawShaped(code, sizePx, matrix, color);
             } else {
-                int[] metrics = matrix == null ? metricsAt(code, sizePx) : measure(code, sizePx, matrix);
+                int[] metrics = matrix == null ? getGlyphMetrics(code, sizePx) : measure(code, sizePx, matrix);
                 image = new GlyphImage(metrics == null ? new int[5] : metrics);
             }
             images.put(key, image);
@@ -423,11 +424,11 @@ final class AndroidFallbackFont implements FontResource {
     // Drawn into a box of 4 by 3 em around the glyph's origin, since marks sit left of and above the origin, and
     // cropped to its pixels: one drawing per glyph and size, no measuring. The glyph's advance is the run's
     private GlyphImage drawShaped(int handle, float sizePx, float[] matrix, boolean color) {
-        int[] box = shapedBox(sizePx, matrix);
+        int[] box = computeShapedBox(sizePx, matrix);
         int pixel = color ? 4 : 1;
         byte[] pixels = new byte[box[2] * box[3] * pixel];
         if (pixels.length > 0) {
-            source.renderGlyph(registry.fontOf(handle), registry.glyphOf(handle), sizePx, matrix,
+            source.renderGlyph(registry.getFont(handle), registry.getGlyph(handle), sizePx, matrix,
                     color ? GlyphSource.COLOR : 0, box, pixels);
         }
         GlyphImage image = crop(box, pixels, pixel);
@@ -435,8 +436,8 @@ final class AndroidFallbackFont implements FontResource {
         return image;
     }
 
-    // Left, top, width and height in px around the origin, y down, under the matrix if there is one
-    private static int[] shapedBox(float sizePx, float[] matrix) {
+    // Left, top, width, and height in px around the origin with y down, transformed by the matrix if there is one
+    private static int[] computeShapedBox(float sizePx, float[] matrix) {
         float[] xs = {-sizePx, 3 * sizePx};
         float[] ys = {-2 * sizePx, sizePx};
         float left = Float.MAX_VALUE, top = Float.MAX_VALUE, right = -Float.MAX_VALUE, bottom = -Float.MAX_VALUE;

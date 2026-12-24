@@ -22,8 +22,8 @@ public class MapPolygon extends MapShape {
 
     public MapPolygon() {
         super(MapView.SHAPE_POLYGON, "map-polygon");
-        points.addListener((InvalidationListener) observable -> changed(true));
-        holes.addListener((InvalidationListener) observable -> changed(true));
+        points.addListener((InvalidationListener) observable -> notifyGeometryChanged());
+        holes.addListener((InvalidationListener) observable -> notifyGeometryChanged());
     }
 
     /** The points of the outline in order, closed from the last to the first. Adding null throws NullPointerException */
@@ -57,7 +57,7 @@ public class MapPolygon extends MapShape {
         return List.of(STROKE, STROKE_WIDTH, FILL);
     }
 
-    private static final CssMetaData<Styleable, Color> FILL = cssMetaData("-map-fill",
+    private static final CssMetaData<Styleable, Color> FILL = createCssMetaData("-map-fill",
             StyleConverter.getColorConverter(), Color.TRANSPARENT, shape -> ((MapPolygon) shape).fill);
 
     private final ObservableList<LatLng> points = new CheckedList<>(point -> Objects.requireNonNull(point, "point"));
@@ -66,6 +66,6 @@ public class MapPolygon extends MapShape {
             Objects.requireNonNull(point, "point");
         }
     });
-    private final StyleableObjectProperty<Color> fill = colorProperty("fill", FILL);
+    private final StyleableObjectProperty<Color> fill = createColorProperty("fill", FILL);
 
 }

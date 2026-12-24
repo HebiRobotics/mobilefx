@@ -11,6 +11,7 @@ import javafx.util.Duration;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.OneTimeCodeField;
 import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
@@ -26,7 +27,7 @@ final class CodePage extends Page {
         super("Verification");
         this.email = email;
         this.onStartOver = onStartOver;
-        var headline = TextRole.TITLE_2.label("Enter the code");
+        var headline = TextRole.TITLE_2.createLabel("Enter the code");
         var text = new Label("We sent a 6-digit code to " + email + ". It is valid for 10 minutes.");
         text.setWrapText(true);
         var hint = new Label("Demo code: 000000");
@@ -44,9 +45,9 @@ final class CodePage extends Page {
         verify.setOnAction(event -> verify());
         var again = new HBox(countdown, resend);
         again.getStyleClass().add("sign-in-again");
-        var content = new VBox(SignInApp.step(2), headline, text, hint, code, problem, again, verify);
+        var content = new VBox(SignInSteps.createProgress(2), headline, text, hint, code, problem, again, verify);
         content.getStyleClass().add("sign-in");
-        content.getStylesheets().add(SignInApp.STYLESHEET);
+        content.getStylesheets().add(SignInSteps.STYLESHEET);
         setContent(content);
         setTabBarVisible(false);
         ticks.setCycleCount(Animation.INDEFINITE);
@@ -75,7 +76,7 @@ final class CodePage extends Page {
 
     @Override
     public void onShow() {
-        code.getField().requestFocus();
+        code.getEditor().requestFocus();
         if (remaining > 0) {
             ticks.play();
         }
@@ -92,7 +93,7 @@ final class CodePage extends Page {
             code.setInvalid(true);
             return;
         }
-        getShell().replace(new DonePage(email, onStartOver), true);
+        getShell().replace(new DonePage(email, onStartOver), Shell.SlideDirection.NEXT);
     }
 
     private void resend() {

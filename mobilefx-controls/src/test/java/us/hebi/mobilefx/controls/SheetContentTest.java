@@ -12,7 +12,7 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -29,13 +29,13 @@ public class SheetContentTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void belowWhatCameBeforeEdgeToEdge() {
         for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(platform, content);
                 // six cells of 80 px that do not fit one row of the 400 px sheet
@@ -43,13 +43,13 @@ public class SheetContentTest {
                 for (int i = 0; i < 6; i++) {
                     cells.getChildren().add(cell(80, 56));
                 }
-                var bottomSheet = new BottomSheet("Reaction").message("Pick one").content(cells);
+                var bottomSheet = new BottomSheet("Reaction").addMessage("Pick one").add(cells);
                 assertSame(cells, bottomSheet.getChildren().getLast(), platform.name());
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 var message = bottomSheet.lookup(".message");
-                assertTrue(Nodes.sceneBounds(cells).getMinY() >= Nodes.sceneBounds(message).getMaxY() - 0.5, platform + " below the message");
-                assertEquals(Nodes.sceneBounds(bottomSheet).getWidth(), cells.getWidth(), 0.5, platform + " edge to edge");
+                assertTrue(Nodes.getSceneBounds(cells).getMinY() >= Nodes.getSceneBounds(message).getMaxY() - 0.5, platform + " below the message");
+                assertEquals(Nodes.getSceneBounds(bottomSheet).getWidth(), cells.getWidth(), 0.5, platform + " edge to edge");
                 assertEquals(112, cells.getHeight(), 0.5, platform + " wraps to a second row");
             });
         }
@@ -58,10 +58,10 @@ public class SheetContentTest {
     @FxTest
     public void scrollsWithTheSheet() {
         for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(platform, content);
-                var bottomSheet = new BottomSheet("Tall").content(cell(100, 2000));
+                var bottomSheet = new BottomSheet("Tall").add(cell(100, 2000));
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 var scroll = scroll(sheet);
@@ -75,27 +75,27 @@ public class SheetContentTest {
     @FxTest
     public void footerStaysAtTheBottomWhileTheContentScrolls() {
         for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(platform, content);
                 var add = new Button("Add");
-                var bottomSheet = new BottomSheet("Tall").footer(add).content(cell(100, 2000));
+                var bottomSheet = new BottomSheet("Tall").setFooter(add).add(cell(100, 2000));
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 var scroll = scroll(sheet);
                 var footer = (Region) add.getParent();
                 double bottom = viewportBottom(scroll) - bottomSheet.snappedBottomInset() - footer.snappedBottomInset();
-                assertEquals(bottom, Nodes.sceneBounds(add).getMaxY(), 0.5, platform + " at the bottom of the viewport");
+                assertEquals(bottom, Nodes.getSceneBounds(add).getMaxY(), 0.5, platform + " at the bottom of the viewport");
                 assertTrue(contentUnder(footer), platform + " over the content");
 
                 scroll.setVvalue(0.5);
                 layOut(root);
-                assertEquals(bottom, Nodes.sceneBounds(add).getMaxY(), 0.5, platform + " stays while the content scrolls");
+                assertEquals(bottom, Nodes.getSceneBounds(add).getMaxY(), 0.5, platform + " stays while the content scrolls");
                 assertTrue(contentUnder(footer), platform.name());
 
                 scroll.setVvalue(scroll.getVmax());
                 layOut(root);
-                assertEquals(bottom, Nodes.sceneBounds(add).getMaxY(), 0.5, platform + " at the end of the content");
+                assertEquals(bottom, Nodes.getSceneBounds(add).getMaxY(), 0.5, platform + " at the end of the content");
                 assertFalse(contentUnder(footer), platform + " with nothing under it");
             });
         }
@@ -104,21 +104,21 @@ public class SheetContentTest {
     @FxTest
     public void footerStaysAboveTheKeyboard() {
         for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(platform, content);
                 var add = new Button("Add");
-                var bottomSheet = new BottomSheet("Tall").content(cell(100, 2000)).footer(add);
+                var bottomSheet = new BottomSheet("Tall").add(cell(100, 2000)).setFooter(add);
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
-                root.applyKeyboard(300, Duration.ZERO, null);
-                FxTester.layoutPulse(root.getScene());
+                root.setKeyboardOverlap(300, Duration.ZERO, null);
+                FxTestToolkit.runLayoutPulse(root.getScene());
                 var footer = (Region) add.getParent();
-                double above = HEIGHT - 300 - Nodes.sceneBounds(add).getMaxY() - footer.snappedBottomInset();
+                double above = HEIGHT - 300 - Nodes.getSceneBounds(add).getMaxY() - footer.snappedBottomInset();
                 assertEquals(Shell.KEYBOARD_GAP, above, 0.5, platform + " a gap above the keyboard");
-                assertTrue(Nodes.sceneBounds(footer).getMinY() >= Nodes.sceneBounds(scroll(sheet)).getMinY(), platform + " in the sheet");
-                root.applyKeyboard(0, Duration.ZERO, null);
-                FxTester.layoutPulse(root.getScene());
+                assertTrue(Nodes.getSceneBounds(footer).getMinY() >= Nodes.getSceneBounds(scroll(sheet)).getMinY(), platform + " in the sheet");
+                root.setKeyboardOverlap(0, Duration.ZERO, null);
+                FxTestToolkit.runLayoutPulse(root.getScene());
             });
         }
     }
@@ -126,20 +126,20 @@ public class SheetContentTest {
     @FxTest
     public void footerCoversTheSafeAreaBelowIt() {
         for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = new Shell();
                 shell.addTab("One", Icons.CHECK, new Page("One", new StackPane()));
                 shell.safeAreaProperty().set(new Insets(24, 0, 48, 0));
                 var root = root(platform, shell);
                 var add = new Button("Add");
-                var bottomSheet = new BottomSheet("Tall").content(cell(100, 2000)).footer(add);
+                var bottomSheet = new BottomSheet("Tall").add(cell(100, 2000)).setFooter(add);
                 bottomSheet.show(shell);
                 layOut(root);
                 var footer = add.getParent();
                 double bottom = viewportBottom(scroll(ModalSheet.of(bottomSheet)));
-                assertTrue(Nodes.sceneBounds(add).getMaxY() <= bottom - 48, platform + " above the navigation bar");
-                assertEquals(bottom, Nodes.sceneBounds(footer).getMaxY(), 0.5, platform + " over the content down to the bottom edge");
-                // an iPhone card's rounded surface reaches above it
+                assertTrue(Nodes.getSceneBounds(add).getMaxY() <= bottom - 48, platform + " above the navigation bar");
+                assertEquals(bottom, Nodes.getSceneBounds(footer).getMaxY(), 0.5, platform + " over the content down to the bottom edge");
+                // the rounded surface of the card on an iPhone reaches above the footer
                 assertEquals(footer.getLayoutBounds(), footer.getClip().getBoundsInLocal(), platform + " clipped to itself");
             });
         }
@@ -147,10 +147,10 @@ public class SheetContentTest {
 
     @FxTest
     public void footerLastWhereverItIsAdded() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var add = new Button("Add");
             var cell = cell(100, 50);
-            var bottomSheet = new BottomSheet("Robot").footer(add).message("Pick one").content(cell);
+            var bottomSheet = new BottomSheet("Robot").setFooter(add).addMessage("Pick one").add(cell);
             var children = bottomSheet.getChildren();
             assertSame(cell, children.get(children.size() - 2), "its place after the content");
             assertTrue(children.indexOf(bottomSheet.lookup(".title")) < children.indexOf(bottomSheet.lookup(".message")));
@@ -167,20 +167,20 @@ public class SheetContentTest {
     @FxTest
     public void headerActionBesideTheTitle() {
         for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(platform, content);
                 var done = new Button("Done");
-                var bottomSheet = new BottomSheet("Edit").closeAction(() -> {}).headerAction(done).message("Name");
+                var bottomSheet = new BottomSheet("Edit").setCloseAction(() -> {}).setHeaderAction(done).addMessage("Name");
                 ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 var title = bottomSheet.lookup(".title");
                 var close = bottomSheet.lookup(".header > .icon-button");
                 var header = title.getParent();
                 assertEquals(List.of(close, title, done), header.getChildrenUnmodifiable(), platform + " read in that order");
-                assertTrue(Nodes.sceneBounds(close).getMaxX() <= Nodes.sceneBounds(title).getMinX() + 0.5, platform + " close leading");
-                assertTrue(Nodes.sceneBounds(done).getMinX() >= Nodes.sceneBounds(title).getMaxX() - 0.5, platform + " action trailing");
-                assertEquals(Nodes.sceneBounds(title).getCenterY(), Nodes.sceneBounds(done).getCenterY(), 1, platform + " in the title's row");
+                assertTrue(Nodes.getSceneBounds(close).getMaxX() <= Nodes.getSceneBounds(title).getMinX() + 0.5, platform + " close leading");
+                assertTrue(Nodes.getSceneBounds(done).getMinX() >= Nodes.getSceneBounds(title).getMaxX() - 0.5, platform + " action trailing");
+                assertEquals(Nodes.getSceneBounds(title).getCenterY(), Nodes.getSceneBounds(done).getCenterY(), 1, platform + " in the title's row");
                 assertSame(header, bottomSheet.getChildren().get(1), platform + " below the handle");
             });
         }
@@ -188,13 +188,13 @@ public class SheetContentTest {
 
     @FxTest
     public void headerActionAloneTrailing() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var done = new Button("Done");
-            var bottomSheet = new BottomSheet("Edit").headerAction(done);
+            var bottomSheet = new BottomSheet("Edit").setHeaderAction(done);
             var title = bottomSheet.lookup(".title");
             assertEquals(List.of(title, done), title.getParent().getChildrenUnmodifiable());
             var save = new Button("Save");
-            bottomSheet.headerAction(save).closeAction(() -> {});
+            bottomSheet.setHeaderAction(save).setCloseAction(() -> {});
             var close = bottomSheet.lookup(".header > .icon-button");
             assertEquals(List.of(close, title, save), title.getParent().getChildrenUnmodifiable(), "replaced, close leading");
         });

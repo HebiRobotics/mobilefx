@@ -26,7 +26,7 @@ The generated module sets only its namespace, `compileSdk`, `minSdk`, Java 8, an
 
 The `gradle` execution in the `android` profile and the `android-gradle` profile add an optional last step. It runs the Gradle tasks in `android.gradle` from Maven, for example `mvn -Pandroid package "-Dandroid.gradle=installDebug"`.
 
-The JVM preview runs the app's `main` inside Maven's JVM, with JavaFX from Maven Central for the desktop it runs on. There, a _MobileApplication_ gets the theme and a window of `desktopSize()`, which is phone-sized by default, and Escape acts as Android's back button. Since the main class is not an _Application_, JavaFX logs "Unsupported JavaFX configuration: classes were loaded from 'unnamed module'" at launch. This is expected and harmless.
+The JVM preview runs `main` inside the JVM of Maven, with the desktop version of JavaFX from Maven Central. A _MobileApplication_ gets the theme and a window with the size of `getDesktopSize()`, which is a phone by default. The Escape key acts as the back button of Android.
 
 `mvn test`, like every build that runs past the test phase, runs the app's tests headless on the desktop JVM. It uses JUnit Jupiter in the test scope and the surefire property explained in [Testing an app](testing.md).
 

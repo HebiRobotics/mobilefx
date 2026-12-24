@@ -5,7 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.host.internal.FxThread;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,14 +22,14 @@ public class WebErrorTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @BeforeEach
     public void createEngine() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             view = new WebView(1000);
-            engine = view.engine();
+            engine = view.getEngine();
             view.setOnError(events::add);
         });
     }
@@ -40,7 +40,7 @@ public class WebErrorTest {
         view.setOnPageFinished(event -> finished.add(event.getUrl()));
         view.load("https://example.com/missing");
         engine.loadStarted("https://example.com/missing");
-        engine.httpError("https://example.com/missing", 404);
+        engine.handleHttpError("https://example.com/missing", 404);
         assertTrue(view.isLoading(), "the server's page still loads");
         engine.loadFinished("https://example.com/missing");
         assertEquals(List.of("https://example.com/missing"), finished);
@@ -72,25 +72,25 @@ public class WebErrorTest {
 
     @Test
     public void reasonOfMapsTheNativeCodes() {
-        assertEquals(WebErrorEvent.Reason.HOST_LOOKUP, WebErrorEvent.reasonOf(WebErrorEvent.ANDROID, -2));
-        assertEquals(WebErrorEvent.Reason.CONNECT, WebErrorEvent.reasonOf(WebErrorEvent.ANDROID, -7));
-        assertEquals(WebErrorEvent.Reason.TIMEOUT, WebErrorEvent.reasonOf(WebErrorEvent.ANDROID, -8));
-        assertEquals(WebErrorEvent.Reason.CERTIFICATE, WebErrorEvent.reasonOf(WebErrorEvent.ANDROID, -11));
-        assertEquals(WebErrorEvent.Reason.BAD_URL, WebErrorEvent.reasonOf(WebErrorEvent.ANDROID, -10));
-        assertEquals(WebErrorEvent.Reason.OTHER, WebErrorEvent.reasonOf(WebErrorEvent.ANDROID, -1));
+        assertEquals(WebErrorEvent.Reason.HOST_LOOKUP, WebErrorEvent.toReason(WebErrorEvent.ANDROID, -2));
+        assertEquals(WebErrorEvent.Reason.CONNECT, WebErrorEvent.toReason(WebErrorEvent.ANDROID, -7));
+        assertEquals(WebErrorEvent.Reason.TIMEOUT, WebErrorEvent.toReason(WebErrorEvent.ANDROID, -8));
+        assertEquals(WebErrorEvent.Reason.CERTIFICATE, WebErrorEvent.toReason(WebErrorEvent.ANDROID, -11));
+        assertEquals(WebErrorEvent.Reason.BAD_URL, WebErrorEvent.toReason(WebErrorEvent.ANDROID, -10));
+        assertEquals(WebErrorEvent.Reason.OTHER, WebErrorEvent.toReason(WebErrorEvent.ANDROID, -1));
 
-        assertEquals(WebErrorEvent.Reason.CERTIFICATE, WebErrorEvent.reasonOf(WebErrorEvent.ANDROID_SSL, 3));
-        assertEquals(WebErrorEvent.Reason.CERTIFICATE, WebErrorEvent.reasonOf(WebErrorEvent.ANDROID_SSL, 0));
+        assertEquals(WebErrorEvent.Reason.CERTIFICATE, WebErrorEvent.toReason(WebErrorEvent.ANDROID_SSL, 3));
+        assertEquals(WebErrorEvent.Reason.CERTIFICATE, WebErrorEvent.toReason(WebErrorEvent.ANDROID_SSL, 0));
 
-        assertEquals(WebErrorEvent.Reason.HOST_LOOKUP, WebErrorEvent.reasonOf(WebErrorEvent.IOS_URL, -1003));
-        assertEquals(WebErrorEvent.Reason.CONNECT, WebErrorEvent.reasonOf(WebErrorEvent.IOS_URL, -1009));
-        assertEquals(WebErrorEvent.Reason.TIMEOUT, WebErrorEvent.reasonOf(WebErrorEvent.IOS_URL, -1001));
-        assertEquals(WebErrorEvent.Reason.CERTIFICATE, WebErrorEvent.reasonOf(WebErrorEvent.IOS_URL, -1202));
-        assertEquals(WebErrorEvent.Reason.CERTIFICATE, WebErrorEvent.reasonOf(WebErrorEvent.IOS_URL, -1206));
-        assertEquals(WebErrorEvent.Reason.BAD_URL, WebErrorEvent.reasonOf(WebErrorEvent.IOS_URL, -1000));
-        assertEquals(WebErrorEvent.Reason.OTHER, WebErrorEvent.reasonOf(WebErrorEvent.IOS_URL, -999));
+        assertEquals(WebErrorEvent.Reason.HOST_LOOKUP, WebErrorEvent.toReason(WebErrorEvent.IOS_URL, -1003));
+        assertEquals(WebErrorEvent.Reason.CONNECT, WebErrorEvent.toReason(WebErrorEvent.IOS_URL, -1009));
+        assertEquals(WebErrorEvent.Reason.TIMEOUT, WebErrorEvent.toReason(WebErrorEvent.IOS_URL, -1001));
+        assertEquals(WebErrorEvent.Reason.CERTIFICATE, WebErrorEvent.toReason(WebErrorEvent.IOS_URL, -1202));
+        assertEquals(WebErrorEvent.Reason.CERTIFICATE, WebErrorEvent.toReason(WebErrorEvent.IOS_URL, -1206));
+        assertEquals(WebErrorEvent.Reason.BAD_URL, WebErrorEvent.toReason(WebErrorEvent.IOS_URL, -1000));
+        assertEquals(WebErrorEvent.Reason.OTHER, WebErrorEvent.toReason(WebErrorEvent.IOS_URL, -999));
 
-        assertEquals(WebErrorEvent.Reason.OTHER, WebErrorEvent.reasonOf(WebErrorEvent.IOS_OTHER, -1202));
+        assertEquals(WebErrorEvent.Reason.OTHER, WebErrorEvent.toReason(WebErrorEvent.IOS_OTHER, -1202));
     }
 
     @FxTest
@@ -120,7 +120,7 @@ public class WebErrorTest {
     @FxTest
     public void noHandlerDropsTheEvents() {
         view.setOnError(null);
-        engine.httpError("https://example.com/", 500);
+        engine.handleHttpError("https://example.com/", 500);
         engine.processGone();
         assertTrue(events.isEmpty());
     }
@@ -128,7 +128,7 @@ public class WebErrorTest {
     @FxTest
     public void closedEngineFiresNothing() {
         view.close();
-        engine.httpError("https://example.com/", 500);
+        engine.handleHttpError("https://example.com/", 500);
         engine.processGone();
         assertTrue(events.isEmpty());
     }
@@ -144,7 +144,7 @@ public class WebErrorTest {
             view.setOnError(event -> {
                 throw failure;
             });
-            FxThread.onFx(engine::processGone);
+            FxThread.runOnFx(engine::processGone);
             assertEquals(List.of(failure), reported);
         } finally {
             thread.setUncaughtExceptionHandler(previous);

@@ -13,7 +13,7 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -35,24 +35,24 @@ public class SamplerFontScaleGateTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
-        frozen = FxTester.freezeMotion();
-        host = FxTester.runAndWait(FakeHost::install);
+        FxTestToolkit.ensureStarted();
+        frozen = FxTestToolkit.freezeMotion();
+        host = FxTestToolkit.runAndWait(FakeHost::install);
     }
 
     @AfterAll
     public static void reset() throws Exception {
         frozen.close();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             host.setFontScale(1);
             host.close();
         });
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @FxTest
     public void onlyFixedRolesKeepTheirSizeOnIos() throws Exception {
-        // the roles that FontScaleTables.ios keeps at their size
+        // the roles that FontScaleTables.computeIosSize keeps at their size
         checkUnscaled(MobileOs.IOS, EnumSet.of(TextRole.TAB, TextRole.COUNT, TextRole.WHEEL, TextRole.DAY,
                 TextRole.WEEKDAY, TextRole.TIME, TextRole.TIME_INPUT, TextRole.SEGMENT));
     }
@@ -63,22 +63,22 @@ public class SamplerFontScaleGateTest {
     }
 
     private static void checkUnscaled(MobileOs platform, Set<TextRole> fixed) throws Exception {
-        FxTester.useTheme(platform, ColorScheme.LIGHT);
+        FxTestToolkit.useTheme(platform, ColorScheme.LIGHT);
         var base = new LinkedHashMap<String, Double>();
         var scaled = new LinkedHashMap<String, Double>();
         var roles = new LinkedHashMap<String, TextRole>();
         for (double scale : new double[]{1.0, 2.0}) {
-            FxTester.runAndWait(() -> host.setFontScale(scale));
-            for (var page : SamplerPages.all()) {
+            FxTestToolkit.runAndWait(() -> host.setFontScale(scale));
+            for (var page : Samples.getAll()) {
                 if (PAGES.contains(page.getName())) {
-                    var content = FxTester.runAndWait(page::create);
+                    var content = FxTestToolkit.runAndWait(page::createContent);
                     var root = SamplerFontScaleTest.show(page, content);
                     var sizes = scale == 1.0 ? base : scaled;
-                    FxTester.runAndWait(() -> walk(page.getName() + " | ", root, sizes, roles));
+                    FxTestToolkit.runAndWait(() -> walk(page.getName() + " | ", root, sizes, roles));
                     if (page.isDemo()) {
-                        var demo = FxTester.runAndWait(() -> page.openDemo(content));
-                        FxTester.waitForEvents();
-                        FxTester.runAndWait(() -> walk(page.getName() + " - demo | ", demo, sizes, roles));
+                        var demo = FxTestToolkit.runAndWait(() -> page.openDemo(content));
+                        FxTestToolkit.waitForEvents();
+                        FxTestToolkit.runAndWait(() -> walk(page.getName() + " - demo | ", demo, sizes, roles));
                     }
                 }
             }
@@ -133,7 +133,7 @@ public class SamplerFontScaleGateTest {
         return null;
     }
 
-    private static FxTester.FrozenMotion frozen;
+    private static FxTestToolkit.FrozenMotion frozen;
     private static FakeHost host;
     private static final Set<String> PAGES = Set.of("Adaptive Navigation", "Selection", "Date and time");
     private static final Set<TextRole> ON_PAGES = EnumSet.of(TextRole.TAB, TextRole.COUNT, TextRole.WHEEL,

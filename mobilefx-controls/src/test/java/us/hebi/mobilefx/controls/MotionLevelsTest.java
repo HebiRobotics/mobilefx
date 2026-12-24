@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,8 +35,8 @@ public class MotionLevelsTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             MobileTheme.install();
             MobileTheme.setPlatform(MobileOs.IOS);
         });
@@ -44,14 +44,14 @@ public class MotionLevelsTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @FxTest
     public void pushSlidesFadesOrJumps() throws Exception {
         for (Animations level : LEVELS) {
             var shell = showShell(level);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var first = view(shell.getCurrentPage());
                 var detail = page("Detail");
                 shell.push(detail);
@@ -73,7 +73,7 @@ public class MotionLevelsTest {
                         assertFalse(first.isVisible(), "at once");
                     }
                 }
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 assertEquals(0, view.getTranslateX(), level.name());
                 assertEquals(1, view.getOpacity(), level.name());
                 assertFalse(first.isVisible(), level + " hidden under it");
@@ -86,7 +86,7 @@ public class MotionLevelsTest {
                 } else if (level != Animations.OFF) {
                     assertTrue(back.getTranslateX() < 0, level + " back slides");
                 }
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 assertEquals(1, back.getOpacity(), level.name());
                 assertNull(view.getParent(), level.name());
             });
@@ -98,7 +98,7 @@ public class MotionLevelsTest {
     public void tabSwitchesAtOnce() throws Exception {
         for (Animations level : LEVELS) {
             var shell = showShell(level);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var second = page("Second");
                 var secondTab = shell.addTab("Second", Icons.REFRESH, second);
                 var first = view(shell.getCurrentPage());
@@ -116,7 +116,7 @@ public class MotionLevelsTest {
     public void sheetSlidesFadesOrJumps() throws Exception {
         for (Animations level : LEVELS) {
             var shell = showShell(level);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 shell.showSheet(new StackPane(new Label("Sheet")));
                 var root = MobileRoot.of(shell);
                 root.layout();
@@ -135,11 +135,11 @@ public class MotionLevelsTest {
                         assertEquals(1, scroll.getOpacity());
                     }
                 }
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 assertEquals(0, scroll.getTranslateY(), level.name());
                 assertEquals(1, scroll.getOpacity(), level.name());
 
-                shell.hideSheet();
+                shell.hideSheets();
                 assertFalse(shell.isSheetShowing(), level.name());
                 if (level == Animations.OFF) {
                     assertNull(root.lookup(".sheet-scroll"), "gone at once");
@@ -149,7 +149,7 @@ public class MotionLevelsTest {
                 if (level == Animations.CROSS_FADE) {
                     assertEquals(0, scroll.getTranslateY(), "fades out in place");
                 }
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 assertNull(root.lookup(".sheet-scroll"), level.name());
             });
         }
@@ -160,7 +160,7 @@ public class MotionLevelsTest {
     public void alertZoomsOnlyWithFullMotion() throws Exception {
         for (Animations level : LEVELS) {
             var shell = showShell(level);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var dialog = new SceneDialog("Title", "Message", ButtonType.OK);
                 dialog.show(shell, null);
                 var pane = MobileRoot.of(shell).lookup(".dialog-pane");
@@ -180,24 +180,24 @@ public class MotionLevelsTest {
             var button = new Button("button");
             var toggle = new ToggleButton();
             toggle.getStyleClass().add("switch");
-            var scene = FxTester.showScene(() -> ios(new Scene(new VBox(button, toggle), 393, 600)), 393, 600);
-            FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(level));
-            FxTester.waitForEvents();
+            var scene = FxTestToolkit.showScene(() -> useIosTheme(new Scene(new VBox(button, toggle), 393, 600)), 393, 600);
+            FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(level));
+            FxTestToolkit.waitForEvents();
             var events = new ArrayList<TransitionEvent>();
-            double size = FxTester.runAndWait(() -> ((Region) toggle.lookup(".thumb")).getMinWidth());
-            FxTester.runAndWait(() -> {
+            double size = FxTestToolkit.runAndWait(() -> ((Region) toggle.lookup(".thumb")).getMinWidth());
+            FxTestToolkit.runAndWait(() -> {
                 scene.getRoot().addEventHandler(TransitionEvent.ANY, events::add);
                 button.arm();
                 toggle.arm();
             });
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
-                // as LiftBand at a lift
-                button.pseudoClassStateChanged(LiftBand.RELEASED, true);
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
+                // as ButtonTouch at a lift
+                button.pseudoClassStateChanged(ButtonTouch.RELEASED, true);
                 button.disarm();
             });
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
                 var thumb = (Region) toggle.lookup(".thumb");
                 boolean reduced = level == Animations.REDUCED || level == Animations.CROSS_FADE;
                 assertEquals(level != Animations.OFF, runs(events, button, "-fx-text-fill"), level + " the button's fade");
@@ -216,19 +216,19 @@ public class MotionLevelsTest {
     }
 
     private static Shell showShell(Animations level) throws Exception {
-        var shell = FxTester.runAndWait(() -> {
+        var shell = FxTestToolkit.runAndWait(() -> {
             MobileTheme.animationsProperty().set(level);
             var created = new Shell();
             created.addTab("First", Icons.CHECK, page("First"));
             return created;
         });
-        FxTester.showScene(() -> ios(new Scene(new MobileRoot(shell), 393, 700)), 393, 700);
-        FxTester.waitForEvents();
+        FxTestToolkit.showScene(() -> useIosTheme(new Scene(new MobileRoot(shell), 393, 700)), 393, 700);
+        FxTestToolkit.waitForEvents();
         return shell;
     }
 
-    // the theme's own, an earlier test may have taken the application's back
-    private static Scene ios(Scene scene) {
+    // sets the theme on the scene, because an earlier test may have removed the stylesheet of the application
+    private static Scene useIosTheme(Scene scene) {
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
         return scene;
     }

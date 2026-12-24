@@ -52,7 +52,7 @@ public final class MobileSecureStorage {
     public static byte[] getBytes(String key) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            return desktop().get(key);
+            return getDesktop().get(key);
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
             return MobileNatives.toJavaBytes(1024, (bytes, capacity) -> get0(keyChars.get(), bytes, capacity));
@@ -78,7 +78,7 @@ public final class MobileSecureStorage {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(value, "value");
         if (isDesktop()) {
-            desktop().put(key, value);
+            getDesktop().put(key, value);
             return;
         }
         int kept;
@@ -94,7 +94,7 @@ public final class MobileSecureStorage {
     public static void remove(String key) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            desktop().remove(key);
+            getDesktop().remove(key);
             return;
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
@@ -107,7 +107,7 @@ public final class MobileSecureStorage {
      */
     public static void clear() {
         if (isDesktop()) {
-            desktop().clear();
+            getDesktop().clear();
             return;
         }
         clear0();
@@ -118,7 +118,7 @@ public final class MobileSecureStorage {
      */
     public static Set<String> getKeys() {
         if (isDesktop()) {
-            return desktop().getKeys();
+            return getDesktop().getKeys();
         }
         byte[] keys = MobileNatives.toJavaBytes(1024, MobileSecureStorage::keys0);
         Set<String> result = new LinkedHashSet<>();
@@ -136,7 +136,7 @@ public final class MobileSecureStorage {
         return !MobilePlatform.isAndroid() && !MobilePlatform.isIos();
     }
 
-    private static synchronized DesktopSecureStorage desktop() {
+    private static synchronized DesktopSecureStorage getDesktop() {
         if (desktop == null) {
             Path file = MobilePlatform.getSupportDirectory().resolve(DESKTOP_FILE);
             System.getLogger("mobile-secure-storage").log(System.Logger.Level.WARNING,
@@ -156,27 +156,27 @@ public final class MobileSecureStorage {
 
     // The value's length, -1 if there is none
     private static int get0(CCharPointer key, CCharPointer bytes, int capacity) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return -1;
     }
 
     // 1 if the value was kept
     private static int put0(CCharPointer key, CCharPointer bytes, int length) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static void remove0(CCharPointer key) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void clear0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // The keys in UTF-8, each ended by a 0, and their whole length
     private static int keys0(CCharPointer chars, int capacity) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return -1;
     }
 

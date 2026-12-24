@@ -7,7 +7,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
@@ -25,12 +25,12 @@ public class TopAppBarSearchTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void inPlaceOfTheTitleOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var size : TopAppBar.TitleSize.values()) {
                 var page = new ScrollPage(size);
                 shell(MobileOs.ANDROID, page);
@@ -51,14 +51,14 @@ public class TopAppBarSearchTest {
     // SearchBarAsTopBarPadding: 8 dp beside the navigation icon and the actions
     @FxTest
     public void besideTheNavigationAndTheActionsOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
             var bar = page.getTopAppBar();
             var back = new IconButton(Icons.ARROW_BACK, () -> {
             });
             var more = new IconButton(Icons.MORE, () -> {
             });
-            bar.setNavigation(back);
+            bar.setNavigationIcon(back);
             bar.getActions().setAll(more);
             var shell = shell(MobileOs.ANDROID, page);
             shell.layout();
@@ -75,7 +75,7 @@ public class TopAppBarSearchTest {
 
     @FxTest
     public void stackedBelowTheLargeTitleOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             shell(MobileOs.IOS, page);
             var bar = page.getTopAppBar();
@@ -96,20 +96,20 @@ public class TopAppBarSearchTest {
     // hidesSearchBarWhenScrolling: title and search bar show whole or not at all at rest
     @FxTest
     public void snapsWithTheTitleOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             shell(MobileOs.IOS, page);
             var bar = page.getTopAppBar();
             // 52 pt title and the 64 pt search bar
-            assertEquals(0, bar.rest(40));
-            assertEquals(116, bar.rest(70));
-            assertEquals(200, bar.rest(200));
+            assertEquals(0, bar.computeRestOffset(40));
+            assertEquals(116, bar.computeRestOffset(70));
+            assertEquals(200, bar.computeRestOffset(200));
         });
     }
 
     @FxTest
     public void leftOutBelowASmallTitleOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
             shell(MobileOs.IOS, page);
             assertNull(page.search.getScene());
@@ -119,7 +119,7 @@ public class TopAppBarSearchTest {
 
     @FxTest
     public void scrollsAwayWithTheEnterAlwaysBarOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
             page.getTopAppBar().setScrollBehavior(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
             var shell = shell(MobileOs.ANDROID, page);
@@ -133,7 +133,7 @@ public class TopAppBarSearchTest {
 
     @FxTest
     public void removedGivesTheTitleBack() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             shell(MobileOs.ANDROID, page);
             var bar = page.getTopAppBar();
@@ -147,7 +147,7 @@ public class TopAppBarSearchTest {
     // Material's contextual bar replaces AppBarWithSearch while the selection lasts, the page's content stays
     @FxTest
     public void contextualBarReplacesItOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var size : TopAppBar.TitleSize.values()) {
                 var page = new ScrollPage(size);
                 var shell = shell(MobileOs.ANDROID, page);
@@ -179,7 +179,7 @@ public class TopAppBarSearchTest {
     // UIKit's edit mode leaves the navigation item's search controller where it is
     @FxTest
     public void staysBelowTheTitleInSelectionOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page);
             var bar = page.getTopAppBar();
@@ -196,7 +196,7 @@ public class TopAppBarSearchTest {
     // under a transparent bar it goes with the large title, and comes back with it
     @FxTest
     public void hiddenWhileTransparentOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             page.setTopAppBarTransparent(true);
             var shell = shell(MobileOs.IOS, page);

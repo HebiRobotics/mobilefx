@@ -2763,7 +2763,7 @@ Text {
 }
 
 .combo-box-base.date-picker {
-  -mobile-width: selected;
+  -mobile-sizing-strategy: selected;
 }
 .combo-box-base.date-picker, .combo-box-base.date-picker:focused, .combo-box-base.date-picker:hover, .combo-box-base.date-picker:showing {
   -fx-background-color: -color-secondary-container;
@@ -3339,28 +3339,28 @@ Text {
   -fx-background-color: linear-gradient(to bottom, -color-list-grouped-background, -color-edge-fade-grouped);
 }
 
-.shell:compact .tab-bar .tab {
+.shell:compact-height .tab-bar .tab {
   -fx-min-height: 44px;
   -fx-padding: 2px 0 0 0;
   -fx-spacing: 0;
 }
-.shell:compact .tab-bar .tab .pill {
+.shell:compact-height .tab-bar .tab .pill {
   -fx-padding: 2px 18px;
 }
-.shell:compact .tab-bar {
+.shell:compact-height .tab-bar {
   -fx-padding: 0 0 2px 0;
 }
-.shell:compact .tab-bar {
+.shell:compact-height .tab-bar {
   -fx-background-color: -color-list-cell;
   -fx-background-insets: 0;
   -fx-background-radius: 0;
   -fx-border-width: 1px;
 }
-.shell:compact .tab-bar .tab {
+.shell:compact-height .tab-bar .tab {
   -fx-alignment: center;
   -fx-background-insets: 0;
 }
-.shell:compact .tab-bar .tab .icon {
+.shell:compact-height .tab-bar .tab .icon {
   -fx-min-width: 24px;
   -fx-min-height: 24px;
   -fx-pref-width: 24px;
@@ -3368,16 +3368,16 @@ Text {
   -fx-max-width: 24px;
   -fx-max-height: 24px;
 }
-.shell:compact .tab-bar .tab:selected, .shell:compact .tab-bar .tab:active {
+.shell:compact-height .tab-bar .tab:selected, .shell:compact-height .tab-bar .tab:active {
   -fx-background-color: transparent;
 }
-.shell:compact .tab-bar .tab:selected .pill {
+.shell:compact-height .tab-bar .tab:selected .pill {
   -fx-background-color: -color-secondary-container;
 }
-.shell:compact .tab-bar .tab:active .pill {
+.shell:compact-height .tab-bar .tab:active .pill {
   -fx-background-color: -color-pressed;
 }
-.shell:compact .top-app-bar > .title {
+.shell:compact-height .top-app-bar > .title {
   -fx-min-height: 44px;
 }
 
@@ -4242,7 +4242,7 @@ Text {
   -fx-background-color: transparent;
 }
 
-.bottom-sheet-scroll:compact > .scroll-bar:vertical {
+.bottom-sheet-scroll:compact-width > .scroll-bar:vertical {
   -fx-padding: 41px 3px 3px 0;
 }
 
@@ -4290,14 +4290,14 @@ Text {
 .page-sheet > .sheet-card {
   -fx-background-color: -color-surface;
 }
-.page-sheet:bottom > .sheet-card {
+.page-sheet:full-width > .sheet-card {
   -fx-background-radius: 39px;
 }
-.page-sheet:bottom:resting > .sheet-card, .page-sheet:bottom:resting > .sheet-card > .shell > .frame {
+.page-sheet:full-width:resting > .sheet-card, .page-sheet:full-width:resting > .sheet-card > .shell > .frame {
   -fx-background-radius: 0;
   -fx-background-insets: 39px 0 0 0;
 }
-.page-sheet:bottom:resting > .sheet-card > .shell > .frame > * > .pages > .page, .page-sheet:bottom:resting > .sheet-card > .shell > .frame > * > .pages > .page > .top-app-bar {
+.page-sheet:full-width:resting > .sheet-card > .shell > .frame > * > .pages > .page, .page-sheet:full-width:resting > .sheet-card > .shell > .frame > * > .pages > .page > .top-app-bar {
   -fx-background-radius: 39px 39px 0 0;
 }
 .page-sheet:centered > .sheet-card {
@@ -4305,7 +4305,7 @@ Text {
 }
 
 @media (prefers-color-scheme: dark) {
-  .page-sheet:bottom, .page-sheet:centered {
+  .page-sheet:full-width, .page-sheet:centered {
     -color-surface: #1c1c1e;
     -color-surface-container-low: #2c2c2e;
     -color-surface-container-highest: #3a3a3c;
@@ -4393,11 +4393,11 @@ Text {
   transition: all 0ms;
 }
 
-.shell:compact .tab-bar .tab .pill {
+.shell:compact-height .tab-bar .tab .pill {
   transition: -fx-background-color 200ms ease-out;
 }
 
-.shell:compact .tab-bar .tab:active .pill {
+.shell:compact-height .tab-bar .tab:active .pill {
   transition: all 0ms;
 }
 
@@ -5053,11 +5053,11 @@ Text {
 }
 
 .combo-box, .choice-box {
-  -mobile-width: selected;
+  -mobile-sizing-strategy: selected;
 }
 
 .combo-box:editable {
-  -mobile-width: widest;
+  -mobile-sizing-strategy: widest;
 }
 
 .text-magnifier {
@@ -5518,7 +5518,7 @@ Text {
 }
 
 .snackbar {
-  -mobile-side: top;
+  -mobile-snackbar-side: top;
   -color-snackbar-bg: -color-surface-container;
   -color-snackbar-fg: -color-on-surface;
   -color-snackbar-action: -color-primary;
@@ -5988,17 +5988,17 @@ Text {
   -fx-text-fill: -color-on-surface;
 }
 
-.color-grid > .outline {
+.color-grid-picker > .outline {
   -fx-border-color: -color-outline;
   -fx-border-width: 0.5px;
   -fx-border-insets: -0.5px;
 }
 
-.color-grid > .swatch {
+.color-grid-picker > .swatch {
   -fx-pref-width: 28px;
   -fx-pref-height: 28px;
 }
-.color-grid > .swatch:selected {
+.color-grid-picker > .swatch:selected {
   -fx-border-color: -color-surface, -color-on-surface;
   -fx-border-width: 2px, 2px;
   -fx-border-insets: 2px, 0;
@@ -6214,7 +6214,7 @@ Text {
 
 .date-picker {
   -fx-skin: "us.hebi.mobilefx.controls.CalendarDatePickerSkin";
-  -mobile-width: widest;
+  -mobile-sizing-strategy: widest;
 }
 
 .scene-dialog.date-picker-dialog > .dialog-pane {
@@ -8019,7 +8019,7 @@ Text {
     -color-keyboard-card-key: #bbbbbb;
   }
 }
-.slow-paths-overlay > .label {
+.slow-path-outlines > .label {
   -fx-font-size: 10px;
   -fx-text-fill: white;
   -fx-background-color: #D32F2F;

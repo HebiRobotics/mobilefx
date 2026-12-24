@@ -9,8 +9,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.util.List;
 
@@ -27,22 +27,22 @@ public class MenuChipTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void chipWithItsArrow() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var chip = new MenuChip("Size", new MenuItem("Small"), new MenuItem("Large"));
                 layOut(chip, platform);
                 assertEquals(List.of("menu-button", "chip", "menu-chip", TextRole.CHIP.getStyleClass()), chip.getStyleClass());
                 assertInstanceOf(TouchMenuButtonSkin.class, chip.getSkin(), platform.name());
-                assertEquals(platform == MobileOs.IOS ? 44 : 48, chip.getHeight(), platform.name());
+                assertEquals(platform.isIos() ? 44 : 48, chip.getHeight(), platform.name());
                 var arrow = (Region) chip.lookup(".arrow-button");
                 assertTrue(arrow.isVisible(), platform.name());
                 assertTrue(arrow.getWidth() > 0, platform.name());
-                if (platform == MobileOs.ANDROID) {
+                if (platform.isAndroid()) {
                     // the 18 dp icon 8 dp after the text and 8 dp from the end
                     assertEquals(26, arrow.getWidth(), 1, "snapped to whole pixels");
                     assertEquals(8, chip.getWidth() - arrow.getBoundsInParent().getMaxX(), 1);
@@ -55,7 +55,7 @@ public class MenuChipTest {
     @FxTest
     public void tapShowsItsItems() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var chip = new MenuChip("Size", new MenuItem("Small"), new MenuItem("Medium"), new MenuItem("Large"));
                 var root = new MobileRoot(new StackPane(chip));
                 var scene = new Scene(root, 393, 600);
@@ -63,9 +63,9 @@ public class MenuChipTest {
                 scene.getPreferences().setReducedMotion(true);
                 root.applyCss();
                 root.layout();
-                Touch.tap(chip);
+                FakeTouch.tap(chip);
                 assertTrue(chip.isShowing(), platform.name());
-                var menu = root.getLayer(MobileRoot.Layer.MENU).children().stream()
+                var menu = root.getLayer(MobileRoot.Layer.MENU).getNodes().stream()
                         .filter(SceneMenu.class::isInstance).map(SceneMenu.class::cast).findFirst().orElseThrow();
                 assertEquals(3, menu.getCard().lookupAll(".menu-item").size(), platform.name());
                 chip.hide();
@@ -75,7 +75,7 @@ public class MenuChipTest {
 
     @FxTest
     public void selectedWhileACheckItemIs() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var small = new CheckMenuItem("Small");
             var large = new CheckMenuItem("Large");
             var chip = new MenuChip("Size", new MenuItem("Any"), small);

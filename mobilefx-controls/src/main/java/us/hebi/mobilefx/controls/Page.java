@@ -149,16 +149,16 @@ public class Page {
     /**
      * A bar of actions in place of the tab bar while the page shows. Null for none.
      */
-    public final ObjectProperty<BottomAppBar> bottomBarProperty() {
-        return bottomBar;
+    public final ObjectProperty<BottomAppBar> bottomAppBarProperty() {
+        return bottomAppBar;
     }
 
-    public final BottomAppBar getBottomBar() {
-        return bottomBar.get();
+    public final BottomAppBar getBottomAppBar() {
+        return bottomAppBar.get();
     }
 
-    public final void setBottomBar(BottomAppBar bottomBar) {
-        this.bottomBar.set(bottomBar);
+    public final void setBottomAppBar(BottomAppBar bottomBar) {
+        this.bottomAppBar.set(bottomBar);
     }
 
     /**
@@ -275,7 +275,7 @@ public class Page {
      * also the home indicator's edge of a page without the tab bar whose content is its scroller, which scrolls on
      * under it as a UIScrollView. Empty otherwise. Unlike SwiftUI's safeAreaInsets it leaves out the page's own bars.
      * The inset is 0 at an edge where one of the page's bars shows, since that bar keeps out of the system bars. See
-     * {@link #topContentInsetProperty()} under a transparent top app bar and {@link #getContentInset()} over a bar that
+     * {@link #topContentInsetProperty()} under a transparent top app bar and {@link #getBottomContentInset()} over a bar that
      * floats. Follows a rotation. From the shell's chrome.
      */
     public final ReadOnlyObjectProperty<Insets> safeAreaProperty() {
@@ -314,28 +314,28 @@ public class Page {
      * portrait.
      * Null, the default, keeps to the shell's {@link Shell#orientationLockProperty()}.
      */
-    public final ObjectProperty<ScreenOrientation> orientationLockProperty() {
+    public final ObjectProperty<OrientationLock> orientationLockProperty() {
         return orientationLock;
     }
 
-    public final ScreenOrientation getOrientationLock() {
+    public final OrientationLock getOrientationLock() {
         return orientationLock.get();
     }
 
-    public final void setOrientationLock(ScreenOrientation value) {
+    public final void setOrientationLock(OrientationLock value) {
         orientationLock.set(value);
     }
 
-    // the page's own lock, otherwise its shell's, see MobileTheme.followPage
-    ScreenOrientation orientationLock() {
+    // the lock of the page, otherwise the one of the shell, see MobileTheme.setShownPage
+    OrientationLock getEffectiveOrientationLock() {
         if (getOrientationLock() != null) {
             return getOrientationLock();
         }
-        return shell != null ? shell.getOrientationLock() : ScreenOrientation.ANY;
+        return shell != null ? shell.getOrientationLock() : OrientationLock.ANY;
     }
 
-    // the page's own screen-on or its shell's, see MobileTheme.followPage
-    boolean keepScreenOn() {
+    // the page's own screen-on or its shell's, see MobileTheme.setShownPage
+    boolean isScreenKeptOn() {
         return isKeepScreenOn() || (shell != null && shell.isKeepScreenOn());
     }
 
@@ -408,12 +408,12 @@ public class Page {
      * scroller shows under the bar and scrolls its end clear of the bar and of a FAB over the bar, as the bottom
      * content padding of Material's lists does. Other content ends above the bar.
      */
-    public double getContentInset() {
-        return contentInset;
+    public double getBottomContentInset() {
+        return bottomContentInset;
     }
 
-    void setContentInset(double contentInset) {
-        this.contentInset = contentInset;
+    void setBottomContentInset(double contentInset) {
+        this.bottomContentInset = contentInset;
     }
 
     // The content, or the scroll pane a PullToRefresh holds, has the style class grouped. On iOS the bar and the edge
@@ -423,14 +423,14 @@ public class Page {
         return content != null && content.getStyleClass().contains(Styles.GROUPED);
     }
 
-    // of the page whose scroller it is, 0 for any other
-    static double contentInset(Node scroller) {
+    // the scroller inset of the page that the scroller belongs to, 0 without a page
+    static double getScrollerInset(Node scroller) {
         return scroller.getProperties().get(Page.class) instanceof Page page ? page.scrollerInset : 0;
     }
 
-    // [px] the safe area's top for the page whose scroller it is, 0 for any other. The scroller starts below it and
-    // scrolls on under it.
-    static double safeTop(Node scroller) {
+    // [px] the top safe area of the page that the scroller belongs to, 0 without a page. The scroller starts below the
+    // safe area and scrolls under it.
+    static double getTopSafeArea(Node scroller) {
         return scroller.getProperties().get(Page.class) instanceof Page page ? page.getSafeArea().getTop() : 0;
     }
 
@@ -444,7 +444,7 @@ public class Page {
     }
 
     /**
-     * [px] the readable width of {@link #column}, 720 by default
+     * [px] The maximum width of the content in {@link #createColumn}, 720 by default
      */
     public final DoubleProperty columnWidthProperty() {
         return columnWidth;
@@ -462,7 +462,7 @@ public class Page {
      * The content of a single column page, centered at a readable width on tablets, where full width rows put the name
      * and its value far apart. Goes into the page's ScrollPane.
      */
-    protected Region column(Region content) {
+    protected Region createColumn(Region content) {
         content.maxWidthProperty().bind(columnWidth);
         var column = new StackPane(content);
         column.setAlignment(Pos.TOP_CENTER);
@@ -471,21 +471,21 @@ public class Page {
 
     /**
      * A page's content in a ScrollPane at the page's width that scrolls only up and down, as a table view's rows. These
-     * also scroll on a phone in landscape. A page of ListGroups uses {@link #groupedScrollPane}. The content may be
+     * also scroll on a phone in landscape. A page of ListGroups uses {@link #createGroupedScrollPane}. The content may be
      * null and set later.
      */
-    public static ScrollPane scrollPane(Node content) {
+    public static ScrollPane createScrollPane(Node content) {
         var scroll = new ScrollPane(content);
-        Skins.verticalOnly(scroll);
+        Skins.setVerticalOnly(scroll);
         return scroll;
     }
 
     /**
-     * A page of ListGroups in a {@link #scrollPane} with the style class grouped, for the grouped background. The
+     * A page of ListGroups in a {@link #createScrollPane} with the style class grouped, for the grouped background. The
      * content may be null and set later.
      */
-    public static ScrollPane groupedScrollPane(Node content) {
-        var scroll = scrollPane(content);
+    public static ScrollPane createGroupedScrollPane(Node content) {
+        var scroll = createScrollPane(content);
         scroll.getStyleClass().add(Styles.GROUPED);
         return scroll;
     }
@@ -496,7 +496,7 @@ public class Page {
     private final ObjectProperty<FloatingActionButton> fab = new SimpleObjectProperty<>(this, "fab");
     private final BooleanProperty chromeVisible = new SimpleBooleanProperty(this, "chromeVisible", true);
     private final BooleanProperty fabVisibleWithoutChrome = new SimpleBooleanProperty(this, "fabVisibleWithoutChrome");
-    private final ObjectProperty<BottomAppBar> bottomBar = new SimpleObjectProperty<>(this, "bottomBar");
+    private final ObjectProperty<BottomAppBar> bottomAppBar = new SimpleObjectProperty<>(this, "bottomAppBar");
     private final ObjectProperty<FloatingToolbar> floatingToolbar = new SimpleObjectProperty<>(this, "floatingToolbar");
     private final ObjectProperty<BottomSheet> bottomSheet = new SimpleObjectProperty<>(this, "bottomSheet");
     private final BooleanProperty topAppBarVisible = new SimpleBooleanProperty(this, "topAppBarVisible", true);
@@ -505,11 +505,11 @@ public class Page {
     private final BooleanProperty extendsUnderSystemBars = new SimpleBooleanProperty(this, "extendsUnderSystemBars");
     private final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(this, "safeArea", Insets.EMPTY);
     private final ObjectProperty<MobileTheme.Appearance> systemBarsAppearance = new SimpleObjectProperty<>(this, "systemBarsAppearance");
-    private final ObjectProperty<ScreenOrientation> orientationLock = new SimpleObjectProperty<>(this, "orientationLock");
+    private final ObjectProperty<OrientationLock> orientationLock = new SimpleObjectProperty<>(this, "orientationLock");
     private final BooleanProperty keepScreenOn = new SimpleBooleanProperty(this, "keepScreenOn");
     private final ReadOnlyDoubleWrapper topContentInset = new ReadOnlyDoubleWrapper(this, "topContentInset");
     private Shell shell;
-    private double contentInset;
+    private double bottomContentInset;
     private double scrollerInset;
     private final DoubleProperty columnWidth = new SimpleDoubleProperty(this, "columnWidth", COLUMN_WIDTH);
 
