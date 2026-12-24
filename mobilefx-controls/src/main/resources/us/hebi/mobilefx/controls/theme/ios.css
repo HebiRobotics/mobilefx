@@ -4143,6 +4143,11 @@ Text {
 .bottom-sheet-scroll > .viewport > * > .bottom-sheet {
   -fx-background-color: transparent;
 }
+.bottom-sheet-scroll > .handle > .grab {
+  -fx-min-width: 60px;
+  -fx-max-width: 60px;
+  -fx-translate-y: -2px;
+}
 .bottom-sheet-scroll > .header-surface {
   -fx-background-color: -color-list-cell;
   -fx-background-insets: 0 0 -78px 0;

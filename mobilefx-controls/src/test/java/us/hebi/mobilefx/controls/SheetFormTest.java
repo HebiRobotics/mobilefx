@@ -805,6 +805,30 @@ public class SheetFormTest {
         });
     }
 
+    // UIKit's, with the content where it is without one. Compose's is 32 wide.
+    @FxTest
+    public void grabberAsInUIKit() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (double[] size : new double[][]{{393, 852}, {1210, 834}}) {
+                    var shell = shell(platform, size[0], size[1]);
+                    var bottomSheet = sheet(1500, Detent.MEDIUM, Detent.LARGE);
+                    bottomSheet.show(shell);
+                    settle(shell);
+                    var card = card(shell);
+                    var grab = Nodes.sceneBounds(scroll(shell).lookup(".grab"));
+                    boolean ios = platform == MobileOs.IOS;
+                    String name = platform + " " + size[0];
+                    assertEquals(ios ? 60 : 32, grab.getWidth(), name);
+                    assertEquals(4, grab.getHeight(), name);
+                    assertEquals(ios ? 6 : 8, grab.getMinY() - card.getMinY(), 0.01, name);
+                    assertEquals(card.getCenterX(), grab.getCenterX(), 0.5, name);
+                    assertEquals(12, Nodes.sceneBounds(bottomSheet.lookup(".title")).getMinY() - card.getMinY(), 0.01, name + " title");
+                }
+            }
+        });
+    }
+
     // UIKit's, 32 all around but for the page sheet as wide as the window
     @FxTest
     public void cornersAsInUIKit() {

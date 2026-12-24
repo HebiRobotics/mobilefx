@@ -3507,6 +3507,14 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   @if $ios {
+    // UIKit's grabber, 60 x 4 at 6 below the sheet's top (measured on the iPhone and the iPad). The content keeps its
+    // place.
+    > .handle > .grab {
+      -fx-min-width: 60px;
+      -fx-max-width: 60px;
+      -fx-translate-y: 6px - list.nth($bottom-sheet-padding, 1);
+    }
+
     // The pinned header's fill, with the surface's round corners. One radius, whose bottom corners reach below the
     // header, where a clip cuts them off (SheetFrame).
     > .header-surface {
