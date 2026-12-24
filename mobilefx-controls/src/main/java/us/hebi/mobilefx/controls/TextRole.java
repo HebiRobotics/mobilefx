@@ -79,8 +79,8 @@ public enum TextRole {
     COUNT(12, 11),
     /** 21 px on iOS, fixed as UIPickerView's, Headline Small on Android, used for the rows of a wheel picker */
     WHEEL(21, 24),
-    /** Body on iOS, fixed in its cell, Body Large on Android, used for a day of the calendar */
-    DAY(17, 16),
+    /** 20 px on iOS, fixed as UIDatePicker's, Body Large on Android, used for a day of the calendar */
+    DAY(20, 16),
     /** Footnote on iOS, fixed, Body Large on Android, used for the weekday names above the calendar's days */
     WEEKDAY(13, 16),
     /** 57 px on iOS, fixed, Display Large on Android, used for the time picker dialog's hour and minute */

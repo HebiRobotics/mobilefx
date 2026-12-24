@@ -145,7 +145,7 @@ Text {
 }
 
 .type-day {
-  -fx-font-size: 17px;
+  -fx-font-size: 20px;
 }
 
 .type-weekday {
@@ -228,6 +228,8 @@ Text {
   -color-joystick-fill: -color-secondary-container;
   -color-joystick-fill-active: rgba(118, 118, 128, 0.2);
   -color-map-fill: rgba(0, 136, 255, 0.25);
+  -color-calendar-today: rgba(0, 136, 255, 0.12);
+  -color-calendar-day-pressed: rgba(0, 136, 255, 0.06);
   -color-segment-border-disabled: transparent;
   -color-segment-fg-disabled: rgba(134, 134, 134, 0.45);
   -color-stepper-fg-disabled: rgba(0, 0, 0, 0.3);
@@ -368,6 +370,8 @@ Text {
     -color-segment-fg-pressed: rgba(255, 255, 255, 0.4);
     -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
     -color-map-fill: rgba(0, 145, 255, 0.25);
+    -color-calendar-today: rgba(0, 145, 255, 0.12);
+    -color-calendar-day-pressed: rgba(0, 145, 255, 0.06);
     -color-segment-fg-disabled: rgba(140, 140, 140, 0.35);
     -color-stepper-fg-disabled: rgba(255, 255, 255, 0.3);
     -color-content-disabled: rgba(235, 235, 245, 0.298);
@@ -465,6 +469,8 @@ Text {
   -color-segment-fg-pressed: rgba(255, 255, 255, 0.4);
   -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
   -color-map-fill: rgba(0, 145, 255, 0.25);
+  -color-calendar-today: rgba(0, 145, 255, 0.12);
+  -color-calendar-day-pressed: rgba(0, 145, 255, 0.06);
   -color-segment-fg-disabled: rgba(140, 140, 140, 0.35);
   -color-stepper-fg-disabled: rgba(255, 255, 255, 0.3);
   -color-content-disabled: rgba(235, 235, 245, 0.298);
@@ -573,6 +579,8 @@ Text {
   -color-joystick-fill: -color-secondary-container;
   -color-joystick-fill-active: rgba(118, 118, 128, 0.2);
   -color-map-fill: rgba(0, 136, 255, 0.25);
+  -color-calendar-today: rgba(0, 136, 255, 0.12);
+  -color-calendar-day-pressed: rgba(0, 136, 255, 0.06);
   -color-segment-border-disabled: transparent;
   -color-segment-fg-disabled: rgba(134, 134, 134, 0.45);
   -color-stepper-fg-disabled: rgba(0, 0, 0, 0.3);
@@ -6017,12 +6025,12 @@ Text {
   -mobile-weekday-style: short-standalone;
   -mobile-year-picker: wheels;
   -mobile-week-rows: five;
-  -fx-padding: 13px 1px 9px 1px;
+  -fx-padding: 16px 1px 9px 1px;
 }
 .calendar-view > .title {
-  -fx-pref-height: 44px;
-  -fx-padding: 0 10px;
-  -fx-graphic-text-gap: 4px;
+  -fx-pref-height: 38px;
+  -fx-padding: 0 11px;
+  -fx-graphic-text-gap: 1.45px;
   -fx-text-fill: -color-on-surface;
   -fx-font-weight: bold;
 }
@@ -6031,6 +6039,13 @@ Text {
 }
 
 .calendar-view > .title > .icon {
+  -fx-min-width: 16.57px;
+  -fx-min-height: 16.57px;
+  -fx-pref-width: 16.57px;
+  -fx-pref-height: 16.57px;
+  -fx-max-width: 16.57px;
+  -fx-max-height: 16.57px;
+  -fx-border-width: 2px;
   -fx-rotate: 0;
 }
 .calendar-view > .title:expanded > .icon {
@@ -6039,16 +6054,41 @@ Text {
 .calendar-view > .title .icon, .calendar-view > .previous .icon, .calendar-view > .next .icon {
   -fx-border-color: -color-calendar-nav;
 }
+.calendar-view > .previous, .calendar-view > .next {
+  -fx-min-width: 43.3333333333px;
+  -fx-pref-width: 43.3333333333px;
+  -fx-max-width: 43.3333333333px;
+  -fx-translate-x: 7px;
+}
+.calendar-view > .previous > .icon, .calendar-view > .next > .icon {
+  -fx-min-width: 25.67px;
+  -fx-min-height: 25.67px;
+  -fx-pref-width: 25.67px;
+  -fx-pref-height: 25.67px;
+  -fx-max-width: 25.67px;
+  -fx-max-height: 25.67px;
+  -fx-border-width: 2.7px;
+}
+.calendar-view > .previous {
+  -fx-padding: 0 1.3333333333px 0 0;
+}
+.calendar-view > .next {
+  -fx-padding: 0 0 0 1.3333333333px;
+}
 .calendar-view > .weekday {
-  -fx-pref-height: 29px;
-  -fx-padding: 12px 0 0 0;
+  -fx-pref-height: 32px;
+  -fx-padding: 14px 0 0 0;
   -fx-alignment: center;
-  -fx-text-fill: -color-outline;
+  -fx-text-fill: -color-on-surface-variant;
+  -fx-font-weight: bold;
 }
 .calendar-view > .weekday, .type-weekday {
   -fx-font-size: 13px;
 }
 
+.calendar-view > .pages {
+  -fx-max-width: 389px;
+}
 .calendar-view > .pages > .month > .day {
   -fx-pref-width: 45.4285714286px;
   -fx-pref-height: 44px;
@@ -6060,28 +6100,36 @@ Text {
   -fx-border-radius: 999px;
 }
 .calendar-view > .pages > .month > .day, .type-day {
-  -fx-font-size: 17px;
+  -fx-font-size: 20px;
 }
 
 .calendar-view > .pages > .month > .day:active {
-  -fx-background-color: -color-pressed;
+  -fx-background-color: -color-calendar-day-pressed;
 }
 .calendar-view > .pages > .month > .day:today {
+  -fx-background-color: -color-calendar-today;
   -fx-text-fill: -color-primary;
   -fx-border-color: -color-primary;
   -fx-border-width: 0;
+}
+.calendar-view > .pages > .month > .day:today:active {
+  -fx-background-color: -color-calendar-day-pressed;
 }
 .calendar-view > .pages > .month > .day:keyboard-focus {
   -fx-border-color: -color-inverse-primary;
   -fx-border-width: 2px;
 }
-.calendar-view > .pages > .month > .day:selected {
-  -fx-background-color: -color-primary;
-  -fx-text-fill: -color-on-primary;
-  -fx-font-weight: bold;
-}
 .calendar-view > .pages > .month > .day:unavailable {
   -fx-text-fill: -color-content-disabled-variant;
+}
+.calendar-view > .pages > .month > .day:selected {
+  -fx-background-color: -color-on-surface;
+  -fx-text-fill: -color-surface;
+  -fx-font-weight: bold;
+}
+.calendar-view > .pages > .month > .day:selected:today {
+  -fx-background-color: -color-primary;
+  -fx-text-fill: #ffffff;
 }
 .calendar-view > .years .year-grid {
   -fx-padding: 0;
@@ -6114,29 +6162,54 @@ Text {
   -fx-font-weight: bold;
 }
 
+.calendar-view > .previous:disabled .icon, .calendar-view > .next:disabled .icon {
+  -fx-border-color: -color-content-disabled;
+}
+
 .calendar-view:disabled {
   -color-calendar-nav: -color-on-surface-variant;
   -fx-opacity: 0.3;
 }
+.calendar-view:disabled > .previous .icon, .calendar-view:disabled > .next .icon {
+  -fx-border-color: -color-calendar-nav;
+}
 .calendar-view:disabled > .pages > .month > .day:today {
+  -fx-background-color: -color-secondary-container;
   -fx-text-fill: -color-on-surface-variant;
 }
-.calendar-view:disabled > .pages > .month > .day:selected {
+.calendar-view:disabled > .pages > .month > .day:selected:today {
   -fx-background-color: -color-on-surface-variant;
-  -fx-text-fill: -color-on-primary;
+  -fx-text-fill: #ffffff;
 }
 
 .combo-box-popup > .calendar-view {
+  -color-calendar-nav: -color-on-surface;
   -fx-background-color: -color-menu-bg;
   -fx-background-insets: 0;
   -fx-background-radius: 13px;
   -fx-border-width: 0;
   -fx-padding: 10px 0;
   -fx-effect: dropshadow(gaussian, -color-shadow, 32px, 0, 0, 8px);
-  -fx-padding: 13px 11px 17px 11px;
+  -fx-padding: 16px 11px 17px 11px;
+  -fx-background-color: -color-rich-tooltip-bg;
+  -fx-background-radius: 28px;
+}
+.combo-box-popup > .calendar-view > .title {
+  -fx-padding: 0 9px;
+}
+.combo-box-popup > .calendar-view > .title .icon {
+  -fx-border-color: -color-primary;
+}
+.combo-box-popup > .calendar-view > .previous, .combo-box-popup > .calendar-view > .next {
+  -fx-translate-x: 9px;
 }
 .combo-box-popup > .calendar-view > .pages > .month > .day {
   -fx-pref-width: 42.5714285714px;
+}
+
+.scene-menu .menu-surface.calendar-surface {
+  -fx-background-color: -color-rich-tooltip-bg;
+  -fx-background-radius: 28px;
 }
 
 .date-picker {

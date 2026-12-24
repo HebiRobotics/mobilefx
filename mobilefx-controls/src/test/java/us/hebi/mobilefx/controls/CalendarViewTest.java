@@ -20,6 +20,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -120,6 +122,68 @@ public class CalendarViewTest {
                 });
             }
         }
+    }
+
+    // UIDatePicker on an iPad: past 391 the calendar stays as it is, in the middle with its title, chevrons, and weekdays
+    @FxTest
+    public void iosStopsGrowing() {
+        FxTester.runAndWait(() -> {
+            var calendar = new CalendarView(LocalDate.of(2026, 10, 31));
+            layOutAt(MobileOs.IOS, calendar, 391);
+            double height = calendar.getHeight();
+            double row = rowPitch(calendar);
+            var parts = List.of(".title", ".previous", ".next", ".weekday", ".pages");
+            var expected = parts.stream().map(part -> calendar.lookup(part).getBoundsInParent()).toList();
+            assertEquals(375.5, height, 1, "UIKit's height");
+            for (double width : new double[]{500, 700}) {
+                layOutAt(MobileOs.IOS, calendar, width);
+                assertEquals(height, calendar.getHeight(), width + " height");
+                assertEquals(height, calendar.prefHeight(width), width + " preferred height");
+                assertEquals(row, rowPitch(calendar), width + " row pitch");
+                for (int i = 0; i < parts.size(); i++) {
+                    var bounds = calendar.lookup(parts.get(i)).getBoundsInParent();
+                    var narrow = expected.get(i);
+                    assertEquals(narrow.getMinX() + (width - 391) / 2, bounds.getMinX(), 1, width + parts.get(i));
+                    assertEquals(narrow.getWidth(), bounds.getWidth(), width + parts.get(i));
+                }
+            }
+        });
+    }
+
+    // today keeps the accent, another selected day does not have it, and a held one that is selected does not change
+    @FxTest
+    public void iosCirclesOfTheDays() {
+        FxTester.runAndWait(() -> {
+            var today = LocalDate.now();
+            int other = today.getDayOfMonth() == 10 ? 11 : 10;
+            int plain = today.getDayOfMonth() == 20 ? 21 : 20;
+            var calendar = new CalendarView(today.withDayOfMonth(other));
+            calendar.setStyle("-color-primary: #010203;");
+            layOut(MobileOs.IOS, calendar);
+            var accent = Color.web("#010203");
+            var todays = day(calendar, today.getDayOfMonth());
+            var selected = fill(day(calendar, other));
+            var tinted = fill(todays);
+            assertNotEquals(accent, selected, "another day selected");
+            assertNotNull(tinted, "today not selected");
+            assertEquals(accent, todays.getTextFill());
+            assertNull(fill(day(calendar, plain)));
+
+            for (int dayOfMonth : new int[]{other, plain, today.getDayOfMonth()}) {
+                day(calendar, dayOfMonth).pseudoClassStateChanged(Gestures.ACTIVE, true);
+            }
+            pulse(calendar);
+            assertEquals(selected, fill(day(calendar, other)), "held, selected");
+            assertNotNull(fill(day(calendar, plain)), "held");
+            assertEquals(fill(day(calendar, plain)), fill(todays), "held, today as another day");
+
+            calendar.setValue(today);
+            pulse(calendar);
+            assertEquals(accent, fill(todays), "today selected, held");
+            todays.pseudoClassStateChanged(Gestures.ACTIVE, false);
+            pulse(calendar);
+            assertEquals(accent, fill(todays), "today selected");
+        });
     }
 
     @FxTest
@@ -637,6 +701,10 @@ public class CalendarViewTest {
         var fill = day.getBackground().getFills().get(0).getInsets();
         return calendar.sceneToLocal(day.localToScene(new BoundingBox(fill.getLeft(), fill.getTop(),
                 day.getWidth() - fill.getLeft() - fill.getRight(), day.getHeight() - fill.getTop() - fill.getBottom())));
+    }
+
+    private static Paint fill(Label day) {
+        return day.getBackground() == null ? null : day.getBackground().getFills().get(0).getFill();
     }
 
     // the day of the month on the page at rest

@@ -149,7 +149,7 @@ public final class ThemeTokens {
             "-color-content-disabled", "-color-container-disabled", "-color-content-disabled-opaque",
             "-color-container-disabled-opaque", "-color-switch-track-disabled", "-color-icon-button-outline-disabled",
             "-color-filled-field-indicator-disabled", "-color-calendar-selected-disabled",
-            "-color-calendar-selected-fg-disabled",
+            "-color-calendar-selected-fg-disabled", "-color-calendar-today", "-color-calendar-day-pressed",
             "-color-content-disabled-variant", "-color-text-field-disabled", "-color-text-field-border-disabled",
             "-color-photo-bar-bg",
             "-color-edge-fade",

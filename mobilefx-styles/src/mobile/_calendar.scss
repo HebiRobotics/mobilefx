@@ -1,11 +1,13 @@
 // CalendarView, one set of rules for both platforms: UICalendarView and the inline UIDatePicker on iOS,
 // Material 3's date picker on Android. The month and year with a chevron on the leading side, the chevrons
 // to the months before and after on the trailing one, both in -color-calendar-nav, the days in round cells
-// with the selected one filled in the accent. Also the stock DatePicker's popup on the surface of the menus.
+// with the selected one filled, in the accent or in $selected-bg. Also the stock DatePicker's popup, on the surface of
+// the menus or on its own.
 @use "type" as *;
 @use "shape";
 @use "menu";
 @use "platform";
+@use "utils";
 
 // a day's touch target, the columns are at least this wide, and with six rows the rows are this tall
 $target: platform.$min-target;
@@ -21,15 +23,43 @@ $title-role: body !default;
 $title-font-weight: bold !default;
 $weekday-height: 20px !default;
 $weekday-padding: null !default;
+$weekday-color: -color-outline !default;
+$weekday-font-weight: null !default;
 // how the weekdays are named, short-standalone as "MON" or narrow-standalone as "M"
 $weekday-style: short-standalone !default;
 $selected-font-weight: bold !default;
+// a selected day other than today, today is always in the accent
+$selected-bg: -color-primary !default;
+$selected-color: -color-on-primary !default;
 // the ring of today, 0 marks it by the color of its number alone
 $today-border-width: 0 !default;
+// the circle of today, and of a held day
+$today-bg: null !default;
+$pressed-bg: -color-pressed !default;
 $padding: 0 !default;
 $popup-padding: 8px !default;
 $popup-day-width: null !default;
+$popup-title-padding: null !default;
+// where the popup differs from the menus' container
+$popup-bg: null !default;
+$popup-radius: null !default;
+// the chevrons to the months beside, the title's keeps $nav-color
+$popup-nav-color: null !default;
+$popup-nav-offset: null !default;
 $nav-color: -color-primary !default;
+// of the chevrons to the months beside, their touch targets, and how far those reach past the last column
+$nav-size: null !default;
+$nav-stroke: null !default;
+$nav-width: null !default;
+$nav-offset: null !default;
+// moves each of them away from the other inside its target
+$nav-inset: 0 !default;
+// the title's chevron and the space before it
+$chevron-size: null !default;
+$chevron-stroke: null !default;
+$chevron-gap: 4px !default;
+// where the days stop growing with the calendar, the title and the weekdays stay above them
+$max-width: null !default;
 // of the title's chevron, and while the month and year wheels show
 $chevron-rotate: 0 !default;
 $chevron-rotate-expanded: 90 !default;
@@ -52,12 +82,14 @@ $year-role: body !default;
   > .title {
     -fx-pref-height: $header-height;
     -fx-padding: $title-padding;
-    -fx-graphic-text-gap: 4px;
+    -fx-graphic-text-gap: $chevron-gap;
     -fx-text-fill: -color-on-surface;
     -fx-font-weight: $title-font-weight;
     @include type($title-role);
 
     > .icon {
+      @include utils.icon-size($chevron-size);
+      -fx-border-width: $chevron-stroke;
       -fx-rotate: $chevron-rotate;
     }
 
@@ -79,12 +111,39 @@ $year-role: body !default;
     -fx-border-color: -color-calendar-nav;
   }
 
+  > .previous, > .next {
+    -fx-min-width: $nav-width;
+    -fx-pref-width: $nav-width;
+    -fx-max-width: $nav-width;
+    -fx-translate-x: $nav-offset;
+
+    > .icon {
+      @include utils.icon-size($nav-size);
+      -fx-border-width: $nav-stroke;
+    }
+  }
+
+  @if $nav-inset > 0 {
+    > .previous {
+      -fx-padding: 0 $nav-inset 0 0;
+    }
+
+    > .next {
+      -fx-padding: 0 0 0 $nav-inset;
+    }
+  }
+
   > .weekday {
     -fx-pref-height: $weekday-height;
     -fx-padding: $weekday-padding;
     -fx-alignment: center;
-    -fx-text-fill: -color-outline;
+    -fx-text-fill: $weekday-color;
+    -fx-font-weight: $weekday-font-weight;
     @include type(weekday);
+  }
+
+  > .pages {
+    -fx-max-width: $max-width;
   }
 
   > .pages > .month > .day {
@@ -99,13 +158,21 @@ $year-role: body !default;
     @include type(day);
 
     &:active {
-      -fx-background-color: -color-pressed;
+      -fx-background-color: $pressed-bg;
     }
 
     &:today {
+      -fx-background-color: $today-bg;
       -fx-text-fill: -color-primary;
       -fx-border-color: -color-primary;
       -fx-border-width: $today-border-width;
+    }
+
+    // held, today takes the circle of the other days
+    @if $today-bg {
+      &:today:active {
+        -fx-background-color: $pressed-bg;
+      }
     }
 
     &:keyboard-focus {
@@ -113,17 +180,25 @@ $year-role: body !default;
       -fx-border-width: 2px;
     }
 
-    &:selected {
-      -fx-background-color: -color-primary;
-      -fx-text-fill: -color-on-primary;
-      -fx-font-weight: $selected-font-weight;
-    }
-
     // a day outside min and max in quaternaryLabel, not faded, measured on the iPhone, iOS 27. Android's disabled
     // colors are below
     @if platform.$ios {
       &:unavailable {
         -fx-text-fill: -color-content-disabled-variant;
+      }
+    }
+
+    &:selected {
+      -fx-background-color: $selected-bg;
+      -fx-text-fill: $selected-color;
+      -fx-font-weight: $selected-font-weight;
+    }
+
+    // white on any tint, as UIKit's
+    @if platform.$ios {
+      &:selected:today {
+        -fx-background-color: -color-primary;
+        -fx-text-fill: #ffffff;
       }
     }
   }
@@ -162,19 +237,32 @@ $year-role: body !default;
 }
 
 @if platform.$ios {
-  // the inline UIDatePicker disabled: the whole calendar at alpha 0.3 with the tint in secondaryLabel, a gray
-  // selection, the labels unchanged, measured on the iPhone, iOS 27
+  // no month to go to, in tertiaryLabel, measured on the iOS 27 simulator
+  .calendar-view {
+    > .previous:disabled .icon, > .next:disabled .icon {
+      -fx-border-color: -color-content-disabled;
+    }
+  }
+
+  // the inline UIDatePicker disabled: the whole calendar at alpha 0.3 with the tint in secondaryLabel, today gray when
+  // it is selected, the labels unchanged, measured on the iPhone, iOS 27. Today not selected and another selected day
+  // are not measured.
   .calendar-view:disabled {
     -color-calendar-nav: -color-on-surface-variant;
     -fx-opacity: 0.3;
 
+    > .previous .icon, > .next .icon {
+      -fx-border-color: -color-calendar-nav;
+    }
+
     > .pages > .month > .day:today {
+      -fx-background-color: -color-secondary-container;
       -fx-text-fill: -color-on-surface-variant;
     }
 
-    > .pages > .month > .day:selected {
+    > .pages > .month > .day:selected:today {
       -fx-background-color: -color-on-surface-variant;
-      -fx-text-fill: -color-on-primary;
+      -fx-text-fill: #ffffff;
     }
   }
 } @else {
@@ -199,12 +287,35 @@ $year-role: body !default;
 }
 
 .combo-box-popup > .calendar-view {
+  -color-calendar-nav: $popup-nav-color;
   @include menu.container();
   -fx-padding: $popup-padding;
+  -fx-background-color: $popup-bg;
+  -fx-background-radius: $popup-radius;
+
+  > .title {
+    -fx-padding: $popup-title-padding;
+  }
+
+  @if $popup-nav-color {
+    > .title .icon {
+      -fx-border-color: $nav-color;
+    }
+  }
+
+  > .previous, > .next {
+    -fx-translate-x: $popup-nav-offset;
+  }
 
   > .pages > .month > .day {
     -fx-pref-width: $popup-day-width;
   }
+}
+
+// the popup's container in the scene (SceneMenu)
+.scene-menu .menu-surface.calendar-surface {
+  -fx-background-color: $popup-bg;
+  -fx-background-radius: $popup-radius;
 }
 
 // the popup shows a CalendarView, the box keeps its field's width where the theme does not say otherwise

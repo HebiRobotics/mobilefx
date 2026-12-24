@@ -18,8 +18,9 @@ import java.time.YearMonth;
  * A month of days to pick a date from, with one implementation for both platforms. On iOS it is like UICalendarView and
  * the inline UIDatePicker. On Android it is like Material 3's date picker. The chevrons and a sideways swipe change the
  * month. A tap on the month and year shows wheels for both on iOS and a grid of the years on Android. Every month has
- * the same height, which on iOS follows the width as UIDatePicker's does. Named after UICalendarView and Android's
- * CalendarView. The stock DatePicker is the field that opens one in its popup ({@link CalendarDatePickerSkin}).
+ * the same height, which on iOS follows the width up to 391 as UIDatePicker's does. Named after UICalendarView and
+ * Android's CalendarView. The stock DatePicker is the field that opens one in its popup
+ * ({@link CalendarDatePickerSkin}).
  *
  * @author Florian Enner
  * @since 12 Oct 2026

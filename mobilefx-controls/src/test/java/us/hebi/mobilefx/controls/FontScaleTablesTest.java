@@ -61,7 +61,7 @@ public class FontScaleTablesTest {
 
     @Test
     public void iosCalendarDaysStayFixed() {
-        assertEquals(17, ios(TextRole.DAY, 53 / 17.0), 1e-9);
+        assertEquals(20, ios(TextRole.DAY, 53 / 17.0), 1e-9);
         assertEquals(13, ios(TextRole.WEEKDAY, 53 / 17.0), 1e-9);
         assertEquals(28, android(TextRole.DAY, 2.0), 1e-9);
     }

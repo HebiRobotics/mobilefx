@@ -204,6 +204,12 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
 
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
+        // a wider calendar only gets space beside it, as UIKit's
+        double maxWidth = pages.maxWidth(-1);
+        if (width > maxWidth) {
+            x = snapPositionX(x + (width - maxWidth) / 2);
+            width = maxWidth;
+        }
         double header = snapSizeY(headerHeight());
         double nav = snapSizeX(next.prefWidth(-1));
         next.resizeRelocate(x + width - nav, y, nav, header);
@@ -252,7 +258,8 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
         if (weekRows.get() == WeekRows.SIX) {
             return 6 * current.days.get(0).prefHeight(-1);
         }
-        return snapSizeY(5 * (width < 0 ? getSkinnable().prefWidth(-1) : width) / 7);
+        double maxWidth = pages.maxWidth(-1) + snappedLeftInset() + snappedRightInset();
+        return snapSizeY(5 * Math.min(width < 0 ? getSkinnable().prefWidth(-1) : width, maxWidth) / 7);
     }
 
     private double headerHeight() {

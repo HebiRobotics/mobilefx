@@ -118,7 +118,8 @@ public class ThemesTest {
                 "-color-button-on-primary-pressed", "-color-button-primary-container-pressed",
                 "-color-button-on-primary-container-pressed", "-color-button-success-pressed", "-color-button-on-success-pressed",
                 "-color-button-error-pressed", "-color-button-on-error-pressed", "-color-hyperlink-text-pressed",
-                "-color-alert-field-bg-pressed", "-color-segment-fg-pressed", "-color-list-item-mark"),
+                "-color-alert-field-bg-pressed", "-color-segment-fg-pressed", "-color-list-item-mark",
+                "-color-calendar-today", "-color-calendar-day-pressed"),
                 iosOnly, "only in ios.css");
         // the navigation bar's label and the selected tonal icon toggle in M3's secondary, the chat composer's tertiary roles
         // and Compose's disabled colors that UIKit has no twin for, which iOS does not read

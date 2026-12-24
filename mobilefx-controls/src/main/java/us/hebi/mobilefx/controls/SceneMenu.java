@@ -186,6 +186,9 @@ final class SceneMenu extends Region implements LayerEntry {
             // the themes' rules for a list and a calendar hang on the stock popup's style class
             card.getStyleClass().setAll("combo-box-popup");
             card.getChildren().setAll(content);
+            if (content instanceof CalendarView) {
+                surface.getStyleClass().setAll("menu-surface", "calendar-surface");
+            }
         }
         showOn(root, over);
     }

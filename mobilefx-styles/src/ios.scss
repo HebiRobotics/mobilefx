@@ -416,27 +416,49 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 @use "mobile/date-time-picker" with (
   $band-inset: 9px
 );
-// UICalendarView and the inline UIDatePicker: the title in Headline with a tint chevron that turns down for
-// the wheels, the selected day bold, today in the tint, not measured. The space around the rows as in the inline
-// UIDatePicker of iOS 27, which is 320 wide, with the first row 86 below the top and 9 below the last one, and as in
-// the compact one's popover of 320 x 332 (measured on the simulator)
+// UICalendarView and the inline UIDatePicker of iOS 27, measured on the simulator: the title and the weekdays in SF
+// Semibold, a tint chevron that turns down for the wheels, the selected day in the label's color, today in the tint. The
+// inline one is 320 wide, with the first row 86 below the top and 9 below the last one, and grows up to 391. The compact
+// one's popover is 320 x 332, on glass that is 250 to 254 over white and 31 to 33 over black, here the closest fill.
 @use "mobile/calendar" with (
   $week-rows: five,
   $day-size: 44px,
   $day-width: math.div(318px, 7),
-  $header-height: 44px,
-  $title-padding: 0 10px,
+  $header-height: 38px,
+  $title-padding: 0 11px,
   $title-role: month,
   $title-font-weight: bold,
-  $weekday-height: 29px,
-  $weekday-padding: 12px 0 0 0,
+  $weekday-height: 32px,
+  $weekday-padding: 14px 0 0 0,
+  $weekday-color: -color-on-surface-variant,
+  $weekday-font-weight: bold,
   $weekday-style: short-standalone,
   $selected-font-weight: bold,
   $today-border-width: 0,
-  $padding: 13px 1px 9px 1px,
-  $popup-padding: 13px 11px 17px 11px,
+  $today-bg: -color-calendar-today,
+  $pressed-bg: -color-calendar-day-pressed,
+  $selected-bg: -color-on-surface,
+  $selected-color: -color-surface,
+  $padding: 16px 1px 9px 1px,
+  $max-width: 389px,
+  $popup-padding: 16px 11px 17px 11px,
   $popup-day-width: math.div(298px, 7),
+  $popup-title-padding: 0 9px,
+  $popup-bg: -color-rich-tooltip-bg,
+  $popup-radius: 28px,
+  $popup-nav-color: -color-on-surface,
+  $popup-nav-offset: 9px,
   $nav-color: -color-primary,
+  // chevron.backward and chevron.forward: 10.33 x 17.67 pt with their stroke, 45.33 pt apart in buttons of 43.33 pt
+  $nav-size: 25.67px,
+  $nav-stroke: 2.7px,
+  $nav-width: math.div(130px, 3),
+  $nav-offset: 7px,
+  $nav-inset: math.div(4px, 3),
+  // 7 x 11.67 pt with its stroke
+  $chevron-size: 16.57px,
+  $chevron-stroke: 2px,
+  $chevron-gap: 1.45px,
   $chevron-rotate: 0,
   $chevron-rotate-expanded: 90
 );
