@@ -383,13 +383,13 @@ class Chrome {
         boolean aboveBar = bottomVisible && !(tabBarOver && floats);
         boolean scrolls = panes.stream().allMatch(pane -> pane.getScroller() == pane.getContent() && Shell.scroller(pane.getContent()) != null);
         // UIKit's undimmed sheet over the window docks on the screen's bottom. The page's area keeps out of the home
-        // indicator, also where the frame's padding would lift the tab bar over the page
+        // indicator, also where the frame's padding would lift the tab bar over the page or show below the iPad's panes
         boolean padsAreas = !none && !under && !material && !aboveBar
-                && (panes.stream().anyMatch(pane -> pane.getBottomSheet() != null) || tabBarOver && !scrolls);
+                && (panes.stream().anyMatch(pane -> pane.getBottomSheet() != null) || (tabBarOver || top) && !scrolls);
         areaBottom = padsAreas ? insets.getBottom() : 0;
         // UIScrollView's content runs on under the home indicator below a page without the tab bar, with its end inset
         // clear of it. Content that does not scroll ends above it
-        boolean scrollsUnder = visible && !none && !under && !material && !top && !aboveBar && !padsAreas && scrolls;
+        boolean scrollsUnder = visible && !none && !under && !material && !aboveBar && !padsAreas && scrolls;
         frame.setPadding(none || under ? Insets.EMPTY : new Insets(
                 visible ? 0 : insets.getTop(), insets.getRight(),
                 bottomVisible || padsAreas || scrollsUnder ? 0 : insets.getBottom(), insets.getLeft()));
@@ -453,13 +453,14 @@ class Chrome {
                 StackPane.setMargin(toolbar, floatingToolbarMargin(pane));
             }
         }
-        // out of the home indicator beside a page under the system bars or one that scrolls on under it, since the
+        // out of the home indicator beside a page under the system bars or one that runs on under it, since the
         // frame does not pad those
-        padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, under || scrollsUnder ? insets.getBottom() : 0, under ? insets.getLeft() : 0));
+        double sideBottom = under || padsAreas || scrollsUnder ? insets.getBottom() : 0;
+        padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, sideBottom, under ? insets.getLeft() : 0));
         // as the rail
         if (tiledDrawer != null) {
             padForSafeArea(tiledDrawer.getPanel(), none ? null
-                    : new Insets(insets.getTop(), 0, under || scrollsUnder ? insets.getBottom() : 0, under ? insets.getLeft() : 0));
+                    : new Insets(insets.getTop(), 0, sideBottom, under ? insets.getLeft() : 0));
         }
     }
 
