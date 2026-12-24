@@ -16,7 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The library's licenses and the app's in rows that open their text, and the texts the library carries
+ * The licenses of the library and the app in rows that open the license text, and the texts that the library includes
  *
  * @author Florian Enner
  * @since 13 Nov 2026

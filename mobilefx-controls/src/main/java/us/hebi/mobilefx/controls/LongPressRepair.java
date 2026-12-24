@@ -15,14 +15,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Keeps a touch one primary press, drag, and release for the node it went down on. iOS's glass takes a finger held
- * still for 0.5 s for a right click (handleLongPressGesture in GlassViewDelegate.m). It sends MOUSE_ENTERED without a
- * button, which ends the scene's press-drag-release. Then it sends a right press with a context menu request, and no
- * MOUSE_RELEASED at the lift. That also leaves the scene without a press-drag-release for the next touch.
- * <p>
- * Here the right press and its menu are dropped. The touch's release makes the missing mouse release and click.
- * From the long press until glass's next release, the drags and releases sent by the scene to the node under the
- * finger go to the pressed node.
+ * Keeps a touch a single primary press, drag, and release for the node where it started. The iOS glass turns a finger
+ * that is held still for 0.5 s into a right click (handleLongPressGesture in GlassViewDelegate.m):
+ * <ol>
+ * <li>It sends MOUSE_ENTERED without a button, which ends the press-drag-release gesture of the scene</li>
+ * <li>It sends a right press with a context menu request</li>
+ * <li>It sends no MOUSE_RELEASED when the finger lifts, so the scene has no press-drag-release gesture for the next
+ * touch either</li>
+ * </ol>
+ * This class drops the right press and the context menu request, and creates the missing mouse release and click when
+ * the touch is released. From the long press until the next release from glass, the scene sends the drags and releases
+ * to the node under the finger, so they are redirected to the pressed node.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -30,7 +33,7 @@ import java.util.List;
 final class LongPressRepair {
 
     /**
-     * Once per window, before its other filters
+     * Installs the filters. This has to be called once per window, before other filters are added.
      */
     static void install(Window window) {
         var touch = new LongPressRepair(window);
@@ -63,7 +66,8 @@ final class LongPressRepair {
             // iOS's long press, while the finger is still down
             rightPressed = true;
             rerouting = true;
-            // The touch's release goes to the pressed node also once it left the window, past the window's filter.
+            // The pressed node still gets the release of the touch after the node left the window, but the window
+            // filter does not see that release.
             if (held == null && target instanceof Node node) {
                 held = node;
                 held.addEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
@@ -85,7 +89,7 @@ final class LongPressRepair {
         canceled = cancelIfTakenAway();
         if (rerouting) {
             reroute(event);
-            // glass's own release, with which the scene starts a press-drag-release again
+            // the release from glass, after which the scene starts press-drag-release gestures again
             rerouting = false;
         }
         target = null;
@@ -134,7 +138,7 @@ final class LongPressRepair {
         }
     }
 
-    // to the pressed node or its nearest parent in the window, where the scene's press-drag-release sends them
+    // sends the event to the pressed node or the nearest parent in the window, like a press-drag-release of the scene
     private void reroute(MouseEvent event) {
         var pressed = findTargetInWindow(target);
         if (pressed == null || event.getTarget() == pressed || pressed instanceof Node node && !isIn(node)) {
@@ -181,7 +185,7 @@ final class LongPressRepair {
         return node.getScene() != null && node.getScene().getWindow() == window;
     }
 
-    // the scene's click goes to the nearest node shared by the pressed node and the one under the lift
+    // the scene sends a click to the nearest common parent of the pressed node and the node under the lift
     private EventTarget findClickTarget(EventTarget pressed, Node lifted) {
         for (Node node = pressed instanceof Node at ? at : null; node != null; node = node.getParent()) {
             for (Node under = lifted; under != null; under = under.getParent()) {
@@ -194,7 +198,7 @@ final class LongPressRepair {
     }
 
     private final Window window;
-    // of the pressed node, from its parent up
+    // of the pressed node, starting at the direct parent
     private final List<Node> parents = new ArrayList<>();
     private final EventHandler<TouchEvent> onLifted = this::onTouchReleased;
     // the target of the press, until the touch is released
@@ -204,9 +208,9 @@ final class LongPressRepair {
     // [scene px]
     private Point2D start;
     private boolean rightPressed;
-    // from a long press until glass's next release the scene has no press-drag-release
+    // the scene has no press-drag-release gesture from a long press until the next release from glass
     private boolean rerouting;
-    // the release made here is not glass's
+    // while the release created here is sent, to tell it apart from the one from glass
     private boolean lifting;
     // from the release of a touch taken away by the system to its click
     private boolean canceled;

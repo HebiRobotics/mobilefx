@@ -32,8 +32,9 @@ import java.util.Enumeration;
 import java.util.List;
 
 /**
- * The Platform Services pattern: grouped rows for {@link MobileFiles}, sharing, {@link MobileBrowser}, network status,
- * and a {@link MobilePlatform#playHaptic(Haptic)} pad
+ * The Platform Services pattern: grouped rows to pick and share files with {@link MobileFiles}, to open a page in
+ * {@link MobileBrowser}, and to check the network. The buttons at the bottom call
+ * {@link MobilePlatform#playHaptic(Haptic)}.
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -60,7 +61,7 @@ public final class ServicesPage extends Page {
 
         var pad = buildHapticPad();
         var hapticsGroup = new ListGroup("Haptics", pad);
-        hapticsGroup.setFooter("Triggers native UIFeedbackGenerator on iOS and HapticFeedbackConstants on Android.");
+        hapticsGroup.setFooter("Plays the haptic feedback of the phone.");
 
         var content = new VBox(filesGroup, browserGroup, hapticsGroup);
         content.getStylesheets().add(STYLESHEET);
@@ -256,7 +257,7 @@ public final class ServicesPage extends Page {
                 }
             }
         } catch (SocketException ignored) {
-            // Treat unreadable interfaces as offline
+            // treat unreadable interfaces as offline
         }
         return false;
     }

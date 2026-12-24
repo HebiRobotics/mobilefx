@@ -1,4 +1,4 @@
 /**
- * The app's store page and review prompt, experimental, the API may change in any release.
+ * The review prompt and the store page of the app. This package is experimental, so the API may change in any release.
  */
 package us.hebi.mobile.incubator.store;

@@ -12,21 +12,23 @@ import android.util.Log;
 import java.nio.ByteBuffer;
 
 /**
- * The code points that the app's fonts lack, measured and drawn for AndroidGlyphs in the image. Paint's default
- * typeface falls back through the system's chain, which covers CJK, emoji and Samsung's emoji font. Called once
- * per code point and size, and once per glyph and strike, from the FX and the render thread. The glyphs DalvikShaper
- * placed in Android's fonts are drawn by id, once per glyph and size, from the render thread.
+ * Measures and draws the code points that are missing in the fonts of the app, for AndroidGlyphs in the image. The
+ * default typeface of Paint uses the fallback chain of the system, which includes CJK, emoji, and the emoji font of
+ * Samsung. The glyphs that DalvikShaper placed in Android fonts are drawn by id.
+ * <p>
+ * Called from the FX thread and the render thread. AndroidFallbackFont caches the results per size.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
  */
 final class DalvikGlyphs {
 
-    // GlyphSource in the image: BOLD and ITALIC are Typeface's styles
+    // same values as GlyphSource in the image, BOLD and ITALIC are the styles of Typeface
     private static final int STYLE = Typeface.BOLD_ITALIC;
     private static final int COLOR = 4;
 
-    // Whether a system font has the text. out: advance x64, then left, top, width and height of its image, all 0 for none
+    // Whether a system font has the text. out gets the advance x64, and then left, top, width, and height of the image,
+    // all 0 if it draws nothing
     static boolean measure(String text, float sizePx, float[] matrix, int flags, int[] out) {
         Paint paint = createPaint(sizePx, flags);
         if (!paint.hasGlyph(text)) {
@@ -41,7 +43,7 @@ final class DalvikGlyphs {
         return true;
     }
 
-    // Premultiplied R, G, B, A for COLOR, else the coverage, into the image that measure sized
+    // Draws into the image with the size from measure: premultiplied R, G, B, A for COLOR, otherwise the coverage
     static void render(String text, float sizePx, float[] matrix, int flags, byte[] into) {
         Paint paint = createPaint(sizePx, flags);
         Rect image = computeImageBounds(paint, text, matrix);
@@ -64,7 +66,8 @@ final class DalvikGlyphs {
         }
     }
 
-    // A glyph id of one of DalvikShaper's fonts, the same way into an image at left, top of its origin
+    // Draws a glyph id in one of the fonts of DalvikShaper in the same way. left and top are relative to the origin of
+    // the glyph
     static void renderGlyph(int font, int glyph, float sizePx, float[] matrix, int flags, int left, int top, int width,
                             int height, byte[] into) {
         boolean color = (flags & COLOR) != 0;

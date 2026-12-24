@@ -18,7 +18,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The actions centered in the bar's height, also where the bar is taller than its buttons
+ * The actions are centered in the height of the bar, also where the bar is taller than its buttons
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -30,7 +30,7 @@ public class TopAppBarActionsTest {
         FxTestToolkit.ensureStarted();
     }
 
-    // Material's 64 dp bar around its 48 dp icon buttons, which sat 8 px high
+    // the 64 dp bar in Material is taller than its 48 dp icon buttons, which must not sit 8 px too high
     @FxTest
     public void actionsCenteredInTheBar() {
         FxTestToolkit.runAndWait(() -> {
@@ -50,7 +50,8 @@ public class TopAppBarActionsTest {
         });
     }
 
-    // UINavigationBar's text buttons grow to 21 pt as its title, the bar's Cancel and Delete sat at Body's 34
+    // text buttons in UINavigationBar grow to at most 21 pt like its title, and without this limit they would have the
+    // 34 pt of Body
     @FxTest
     public void textButtonsCappedOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -67,7 +68,7 @@ public class TopAppBarActionsTest {
         });
     }
 
-    // a pull-down in the bar is a bar button item, its menu's items stay at Body
+    // a pull-down button in the bar has the same limit, and the items of its menu stay at Body
     @FxTest
     public void menuButtonsCappedOnIos() throws Exception {
         var menu = FxTestToolkit.runAndWait(() -> new MenuButton("Edit", null, new MenuItem("Copy")));

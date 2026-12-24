@@ -8,10 +8,12 @@ import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 
 /**
- * ClockDial as the ClockFace of Compose Material 3's TimePicker: the hours or the minutes on a ring, with the selector
- * on the picked one. On a 24 hour clock the hours 12 to 23 sit on an inner ring. A tap picks the nearest hour or five
- * minutes, and a drag any hour or minute in the minute step. After an hour the dial turns to the minutes
- * ({@link ClockDialSkin}). Part of {@link TimePickerDialog}.
+ * Clock dial with the hours or the minutes on a ring, and a selector on the picked value. On a 24-hour clock the hours
+ * 12 to 23 are on an inner ring. A tap picks the nearest hour or a multiple of five minutes, and a drag picks any hour
+ * or minute. Minutes are rounded to the minute step. After an hour was picked, the dial switches to the minutes
+ * ({@link ClockDialSkin}).
+ * <p>
+ * Part of {@link TimePickerDialog}. Similar to the ClockFace of the TimePicker in Compose Material 3.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -23,7 +25,7 @@ class ClockDial extends Control {
     }
 
     /**
-     * 0 to 23, also on a 12 hour clock
+     * The hour from 0 to 23, also on a 12-hour clock
      */
     final IntegerProperty hourProperty() {
         return hour;
@@ -62,7 +64,7 @@ class ClockDial extends Control {
     }
 
     /**
-     * The minutes on the ring instead of the hours
+     * Whether the ring shows the minutes instead of the hours
      */
     final BooleanProperty showingMinutesProperty() {
         return showingMinutes;
@@ -77,7 +79,7 @@ class ClockDial extends Control {
     }
 
     /**
-     * As {@link TimePicker#minuteStepProperty}, other values count as 1
+     * The same as {@link TimePicker#minuteStepProperty}. Values that are not supported count as 1.
      */
     final IntegerProperty minuteStepProperty() {
         return minuteStep;

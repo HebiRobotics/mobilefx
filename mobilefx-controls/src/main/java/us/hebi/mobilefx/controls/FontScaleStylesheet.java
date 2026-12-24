@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
 final class FontScaleStylesheet {
 
     /**
-     * @param scale the system's text size, 1.0 for the platform's default, which leaves the sizes as they are
+     * @param scale the text size of the system. 1.0 is the default of the platform and does not change any sizes.
      */
     static synchronized String of(MobileOs platform, double scale) {
         String family = MobileTheme.getFontFamily();
@@ -117,7 +117,8 @@ final class FontScaleStylesheet {
         }
     }
 
-    // guarded by the class, for of
+    // The arguments and the result of the last call of of(...). The method is synchronized, so the fields belong
+    // together.
     private static MobileOs lastPlatform;
     private static double lastScale;
     private static String lastFamily;
@@ -128,7 +129,7 @@ final class FontScaleStylesheet {
     private static final String MEDIUM_FAMILY = "\"Roboto Medium\"";
     private static final Pattern THEME_FAMILY = Pattern.compile("\"(Roboto Medium|Roboto|System)\"");
     private static final Pattern COMMENT = Pattern.compile("/\\*.*?\\*/", Pattern.DOTALL);
-    // innermost blocks, so a rule under a media query starts after the query's brace
+    // matches the innermost blocks, so a rule inside a media query starts after the brace of the query
     private static final Pattern RULE = Pattern.compile("([^{}]*)\\{([^{}]*)}");
     private static final Pattern FONT_SIZE = Pattern.compile("-fx-font-size:([^;}]*)");
     private static final Pattern TYPE_CLASS = Pattern.compile("\\.type-([\\w-]+)(?![\\w-])");

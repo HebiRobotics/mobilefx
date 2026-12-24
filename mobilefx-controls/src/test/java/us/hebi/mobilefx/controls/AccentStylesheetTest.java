@@ -10,9 +10,10 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The tokens of a seed: Android's secondary and neutral roles against the vectors of material-color-utilities'
- * SchemeTonalSpotTests.swift (commit dd62982dfdefdfc9232ce8d76e122fb1c6d188ae), its primary roles against Material
- * 3's baseline scheme, iOS's tint and the label on it
+ * The tokens that AccentStylesheet derives from a seed color. The secondary and neutral roles on Android are compared
+ * to the vectors in SchemeTonalSpotTests.swift of material-color-utilities (commit
+ * dd62982dfdefdfc9232ce8d76e122fb1c6d188ae), and the primary roles to the baseline scheme of Material 3. On iOS it
+ * checks the tint and the label on top of it.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -45,7 +46,7 @@ public class AccentStylesheetTest {
         assertEquals("#ecdfe5", tokens.get("inverse-surface"));
     }
 
-    // the primary roles of Material 3's baseline scheme, which keeps the seed's chroma too
+    // the primary roles of the baseline scheme in Material 3, which also keeps the chroma of the seed
     @Test
     public void androidFromBaselineSeed() {
         var light = AccentStylesheet.createTokens(MobileOs.ANDROID, false, 0xff6750a4);
@@ -78,8 +79,8 @@ public class AccentStylesheetTest {
         assertBaseline("#322f35", dark.get("inverse-on-surface"));
     }
 
-    // the navigation bar's selected label in Material 3's secondary, on the root and in both scoped schemes, which iOS
-    // has no token for
+    // The selected label of the navigation bar has the secondary color of Material 3, on the root and in both scoped
+    // schemes. There is no token for it on iOS.
     @Test
     public void androidTabLabelInTheSecondary() throws Exception {
         assertBaseline("#625b71", AccentStylesheet.createTokens(MobileOs.ANDROID, false, 0xff6750a4).get("tab-label-selected"));
@@ -91,7 +92,8 @@ public class AccentStylesheetTest {
         assertFalse(theme(MobileOs.IOS).contains("-color-tab-label-selected"));
     }
 
-    // the seed fills and writes in both schemes as UIKit's tint, white on it unless it is too light
+    // The seed is the fill and text color in both schemes, like the tint in UIKit. Text on top of it is white unless
+    // the seed is too light.
     @Test
     public void iosTintsThePrimaryAndItsContainer() {
         assertRoles(AccentStylesheet.createTokens(MobileOs.IOS, false, 0xffe96e38), Map.of("primary", "#e96e38", "on-primary", "#ffffff", "primary-container", "#fbe5db"));

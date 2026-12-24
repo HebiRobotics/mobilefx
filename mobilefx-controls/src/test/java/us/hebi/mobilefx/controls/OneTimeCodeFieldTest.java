@@ -17,9 +17,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Digits into the boxes after the last one, a whole code in place of them, backspace from the end, the callback once
- * the boxes are full, the invalid state until the next edit, the code keyboard, and the theme's boxes with the caret in
- * the next one
+ * Typed digits go after the last one, a whole code replaces them, and backspace removes the last digit. The callback
+ * runs once the boxes are full. The invalid state lasts until the next edit. The field asks for the code keyboard, and
+ * the caret is in the next box.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -137,7 +137,7 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    // wrapped at the boxes' width and centered under them, also in a field wider than its boxes
+    // the text wraps at the width of the boxes and is centered under them, even if the field is wider
     @FxTest
     public void problemUnderTheBoxes() {
         FxTestToolkit.runAndWait(() -> {
@@ -158,7 +158,7 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    // a page shrunk by the docked keyboard, the row under the field must not cover the boxes
+    // The docked keyboard can shrink the page. The row under the field must not cover the boxes then.
     @FxTest
     public void keepsItsHeightInAShortColumn() {
         FxTestToolkit.runAndWait(() -> {

@@ -27,8 +27,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The overflow menu of a top app bar: a button after the actions and before the FAB's action on iOS while it has
- * items, Material's vertical dots on Android and SF Symbols' ellipsis on iOS, with each platform's words
+ * The overflow menu of a top app bar. Its button shows while there are items, after the actions and on iOS before the
+ * action of the FAB. Android has Material's vertical dots and iOS the ellipsis of SF Symbols, each with the words of
+ * the platform.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -73,7 +74,7 @@ public class TopAppBarOverflowTest {
             assertTrue(overflow.getStyleClass().contains("button-icon"));
             assertEquals(List.of(search, overflow, fab), shown(actions));
 
-            // the page's own actions keep it in its place
+            // when the page sets new actions, the overflow button keeps its place
             var refresh = new IconButton(Icons.REFRESH, () -> {
             });
             bar.getActions().setAll(search, refresh);
@@ -164,7 +165,8 @@ public class TopAppBarOverflowTest {
             resize(bar, fits);
             assertEquals(List.of(search, refresh, edit, calendar), shown(actions), "back when wide");
 
-            // with a button for the items already, only the last action goes, ahead of the items
+            // The items already need the overflow button here, so only the last action has to go. It is listed before
+            // the items.
             var export = new MenuItem("Export");
             bar.getOverflowItems().add(export);
             resize(bar, fits);
@@ -175,7 +177,7 @@ public class TopAppBarOverflowTest {
         });
     }
 
-    // the FAB's iOS twin takes room only where it shows
+    // on iOS the FAB is an action in the bar, which takes room only where it shows
     @FxTest
     public void hiddenFabActionTakesNoRoom() {
         FxTestToolkit.runAndWait(() -> {
@@ -255,7 +257,8 @@ public class TopAppBarOverflowTest {
         });
     }
 
-    // a bound toggle stays the model's, its check item shows it and fires the action, as a tap on the button does
+    // A bound toggle is controlled by the model. Its check item shows the value and fires the action, like a tap on the
+    // button does.
     @FxTest
     public void boundToggleFiresFromItsCheckItem() {
         FxTestToolkit.runAndWait(() -> {
@@ -334,8 +337,8 @@ public class TopAppBarOverflowTest {
         });
     }
 
-    // A bar that narrows overflows in the frame of the resize, with its styled overflow button. The bar holds its
-    // buttons from the change of its actions on, and the layout only shows and hides them.
+    // A bar that gets narrower overflows in the frame of the resize, with a styled overflow button. The bar adds its
+    // buttons when the actions change, and the layout only shows and hides them.
     @FxTest
     public void overflowsInTheFrameOfAResize() throws Exception {
         var page = FxTestToolkit.runAndWait(() -> {

@@ -16,8 +16,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A FAB set on a page that shows swaps in place: the page's view, its content and a docked sheet stay, a running page
- * motion goes on, and the new FAB is styled in the next pulse's CSS pass.
+ * A FAB that is set while its page shows is swapped in place. The view of the page, its content, and a docked sheet
+ * stay, and a running page motion goes on. The new FAB is styled in the CSS pass of the next pulse.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -65,7 +65,7 @@ public class ShellFabSwapTest {
         });
     }
 
-    // the sheet keeps its dock and with it where it rests and what it scrolled to
+    // the sheet stays docked, so it also keeps its position and its scroll offset
     @FxTest
     public void keepsTheDockedSheet() {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -104,7 +104,7 @@ public class ShellFabSwapTest {
         }
     }
 
-    // content set while the page shows goes into the same view, under the page's FAB
+    // content that is set while the page shows goes into the same view, under the FAB of the page
     @FxTest
     public void swapsTheContent() {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {

@@ -13,8 +13,8 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A page hides its top app bar as with UINavigationController's isNavigationBarHidden, while it shows and from the
- * moment it says so, and its content starts below the status bar
+ * A page can hide its top app bar before it shows and while it shows, as with isNavigationBarHidden of
+ * UINavigationController. Its content then starts below the status bar.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -49,7 +49,7 @@ public class ShellTopAppBarVisibleTest {
                 assertFalse(bar.isVisible(), platform.toString());
                 assertEquals(TOP, Nodes.getSceneBounds(scroll).getMinY(), platform.toString());
 
-                // hidden chrome pads the frame instead
+                // hidden chrome adds the padding to the frame instead, so the content must not move down twice
                 page.setChromeVisible(false);
                 layOut(shell);
                 assertEquals(TOP, Nodes.getSceneBounds(scroll).getMinY(), platform + " once");
@@ -79,7 +79,8 @@ public class ShellTopAppBarVisibleTest {
         });
     }
 
-    // a tab with the page on a phone's screen with its safe area, under reduced motion, so nothing bounces or slides
+    // A tab with the page on the screen of a phone with its safe area. Reduced motion is on, so nothing bounces or
+    // slides.
     private static Shell phone(MobileOs platform, Page page) {
         var shell = new Shell();
         shell.addTab("One", Icons.CHECK, page);

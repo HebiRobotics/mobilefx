@@ -1,5 +1,5 @@
-/* The Robot Teleop pattern (TeleopPage): a dark page with a translucent status pill at the top, two joysticks,
-   monospace readouts and a red emergency stop. */
+/* The Robot Teleop pattern (TeleopPage). The page is dark, with a translucent status pill at the top, two joysticks,
+   monospace readouts, and a red emergency stop. */
 
 @use "mobile/utils";
 @use "helpers";
@@ -14,7 +14,7 @@ $hud: rgba(24, 30, 40, 0.82);
   -fx-padding: 8px 12px 16px 12px;
 }
 
-/* round translucent buttons matching CameraPage's touch targets: 48 dp Android, 44 pt iOS */
+/* round translucent buttons with the same touch targets as in CameraPage: 48 dp on Android and 44 pt on iOS */
 .teleop .icon-button.teleop-surface {
   @include helpers.round-icon-button($hud);
 
@@ -59,7 +59,7 @@ $hud: rgba(24, 30, 40, 0.82);
 .teleop-readout {
   -fx-font-family: monospace;
   -fx-font-size: 14px;
-  // as wide as "-0.00 m/s", so a minus sign leaves the stick above in place
+  // as wide as "-0.00 m/s", so the stick above does not move when a minus sign appears
   -fx-min-width: 5.8em;
   -fx-alignment: center;
   -fx-text-fill: rgba(255, 255, 255, 0.92);

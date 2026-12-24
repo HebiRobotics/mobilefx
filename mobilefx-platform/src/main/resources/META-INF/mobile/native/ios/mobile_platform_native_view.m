@@ -1,5 +1,5 @@
-// iOS natives of NativeViewHandle, linked into the image: a table of platform views by id, touched only
-// by the main thread. Frames are in points, as the scene's pixels are.
+// iOS natives of NativeViewHandle, linked into the image. The table of native views by id is only used on the main
+// thread. Frames are in points, like the pixels of the scene.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -174,7 +174,7 @@ UIView *mobile_platform_native_view_get(int viewId) {
     return views[@(viewId)].view;
 }
 
-// The latest added is the topmost, since each goes in above the ones before
+// The view that was added last is on top, because every new view is inserted above the others
 int mobile_platform_native_view_at(UIView *in, double x, double y) {
     CGPoint point = CGPointMake(x, y);
     int found = 0;
@@ -188,8 +188,8 @@ int mobile_platform_native_view_at(UIView *in, double x, double y) {
     return found;
 }
 
-// An id's add is queued before anyone knows the id, so a call that misses on the main thread is queued
-// after it. Unknown and closed ids are a no-op
+// The add of a view is queued before anyone knows the id. If the main thread does not find the id yet, the call is
+// queued as well, so it runs after the add. Unknown and closed ids do nothing
 static void withEntry(int viewId, void (^block)(MobilePlatformNativeView *entry)) {
     if (NSThread.isMainThread && views[@(viewId)] != nil) {
         block(views[@(viewId)]);

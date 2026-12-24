@@ -40,12 +40,18 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * A panel ("panel") from a side of the root over a scrim, inside the scene. At the end edge it is Material 3's modal
- * side sheet with a title and a close button. At the start edge it is the base of the {@link NavigationDrawer}. On
- * Android it slides with Material's curves, and the drawer with Compose's springs where the motion scheme has them.
- * iOS has no side sheet, so there it slides with the sheet's spring. A tap on the scrim, back through
- * {@link MobileRoot#back}, or a swipe towards its edge closes it. The root's keyboard shortens the body, so content in
- * a ScrollPane scrolls the focused field above the keyboard.
+ * Shows a panel with a title and a close button at the end edge of the screen, on top of the current page. It can be
+ * closed with the close button, by a tap on the dimmed background (scrim), by swiping it toward the edge, or by
+ * navigating back. This is useful for the filters of a list on a tablet, for example.
+ * <p>
+ * The panel has the style class "panel". The body gets shorter when the software keyboard opens, so a ScrollPane in the
+ * content can keep the focused field above the keyboard.
+ * <p>
+ * The class is also the base of the {@link NavigationDrawer}, which opens at the start edge.
+ * <p>
+ * Similar to the modal side sheet in Material 3. iOS has no side sheet, so the panel uses the spring of a bottom sheet
+ * there. On Android it uses the curves of Material, and the drawer uses the springs of Compose if the motion scheme has
+ * them.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -55,7 +61,7 @@ import java.util.function.LongSupplier;
 public class SideSheet extends StackPane implements BackClosable, Overlay {
 
     /**
-     * A sheet at the end edge, such as filters beside a list on a tablet
+     * Creates an empty sheet at the end edge
      */
     public SideSheet() {
         this(false);
@@ -81,7 +87,7 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
     }
 
     /**
-     * The heading of a sheet at the end edge, or a drawer's headline above its items
+     * The heading of the sheet. For a drawer it is the headline above the items.
      */
     public final StringProperty titleProperty() {
         return heading.textProperty();
@@ -96,7 +102,7 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
     }
 
     /**
-     * Below the heading of a sheet at the end edge, or below a drawer's items
+     * The node below the heading. For a drawer it is below the items.
      */
     public final ObjectProperty<Node> contentProperty() {
         return content;
@@ -123,7 +129,7 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
         addEventFilter(MouseEvent.MOUSE_RELEASED, this::onMouseReleased);
         parentProperty().addListener((obs, old, parent) -> {
             overlayState.update();
-            // a tiled drawer that leaves the shell's frame was never shown
+            // a tiled drawer that leaves the frame of the shell was never shown
             if (parent == null && !tiled) {
                 overlayState.fireHidden();
             }
@@ -131,10 +137,12 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
     }
 
     /**
-     * Shows the sheet on the sheet layer of the {@link MobileRoot} above the node. It replaces another side sheet or
-     * drawer on that layer. A shell above the node keeps its body out of the safe area. A node without a scene or root,
-     * such as one of a page that has left its shell, shows nothing. A node in a scene without a root above it throws.
-     * Does nothing for a drawer tiled by its shell.
+     * Shows the sheet on the {@link MobileRoot} that contains the node. It replaces a side sheet or drawer that is
+     * already open. If the node is inside a {@link Shell}, the content of the sheet stays clear of the safe area.
+     * <p>
+     * Nothing is shown if the node has been removed in the meantime, e.g., because the page was closed. A node in a
+     * scene without a MobileRoot throws an IllegalStateException. A drawer that already shows beside the pages does not
+     * change.
      *
      * @param from a node below the root, such as the shell
      */
@@ -142,7 +150,8 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
         if (tiled || !addToLayer(from)) {
             return;
         }
-        // shown by the app, so a close counts as a dismissal. Only an edge swipe let go before it opened does not.
+        // Shown by the app, so a close by the user counts as a dismissal. An edge swipe that is released before the
+        // sheet has opened does not count.
         opened = true;
         animateTo(1, Double.NaN);
     }
@@ -157,7 +166,7 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
         animateTo(0, Double.NaN);
     }
 
-    // the user's close by a tap on the scrim or back
+    // the user closes the sheet by a tap on the scrim or by navigating back
     void dismiss() {
         if (isShowing() && opened) {
             overlayState.markDismissed();
@@ -166,7 +175,8 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
     }
 
     /**
-     * False once it closes, also while it slides out, and for a drawer tiled by its shell
+     * Whether the sheet is open. The value turns false as soon as the sheet starts to close, even if the animation is
+     * still running. A drawer that shows beside the pages does not count as open.
      */
     @Override
     public final boolean isShowing() {
@@ -174,14 +184,14 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
     }
 
     /**
-     * Follows {@link #isShowing()}
+     * Whether the sheet is open, see {@link #isShowing()}
      */
     public final ReadOnlyBooleanProperty showingProperty() {
         return overlayState.showing.getReadOnlyProperty();
     }
 
     /**
-     * Called once it is on its layer, before its entrance motion ends
+     * Called once the sheet is open, before the entrance animation ends
      */
     public final ObjectProperty<Runnable> onShownProperty() {
         return overlayState.onShown;
@@ -196,10 +206,12 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
     }
 
     /**
-     * Called when the user closed it after it had opened, by a swipe toward its edge, a tap on the scrim, or back. It
-     * runs once the sheet has gone, just before onHidden, like Compose's onDismissRequest and UIKit's
-     * presentationControllerDidDismiss. It is not called for hide(), its close button, a navigation that closes the
-     * sheet with it, or an edge swipe let go before the sheet had opened.
+     * Called when the user closes the sheet by swiping it toward the edge, by tapping on the scrim, or by navigating
+     * back. It is not called when the sheet closes for another reason, such as {@link #hide()}, the close button, or a
+     * page change. It is also not called if an edge swipe is released before the sheet has opened.
+     * <p>
+     * Runs once the sheet is gone, right before {@link #onHiddenProperty()}. Similar to onDismissRequest in Compose and
+     * presentationControllerDidDismiss in UIKit.
      */
     public final ObjectProperty<Runnable> onDismissedProperty() {
         return overlayState.onDismissed;
@@ -214,7 +226,7 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
     }
 
     /**
-     * Called once it has gone, after its exit motion
+     * Called once the sheet is gone, after the exit animation
      */
     public final ObjectProperty<Runnable> onHiddenProperty() {
         return overlayState.onHidden;
@@ -228,7 +240,7 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
         overlayState.onHidden.set(handler);
     }
 
-    // The title, otherwise Compose's pane title of a navigation drawer, the only side sheet Compose has.
+    // the title, otherwise the default pane title of a navigation drawer in Compose, which has no other side sheet
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         Object pane = MobileRoot.queryPaneAttribute(attribute, getTitle() == null || getTitle().isBlank() ? Messages.get("pane.drawer") : getTitle());
@@ -264,13 +276,13 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
         return start;
     }
 
-    // the stylesheet's -mobile-motion, Android's on Material
+    // -mobile-motion of the stylesheet, which is the style of Android on Material
     ObservableValue<Motion.Style> motionProperty() {
         return motion;
     }
 
-    // In the shell's frame beside the pages (:tiled), where it neither slides nor closes. One that shows on its layer
-    // leaves the layer at once.
+    // Whether the drawer shows in the frame of the shell beside the pages (:tiled). It then neither slides nor closes.
+    // If it was open on a layer, it leaves the layer immediately.
     void setTiled(boolean tiled) {
         stopMotion();
         if (tiled && getParent() instanceof MobileRoot.LayerRegion) {
@@ -293,14 +305,14 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
         }
     }
 
-    // from the shell's edge swipe, which moves it on with dragTo and endDrag
+    // for the edge swipe of the shell, which then calls dragTo and endDrag
     void showDragged(Node from, double sceneX, boolean byTouch) {
         addToLayer(from);
         startDrag(sceneX, byTouch);
         shownDragged = true;
     }
 
-    // until the drag ends, also by motion, a tiling or the panel's own drag
+    // True from showDragged until the drag ends. An animation, tiling, or a drag of the panel itself also ends it.
     boolean isShownDragged() {
         return shownDragged;
     }
@@ -311,7 +323,7 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
         overlayState.update();
         dragOrigin = sceneX;
         dragFrom = progress.get();
-        // where the finger left the touch slop is its first place
+        // the position of the finger as it left the touch slop is the first sample
         finger.press(nanoTime.getAsLong(), sceneX, byTouch);
     }
 
@@ -320,14 +332,14 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
         if (panel.getWidth() > 0) {
             progress.set(Math.max(0, Math.min(1, dragFrom + toOpeningDirection(sceneX - dragOrigin) / panel.getWidth())));
         }
-        // the modal rail's target state flips at half its width (WideNavigationRail.kt:688-700, :1322)
+        // the target state of the modal rail flips at half the width (WideNavigationRail.kt:688-700, :1322)
         if (isModalRail()) {
             fadeScrim(progress.get() > 0.5 ? 1 : 0);
         }
     }
 
-    // A fling decides, otherwise whether more than half of it shows, as in DrawerLayout and Compose's modal rail
-    // (WideNavigationRail.kt:1319-1324).
+    // A fling decides. Without a fling, the panel opens if more than half of it is visible, as in DrawerLayout and in
+    // the modal rail of Compose (WideNavigationRail.kt:1319-1324).
     void endDrag() {
         // [px/s] towards opening, none for a finger that stopped before it lifted
         double velocity = toOpeningDirection(finger.getReleaseVelocity(nanoTime.getAsLong(), motion.get()));
@@ -354,7 +366,7 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
                 if (node instanceof SideSheet previous) {
                     previous.stopMotion();
                     previous.closing = false;
-                    // gives the focus back in its place
+                    // this sheet returns the focus in place of the previous one
                     previous.focusReturn.handOver(focusReturn);
                     overlays.remove(previous);
                 }
@@ -387,12 +399,12 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
         return start ? dx : -dx;
     }
 
-    // Compose's ModalWideNavigationRail with hideOnCollapse in place of the drawer, on Compose's motion schemes
+    // On the motion schemes of Compose the drawer is a ModalWideNavigationRail with hideOnCollapse
     private boolean isModalRail() {
         return start && motion.get().isAndroid() && scheme.get() != MobileTheme.AndroidMotion.VIEWS;
     }
 
-    // The modal rail's scrim on DefaultEffects towards its target state, separate from the panel
+    // Fades the scrim of the modal rail to the target state with DefaultEffects, independent of the panel
     // (WideNavigationRail.kt:688-700)
     private void fadeScrim(double target) {
         if (target == scrimTarget) {
@@ -416,11 +428,11 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
     }
 
     /**
-     * @param pixelsPerSecond towards opening at the release of a drag, NaN without one
+     * @param pixelsPerSecond speed of a released drag, positive toward opening. NaN without a drag.
      */
     private void animateTo(double target, double pixelsPerSecond) {
         stopMotion();
-        // the page underneath takes taps while it is on its way out
+        // the page below takes taps while the sheet is closing
         setMouseTransparent(target == 0);
         if (target == 0) {
             opened = false;
@@ -436,13 +448,13 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
             return;
         }
         motionTarget = target;
-        // Compose's modal rail finishes a released drag on DefaultSpatial from the release's speed
+        // the modal rail in Compose finishes a released drag with DefaultSpatial, starting at the speed of the finger
         boolean released = isModalRail() && !Double.isNaN(pixelsPerSecond);
         if (isModalRail() && !fades) {
             fadeScrim(target);
         }
         if (fades) {
-            // A fade in place of the slide with cross-fade. A released drag slides on with the finger. Not measured.
+            // Cross-fade replaces the slide with a fade. A released drag still slides on with the finger. Not measured.
             double from = progress.get();
             progress.set(1);
             panel.setOpacity(from);
@@ -468,9 +480,9 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
                 duration = target == 1 ? Motion.SIDE_SHEET_OPEN : Motion.SIDE_SHEET_CLOSE;
                 curve = Motion.EMPHASIZED;
             } else {
-                // DrawerLayout lets its ViewDragHelper finish the released drawer, and without a speed or below its
-                // minimum fling also the one it closes. 512 ms for the whole way, measured on the S20 at 91 % after
-                // 200 ms.
+                // DrawerLayout finishes a released drawer with its ViewDragHelper. It does the same without a speed
+                // when the drawer closes, and for a speed below the minimum fling. The whole way takes 512 ms, measured
+                // on Android 13 (91 % after 200 ms).
                 double speed = Double.isNaN(pixelsPerSecond) || Math.abs(pixelsPerSecond) < MIN_FLING_VELOCITY ? 0 : pixelsPerSecond;
                 duration = Motion.computeSettleDuration(way, speed, getWidth(), panel.getWidth());
                 curve = Motion.QUINTIC_OUT;
@@ -514,10 +526,11 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
         focusReturn.clear();
     }
 
-    // 0 has the panel just outside its edge, 1 shows it. The scrim follows it, except the modal rail's.
+    // At 0 the panel is just outside of the edge, and at 1 it is fully visible. The scrim follows, except for the modal
+    // rail.
     private void place() {
         double p = progress.get();
-        // by whole pixels, else 1 px lines flicker
+        // on whole pixels, because lines of 1 px flicker otherwise
         panel.setTranslateX(panel.snapPositionX((start ? -1 : 1) * (1 - p) * panel.getWidth()));
         if (!isModalRail()) {
             scrim.setOpacity(p);
@@ -532,8 +545,8 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
         return snapSizeX(Math.max(0, Math.min(available, width)));
     }
 
-    /* the swipe towards its edge, on the panel or the scrim, on the modal rail's surface only, whose scrim takes taps
-       (WideNavigationRail.kt:1345-1391, Scrim.kt:61) */
+    /* The swipe toward the edge. It starts on the panel or the scrim. On the modal rail it only starts on the panel,
+       because the scrim there only takes taps (WideNavigationRail.kt:1345-1391, Scrim.kt:61). */
 
     private void onMousePressed(MouseEvent event) {
         pressedAt = null;
@@ -605,7 +618,7 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
     private final Label heading = new Label();
     private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
     private double keyboard;
-    // the scene's focus owner when it was shown, until it has gone
+    // the focus owner of the scene from before the sheet was shown, kept until the sheet is gone
     private final FocusReturn focusReturn = new FocusReturn();
     // 0 hidden, 1 showing
     private final DoubleProperty progress = new SimpleDoubleProperty();
@@ -615,7 +628,7 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
     Animation current;
     private double motionTarget;
     private boolean closing;
-    // shown by the app, or released open after an edge swipe. Only then does the user's close count as a dismissal.
+    // Shown by the app, or released open after an edge swipe. Only then does a close by the user count as a dismissal.
     private boolean opened;
     private boolean tiled;
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
@@ -625,17 +638,17 @@ public class SideSheet extends StackPane implements BackClosable, Overlay {
     private double dragOrigin;
     private double dragFrom;
     private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
-    // the modal rail's scrim, which fades separately from the panel
+    // the scrim of the modal rail fades separately from the panel
     private final Timeline scrimFade = new Timeline();
     private double scrimTarget;
-    // the ControlClock's, a test's own clock in its place
+    // the ControlClock, or the clock of a test
     LongSupplier nanoTime = ControlClock::nanos;
 
     private static final PseudoClass TILED = PseudoClass.getPseudoClass("tiled");
     private static final double PRECISION = 0.001;
-    // DrawerLayout's minimum fling for the Views scheme's drawer and the side sheet, in dp/s
+    // [dp/s] the min fling of DrawerLayout, for the side sheet and for the drawer of the Views scheme
     private static final double MIN_FLING_VELOCITY = 400;
-    // the modal rail's, anchoredDraggable's AnchoredDraggableMinFlingVelocity (AnchoredDraggable.kt:1716-1717), in dp/s
+    // [dp/s] the min fling of the modal rail, AnchoredDraggableMinFlingVelocity (AnchoredDraggable.kt:1716-1717)
     private static final double MODAL_RAIL_MIN_FLING_VELOCITY = 125;
 
     private static final CssMetaData<SideSheet, Motion.Style> MOTION = Motion.createStyleMetaData(sheet -> sheet.motion);

@@ -5,7 +5,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 /**
- * A local notification shown by MobileNotifications at its time, made with {@link #builder()}
+ * A notification that MobileNotifications shows at a given time. Created with {@link #builder()}.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -38,8 +38,9 @@ public final class LocalNotification {
         }
 
         /**
-         * When it shows, to the millisecond. A time in the past shows it at once. iOS shows it at the start of its
-         * second, so up to a second early, and a notification less than a second ahead at once. Required
+         * Required. The time when the notification shows, with a precision of 1 ms. A time in the past shows it
+         * immediately. iOS only supports full seconds, so the notification can be up to a second early. If the time is
+         * less than a second away, it shows immediately.
          */
         public Builder setTime(Instant time) {
             this.time = time;
@@ -62,8 +63,9 @@ public final class LocalNotification {
         }
 
         /**
-         * Shows it at its time also in Doze, if MobileNotifications.canScheduleExact() is true when it is scheduled.
-         * Otherwise, and by default, Android may show it some minutes late. iOS always shows it on time
+         * Shows the notification on time, also in Doze. This requires that MobileNotifications.canScheduleExact() is
+         * true when it gets scheduled. Otherwise, and by default, Android may show it some minutes late. iOS always
+         * shows notifications on time.
          */
         public Builder setExact(boolean exact) {
             this.exact = exact;
@@ -71,7 +73,7 @@ public final class LocalNotification {
         }
 
         /**
-         * @throws IllegalArgumentException without an id or a time
+         * @throws IllegalArgumentException if the id or the time is missing
          */
         public LocalNotification build() {
             if (id == null || id.isEmpty()) {
@@ -112,12 +114,12 @@ public final class LocalNotification {
         return time;
     }
 
-    /** null for none */
+    /** Null if there is none */
     public String getPayload() {
         return payload;
     }
 
-    /** null for the default channel */
+    /** Null for the default channel */
     public String getChannel() {
         return channel;
     }
@@ -150,8 +152,8 @@ public final class LocalNotification {
                 + ", channel=" + channel + ", exact=" + exact + "}";
     }
 
-    // Also used by MobileNotifications.decode, which must not call Builder.setExact. The build adds the permission
-    // SCHEDULE_EXACT_ALARM to every app that reaches Builder.setExact
+    // MobileNotifications.decode also uses this, because it must not call Builder.setExact. The build adds the
+    // permission SCHEDULE_EXACT_ALARM to every app that reaches Builder.setExact
     LocalNotification(String id, String title, String body, Instant time, String payload, String channel, boolean exact) {
         this.id = id;
         this.title = title == null ? "" : title;

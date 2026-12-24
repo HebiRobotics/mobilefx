@@ -17,9 +17,9 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The video of the Photos & Video demo on the desktop, which has no media player: the play button on the gallery's
- * video in the viewer opens it, the time follows the player again after a drag, the player halts into the empty state
- * under the controls, a new source gets a new player, and leaving closes the player and the view
+ * The video of the Photos & Video demo on the desktop, which has no media player. The play button in the viewer opens
+ * the page. The time follows the player again after a drag. A halted player shows the empty state under the controls. A
+ * new source gets a new player, and leaving closes the player and the view.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -91,7 +91,7 @@ public class VideoAppTest {
         FxTestToolkit.runAndWait(() -> assertTrue(page.getFailed().isVisible(), "the new player halted as well"));
     }
 
-    // back closes them, as its shell leaving the scene does
+    // back closes both, and so does removing the shell from the scene
     @Test
     public void leavingClosesThePlayerAndTheView() throws Exception {
         var shell = FxTestToolkit.runAndWait(() -> new Shell(new Page("Gallery")));
@@ -120,7 +120,7 @@ public class VideoAppTest {
         });
     }
 
-    // the last of the controls, which the desktop cannot show
+    // the full screen button is the last control, but the desktop has no full screen video
     @Test
     public void theFullScreenButtonEndsTheControls() throws Exception {
         var page = showReady();

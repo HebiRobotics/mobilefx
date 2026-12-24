@@ -46,8 +46,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Starts JavaFX on its headless platform (JavaFX 26+) once per JVM and runs work on the FX thread. This is what the
- * tests here need of a headless harness
+ * Starts JavaFX once per JVM and runs work on the FX thread. By default it uses the headless platform of JavaFX 26 and
+ * later, so tests do not open any windows.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -58,19 +58,20 @@ public class FxTestToolkit {
         if (started) {
             return;
         }
-        // the snapshots carry fonts and formatted numbers
+        // the snapshots contain fonts and formatted numbers
         Locale.setDefault(Locale.ENGLISH);
         if (System.getProperty("glass.platform") == null) {
             System.setProperty("glass.platform", "Headless");
         }
-        // Metal, the default on macOS, has no surface in a headless window. It fails every frame ("Native backbuffer
-        // texture from Glass is nil") and asks for the next pulse, so a scene never comes to rest. The software
-        // pipeline draws into the headless frame buffer.
+        // Metal is the default on macOS, but it has no surface in a headless window. Every frame fails ("Native
+        // backbuffer texture from Glass is nil") and requests the next pulse, so a scene never comes to rest. The
+        // software pipeline draws into the headless frame buffer.
         if ("Headless".equalsIgnoreCase(System.getProperty("glass.platform")) && System.getProperty(PRISM_ORDER) == null
                 && System.getProperty("os.name", "").startsWith("Mac")) {
             System.setProperty(PRISM_ORDER, "sw");
         }
-        // animations in steps of 1/60 s per pulse, stepped by a @FxTest. Read when the toolkit's timer is created
+        // With this property every pulse moves the animations by exactly 1/60 s, so a @FxTest can step them. The
+        // toolkit reads the property when it creates the timer.
         boolean fixedPulses = System.getProperty(FIXED_PULSE_LENGTH) == null;
         if (fixedPulses) {
             System.setProperty(FIXED_PULSE_LENGTH, "true");
@@ -80,7 +81,7 @@ public class FxTestToolkit {
             Platform.startup(latch::countDown);
         } catch (IllegalStateException toolkitAlreadyRunning) {
             if (fixedPulses) {
-                // too late for the running toolkit, a @FxTest reports that
+                // Too late for a toolkit that is already running. A @FxTest reports this
                 System.clearProperty(FIXED_PULSE_LENGTH);
             }
             Platform.runLater(latch::countDown);
@@ -92,15 +93,15 @@ public class FxTestToolkit {
     }
 
     /**
-     * Makes every frame an end state for screenshots, with no animations and still progress, until closed. From any
-     * thread.
+     * Turns off all animations and stops the progress indicators, so every frame shows the final state for a
+     * screenshot. Closing the result restores the previous settings. Can be called from any thread.
      */
     public static FrozenMotion freezeMotion() {
         return new FrozenMotion();
     }
 
     /**
-     * The animations and still progress setting from before {@link #freezeMotion}, restored by close
+     * Holds the settings from before {@link #freezeMotion}, and restores them when it is closed
      */
     public static final class FrozenMotion implements AutoCloseable {
 
@@ -129,15 +130,16 @@ public class FxTestToolkit {
     }
 
     /**
-     * The run with JavaFX's touch input (-Ptouch), where the stock skins show a scroll bar only under a finger
+     * Whether the tests run with the touch input of JavaFX (-Ptouch). In this case the stock skins only show a scroll
+     * bar during a touch.
      */
     public static boolean isTouch() {
         return Platform.isSupported(ConditionalFeature.INPUT_TOUCH);
     }
 
     /**
-     * Sets the theme to the platform and scheme from any thread, also after a test class removed it. The theme stays
-     * pinned there instead of following the system
+     * Installs the theme with the given platform and color scheme, also after another test class has removed it. The
+     * theme keeps this color scheme and does not follow the system. Can be called from any thread.
      */
     public static void useTheme(MobileOs platform, ColorScheme scheme) throws Exception {
         ensureStarted();
@@ -150,8 +152,8 @@ public class FxTestToolkit {
     }
 
     /**
-     * Takes the scene off the shared stage, then resets the theme's settings to their defaults and removes the
-     * stylesheet. This undoes {@link #useTheme} up to its install. From any thread.
+     * Removes the scene from the shared stage, resets the settings of the theme to the defaults, and removes the
+     * stylesheet. This reverts {@link #useTheme}, but the theme stays installed. Can be called from any thread.
      */
     public static void resetTheme() {
         runAndWait(() -> {
@@ -167,8 +169,8 @@ public class FxTestToolkit {
     }
 
     /**
-     * Takes the scene off the shared stage and stops every animation and animation timer still running, as a
-     * {@link FxTest} class does after its last test. From any thread.
+     * Removes the scene from the shared stage and stops all animations and animation timers that are still running.
+     * {@link FxTest} calls this after the last test of a class. Can be called from any thread.
      */
     static void clearStageAndAnimations() {
         runAndWait(() -> {
@@ -195,7 +197,8 @@ public class FxTestToolkit {
     }
 
     /**
-     * Shows the scene on the one stage of the JVM, since CSS transitions run only on a showing node
+     * Shows the scene on a stage that is shared by all tests of the JVM. CSS transitions only run for nodes that are
+     * showing.
      */
     public static Scene showScene(Callable<Scene> content, double width, double height) throws Exception {
         ensureStarted();
@@ -204,14 +207,14 @@ public class FxTestToolkit {
                 stage = new Stage();
             }
             var scene = content.call();
-            // a new scene in a hidden window like an app's first. A showing one would run CSS transitions into its
-            // theme
+            // Set the new scene while the window is hidden, like the first scene of an app. In a showing window, CSS
+            // transitions would run while the theme gets applied.
             stage.hide();
             stage.setScene(scene);
             stage.setWidth(width);
             stage.setHeight(height);
-            // in the headless screen of 1000 x 1000, where a window that draws past the edge throws an
-            // IndexOutOfBoundsException
+            // Stay inside the headless screen of 1000 x 1000. A window that draws past the edge throws an
+            // IndexOutOfBoundsException.
             stage.setX(0);
             stage.setY(0);
             stage.show();
@@ -252,8 +255,8 @@ public class FxTestToolkit {
     }
 
     /**
-     * Returns once the queued events have been handled and the pulses they caused have run. In a {@link FxTest} it
-     * steps that many frames at once.
+     * Waits until the queued events have been handled and the resulting pulses have run. In a {@link FxTest} it
+     * immediately steps two frames.
      */
     public static void waitForEvents() {
         if (Platform.isFxApplicationThread()) {
@@ -288,8 +291,8 @@ public class FxTestToolkit {
     }
 
     /**
-     * Returns once a pause of that length has run on the pulses. A timer of up to that length started before it has
-     * then run out, however late the pulses come
+     * Waits until a pause with the given duration has finished. The pause runs on the pulses, so any timer that was
+     * started earlier with the same or a shorter duration has finished as well, even if the pulses are late.
      */
     public static void waitFor(Duration duration) {
         if (Platform.isFxApplicationThread()) {
@@ -308,14 +311,14 @@ public class FxTestToolkit {
         } catch (ExecutionException | InterruptedException e) {
             throw new RuntimeException(e);
         }
-        // the rest of the pulse that ended it
+        // wait for the rest of the pulse that ended the pause
         runAndWait(() -> {
         });
     }
 
     /**
-     * Returns once the condition holds: a {@link FxTest} steps its time frame by frame on the FX thread, other threads
-     * poll it in real time
+     * Waits until the condition is true. In a {@link FxTest} this steps the time frame by frame. Other threads check
+     * the condition regularly in real time.
      */
     public static void waitFor(Callable<Boolean> condition) throws Exception {
         if (Platform.isFxApplicationThread()) {
@@ -330,14 +333,14 @@ public class FxTestToolkit {
     }
 
     /**
-     * Goes back on the root until no overlay shows, including its exit motion. Full-screen content closes as well.
-     * Works from any thread. A dialog that stays open on back closes with the result null. Examples are a dialog that
-     * is not cancelable and a Dialog without a cancel button.
+     * Calls {@link MobileRoot#back()} until all overlays are closed and the exit animations have finished. This also
+     * closes full-screen content. A dialog that can't be closed with back is closed with the result null, such as a
+     * dialog that is not cancelable or a Dialog without a cancel button. Can be called from any thread.
      */
     public static void closeOverlays(MobileRoot root) throws Exception {
         waitFor(() -> runAndWait(() -> {
             if (root.isOverlayShowing()) {
-                // a screen reader gets the modal overlay on top first
+                // the children for a screen reader start with the topmost modal overlay
                 var shown = (List<?>) root.queryAccessibleAttribute(AccessibleAttribute.CHILDREN);
                 root.back();
                 if (shown.getFirst() instanceof SceneDialog dialog && dialog.isShowing()) {
@@ -349,9 +352,9 @@ public class FxTestToolkit {
     }
 
     /**
-     * Runs the scene phases of a pulse at once on the FX thread: its pre-layout listeners, CSS and layout passes, and
-     * its post-layout listeners. This is for checks between the events of one touch that the next pulse would show.
-     * No animations run.
+     * Immediately runs the parts of a pulse that belong to the scene: the pre-layout listeners, the CSS and layout
+     * passes, and the post-layout listeners. Animations do not run. This is useful to check a state between the events
+     * of a single touch that would normally show with the next pulse. FX thread only.
      */
     public static void runLayoutPulse(Scene scene) {
         runListeners(scene, "preLayoutPulseListeners");
@@ -375,13 +378,13 @@ public class FxTestToolkit {
     }
 
     /**
-     * Steps the frames of the duration at once, in a {@link FxTest}. Each frame moves the controls' timers on by
-     * 1/60 s, runs the actions queued so far, and then runs the requested pulse, which moves the animations on by as
-     * much
+     * Immediately steps all frames in the given duration. For each frame, the timers of the controls move by 1/60 s,
+     * all queued actions run, and then the pulse runs if one was requested. The pulse moves the animations by 1/60 s as
+     * well. This only works in a {@link FxTest}.
      */
     public static void advance(Duration duration) {
         if (!Platform.isFxApplicationThread()) {
-            throw new IllegalStateException("steps the time of a @FxTest only");
+            throw new IllegalStateException("this method only works in a @FxTest, because it steps the time");
         }
         for (long stepped = 0; stepped < Math.round(duration.toMillis() * 1e6); stepped += FRAME_NANOS) {
             runFrame();
@@ -389,11 +392,12 @@ public class FxTestToolkit {
     }
 
     /**
-     * Steps frames until one asks for no pulse, past every running motion and CSS transition, in a {@link FxTest}
+     * Steps frames until no more pulse is requested, so all animations and CSS transitions have finished. It throws if
+     * this takes more than 10 s of stepped time. This only works in a {@link FxTest}.
      */
     public static void waitForIdle() {
         if (!Platform.isFxApplicationThread()) {
-            throw new IllegalStateException("steps the time of a @FxTest only");
+            throw new IllegalStateException("this method only works in a @FxTest, because it steps the time");
         }
         long stepped = 0;
         do {
@@ -406,12 +410,15 @@ public class FxTestToolkit {
     }
 
     /**
-     * Steps frames until the scene is at rest, in a {@link FxTest}, as Flutter's pumpAndSettle does. The controls'
-     * timers move on only by the frames it steps, so a snackbar's timer stays pending until a call steps past it.
+     * Steps frames until the scene is idle, see {@link #isIdle(Scene)}. It throws if this takes more than 10 s of
+     * stepped time. The timers of the controls only move by the stepped frames and are not waited for, so a snackbar
+     * with a timeout may still be showing. This only works in a {@link FxTest}.
+     * <p>
+     * Similar to pumpAndSettle in Flutter.
      */
     public static void waitForIdle(Scene scene) {
         if (!Platform.isFxApplicationThread()) {
-            throw new IllegalStateException("steps the time of a @FxTest only");
+            throw new IllegalStateException("this method only works in a @FxTest, because it steps the time");
         }
         long stepped = 0;
         do {
@@ -424,8 +431,8 @@ public class FxTestToolkit {
     }
 
     /**
-     * Whether the scene is at rest: no animation runs, no pulse was requested, and its layout is done. On the FX
-     * thread.
+     * Whether the scene is idle, i.e., no animation is running, no pulse was requested, and the layout is done. FX
+     * thread only.
      */
     public static boolean isIdle(Scene scene) {
         if (!Platform.isFxApplicationThread()) {
@@ -540,26 +547,26 @@ public class FxTestToolkit {
     }
 
     /**
-     * The pulses of a {@link FxTest} run only when it steps them, not also from the toolkit's timer whenever a nested
-     * loop of runQueued lets them in. On the FX thread.
+     * Stops the pulses of the toolkit timer, so pulses only run when a {@link FxTest} steps them. Otherwise the nested
+     * event loop of runQueued would also run the pulses of the toolkit. FX thread only.
      */
     static void pauseToolkitPulses() {
-        // a pulse already queued would release the hold as it ends
+        // a pulse that is already queued would release the hold when it ends
         runQueued();
         held = true;
         updatePulseHold();
     }
 
     /**
-     * The toolkit's timer posts pulses again. On the FX thread.
+     * Lets the toolkit timer post pulses again. FX thread only.
      */
     static void resumeToolkitPulses() {
         held = false;
         updatePulseHold();
     }
 
-    // A pulse posted by the toolkit before the hold does nothing while held. Otherwise it would release the hold as it
-    // ends and let the toolkit's timer post the next, each moving the animations on by another 1/60 s.
+    // Skips a pulse that the toolkit posted before the hold. Otherwise the pulse would release the hold when it ends,
+    // and the toolkit timer would post more pulses, which each move the animations by another 1/60 s.
     private static void skipHeldPulses() {
         try {
             var toolkit = Toolkit.getToolkit();
@@ -595,8 +602,8 @@ public class FxTestToolkit {
                     if (!isHeadlessClearRect(e.getCause())) {
                         throw e;
                     }
-                    // the window kept its old bounds in this pulse, as with the toolkit's own pulses. The next one
-                    // tries again
+                    // The window keeps the old bounds in this pulse, which also happens in the regular pulses of the
+                    // toolkit. The next pulse tries again.
                     toolkit.requestNextPulse();
                 }
             }
@@ -607,7 +614,7 @@ public class FxTestToolkit {
         runQueued();
     }
 
-    // a running animation or a scene that asked for a pulse
+    // whether an animation is running or a scene has requested a pulse
     private static boolean isPulseDue() {
         try {
             var toolkit = Toolkit.getToolkit();
@@ -617,15 +624,15 @@ public class FxTestToolkit {
         }
     }
 
-    // A window that shrinks while it reaches past the headless screen of 1000 x 1000, such as a popup at its edge,
-    // clears its old area in a frame buffer of that width without clipping it (HeadlessWindow.clearRect, JavaFX 27).
-    // The toolkit's own pulses log it and go on.
+    // HeadlessWindow.clearRect (JavaFX 27) does not clip. It fails if a window shrinks while it reaches past the
+    // headless screen of 1000 x 1000, such as a popup at the edge, because it clears the old area in a frame buffer
+    // with the width of the screen. The regular pulses of the toolkit log the exception and continue.
     private static boolean isHeadlessClearRect(Throwable error) {
         return error instanceof IndexOutOfBoundsException && Arrays.stream(error.getStackTrace())
                 .anyMatch(frame -> frame.getClassName().equals("com.sun.glass.ui.headless.HeadlessWindow") && frame.getMethodName().equals("clearRect"));
     }
 
-    // the actions that runLater queued so far, in a nested loop that ends with the one queued last
+    // runs all actions that are queued in runLater so far, using a nested event loop that ends with the last one
     private static void runQueued() {
         var key = new Object();
         Platform.runLater(() -> Platform.exitNestedEventLoop(key, null));
@@ -648,8 +655,8 @@ public class FxTestToolkit {
     private static final int PULSE_ROUNDS = 2;
     private static final long FRAME_NANOS = 1_000_000_000L / 60;
     private static final long FINISH_NANOS = 10_000_000_000L;
-    // QuantumToolkit's pulse without the rendering: the animations, then the scenes. Also whether a pulse is due,
-    // for a running animation or a scene that asked for one
+    // The pulse of QuantumToolkit without the rendering. It runs the animations and then the scenes. The fields tell
+    // whether a pulse is needed for a running animation or a scene that requested one.
     private static final Method ANIMATION_PULSE;
     private static final Field ANIMATION_RUNNABLE;
     private static final Field NEXT_PULSE_REQUESTED;

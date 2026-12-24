@@ -19,7 +19,7 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 import static us.hebi.mobilefx.sampler.Samples.OPEN;
 
 /**
- * Combo boxes, spinners, wheels and colors, and the checks of their popups
+ * Combo boxes, choice boxes, spinners, wheels, and colors, and the checks for their popups
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -29,7 +29,7 @@ final class PickersPage {
     static Region create() {
         var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
         combo.getSelectionModel().select(1);
-        // a list longer than its ten visible rows, to drag
+        // a list with more items than the ten visible rows, for dragging
         var tall = new ComboBox<>(FXCollections.observableArrayList(IntStream.rangeClosed(1, 30).mapToObj(i -> "Item " + i).toList()));
         tall.getSelectionModel().select(3);
         var editable = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
@@ -60,7 +60,7 @@ final class PickersPage {
                 new Spinner<Integer>(0, 10, 3));
     }
 
-    // The snapshots show the popup of the node with the id open, which the sampler leaves to a tap
+    // The snapshots open the popup of the node with the OPEN id. In the sampler it opens with a tap.
     static Region openChoiceBox() {
         var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
         choice.getSelectionModel().select(1);

@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Loading, progress and the page events follow the native's, and the view keeps to the FX thread
+ * Loading, progress, and the page events follow the native events, and the view can only be used on the FX thread
  *
  * @author Florian Enner
  * @since 20 Nov 2026

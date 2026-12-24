@@ -9,8 +9,8 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Onboarding pattern: multi-slide Pager + PageIndicator synchronization, Continue -> Get Started
- * transition, Skip visibility on the last slide, and completion snackbar.
+ * The Onboarding pattern. The PageIndicator follows the Pager. On the last slide Continue turns into Get Started, and
+ * Skip is hidden. Get Started and Skip both complete the onboarding.
  *
  * @author Florian Enner
  * @since 26 Nov 2026

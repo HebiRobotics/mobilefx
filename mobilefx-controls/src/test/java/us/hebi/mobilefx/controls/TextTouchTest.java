@@ -67,11 +67,14 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Touch editing on the text skins with the events JavaFX synthesizes from touch: a long press moves the caret
- * on iOS and selects the word on Android, a double tap selects the word, the handles drag the ends of a
- * selection and Android's insertion handle the caret, and the edit menu offers what the platform's does,
- * acts through the clipboard and goes on typing, focus loss and back. A finger focuses a field with a tap
- * or a long press, not with a drag that starts on it.
+ * Text editing by touch, using the mouse events that JavaFX synthesizes from touch:
+ * <ul>
+ * <li>A tap or a long press focuses a field, but a drag that starts on the field does not.</li>
+ * <li>A long press moves the caret on iOS and selects a word on Android. A double tap selects a word on both.</li>
+ * <li>Handles move the ends of a selection. Android also has an insertion handle that moves the caret.</li>
+ * <li>The edit menu has the same items as on the platform and uses the clipboard. It closes on typing, when the field
+ * loses the focus, and on back.</li>
+ * </ul>
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -101,8 +104,8 @@ public class TextTouchTest {
                 .forEach(Window::hide));
     }
 
-    // UITextField of iOS 27: a held finger far from the caret takes the caret under the loupe,
-    // and the lift shows no menu
+    // In UITextField on iOS 27, a long press far from the caret moves the caret to the finger and shows the loupe.
+    // There is no menu after the finger lifts.
     @FxTest
     public void iosLongPressFarFromTheCaretMovesIt() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -110,7 +113,7 @@ public class TextTouchTest {
         focus(field, 0);
         startLongPress(scene, field, at(field, 8));
         assertEquals(new IndexRange(8, 8), FxTestToolkit.runAndWait(field::getSelection));
-        // the caret follows the finger, where a mouse's drag would select
+        // the caret follows the finger, while a drag with the mouse would select text
         drag(field, at(field, 2));
         assertEquals(new IndexRange(2, 2), FxTestToolkit.runAndWait(field::getSelection));
         drag(field, at(field, 10));
@@ -120,8 +123,8 @@ public class TextTouchTest {
         assertNull(FxTestToolkit.runAndWait(() -> lens(scene)));
     }
 
-    // A skin that replaces another is built while the old one's nodes are still the control's: the handles and the
-    // highlight are those of its own text, not of the outgoing skin's
+    // A new skin is created while the control still contains the nodes of the old skin. The handles and the highlight
+    // must use the text of the new skin.
     @FxTest
     public void handlesOfASecondSkinAreOnItsOwnText() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -151,9 +154,9 @@ public class TextTouchTest {
         assertTrue(menuItems().isEmpty(), "without a drag either");
     }
 
-    // UITextField of iOS 27: a finger that rests within about 41 pt of the caret leaves it in its place, in
-    // its word or the next, and the lift shows the menu. Farther away, also in the caret's own word, the caret goes
-    // to the finger.
+    // In UITextField on iOS 27, a long press within about 41 pt of the caret does not move the caret, and the menu
+    // shows after the finger lifts. A long press farther away moves the caret to the finger. Only the distance
+    // matters, so it makes no difference whether the finger and the caret are in the same word.
     @FxTest
     public void iosLongPressNearTheCaretShowsTheMenu() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -167,7 +170,7 @@ public class TextTouchTest {
         assertEquals(List.of("Paste", "Select", "Select All"), menuItems(), "at the lift");
         hidePopups();
 
-        // in the next word
+        // near, but in the next word
         focus(field, 3);
         startLongPress(scene, field, at(field, 6));
         release(field, at(field, 6));
@@ -175,7 +178,7 @@ public class TextTouchTest {
         assertEquals(List.of("Paste", "Select", "Select All"), menuItems());
         hidePopups();
 
-        // far in the caret's own word
+        // far, but in the same word
         focus(field, 4);
         assertTrue(at(field, 12).getX() - at(field, 4).getX() > 43, "far");
         startLongPress(scene, field, at(field, 12));
@@ -199,8 +202,9 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // from a caret that the held finger left in its place a drag moves the caret by as much as the finger, not to it
-    // (from 6 with the finger 21.5 pt to its right, -20 pt gives 4 and +20 pt gives 9), and no menu follows
+    // After a long press near the caret, a drag moves the caret by the same distance as the finger. For example, if the
+    // caret is at 6 and the finger is 21.5 pt to the right, -20 pt moves the caret to 4 and +20 pt moves it to 9. There
+    // is no menu after a drag.
     @FxTest
     public void iosDragAfterALongPressNearTheCaretMovesItByAsMuch() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -263,8 +267,8 @@ public class TextTouchTest {
         assertNull(FxTestToolkit.runAndWait(() -> lens(scene)));
     }
 
-    // An EditText on the S20: the word is highlighted under the magnifier while the finger is down, the
-    // handles and the toolbar come at the lift
+    // In an EditText on the S20, the word is highlighted under the magnifier while the finger is down. The handles and
+    // the toolbar show when the finger lifts.
     @FxTest
     public void androidLongPressShowsHandlesAndMenuAtTheLift() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -274,7 +278,7 @@ public class TextTouchTest {
         assertEquals(new IndexRange(4, 12), FxTestToolkit.runAndWait(field::getSelection));
         assertTrue(FxTestToolkit.runAndWait(() -> scene.getRoot().lookupAll(".text-handle").stream().noneMatch(Node::isVisible)), "no handle under the finger");
         assertTrue(menuItems().isEmpty(), "nor the toolbar");
-        // on by words from the word that the press selected
+        // a drag extends the selection by whole words
         drag(field, at(field, 1));
         assertEquals(new IndexRange(0, 12), FxTestToolkit.runAndWait(field::getSelection));
         assertTrue(FxTestToolkit.runAndWait(() -> scene.getRoot().lookupAll(".text-handle").stream().noneMatch(Node::isVisible)), "nor while it moves");
@@ -287,8 +291,8 @@ public class TextTouchTest {
         assertEquals(List.of("Cut", "Copy", "Paste"), menuItems(), "all of it is selected");
     }
 
-    // An EditText of Android 16: the held finger takes whole words into the selection, the one
-    // it is in and not yet from the space next to it, with no characters in between
+    // In an EditText on Android 16, a drag after a long press only selects whole words. A word gets added once the
+    // finger is inside the word, but not yet on the space next to it.
     @FxTest
     public void androidLongPressDragExtendsByWord() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace wrote"));
@@ -296,7 +300,7 @@ public class TextTouchTest {
         focus(field, 0);
         startLongPress(scene, field, at(field, 6));
         assertEquals(new IndexRange(4, 12), FxTestToolkit.runAndWait(field::getSelection));
-        // {the character from whose start, px, the selection}
+        // {index of a character, finger in px from the start of the character, start and end of the selection}
         double[][] moves = {{2, 1, 0, 12}, {1, 0, 0, 12}, {3, 1, 4, 12}, {4, -1, 4, 12}, {8, 0, 4, 12}, {12, 1, 4, 12},
                 {13, -1, 4, 12}, {15, 1, 4, 18}, {12, -1, 4, 12}, {0, 1, 0, 12}};
         for (double[] move : moves) {
@@ -309,7 +313,8 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // on the empty space after the text a caret, at the lift with its handle and Paste, and a drag moves the caret
+    // A long press on the empty space after the text places the caret, and a drag moves it. The insertion handle and
+    // the menu with Paste show when the finger lifts.
     @FxTest
     public void androidLongPressAfterTheTextPutsACaret() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -353,7 +358,7 @@ public class TextTouchTest {
         assertEquals(List.of("Paste"), menuItems());
     }
 
-    // native drags the selected text, which is not built
+    // the native control can drag the selected text, but this is not implemented
     @FxTest
     public void androidHoldOnTheSelectedWordKeepsIt() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -396,7 +401,7 @@ public class TextTouchTest {
             assertEquals(new IndexRange(4, 12), FxTestToolkit.runAndWait(field::getSelection), platform.name());
             assertEquals(platform.isIos() ? List.of("Cut", "Copy", "Paste") : List.of("Cut", "Copy", "Paste", "Select all"),
                     menuItems(), platform.name());
-            // the word before the space it ends at
+            // a double tap at the end of a word selects the word before the space
             nanos[0] += LATER_TAP_NANOS;
             tap(field, at(field, 3));
             tap(field, at(field, 3));
@@ -405,8 +410,8 @@ public class TextTouchTest {
         }
     }
 
-    // Compose's text field takes a second tap within the touch slop of the first as the double tap (ClicksCounter),
-    // iOS our own 32 px
+    // In a Compose text field, a second tap within the touch slop of the first one is a double tap (ClicksCounter). On
+    // iOS the limit is 32 px, which is not a measured value.
     @FxTest
     public void doubleTapWithinTheSlop() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -427,7 +432,8 @@ public class TextTouchTest {
         }
     }
 
-    // The host's Writing Tools after Paste for a range of an editable text on iOS, only where the host offers them
+    // On iOS the menu has Writing Tools after Paste if a range of an editable text is selected and the host offers
+    // them for the field.
     @FxTest
     public void iosWritingToolsOfTheHost() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -478,8 +484,9 @@ public class TextTouchTest {
         }
     }
 
-    // Not measured, as the platforms are known: the second tap that stays down and moves takes whole words into the
-    // selection, the tapped one always, by the rule of Android's hold-drag. Handles and menu come at the lift.
+    // If the second tap stays down and moves, the selection grows by whole words and always includes the tapped word.
+    // It follows the same rule as a drag after a long press on Android. The handles and the menu show when the finger
+    // lifts. This is the known behavior of the platforms, but it was not measured.
     @FxTest
     public void doubleTapDragExtendsByWord() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -490,7 +497,7 @@ public class TextTouchTest {
             Point2D down = at(field, 6).add(2, 0);
             tap(field, down);
             FxTestToolkit.runAndWait(() -> fire(field, MouseEvent.MOUSE_PRESSED, down));
-            // {the character from whose start, px, the selection}
+            // {index of a character, finger in px from the start of the character, start and end of the selection}
             double[][] moves = {{15, 1, 4, 18}, {12, 1, 4, 12}, {1, 0, 0, 12}, {3, 1, 4, 12}, {8, 0, 4, 12}, {15, 1, 4, 18}};
             for (double[] move : moves) {
                 drag(field, at(field, (int) move[0]).add(move[1], 0));
@@ -511,7 +518,7 @@ public class TextTouchTest {
             hidePopups();
             nanos[0] += LATER_TAP_NANOS;
 
-            // a second tap that only shakes is the double tap
+            // a second tap that moves within the slop is still a double tap
             tap(field, down);
             FxTestToolkit.runAndWait(() -> {
                 fire(field, MouseEvent.MOUSE_PRESSED, down);
@@ -525,7 +532,7 @@ public class TextTouchTest {
             hidePopups();
             nanos[0] += LATER_TAP_NANOS;
 
-            // a first tap's drag selects no words
+            // a drag of the first tap does not select words
             FxTestToolkit.runAndWait(() -> {
                 field.positionCaret(0);
                 fire(field, MouseEvent.MOUSE_PRESSED, down);
@@ -539,15 +546,16 @@ public class TextTouchTest {
         }
     }
 
-    // Not measured: UIKit's loupe as over a dragged end, on the end that moves and 20.8 pt above its line. Android's
-    // lens as over a held finger, from the first move on and over text only
+    // On iOS the loupe is over the end that moves and 20.8 pt above the line, the same as for a dragged handle. On
+    // Android the lens is over the finger from the first move on, but only over text, the same as for a long press.
+    // Neither was measured for this gesture.
     @FxTest
     public void doubleTapDragShowsTheLens() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace wrote"));
             var scene = showInRoot(platform, FxTestToolkit.runAndWait(() -> {
                 var box = new VBox(field);
-                // the start of the text half a loupe from the root's side
+                // leaves space for half of the loupe between the side of the root and the start of the text
                 box.setPadding(new Insets(150, 20, 20, 80));
                 return box;
             }));
@@ -594,7 +602,8 @@ public class TextTouchTest {
         }
     }
 
-    // a scroller above the field sees the drag first and would take the finger at the same slop
+    // A scroller above the field gets the drag first. It has the same slop, so without special handling it would
+    // scroll.
     @FxTest
     public void doubleTapDragDoesNotScrollThePage() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -623,7 +632,7 @@ public class TextTouchTest {
             hidePopups();
             nanos[0] += LATER_TAP_NANOS;
 
-            // the same drag of a first tap scrolls
+            // the same drag with the first tap scrolls the page
             FxTestToolkit.runAndWait(() -> {
                 fire(field, MouseEvent.MOUSE_PRESSED, down);
                 fire(field, MouseEvent.MOUSE_DRAGGED, down.add(0, -40));
@@ -635,7 +644,7 @@ public class TextTouchTest {
         }
     }
 
-    // the same in an area whose text scrolls by the finger, a UITextView and a Compose text field
+    // a text area with text that scrolls with the finger also stays in place, like a UITextView or a Compose text field
     @FxTest
     public void doubleTapDragDoesNotScrollAnAreasText() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -674,14 +683,15 @@ public class TextTouchTest {
         }
     }
 
-    // Not measured, as the platforms are known: a third tap selects the run between the line breaks, which is all of
-    // a field's text, with the handles and the menu of a double tap. A fourth leaves it at that.
+    // A third tap selects the text between two line breaks, which is the whole text in a text field. It shows the same
+    // handles and menu as a double tap, and a fourth tap changes nothing. This is the known behavior of the platforms,
+    // but it was not measured.
     @FxTest
     public void tripleTapSelectsTheParagraph() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (boolean area : new boolean[]{false, true}) {
                 String name = platform + (area ? " TextArea" : " TextField");
-                // the same words on a field's line and on an area's second paragraph, which starts at the offset
+                // The area has the same words as the field in the second paragraph, which starts at this offset.
                 int line = area ? 9 : 0;
                 TextInputControl control = FxTestToolkit.runAndWait(() -> area ? new TextArea("One line\nAda Lovelace wrote\nand a third")
                         : new TextField("Ada Lovelace wrote"));
@@ -696,7 +706,7 @@ public class TextTouchTest {
                 tap(control, point);
                 tap(control, point);
                 assertEquals(new IndexRange(line + 4, line + 12), FxTestToolkit.runAndWait(control::getSelection), name + " the word");
-                // an area's other paragraphs make Android's toolbar offer the rest
+                // the toolbar on Android has "Select all" for an area, because there are more paragraphs to select
                 var items = platform.isAndroid() && area ? List.of("Cut", "Copy", "Paste", "Select all") : List.of("Cut", "Copy", "Paste");
                 for (String tap : List.of("third", "fourth")) {
                     tap(control, point);
@@ -708,7 +718,7 @@ public class TextTouchTest {
                 hidePopups();
                 nanos[0] += LATER_TAP_NANOS;
 
-                // after the end of a line it is that line's
+                // taps behind the end of a line select the paragraph of that line
                 if (area) {
                     Point2D after = at(control, 7).add(40, 0);
                     tap(control, after);
@@ -725,7 +735,7 @@ public class TextTouchTest {
                 hidePopups();
             }
 
-            // a password as its double tap, which selects by its words
+            // a password works the same way, and a double tap selects a word in it as well
             var password = FxTestToolkit.runAndWait(() -> new PasswordField());
             FxTestToolkit.runAndWait(() -> password.setText("Ada Lovelace"));
             showInRoot(platform, FxTestToolkit.runAndWait(() -> new VBox(password)));
@@ -742,8 +752,8 @@ public class TextTouchTest {
         }
     }
 
-    // UIKit's handles of the word that the second tap selected lie over its ends, where the scene picks them: the third
-    // tap is still the text's
+    // On iOS, the handles that show after the second tap cover the ends of the word, so the scene picks a handle for
+    // the third tap. The tap still has to count for the text.
     @FxTest
     public void tripleTapOnAHandleOfTheWordSelectsTheParagraph() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -778,14 +788,14 @@ public class TextTouchTest {
         }
     }
 
-    // UIKit's handle targets reach over the next word, where a tap beside the knob ends the selection as anywhere on
-    // the text
+    // On iOS the touch targets of the handles reach over the next word. A tap beside the knob ends the selection, like
+    // a tap anywhere else on the text.
     @FxTest
     public void iosTapOnAHandlesTargetPlacesTheCaret() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
         var scene = showInRoot(MobileOs.IOS, FxTestToolkit.runAndWait(() -> new VBox(16, field)));
         long[] nanos = clock(field);
-        // {from the start of the character at, px, caret}
+        // {index of a character, tap in px from the start of the character, expected caret}
         int[][] taps = {{1, 0, 0}, {2, 6, 3}};
         for (int[] tap : taps) {
             nanos[0] += LATER_TAP_NANOS;
@@ -818,15 +828,16 @@ public class TextTouchTest {
             assertFalse(menuItems().isEmpty(), platform + " the menu after the drag");
             dragHandle(field, "start", at(field, 4), at(field, 0));
             assertEquals(new IndexRange(0, 12), FxTestToolkit.runAndWait(field::getSelection), platform + " start");
-            // onto the other end, with no text past it
+            // drags the start onto the other end, which is the end of the text
             dragHandle(field, "start", at(field, 0), at(field, 12));
             assertEquals(new IndexRange(11, 12), FxTestToolkit.runAndWait(field::getSelection), platform + " one character left");
             hidePopups();
         }
     }
 
-    // UITextField and Android's EditText: the other end stays, the dragged one keeps a character
-    // on it and goes on past it, as the other kind of handle, and no caret is left on the way
+    // As in UITextField and EditText, a handle can be dragged past the other end, which stays in place. The start
+    // handle then becomes the end handle and vice versa. At least one character stays selected, so there is never just
+    // a caret.
     @FxTest
     public void handlesCross() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -839,7 +850,7 @@ public class TextTouchTest {
             var seen = new ArrayList<IndexRange>();
             FxTestToolkit.runAndWait(() -> field.selectionProperty().addListener((obs, old, selection) -> seen.add(selection)));
 
-            // the end to the left, past the start at 4
+            // drags the end to the left, past the start at 4
             select(field, 4, 8);
             seen.clear();
             FxTestToolkit.runAndWait(() -> {
@@ -869,7 +880,7 @@ public class TextTouchTest {
             assertFalse(menuItems().isEmpty(), platform + " the menu after the drag");
             hidePopups();
 
-            // the start to the right, past the end at 8
+            // drags the start to the right, past the end at 8
             select(field, 4, 8);
             FxTestToolkit.runAndWait(() -> {
                 Point2D grab = center(shownHandle(scene, "start").lookup(".knob"));
@@ -888,8 +899,8 @@ public class TextTouchTest {
         }
     }
 
-    // Android's EditText (Android 16), by -mobile-handles-cross: false: the dragged handle stops a
-    // character before the other one and stays its kind
+    // With "-mobile-handles-cross: false" a handle stops one character before the other handle, as in an EditText on
+    // Android 16. The start handle stays the start handle, and the end handle stays the end handle.
     @FxTest
     public void handlesStopBeforeEachOtherWhenTheyMayNotCross() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -906,7 +917,7 @@ public class TextTouchTest {
             var seen = new ArrayList<IndexRange>();
             FxTestToolkit.runAndWait(() -> field.selectionProperty().addListener((obs, old, selection) -> seen.add(selection)));
 
-            // the end to the left, past the start at 4
+            // drags the end to the left, past the start at 4
             select(field, 4, 8);
             seen.clear();
             FxTestToolkit.runAndWait(() -> {
@@ -928,7 +939,7 @@ public class TextTouchTest {
             hidePopups();
             assertTrue(seen.stream().allMatch(selection -> selection.getStart() == 4 && selection.getLength() > 0), platform + " the start stays: " + seen);
 
-            // the start to the right, past the end at 8
+            // drags the start to the right, past the end at 8
             select(field, 4, 8);
             seen.clear();
             FxTestToolkit.runAndWait(() -> {
@@ -948,13 +959,13 @@ public class TextTouchTest {
         }
     }
 
-    // The S20: the finger on a handle slipped below the field, and the dragged end went to the end of the
-    // text. An EditText keeps it on the line, under the finger's x, also the last line of several.
+    // If the finger on a handle slips above or below the field, the dragged end stays on the nearest line and follows
+    // the finger horizontally, as in an EditText. It must not jump to the end of the text (seen on Android 13).
     @FxTest
     public void dragBesideTheLinesStaysOnTheNearestLine() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (boolean area : new boolean[]{false, true}) {
-                // the same words on a field's line and on an area's last one, which starts at the offset
+                // The area has the same words as the field in the last line, which starts at this offset.
                 int line = area ? 9 : 0;
                 TextInputControl control = FxTestToolkit.runAndWait(() -> area ? new TextArea("One line\nAda Lovelace wrote")
                         : new TextField("Ada Lovelace wrote"));
@@ -978,7 +989,7 @@ public class TextTouchTest {
                     });
                     hidePopups();
 
-                    // a held finger: UIKit's caret, Android's word and on from it by words
+                    // a drag after a long press moves the caret on iOS and extends the selection by words on Android
                     focus(control, 0);
                     startLongPress(scene, control, at(control, line + 6));
                     drag(control, at(control, line + 15).add(0, dy));
@@ -1009,7 +1020,7 @@ public class TextTouchTest {
         }
     }
 
-    // above its first line an area takes the finger's x on that line, as the hit test of the text does
+    // a finger above the first line of an area counts as if it were on the first line, as in the hit test of the text
     @FxTest
     public void dragAboveAnAreasFirstLineStaysOnIt() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1031,7 +1042,7 @@ public class TextTouchTest {
         }
     }
 
-    // the character a handle keeps on the other end is a whole emoji, not half of its surrogate pair
+    // if the last selected character is an emoji, the whole emoji stays selected instead of half of the surrogate pair
     @FxTest
     public void handlesKeepAWholeEmojiOnTheOtherEnd() throws Exception {
         for (boolean cross : new boolean[]{true, false}) {
@@ -1060,12 +1071,12 @@ public class TextTouchTest {
         }
     }
 
-    // the finger that took a handle at the index, moved along the line to another
+    // drags a handle along the line from one character index to another
     private static void dragTo(Scene scene, TextInputControl control, Point2D grab, int from, int to) {
         touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(at(control, to).getX() - at(control, from).getX(), 0));
     }
 
-    // Android's knob under the finger, once it has its size
+    // whether the knob is larger than at rest, as for a dragged handle on Android
     private static boolean isGrown(Scene scene, String end) {
         FxTestToolkit.waitForIdle();
         return shownHandle(scene, end).lookup(".knob").getScaleX() > 1;
@@ -1089,14 +1100,16 @@ public class TextTouchTest {
                     var knob = handle.lookup(".knob").getBoundsInParent();
                     assertEquals(knob.getCenterX(), target.getCenterX(), 0.5, name + " beside the knob");
                     if (platform.isAndroid()) {
-                        // an EditText's on the S20 (Android 13), from the knob's middle: 11 dp up to its top, 21 dp down
+                        // The touch target of an EditText on the S20 (Android 13) starts at the top of the knob, 11 dp
+                        // above the middle, and ends 21 dp below the middle.
                         assertEquals(44, target.getWidth(), name);
                         assertEquals(33, target.getHeight(), name);
                         assertEquals(knob.getMinY(), target.getMinY(), 0.51, name + " from the knob's top");
                         assertEquals(knob.getCenterY() + 21.5, target.getMaxY(), 0.01, name + " to below the knob");
                         continue;
                     }
-                    // UITextField's of iOS 27, measured from the knob's middle: 8.5 pt away from the text, 33.5 pt over it
+                    // The touch target of a UITextField on iOS 27 reaches from the middle of the knob 8.5 pt away from
+                    // the text and 33.5 pt over the text.
                     var stem = handle.lookup(".stem").getBoundsInParent();
                     double sign = end.equals("start") ? 1 : -1;
                     assertEquals(61, target.getWidth(), name);
@@ -1111,8 +1124,8 @@ public class TextTouchTest {
         }
     }
 
-    // an EditText's on the S20 (Android 13): a teardrop of 20 x 24 dp, taken within 30 dp from its tip to 21 dp
-    // below its circle's middle
+    // The insertion handle of an EditText on the S20 (Android 13) is a teardrop of 20 x 24 dp. The touch target is 30
+    // dp wide and reaches from the tip to 21 dp below the middle of the circle.
     @FxTest
     public void androidInsertionHandleIsSmaller() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -1125,7 +1138,7 @@ public class TextTouchTest {
             var knob = (Region) handle.lookup(".knob");
             assertEquals(20, knob.getWidth());
             assertEquals(20, knob.getHeight());
-            // the square's corner is the drop's tip, on the caret's lower end
+            // the drop is a rotated square, and one corner is the tip at the lower end of the caret
             var drop = knob.getBoundsInParent();
             double tip = drop.getMinY();
             double middle = drop.getCenterY();
@@ -1139,8 +1152,9 @@ public class TextTouchTest {
         });
     }
 
-    // 22 to 32 dp on the S20, about its point on the line's end. The insertion knob keeps its size, as on
-    // Android 16, where the S20's grew from 20 to 30 dp.
+    // On the S20 the knob of a dragged selection handle grows from 22 to 32 dp, and the tip stays in place. The knob
+    // of the insertion handle keeps its size, as on Android 16. On the S20 this knob grows from 20
+    // to 30 dp as well.
     @FxTest
     public void androidKnobGrowsWhileDragged() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1214,7 +1228,8 @@ public class TextTouchTest {
         }
     }
 
-    // iOS's glass sends a right press and the request for a hold, also on a knob, which is not below the field under a root
+    // On iOS, glass sends a right press and a context menu request for a long press, also on a knob. With a root, the
+    // knob is not a child of the field.
     @FxTest
     public void longPressOnAHandleOpensNoContextMenu() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1248,11 +1263,12 @@ public class TextTouchTest {
         }
     }
 
-    // Between the knobs of a short word both targets lie under the finger, and the scene picks the end's, the later node
+    // For a short word, the touch targets of both handles overlap between the knobs. The scene picks the end handle
+    // there, because it is the later node, but the nearer handle has to move.
     @FxTest
     public void nearerKnobTakesAPressOnBothTargets() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
-        // away from the scene's left edge, where UIKit cuts the handle on the root's layer
+        // keeps the handle away from the left edge of the scene, where it would be cut off on iOS
         var scene = showInRoot(MobileOs.IOS, FxTestToolkit.runAndWait(() -> {
             var box = new VBox(16, new Label("above"), field);
             box.setPadding(new Insets(0, 0, 0, 40));
@@ -1278,7 +1294,7 @@ public class TextTouchTest {
                         return;
                     }
                     boolean start = onStart && (!onEnd || toStart < toEnd);
-                    // the start handle stops one character before the end, the end handle goes on
+                    // the selection after a drag to the right shows which handle moved
                     touch(scene, MouseEvent.MOUSE_PRESSED, finger);
                     touch(scene, MouseEvent.MOUSE_DRAGGED, finger.add(20, 0));
                     touch(scene, MouseEvent.MOUSE_DRAGGED, finger.add(40, 0));
@@ -1315,11 +1331,11 @@ public class TextTouchTest {
         FxTestToolkit.runAndWait(() -> fire(handle, MouseEvent.MOUSE_PRESSED, grab));
         FxTestToolkit.runAndWait(() -> fire(handle, MouseEvent.MOUSE_DRAGGED, past));
         int first = FxTestToolkit.runAndWait(() -> field.getSelection().getEnd());
-        // held still past the edge
+        // the text keeps scrolling while the finger rests past the edge
         FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> field.getSelection().getEnd() > first + 3));
         FxTestToolkit.runAndWait(() -> fire(handle, MouseEvent.MOUSE_RELEASED, past));
         int last = FxTestToolkit.runAndWait(() -> field.getSelection().getEnd());
-        // a few of its 50 ms steps
+        // long enough for a few scroll steps of 50 ms
         FxTestToolkit.waitFor(Duration.millis(200));
         assertEquals(last, FxTestToolkit.runAndWait(() -> field.getSelection().getEnd()), "stops with the lift");
     }
@@ -1352,7 +1368,7 @@ public class TextTouchTest {
         assertTrue(menuItems().isEmpty(), "the menu too");
     }
 
-    // The 4 s that the handle stays were a PauseTransition, which pulsed in every frame while the field stood still
+    // The handle stays for 4 s. The wait must not be a PauseTransition, because that causes a pulse in every frame.
     @FxTest
     public void androidInsertionHandleRequestsNoPulsesUntilItGoes() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -1363,12 +1379,13 @@ public class TextTouchTest {
         Pulses.waitUntilNoPulses(scene);
         int pulses = Pulses.countPulses(scene, Duration.millis(300));
         assertTrue(FxTestToolkit.runAndWait(insertion::isVisible), "still shown");
-        // at most a step of the caret's blink
+        // allows for a step of the blinking caret
         assertTrue(pulses <= 2, pulses + " pulses while the handle stays");
         FxTestToolkit.waitFor(() -> !FxTestToolkit.runAndWait(insertion::isVisible));
     }
 
-    // The first tap puts the handle under the caret, whose touch target begins under the line
+    // The first tap shows the handle below the caret. The touch target of the handle starts below the line, so the
+    // second tap still goes to the text.
     @FxTest
     public void androidDoubleTapOnTheInsertionHandleSelectsTheWord() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -1379,7 +1396,7 @@ public class TextTouchTest {
         var target = FxTestToolkit.runAndWait(() -> insertion.lookup(".target"));
         tap(field, at(field, 9));
         assertTrue(FxTestToolkit.runAndWait(insertion::isVisible), "after the first tap");
-        // on the line the scene picks the text and not the handle
+        // a tap on the line picks the text instead of the handle
         FxTestToolkit.runAndWait(() -> {
             Point2D line = at(field, 9);
             assertFalse(target.localToScene(target.getBoundsInLocal()).contains(line), "the line at " + line + " is the text's");
@@ -1473,14 +1490,15 @@ public class TextTouchTest {
             tapItem("Copy");
             assertEquals("Lovelace", FxTestToolkit.runAndWait(() -> Clipboard.getSystemClipboard().getString()), platform.name());
             assertTrue(menuItems().isEmpty(), platform + " closed by the action");
-            // into the other field, empty, where only Paste is offered
+            // the other field is empty, so the menu only has Paste
             focus(to, 0);
             longPress(to, 0);
             release(to, at(to, 0));
             assertEquals(List.of("Paste"), menuItems(), platform + " empty");
             tapItem("Paste");
             assertEquals("Lovelace", FxTestToolkit.runAndWait(() -> to.getText()), platform + " pasted");
-            // select all and cut, from a tap on the caret, which UIKit has only on a word's end
+            // Selects all and cuts. The menu opens with a tap on the caret. On iOS the caret has to be at the end of
+            // the word, because a tap can't move it inside a word.
             nanos[0] += LATER_TAP_NANOS;
             int caret = platform.isIos() ? 8 : 3;
             FxTestToolkit.runAndWait(() -> to.positionCaret(caret));
@@ -1533,7 +1551,7 @@ public class TextTouchTest {
         release(field, at(field, 0));
         assertEquals(List.of("Cut", "Copy", "Select all"), menuItems());
         hidePopups();
-        // iOS does not look, its glass would ask the user to allow the paste
+        // iOS always shows Paste, because a check of the clipboard would ask the user to allow the paste
         show(MobileOs.IOS, field);
         focus(field, 4);
         tap(field, at(field, 4));
@@ -1580,13 +1598,13 @@ public class TextTouchTest {
         assertEquals(new IndexRange(0, 7), FxTestToolkit.runAndWait(area::getSelection));
         release(area, at(area, 2));
         assertEquals(List.of("Cut", "Copy", "Paste", "Select all"), menuItems());
-        // "of text" on the second line starts at 14. To the t, in Roboto JavaFX takes the left edge of the space
-        // before it for its right half.
+        // "of text" on the second line starts at 14. The drag ends at the t instead of the space before it, because
+        // with Roboto JavaFX mistakes the left edge of that space for the right half.
         dragHandle(area, "end", at(area, 7), at(area, 17));
         assertEquals(new IndexRange(0, 17), FxTestToolkit.runAndWait(area::getSelection));
     }
 
-    // TextAreaSkin's hit test takes the coordinates of its content, which moves inside an area that scrolled
+    // the hit test of TextAreaSkin uses the coordinates of the content, which moves when the area scrolls
     @FxTest
     public void scrolledTextAreaHitsTheLineUnderTheFinger() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1624,7 +1642,7 @@ public class TextTouchTest {
         }
     }
 
-    // the area scrolls its caret, the end of all, into view, and the menu for the selection stays
+    // after selecting everything, the area scrolls to the caret at the end, but the menu for the selection stays open
     @FxTest
     public void selectAllThatScrollsKeepsTheMenu() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1651,7 +1669,7 @@ public class TextTouchTest {
         }
     }
 
-    // a UITextView's handles go along with its text, also past its top
+    // as in a UITextView, the handles move with the text, also when the text is pulled past the top
     @FxTest
     public void handlesFollowTheTextPastTheTop() throws Exception {
         var area = FxTestToolkit.runAndWait(() -> {
@@ -1685,7 +1703,7 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // after a line break at the end the caret is on the empty last line, where JavaFX draws it
+    // if the text ends with a line break, the caret can be on the empty last line
     @FxTest
     public void caretOnAnEmptyLastLine() throws Exception {
         String text = "Ada Lovelace wrote\nd\n";
@@ -1710,7 +1728,7 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // "line 0 alpha beta" and on, one per line
+    // numbered lines, starting with "line 0 alpha beta"
     private static String lines(int count) {
         var text = new StringBuilder();
         for (int i = 0; i < count; i++) {
@@ -1719,7 +1737,7 @@ public class TextTouchTest {
         return text.toString();
     }
 
-    // ComboBox and Spinner keep the focus and lend it to their editor, which is a text field like any other
+    // ComboBox and Spinner keep the focus, but the editor inside behaves like any other text field
     @FxTest
     public void editorsOfComboBoxAndSpinner() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1732,7 +1750,7 @@ public class TextTouchTest {
                 clock(editor);
                 tap(editor, at(editor, 9));
                 assertSame(owner, FxTestToolkit.runAndWait(scene::getFocusOwner), name + " has the focus");
-                // UIKit's on the end of the word
+                // in UIKit the caret goes to the end of the word
                 int caret = platform.isIos() ? 12 : 9;
                 assertEquals(new IndexRange(caret, caret), FxTestToolkit.runAndWait(editor::getSelection), name + " caret");
                 tap(editor, at(editor, 9));
@@ -1749,7 +1767,7 @@ public class TextTouchTest {
                 release(editor, at(editor, 8));
                 assertEquals(platform.isIos() ? new IndexRange(8, 8) : new IndexRange(1, 9),
                         FxTestToolkit.runAndWait(editor::getSelection), name + " long press");
-                // iOS's caret went away from where it was
+                // iOS has no menu here, because the long press moved the caret
                 assertEquals(platform.isIos(), menuItems().isEmpty(), name + " the menu on the lift");
                 if (owner instanceof ComboBox<?> combo) {
                     assertFalse(FxTestToolkit.runAndWait(combo::isShowing), name + " keeps its list closed");
@@ -1759,9 +1777,9 @@ public class TextTouchTest {
         }
     }
 
-    // The iPhone: TextAreaSkin's content consumes the release that its behavior handled, which never came up to the
-    // area. The area did not see the tap, so a second one was no double tap, and the long press fired about 0.45 s
-    // after the finger had lifted.
+    // The content of TextAreaSkin consumes the release, so the release never reaches the area. The area still has to
+    // detect the tap. Otherwise, a second tap does not count as a double tap, and the long press fires about 0.45 s
+    // after the finger lifted (seen on the iPhone).
     @FxTest
     public void tapPickedByTheSceneEndsThePress() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1790,10 +1808,10 @@ public class TextTouchTest {
                 };
                 tap.run();
                 assertSame(owner, FxTestToolkit.runAndWait(scene::getFocusOwner), name + " has the focus");
-                // UIKit's on the end of the word
+                // in UIKit the caret goes to the end of the word
                 int caret = platform.isIos() ? 12 : 9;
                 assertEquals(new IndexRange(caret, caret), FxTestToolkit.runAndWait(editor::getSelection), name + " caret");
-                // past the long press, and past the scene's own count of the clicks where that runs longer
+                // wait until the long press and the multi-click time of the scene are over
                 Duration multiClick = FxTestToolkit.runAndWait(() -> Duration.millis(Toolkit.getToolkit().getMultiClickTime()));
                 FxTestToolkit.waitFor(multiClick.greaterThan(Gestures.LONG_PRESS) ? multiClick : Gestures.LONG_PRESS);
                 FxTestToolkit.waitForEvents();
@@ -1813,7 +1831,8 @@ public class TextTouchTest {
         }
     }
 
-    // the stock behavior focuses at the press, so a scroll of the page that started on a field brought up the keyboard
+    // The stock behavior already focuses a field on the press. Scrolling a page by dragging on a field would then open
+    // the keyboard.
     @FxTest
     public void fingerFocusesWithATapNotADrag() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1845,11 +1864,11 @@ public class TextTouchTest {
                 });
                 tap(editor, point);
                 assertSame(owner, FxTestToolkit.runAndWait(scene::getFocusOwner), name + " a tap focuses");
-                // on the space before a word, where UIKit's goes to that word's start, also in iOS's medium date
-                // "Oct 12, 2026", Android's short date has none
+                // The tap is on the space before a word, so in UIKit the caret goes to the start of the word. The
+                // medium date on iOS ("Oct 12, 2026") also has a space there. The short date on Android has none.
                 int caret = platform.isIos() ? 4 : 3;
                 assertEquals(new IndexRange(caret, caret), FxTestToolkit.runAndWait(editor::getSelection), name + " and puts the caret");
-                // a long press on the field without the focus
+                // a long press also focuses the field
                 FxTestToolkit.runAndWait(other::requestFocus);
                 FxTestToolkit.waitForEvents();
                 FxTestToolkit.runAndWait(() -> fire(editor, MouseEvent.MOUSE_PRESSED, point));
@@ -1862,8 +1881,8 @@ public class TextTouchTest {
         }
     }
 
-    // The Android 16 phone: an area focused at the press, so a drag in it brought up the keyboard,
-    // which covered its end
+    // An area must not get the focus on the press either. Otherwise, a drag opens the keyboard, which can cover the
+    // end of the area (seen on the Android 16 phone).
     @FxTest
     public void fingerFocusesAnAreaWithATapNotADrag() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1878,7 +1897,7 @@ public class TextTouchTest {
             long[] nanos = clock(area);
             FxTestToolkit.runAndWait(() -> ((FingerScroller) area.lookup(".scroll-pane").getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0]);
             FxTestToolkit.runAndWait(other::requestFocus);
-            // beside the line's text, on the area's content
+            // on the content of the area, but beside the text of the line
             Point2D finger = at(area, text.indexOf("\n", text.indexOf("line 3 "))).add(40, 0);
             Runnable scroll = () -> FxTestToolkit.runAndWait(() -> {
                 var before = scene.getFocusOwner();
@@ -1905,7 +1924,7 @@ public class TextTouchTest {
             });
             FxTestToolkit.waitForEvents();
             assertSame(area, FxTestToolkit.runAndWait(scene::getFocusOwner), platform + " a tap focuses the area itself");
-            // on the space before the word, where UIKit's caret goes to the word's start
+            // the tap is on the space before the word, so in UIKit the caret goes to the start of the word
             int caret = platform.isIos() ? beta : beta - 1;
             assertEquals(new IndexRange(caret, caret), FxTestToolkit.runAndWait(area::getSelection), platform + " and puts the caret");
 
@@ -1934,8 +1953,8 @@ public class TextTouchTest {
         }
     }
 
-    // The S20: a later neighbor of the field lay over the knob that hangs out of it and took the finger.
-    // Under a root the handle is above the app.
+    // A knob hangs out of the field, so a node after the field could cover the knob and take the press (seen on
+    // Android 13). With a root, the handles are above the whole app.
     @FxTest
     public void handlesTakeAPressOverALaterSibling() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1965,13 +1984,13 @@ public class TextTouchTest {
         }
     }
 
-    // The S20: the handles were the field's children, so the field was picked all over the box around both
-    // targets, and a finger beside a knob below the field put the caret
+    // The handles must not be children of the field. Otherwise, the field also gets picked between the two touch
+    // targets, and a tap beside a knob below the field moves the caret (seen on Android 13).
     @FxTest
     public void pressBesideAHandleOutsideTheFieldKeepsTheSelection() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
-            // nothing but the page below the field
+            // there is only the page below the field
             var scene = showInRoot(platform, FxTestToolkit.runAndWait(() -> new VBox(field)));
             select(field, 4, 12);
             FxTestToolkit.runAndWait(() -> {
@@ -1979,7 +1998,7 @@ public class TextTouchTest {
                 var end = Nodes.getSceneBounds(shownHandle(scene, "end").lookup(".target"));
                 double y = Nodes.getSceneBounds(field).getMaxY() + 2;
                 assertTrue(y < Math.max(start.getMaxY(), end.getMaxY()), platform + " a target reaches below the field");
-                // below the field, between the sides of the two targets and on neither
+                // a point below the field and between the outer sides of the touch targets, but on neither of them
                 Point2D beside = null;
                 for (double x = Math.min(start.getMinX(), end.getMinX()) + 1; x < Math.max(start.getMaxX(), end.getMaxX()) && beside == null; x += 2) {
                     if (!start.contains(x, y) && !end.contains(x, y)) {
@@ -1997,9 +2016,9 @@ public class TextTouchTest {
         }
     }
 
-    // An EditText's and a selectable TextView's selection in a ScrollView on the S20 (Android 13): a drag from a label
-    // beside them scrolls the page and keeps the selection, the focus and the keyboard. UIKit's and SwiftUI's on the
-    // iPhone the same (iOS 27). A tap there still takes the focus.
+    // A drag that starts on a label beside a text scrolls the page and keeps the selection, the focus, and the
+    // keyboard. This matches an EditText and a selectable TextView in a ScrollView on the S20 (Android 13), as well as
+    // UIKit and SwiftUI on the iPhone (iOS 27). A tap on the label takes the focus away from the text.
     @FxTest
     public void dragFromALabelKeepsTheSelection() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2008,7 +2027,7 @@ public class TextTouchTest {
                 TextInputControl text = FxTestToolkit.runAndWait(() -> {
                     var created = editable ? new TextField("Ada Lovelace") : new TextArea("Ada Lovelace");
                     created.setEditable(editable);
-                    // iOS's rows would put the label below the 400 px scene
+                    // with more rows, the label would be below the scene of 400 px on iOS
                     if (created instanceof TextArea area) {
                         area.setPrefRowCount(2);
                     }
@@ -2020,7 +2039,7 @@ public class TextTouchTest {
                     box.setPadding(new Insets(100, 20, 20, 20));
                     box.setMinHeight(1200);
                     var pane = new ScrollPane(box);
-                    // UIKit's keyboardDismissMode none, which these native captures had
+                    // same as in the native captures, which used the keyboardDismissMode none in UIKit
                     InputTraits.setKeyboardDismissMode(pane, KeyboardDismissMode.NONE);
                     pane.setFitToWidth(true);
                     return pane;
@@ -2040,7 +2059,8 @@ public class TextTouchTest {
                     assertTrue(Scrolling.getVerticalOffset(scroll) > 50, name + " the page scrolled to " + Scrolling.getVerticalOffset(scroll));
                     assertSame(text, scene.getFocusOwner(), name + " keeps the focus");
                     assertEquals(new IndexRange(4, 12), text.getSelection(), name + " keeps the selection");
-                    // a press on the fling only stops it, which may have taken the label out of view
+                    // Stop the fling and scroll back. A press during a fling only stops it, and the label may be out
+                    // of view.
                     ((FingerScroller) scroll.getProperties().get(Scrolling.class)).stop();
                     scroll.setVvalue(0);
                     scroll.layout();
@@ -2054,9 +2074,9 @@ public class TextTouchTest {
         }
     }
 
-    // The same from inside the field beside its text (UIKit on the iPhone, iOS 27): the drag scrolls the page and the
-    // selection stays, its menu comes back once the page rests. A tap there still ends it. With touch
-    // input only, where the behavior puts the caret at the release and not at the press.
+    // A drag that starts inside a field, but beside the text, also scrolls the page and keeps the selection (UIKit on
+    // the iPhone, iOS 27). The menu comes back once the page rests. A tap at the same place ends the selection. This
+    // only works with touch input, because the behavior for the desktop already sets the caret on the press.
     @FxTest
     public void dragFromBesideTheTextKeepsTheSelection() throws Exception {
         assumeTrue(FxTestToolkit.isTouch(), "the desktop's behavior puts the caret at the press");
@@ -2067,7 +2087,7 @@ public class TextTouchTest {
                 box.setPadding(new Insets(100, 20, 20, 20));
                 box.setMinHeight(1200);
                 var pane = new ScrollPane(box);
-                // UIKit's keyboardDismissMode none, which these native captures had
+                // same as in the native captures, which used the keyboardDismissMode none in UIKit
                 InputTraits.setKeyboardDismissMode(pane, KeyboardDismissMode.NONE);
                 pane.setFitToWidth(true);
                 return pane;
@@ -2093,7 +2113,8 @@ public class TextTouchTest {
                 assertTrue(Scrolling.getVerticalOffset(scroll) > 50, platform + " the page scrolled to " + Scrolling.getVerticalOffset(scroll));
                 assertSame(field, scene.getFocusOwner(), platform + " keeps the focus");
                 assertEquals(new IndexRange(4, 12), field.getSelection(), platform + " keeps the selection");
-                // the fling may have taken the field off the screen, where iOS waits for it to come back
+                // The fling may have moved the field off the screen, and iOS only shows the menu once the field is
+                // back.
                 ((FingerScroller) scroll.getProperties().get(Scrolling.class)).stop();
                 scroll.setVvalue(0);
                 scroll.layout();
@@ -2113,7 +2134,7 @@ public class TextTouchTest {
             var page = FxTestToolkit.runAndWait(() -> new VBox(16, field, other));
             var scene = showInRoot(platform, page);
             var layer = FxTestToolkit.runAndWait(() -> ((MobileRoot) scene.getRoot()).getLayer(MobileRoot.Layer.TEXT_HANDLE));
-            // off the field, which the scene focused as its first
+            // moves the focus away from the field, because the scene focuses the first control when it shows
             FxTestToolkit.runAndWait(other::requestFocus);
             FxTestToolkit.waitForEvents();
             assertTrue(FxTestToolkit.runAndWait(() -> layer.getNodes().stream().noneMatch(Node::isVisible)), platform + " empty without a focused text");
@@ -2140,7 +2161,7 @@ public class TextTouchTest {
                 assertFalse(layer.lookup(".text-handle.start").isVisible(), platform.name());
             });
 
-            // a page that leaves with its focused field, e.g. popped
+            // the focused field is removed, e.g., because the page was popped
             select(field, 4, 12);
             assertEquals(3, FxTestToolkit.runAndWait(() -> layer.getNodes().size()), platform.name());
             FxTestToolkit.runAndWait(() -> page.getChildren().remove(field));
@@ -2179,8 +2200,9 @@ public class TextTouchTest {
         }
     }
 
-    // The knob that hangs below its line still shows with the line just above the viewport: whole on Android,
-    // whose handles are windows, cut flat at the scroll view's edge on iOS. It goes with the field.
+    // A knob below the line stays visible when the line itself has just left the viewport at the top. On Android the
+    // whole knob shows, because native handles are windows. On iOS it is cut off at the edge of the scroll view. The
+    // handles disappear together with the field.
     @FxTest
     public void handlesHideWithTheFieldOutOfTheViewport() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2193,7 +2215,7 @@ public class TextTouchTest {
                 pane.setFitToWidth(true);
                 return pane;
             });
-            // below a bar, over which a knob may hang
+            // the page is below a bar, so a knob can overlap the bar
             var scene = showInRoot(platform, FxTestToolkit.runAndWait(() -> {
                 var bar = new Region();
                 bar.setMinHeight(60);
@@ -2254,7 +2276,8 @@ public class TextTouchTest {
         }
     }
 
-    // above the dialog and the sheet, whose layers are below the handles', and with a sheet as it slides
+    // The layer with the handles is above the layers for dialogs and sheets. The handles also follow a sheet that
+    // slides.
     @FxTest
     public void fieldInADialogOrSheetShowsItsHandles() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2306,8 +2329,8 @@ public class TextTouchTest {
         }
     }
 
-    // Under a root the menu is a node on its menu layer and no window, whose shadow margin took the presses on a
-    // handle beside it. Without a root it is the Popup.
+    // With a root, the menu is a node on the menu layer. A window would need a margin for the shadow, and this margin
+    // would take the presses on a handle beside the menu. Without a root, the menu is a Popup.
     @FxTest
     public void editMenuIsOnTheMenuLayerUnderARoot() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2340,7 +2363,7 @@ public class TextTouchTest {
                 touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(200, 0));
                 assertEquals(new IndexRange(4, 12), field.getSelection(), platform.name());
                 assertSame(bar, layer.lookup(".text-menu"), platform + " back at the lift");
-                // its shadow takes no press
+                // the shadow of the bar takes no press
                 var targets = new ArrayList<Object>();
                 EventHandler<MouseEvent> onPressed = event -> targets.add(event.getTarget());
                 scene.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
@@ -2353,11 +2376,11 @@ public class TextTouchTest {
                 }
             });
 
-            // without a root as before
+            // the same menu without a root
             var plain = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
             show(platform, plain);
             select(plain, 4, 8);
-            // no handles without a root, the menu as the glass's long press requests it
+            // There are no handles without a root, so this requests the menu like a long press from glass.
             FxTestToolkit.runAndWait(() -> Event.fireEvent(plain, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED,
                     0, 0, 0, 0, true, null)));
             assertFalse(menuItems().isEmpty(), platform + " menu without a root");
@@ -2367,9 +2390,10 @@ public class TextTouchTest {
         }
     }
 
-    // UIKit's edit menu of iOS 27: 44 pt tall, 14.67 pt above the line and 1 pt above the start's handle,
-    // with no room above 15 pt below the line and on the end's handle. Android 16's toolbar:
-    // 8 dp above the line, with no room above 37 dp below the line and 9.8 dp below the knobs.
+    // The edit menu in UIKit (iOS 27) is 44 pt high. It is 14.67 pt above the line and at least 1 pt above the start
+    // handle. Without enough room above, it is 15 pt below the line, but not above the lower edge of the end handle.
+    // The toolbar on Android 16 is 8 dp above the line. Without enough room above, it is 37 dp below the line and at
+    // least 9.8 dp below the knobs.
     @FxTest
     public void editMenuKeepsItsDistances() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2430,10 +2454,11 @@ public class TextTouchTest {
         }
     }
 
-    // Both platforms place the menu by the part of the selection above the keyboard (the S20 on Android 13, the iPhone
-    // on iOS 27). A selection that fits it neither above nor below, from the top of a notes area down into the
-    // keyboard, gets it over the selection: One UI 5.1's toolbar 16 dp below the window's top, UIKit's within the
-    // selection's shown part, ours in its middle. One under the keyboard gets it on the keyboard's top.
+    // The menu position depends on the part of the selection that is above the keyboard, as on the S20 (Android 13)
+    // and the iPhone (iOS 27). If the selection reaches from the top of the screen to the keyboard, the menu covers
+    // the selection. The toolbar on Android is then 16 dp below the top of the window, as in One UI 5.1. The menu on
+    // iOS is in the middle of the visible selection, and UIKit also shows it within the visible selection. If the
+    // selection is behind the keyboard, the menu is right above the keyboard.
     @FxTest
     public void editMenuStaysAboveTheKeyboard() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2476,9 +2501,9 @@ public class TextTouchTest {
         }
     }
 
-    // UIKit's edit menu after Select All in a UITextView sits 26 pt above the first line (iOS 27). With the start
-    // scrolled out of the area the menu goes by the part of the selection in the area's viewport, where it went by the
-    // end's line alone and covered the lines above it (seen on the iPhone in an earlier build).
+    // After Select All in a UITextView, the edit menu is 26 pt above the first line (iOS 27). If the start of the
+    // selection is scrolled out of view, the menu is above the visible part of the selection. If it only used the line
+    // at the end of the selection, it would cover the lines above.
     @FxTest
     public void iosEditMenuAboveTheShownPartOfAnAreasSelection() throws Exception {
         for (boolean scrolled : new boolean[]{false, true}) {
@@ -2512,8 +2537,8 @@ public class TextTouchTest {
         }
     }
 
-    // AOSP's FloatingToolbar keeps 16 dp from the sides of the screen, measured on the S20 as 15 to 16 dp, UIKit's
-    // edit menu ours 8
+    // FloatingToolbar in AOSP keeps 16 dp to the sides of the screen (15 to 16 dp measured on the S20). The menu on iOS
+    // keeps 8 px, which is not a measured value.
     @FxTest
     public void editMenuKeepsClearOfTheSides() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2566,7 +2591,7 @@ public class TextTouchTest {
                 pane.setFitToWidth(true);
                 return pane;
             });
-            // below the page a bar that takes no focus
+            // a bar below the page that can't get the focus
             var scene = showInRoot(platform, FxTestToolkit.runAndWait(() -> {
                 var bar = new Region();
                 bar.setMinHeight(60);
@@ -2600,7 +2625,7 @@ public class TextTouchTest {
             FxTestToolkit.runAndWait(() -> field.setText("Ada Lovelace"));
 
             open.run();
-            // Android's comes back once the text rests, see androidEditMenuComesBackAfterAScroll
+            // the menu comes back once the page rests, see editMenuAfterAScroll
             assertNull(FxTestToolkit.runAndWait(() -> {
                 scroll.setVvalue(0.02);
                 scroll.layout();
@@ -2626,9 +2651,9 @@ public class TextTouchTest {
         }
     }
 
-    // The S20's floating toolbar (Android 13) hides while the page moves and comes back
-    // above the selection once it rests, also after a drag that started beside the field. UIKit's edit menu the same
-    // (an earlier iPhone check found ours gone for good, UIKit's return from memory).
+    // The floating toolbar on the S20 (Android 13) hides while the page moves and comes back above the selection once
+    // the page rests. This also applies to a drag that starts beside the field. The menu on iOS does the same, but for
+    // UIKit this is from memory and was not checked.
     @FxTest
     public void editMenuAfterAScroll() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2639,7 +2664,7 @@ public class TextTouchTest {
                 box.setPadding(new Insets(150, 20, 20, 20));
                 box.setMinHeight(1200);
                 var pane = new ScrollPane(box);
-                // UIKit's keyboardDismissMode none, which these native captures had
+                // same as in the native captures, which used the keyboardDismissMode none in UIKit
                 InputTraits.setKeyboardDismissMode(pane, KeyboardDismissMode.NONE);
                 pane.setFitToWidth(true);
                 return pane;
@@ -2685,8 +2710,8 @@ public class TextTouchTest {
         }
     }
 
-    // UIKit's edit menu comes back only once the finger let go of the page, and only with the selection on the screen,
-    // else at the rest that brought it back
+    // The edit menu in UIKit only comes back after the finger lifts, and only if the selection is on the screen.
+    // Otherwise, it waits until the selection has been scrolled back into view and the page rests.
     @FxTest
     public void iosEditMenuAfterAScrollWaitsForTheLiftAndTheSelection() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -2696,7 +2721,7 @@ public class TextTouchTest {
             box.setPadding(new Insets(150, 20, 20, 20));
             box.setMinHeight(1200);
             var pane = new ScrollPane(box);
-            // UIKit's keyboardDismissMode none, which these native captures had
+            // same as in the native captures, which used the keyboardDismissMode none in UIKit
             InputTraits.setKeyboardDismissMode(pane, KeyboardDismissMode.NONE);
             pane.setFitToWidth(true);
             return pane;
@@ -2723,7 +2748,7 @@ public class TextTouchTest {
         awaitMenu();
         assertEquals(new IndexRange(4, 12), FxTestToolkit.runAndWait(field::getSelection), "back with the selection after the lift");
 
-        // the page scrolled the field out above its top and back
+        // scrolls the field out of view at the top and back again
         double range = FxTestToolkit.runAndWait(() -> 1200 - scroll.getViewportBounds().getHeight());
         FxTestToolkit.runAndWait(() -> {
             scroll.setVvalue(400 / range);
@@ -2739,8 +2764,9 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // Android's back ahead of the keyboard ends the selection at its end (TextInput in mobilefx-host), which
-    // takes the toolbar and the handles along and leaves the field focused, as TextView's onKeyPreIme does
+    // On Android, back first ends the selection before it closes the keyboard, and the caret goes to the end of the
+    // selection (TextInput in mobilefx-host). This also hides the toolbar and the handles, but the field keeps the
+    // focus, as with onKeyPreIme in TextView.
     @FxTest
     public void androidSelectionEndedByBackTakesTheMenuAndHandles() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -2765,8 +2791,9 @@ public class TextTouchTest {
         });
     }
 
-    // The host's editor has no selection to end in a read-only text or a field focused without the keyboard, so the
-    // app's back ends it, as TextView's first back ends its selection mode. iOS has no back of its own to end one
+    // The host can't end the selection of a read-only text, or of a focused field without an open keyboard. On Android
+    // the back action of the app ends it instead, like the first back in a TextView. On iOS the selection stays,
+    // because the platform has no back action that ends a selection.
     @FxTest
     public void backEndsTheSelectionTheHostDoesNotHave() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2796,7 +2823,7 @@ public class TextTouchTest {
                 assertFalse(root.back(), platform + " nothing left for the app's back");
             });
 
-            // also without the menu
+            // the same without an open menu
             select(field, 4, 12);
             assertEquals(android, FxTestToolkit.runAndWait(root::back), platform + " back without the menu");
             assertEquals(android ? new IndexRange(12, 12) : new IndexRange(4, 12), FxTestToolkit.runAndWait(field::getSelection),
@@ -2804,8 +2831,9 @@ public class TextTouchTest {
         }
     }
 
-    // UIKit's bar after a tap on the caret comes about 0.45 s after the finger went down and fades in:
-    // ours waits out the double tap, which selects the word without the caret's bar in between
+    // After a tap on the caret, the menu in UIKit fades in about 0.45 s after the finger went down. Here it waits
+    // until a double tap is no longer possible, so a double tap selects the word without showing the menu for the
+    // caret first.
     @FxTest
     public void iosCaretMenuWaitsOutADoubleTap() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -2829,7 +2857,7 @@ public class TextTouchTest {
         FxTestToolkit.runAndWait(() -> {
             FxTestToolkit.waitForIdle();
             assertEquals(1, textMenu().getOpacity());
-            // a tap elsewhere closes it
+            // a tap elsewhere closes the menu
             touch(scene, MouseEvent.MOUSE_PRESSED, new Point2D(150, 350));
             touch(scene, MouseEvent.MOUSE_RELEASED, new Point2D(150, 350));
             assertNull(textMenu());
@@ -2844,18 +2872,18 @@ public class TextTouchTest {
             fire(field, MouseEvent.MOUSE_PRESSED, caret);
             fire(field, MouseEvent.MOUSE_RELEASED, caret);
             assertEquals(new IndexRange(4, 12), field.getSelection(), "the word");
-            // the word's menu at once, fading in
+            // the menu for the word starts to fade in immediately
             assertEquals(0, textMenu().getOpacity(), "faint at first");
             FxTestToolkit.waitForIdle();
             assertEquals(1, textMenu().getOpacity());
         });
         assertEquals(List.of("Cut", "Copy", "Paste"), menuItems());
-        // the caret's bar does not come later either, which waits as long as a double tap may take
+        // the menu for the caret also does not show after the wait for a double tap is over
         FxTestToolkit.waitFor(Duration.millis(300));
         assertEquals(List.of("Cut", "Copy", "Paste"), menuItems());
     }
 
-    // The 300 ms were a PauseTransition, which pulsed in every frame while the field stood still
+    // The menu waits for 300 ms. The wait must not be a PauseTransition, because that causes a pulse in every frame.
     @FxTest
     public void iosCaretMenuWaitsWithoutPulsing() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -2865,13 +2893,13 @@ public class TextTouchTest {
         Pulses.waitUntilNoPulses(scene);
         focus(field, 4);
         tap(field, caret);
-        // before the caret's first blink, 500 ms after the focus
+        // short enough to end before the first blink of the caret, which is 500 ms after the focus
         int pulses = Pulses.countPulses(scene, Duration.millis(200));
         assertTrue(pulses <= 1, pulses + " pulses while the menu waits");
         awaitMenu();
     }
 
-    // Material's toolbar appears at once
+    // the toolbar in Material shows immediately
     @FxTest
     public void androidEditMenuDoesNotFade() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -2890,9 +2918,9 @@ public class TextTouchTest {
         });
     }
 
-    // UIKit's loupe of iOS 27: a capsule of 117 x 86 pt from the press of
-    // a knob on, risen out of the end's line, its middle on the dragged end and its lower edge 20.8 pt above the top of
-    // that line, which is in its middle
+    // The loupe in UIKit (iOS 27) is a capsule of 117 x 86 pt that shows as soon as a knob is pressed. It rises from
+    // the line and is centered over the dragged end, with the lower edge 20.8 pt above the top of the line. The
+    // dragged end is in the middle of the loupe.
     @FxTest
     public void iosMagnifierOverADraggedEnd() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -2930,7 +2958,7 @@ public class TextTouchTest {
             assertEquals(Nodes.getSceneBounds(text).getMinY() - 20.8, bounds.getMaxY(), 0.51, "above the line");
             assertEquals(86, ((Rectangle) lens.getChildrenUnmodifiable().get(0).getClip()).getArcWidth(), 0.01, "a capsule");
 
-            // the text again, larger, with the selection and the end's line in the lens's middle
+            // the lens shows a magnified copy of the text with the selection, and the dragged end is in the middle
             var copy = (Text) lens.lookup("Text");
             assertEquals("Ada Lovelace", copy.getText());
             assertEquals(text.getFont(), copy.getFont());
@@ -2951,7 +2979,7 @@ public class TextTouchTest {
         FxTestToolkit.runAndWait(() -> {
             var lens = lens(scene);
             var copy = (Text) lens.lookup("Text");
-            // with the finger
+            // the lens follows the finger
             touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(at(field, 11).getX() - at(field, 8).getX(), 6));
             FxTestToolkit.runLayoutPulse(scene);
             assertEquals(new IndexRange(4, 11), field.getSelection());
@@ -2971,9 +2999,9 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // UIKit's loupe of iOS 27: first seen on the line at a quarter of its size and faint, it rises to its
-    // place while it grows, half its width after 0.1 s, 90 % after 0.25 s, and its width alone past its own for a while.
-    // Android's Magnifier is at its place at once
+    // The loupe in UIKit (iOS 27) starts on the line, faint and at a quarter of the final size, and then rises and
+    // grows. It has half of the final width after 0.1 s and 90 % after 0.25 s. The width overshoots for a while, but
+    // the height does not. The Magnifier on Android shows immediately at the final position.
     @FxTest
     public void magnifierRisesFromTheLine() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -3042,8 +3070,8 @@ public class TextTouchTest {
         }
     }
 
-    // UIKit's loupe over a held finger: its middle on the finger's x, its lower edge 20.8 pt above the
-    // top of the caret's line, which is in it
+    // During a long press, the loupe in UIKit is centered over the finger. The lower edge is 20.8 pt above the top of
+    // the line with the caret, and the loupe shows this line.
     @FxTest
     public void iosMagnifierOverAHeldFinger() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -3085,7 +3113,7 @@ public class TextTouchTest {
             touch(scene, MouseEvent.MOUSE_DRAGGED, new Point2D(scene.getWidth() - 4, moved.getY()));
             FxTestToolkit.runLayoutPulse(scene);
             assertEquals(scene.getWidth(), drawn(lens).getMaxX(), 0.01, "kept inside the root");
-            // another gesture took the finger
+            // another gesture takes over
             Event.fireEvent(field, new Event(Gestures.CANCELED));
             assertNull(lens(scene), "gone with the gesture");
             touch(scene, MouseEvent.MOUSE_RELEASED, moved);
@@ -3107,8 +3135,9 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // UIKit's loupe on a UITextField of iOS 27: its lower edge stays 20.8 pt above the top of the line with
-    // the finger from 10 pt above the line's middle to 17 pt below, on a dragged end and under a held finger
+    // In a UITextField on iOS 27, the lower edge of the loupe stays 20.8 pt above the top of the line while the finger
+    // is between 10 pt above and 17 pt below the middle of the line. This is the same for a dragged handle and a long
+    // press.
     @FxTest
     public void iosMagnifierKeepsItsHeightAboveTheLine() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -3151,8 +3180,8 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // UIKit's loupe on a UITextField of iOS 27: in its place with the finger 20 to 200 pt above the line's
-    // middle, on a dragged end and under a held finger, and gone with it a line below the text
+    // In a UITextField on iOS 27, the loupe stays in place while the finger is 20 to 200 pt above the middle of the
+    // line. It hides when the finger is a line below the text. This is the same for a dragged handle and a long press.
     @FxTest
     public void iosMagnifierStaysWithTheFingerAboveTheText() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -3202,8 +3231,9 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // android.widget.Magnifier of Android 16: the held finger's box over a handle from its press
-    // on, on the handle's place in the text and not on the finger, with the highlight or the caret and no knob
+    // android.widget.Magnifier on Android 16 shows the same box for a handle as for a long press. It shows as soon as
+    // the handle is pressed, and it is centered over the position of the handle in the text instead of the finger. The
+    // box contains the highlight or the caret, but no knob.
     @FxTest
     public void androidMagnifierOverADraggedHandle() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -3232,7 +3262,7 @@ public class TextTouchTest {
             assertFalse(((Path) lens.lookup(".highlight")).getElements().isEmpty(), "the highlight");
             assertTrue(((Path) lens.lookup(".caret")).getElements().isEmpty(), "no caret in a selection");
             assertTrue(lens.lookupAll(".knob").isEmpty(), "nor a knob");
-            // the finger goes on past the end of the text and off the line
+            // the finger moves past the end of the text and below the line
             Point2D moved = grab.add(at(field, 12).getX() - at(field, 8).getX() + 60, 12);
             touch(scene, MouseEvent.MOUSE_DRAGGED, moved);
             FxTestToolkit.runLayoutPulse(scene);
@@ -3274,9 +3304,10 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // android.widget.Magnifier on the S20: 100 x 48 dp over a held finger, on its x and 19 dp
-    // above the middle of the line, at once. On the S20 and the Android 16 phone none while the finger holds still and
-    // none over the empty space after the text, ours from the finger's first move on.
+    // During a long press on the S20, android.widget.Magnifier is a box of 100 x 48 dp that is centered over the
+    // finger and 19 dp above the middle of the line. It shows without an animation. On the S20 and the Android 16
+    // phone it does not show while the finger holds still, or over the empty space after the text. Here it shows with
+    // the first move.
     @FxTest
     public void androidMagnifierOverAHeldFinger() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -3325,7 +3356,7 @@ public class TextTouchTest {
             FxTestToolkit.runLayoutPulse(scene);
             assertEquals(moved.getX(), drawn(lens).getCenterX(), 1, "with the finger sideways");
             assertEquals(line - 19, drawn(lens).getMaxY(), 1, "on the line");
-            // it stays over a finger that rests after its move, and goes over the empty space after the text
+            // the lens stays when the finger rests after a move, but hides over the empty space after the text
             touch(scene, MouseEvent.MOUSE_DRAGGED, moved.add(0.5, 0));
             assertSame(lens, lens(scene), "over the finger that rests again");
             Point2D beside = at(field, 12).add(60, 3);
@@ -3341,7 +3372,7 @@ public class TextTouchTest {
         });
         hidePopups();
 
-        // a long press on the empty space after the text puts the caret at its end
+        // a long press on the empty space after the text puts the caret at the end of the text
         focus(field, 0);
         Point2D after = at(field, 12).add(60, 3);
         FxTestToolkit.runAndWait(() -> touch(scene, MouseEvent.MOUSE_PRESSED, after));
@@ -3356,7 +3387,8 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // a field right under the status bar has the lens below it, over the line, as Android's Magnifier in its window
+    // If a field is right below the status bar, the lens stays below the status bar and covers the line. The Magnifier
+    // on Android stays inside the window in the same way.
     @FxTest
     public void magnifierStaysBelowTheStatusBar() throws Exception {
         FxTestToolkit.runAndWait(() -> SystemServices.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(30, 0, 0, 0))));
@@ -3388,7 +3420,7 @@ public class TextTouchTest {
         }
     }
 
-    // the lens is on a layer of the root: a text control without one edits as before
+    // The lens is on a layer of the root. Without a root there is no lens, but text editing still works.
     @FxTest
     public void noMagnifierWithoutARoot() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -3405,19 +3437,21 @@ public class TextTouchTest {
         }
     }
 
-    // UITextField and UITextView of iOS 27: a tap puts the caret on the start of the word in its first 12 to
-    // 16 pt and on its end otherwise, on the space before a word on that word's start, and never inside a word
+    // In UITextField and UITextView on iOS 27, a tap never puts the caret inside a word. A tap on the first 12 to 16
+    // pt of a word puts it at the start of the word, and a tap on the rest puts it at the end. A tap on a space puts
+    // it at the start of the next word.
     @FxTest
     public void iosTapPutsTheCaretOnAWordsEnd() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace, I wrote"));
         show(MobileOs.IOS, field);
         focus(field, 0);
-        // {from the start of the character at, px, caret}, each tap far from the one before, which makes no double tap
+        // {index of a character, tap in px from the start of the character, expected caret}. Every tap is far away
+        // from the tap before, so there are no double taps.
         int[][] taps = {
                 {4, 5, 4}, {16, 5, 16}, {0, 4, 0}, {16, 20, 21}, {4, 17, 12}, {0, 17, 3}, {8, 0, 12}, {2, 3, 3}, {11, 3, 12},
                 // the space before Lovelace
                 {3, 2, 4},
-                // a mark and a short word, halved
+                // punctuation and short words are split in the middle
                 {12, 1, 12}, {4, 11, 4}, {12, 3, 13}, {0, 10, 0}, {14, 1, 14}, {5, 0, 4}, {14, 3, 15},
         };
         for (int[] tap : taps) {
@@ -3429,7 +3463,7 @@ public class TextTouchTest {
         tap(field, at(field, 21).add(60, 0));
         assertEquals(21, FxTestToolkit.runAndWait(field::getCaretPosition), "the end of the text");
 
-        // a mouse keeps the character, as a finger does on Android and in a password
+        // a mouse puts the caret at the exact character, and so does a finger on Android or in a password
         FxTestToolkit.runAndWait(() -> {
             Point2D point = at(field, 9);
             click(field, MouseEvent.MOUSE_PRESSED, point);
@@ -3490,18 +3524,18 @@ public class TextTouchTest {
         FxTestToolkit.waitForEvents();
     }
 
-    // the handle of the focused control, on the root's layer or below the control
+    // the visible handle of the focused control
     private static Node shownHandle(Scene scene, String end) {
         return scene.getRoot().lookupAll(".text-handle." + end).stream().filter(Node::isVisible).findFirst().orElseThrow();
     }
 
-    // the lens over the text, null while it is hidden
+    // the lens over the text, or null while the lens is hidden
     private static Region lens(Scene scene) {
         var lenses = ((MobileRoot) scene.getRoot()).getLayer(MobileRoot.Layer.MAGNIFIER).getNodes();
         return lenses.isEmpty() || !lenses.get(0).isVisible() ? null : (Region) lenses.get(0);
     }
 
-    // the lens as it is drawn in its layer, without its shadow
+    // the bounds of the lens as drawn, without the shadow
     private static Bounds drawn(Region lens) {
         double width = lens.getWidth() * lens.getScaleX();
         double height = lens.getHeight() * lens.getScaleY();
@@ -3509,7 +3543,7 @@ public class TextTouchTest {
                 lens.getLayoutY() + lens.getTranslateY() + (lens.getHeight() - height) / 2, width, height);
     }
 
-    // a page that counts its layouts
+    // a page that counts how often it gets laid out
     private static final class Counting extends VBox {
 
         Counting(Node... children) {
@@ -3538,7 +3572,7 @@ public class TextTouchTest {
         FxTestToolkit.waitForEvents();
     }
 
-    // held until the long press took the finger
+    // holds a finger down for the duration of a long press
     private static void longPress(TextInputControl control, int index) throws Exception {
         Point2D point = at(control, index);
         FxTestToolkit.runAndWait(() -> fire(control, MouseEvent.MOUSE_PRESSED, point));
@@ -3546,7 +3580,8 @@ public class TextTouchTest {
         FxTestToolkit.waitForEvents();
     }
 
-    // the double tap's clock of the control's touch, the test's from now on, which leaves the window only when moved on
+    // Replaces the clock that detects double taps with the returned value. The time stands still until the test
+    // changes the value, so taps at the same place keep counting as double taps.
     private static long[] clock(TextInputControl control) {
         long[] nanos = {0};
         FxTestToolkit.runAndWait(() -> {
@@ -3578,7 +3613,7 @@ public class TextTouchTest {
         FxTestToolkit.waitForEvents();
     }
 
-    // takes the handle by its knob and moves it by as much as from one end to the other
+    // drags the touch target of the handle by the distance between the two points
     private static void dragHandle(TextInputControl control, String end, Point2D from, Point2D to) {
         FxTestToolkit.runAndWait(() -> {
             var handle = control.getScene().getRoot().lookup(".text-handle." + end);
@@ -3594,8 +3629,8 @@ public class TextTouchTest {
         FxTestToolkit.waitForEvents();
     }
 
-    // the click the scene makes of a press and release on the node, up to a filter on the scene like the
-    // keyboard bridge's, which brings the keyboard back
+    // Whether the click after a press and release reaches a filter on the scene. The keyboard bridge uses such a
+    // filter to open the keyboard again.
     private static boolean clickReachesScene(Node target, Point2D scene) {
         return FxTestToolkit.runAndWait(() -> {
             var reached = new boolean[1];
@@ -3610,7 +3645,7 @@ public class TextTouchTest {
         });
     }
 
-    // the menu's bar, in its Popup or on a root's menu layer, null while it is hidden
+    // the bar of the edit menu in a Popup or on the menu layer of a root, or null while the menu is hidden
     private static Node textMenu() {
         for (Window window : Window.getWindows()) {
             if (window.isShowing() && window.getScene() != null && window.getScene().getRoot().lookup(".text-menu") instanceof Node bar) {
@@ -3620,7 +3655,8 @@ public class TextTouchTest {
         return null;
     }
 
-    // the menu's items, Android's overflow button as "more", none while it is hidden
+    // The visible items of the edit menu, or an empty list while the menu is hidden. The overflow button on Android is
+    // listed as "more".
     private static List<String> menuItems() {
         FxTestToolkit.waitForEvents();
         return FxTestToolkit.runAndWait(() -> textMenu() instanceof Parent bar ? bar.getChildrenUnmodifiable().stream()
@@ -3629,10 +3665,10 @@ public class TextTouchTest {
                 .toList() : List.<String>of());
     }
 
-    // until the menu shows, e.g. iOS's after a tap on the caret, which waits out a double tap
+    // Waits until the menu shows. For example, after a tap on the caret iOS first waits for a possible double tap.
     private static void awaitMenu() throws Exception {
         FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> textMenu() != null));
-        // placed after the layout of the pulse that shows it
+        // the menu gets its position after the layout of the pulse in which it shows
         FxTestToolkit.waitForEvents();
     }
 
@@ -3655,7 +3691,8 @@ public class TextTouchTest {
         tap(item, FxTestToolkit.runAndWait(() -> center(item)));
     }
 
-    // the leading edge of the character on its line, or the trailing edge of the last one, in the scene
+    // The point in the scene at the leading edge of a character and in the middle of the line. An index at the end of
+    // the text returns the trailing edge of the last character.
     private static Point2D at(TextInputControl control, int index) {
         return FxTestToolkit.runAndWait(() -> {
             int length = control.getLength();
@@ -3675,7 +3712,7 @@ public class TextTouchTest {
         return node.localToScene(bounds.getCenterX(), bounds.getCenterY());
     }
 
-    // synthesized, as JavaFX makes them from touch, picked on the node
+    // fires a mouse event on the node that is marked as synthesized, like the ones that JavaFX creates from touch
     private static void fire(Node target, EventType<MouseEvent> type, Point2D scene) {
         double x = scene.getX(), y = scene.getY();
         var window = target.getScene().getWindow();
@@ -3686,7 +3723,7 @@ public class TextTouchTest {
                 new PickResult(target, x, y)));
     }
 
-    // a mouse's, not made from a touch
+    // fires an event from a real mouse, which is not synthesized from touch
     private static void click(Node target, EventType<MouseEvent> type, Point2D scene) {
         double x = scene.getX(), y = scene.getY();
         var window = target.getScene().getWindow();
@@ -3695,7 +3732,7 @@ public class TextTouchTest {
                 new PickResult(target, x, y)));
     }
 
-    // a finger's, picked by the scene as the glass sends it
+    // sends a finger event through the scene like glass does, so the scene picks the target
     private static void touch(Scene scene, EventType<MouseEvent> type, Point2D at) {
         if (type == MouseEvent.MOUSE_PRESSED) {
             FakeTouch.press(scene, at.getX(), at.getY());
@@ -3738,7 +3775,7 @@ public class TextTouchTest {
         return scene;
     }
 
-    // as the root of an app, with the text handles' layer
+    // shows the content in a MobileRoot like in an app, which adds the layer for the text handles
     private static Scene showInRoot(MobileOs platform, Node content) throws Exception {
         return showInRoot(platform, content, WIDTH);
     }
@@ -3750,18 +3787,19 @@ public class TextTouchTest {
             created.getPreferences().setColorScheme(ColorScheme.LIGHT);
             return created;
         }, width, 400);
-        // after the show, where MobileTheme sets the platform's once a test before installed it
+        // Set after the scene is shown. If an earlier test installed MobileTheme, the theme sets the preference of the
+        // platform when the scene shows.
         FxTestToolkit.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
         FxTestToolkit.waitForEvents();
         return scene;
     }
 
     private static String saved;
-    // [px] a phone's width, the S20's 360 dp, where Android's four edit items fit in the row
+    // [px] the width of the S20 (360 dp), so all four items of the edit menu on Android fit in one row
     private static final double WIDTH = 360;
-    // past the 300 ms from one tap of a double tap to the next
+    // longer than the 300 ms that a double tap may take from one tap to the next
     private static final long LATER_TAP_NANOS = 400_000_000L;
-    // [px] the keyboard's cover of the 400 px scene
+    // [px] how much of the scene is covered by the keyboard, out of 400 px
     private static final double KEYBOARD = 150;
 
 }

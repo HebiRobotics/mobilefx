@@ -10,9 +10,9 @@ import javafx.scene.input.MouseEvent;
 import java.util.List;
 
 /**
- * For a node that takes an input method's text and tells nobody what it has: the keyboard edits
- * what was typed since the node got the focus or was last tapped, and the node gets the difference
- * as backspace keys and committed text. The keyboard knows nothing of the text around it.
+ * Editable text for a node that handles input method events but does not report its text. The keyboard edits what was
+ * typed since the node received the focus or was last tapped. The node receives the differences as backspace keys and
+ * committed text. The keyboard does not know the text around it.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -38,7 +38,7 @@ final class TypedText implements EditableText {
         return typed.length();
     }
 
-    // The node's caret stays behind what was typed
+    // The caret of the node always stays behind the typed text
     @Override
     public void select(int start, int end) {
     }
@@ -71,7 +71,7 @@ final class TypedText implements EditableText {
     private String typed = "";
     private Runnable listener;
 
-    // the caret may be anywhere now
+    // a tap may have moved the caret, so the typed text is no longer in front of it
     private final EventHandler<MouseEvent> tapped = event -> {
         if (!typed.isEmpty()) {
             typed = "";

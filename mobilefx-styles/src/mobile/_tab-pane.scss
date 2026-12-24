@@ -1,10 +1,12 @@
-// TabPane through IndicatorTabPaneSkin, whose indicator slides to the selected tab. Material 3's primary
-// tabs on Android: 48 dp tall with the label centered, a 3 dp indicator in the accent under the selected
-// label, rounded on top and at least 24 dp wide, a divider under the row and a ripple on press, the secondary
-// tabs with the style class secondary, a scrollable row with Compose's padding at its ends. iOS has no
-// tab strip inside a page, the tabs look like its segmented control (the -color-segment-* values and the
-// sizes of _segmented-control.scss): a gray track with a raised indicator over the whole tab, a pressed
-// tab dims. The track and the indicator are -color-tab-track and -color-tab-indicator.
+// TabPane with IndicatorTabPaneSkin, whose indicator slides to the selected tab.
+// Android: the primary tabs of Material 3, 48 dp tall with a centered label. The indicator in the accent color is below
+// the selected label, 3 dp high, at least 24 dp wide, and rounded at the top. There is a divider below the row, and a
+// press shows a ripple. The style class secondary switches to the secondary tabs. A scrollable row has the padding of
+// Compose at both ends.
+// iOS: there is no tab strip inside of a page, so the tabs look like the segmented control (the -color-segment-* values
+// and the sizes of _segmented-control.scss). A gray track has a raised indicator over the whole tab, and a pressed tab
+// dims.
+// The track and the indicator are -color-tab-track and -color-tab-indicator.
 @use "type" as *;
 @use "segmented-control-base" as segment;
 
@@ -13,32 +15,33 @@
 $ios: platform.$ios;
 $height: 48px !default;
 $padding-x: 16px !default;
-// label for under the label's text, tab for over the whole tab
+// label is below the text of the label, and tab is over the whole tab
 $indicator: label !default;
 $indicator-height: 3px !default;
 $indicator-min-width: 24px !default;
 $indicator-radius: 3px 3px 0 0 !default;
-// a label's indicator is drawn this far inside both ends of the label, which the minimum width includes
+// the inset of the indicator from both ends of the label. The minimum width includes it.
 $indicator-label-inset: 0 !default;
-// how far a label's indicator reaches below the header area, whose rectangular clip hides its bottom corners
+// how far the indicator below a label extends past the bottom of the header area. The rectangular clip of the area
+// hides the bottom corners.
 $indicator-overhang: 0 !default;
-// between the track's edge and the indicator
+// between the edge of the track and the indicator
 $inset: 0 !default;
 $radius: 0 !default;
 $divider: 1px !default;
 $header-padding: 0 !default;
-// fixed for tabs that share the header's width, scrollable for each as wide as its label
+// with fixed the tabs share the width of the header, and with scrollable each tab is as wide as the label
 $mode: scrollable !default;
-// Android's scrollable row: the padding at both of its ends and a tab's minimum width with its padding
+// the scrollable row on Android: the padding at both ends, and the minimum width of a tab including the padding
 $scrollable-edge-padding: 0 !default;
 $scrollable-min-width: 0 !default;
-// Android's secondary tabs (the style class "secondary"): the indicator under the whole tab
+// the secondary tabs on Android (style class "secondary"), with the indicator below the whole tab
 $secondary-indicator-height: 3px !default;
-// iOS, as the segmented control's
+// on iOS, same as in the segmented control
 $indicator-shadow-radius: 8 !default;
 $indicator-shadow-offset-y: 3 !default;
 $selected-font-weight: bold !default;
-// the segmented control's track and indicator by default
+// the default is the track and the indicator of the segmented control
 $color-track: segment.$color-bg !default;
 $color-indicator: segment.$color-bg-selected !default;
 
@@ -104,7 +107,7 @@ $color-indicator: segment.$color-bg-selected !default;
         -fx-background-radius: $radius - $inset;
       }
 
-      // UIKit dims only the others
+      // UIKit only dims tabs that are not selected
       &:selected:pressed {
         -fx-background-color: transparent;
       }
@@ -115,7 +118,7 @@ $color-indicator: segment.$color-bg-selected !default;
     }
   }
 } @else {
-  // the selected label in the text's color, the indicator square under the whole tab
+  // the selected label has the color of the text, and the indicator is square and below the whole tab
   .tab-pane.secondary {
     -mobile-tab-indicator: underline;
     -color-tab-fg-selected: -color-on-surface;
@@ -127,10 +130,10 @@ $color-indicator: segment.$color-bg-selected !default;
     }
   }
 
-  // Compose's Tab has no disabled colors, it passes enabled to selectable alone (androidx 0fdef378, Tab.kt:234-266),
-  // so a disabled tab draws as an enabled one
+  // Tab in Compose has no disabled colors and only passes enabled to selectable (androidx 0fdef378, Tab.kt:234-266), so
+  // a disabled tab looks like an enabled one.
 
-  // Material 3's pressed state layer of 10 % in the label's color
+  // the state layer of Material 3 for a press, 10 % of the label color
   .tab-pane > .tab-header-area > .ripple {
     -fx-opacity: 0;
 

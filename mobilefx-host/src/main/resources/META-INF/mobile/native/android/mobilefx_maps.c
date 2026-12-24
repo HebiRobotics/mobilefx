@@ -103,7 +103,7 @@ void mobilefx_maps_set_description(int viewId, const char *text) {
             text);
 }
 
-// markers: called by MapView.addMarker0, at the index of the map's markers, the first lowest
+// markers: called by MapView.addMarker0. The index is the position in the markers of the map, and 0 is the lowest.
 void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double longitude, int index) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "addMarker", "(IIDDI)V", (jint) viewId, (jint) marker,
             (jdouble) latitude, (jdouble) longitude, (jint) index);
@@ -114,7 +114,7 @@ void mobilefx_maps_remove_marker(int viewId, int marker) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "removeMarker", "(II)V", (jint) viewId, (jint) marker);
 }
 
-// Called by MapView.selectMarker0: opens the marker's info window, 0 closes the open one
+// Called by MapView.selectMarker0. Opens the info window of the marker, and 0 closes the open one
 void mobilefx_maps_select_marker(int viewId, int marker) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "selectMarker", "(II)V", (jint) viewId, (jint) marker);
 }
@@ -131,8 +131,8 @@ void mobilefx_maps_set_marker_text(int viewId, int marker, int property, const c
             (jint) marker, (jint) property, text);
 }
 
-// shapes: called by MapView.addShape0, kind 0 polyline, 1 polygon, 2 circle at the index of
-// the map's shapes, the first lowest
+// shapes: called by MapView.addShape0. The kind is 0 polyline, 1 polygon, or 2 circle. The index is the position in the
+// shapes of the map, and 0 is the lowest.
 void mobilefx_maps_add_shape(int viewId, int shape, int kind, int index) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "addShape", "(IIII)V", (jint) viewId, (jint) shape,
             (jint) kind, (jint) index);
@@ -143,8 +143,8 @@ void mobilefx_maps_remove_shape(int viewId, int shape) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "removeShape", "(II)V", (jint) viewId, (jint) shape);
 }
 
-// Called by MapView.setShapePoints0: latitude, longitude pairs [deg] of all rings in a row,
-// ringSizes[r] points in ring r, copied before it returns
+// Called by MapView.setShapePoints0 with latitude and longitude pairs [deg] of all rings in a row, and ringSizes[r]
+// points in ring r. The arrays are copied before it returns.
 void mobilefx_maps_set_shape_points(int viewId, int shape, const double *latLon, const int *ringSizes, int rings) {
     int attached;
     jmethodID method;
@@ -189,7 +189,8 @@ void mobilefx_maps_set_shape_style(int viewId, int shape, int stroke, double str
             (jint) stroke, (jdouble) strokeWidth, (jint) fill);
 }
 
-// Called by MapView.addIcon0: the pixels are copied before it returns, scale of them per scene px
+// Called by MapView.addIcon0. The pixels are copied before it returns, and the scale is the number of pixels per scene
+// px.
 void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width, int height, double scale) {
     int attached;
     jmethodID method;
@@ -212,8 +213,8 @@ void mobilefx_maps_remove_icon(int viewId, int icon) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "removeIcon", "(II)V", (jint) viewId, (jint) icon);
 }
 
-// The camera of the map read back on the UI thread: 0 move started, 1 move, 2 idle, 3 a move applied, with the last
-// move's sequence and the 16 numbers of the corners, none without them
+// The camera of the map, read back on the UI thread: 0 move started, 1 move, 2 idle, 3 a move applied. It comes with
+// the sequence of the last move and the 16 numbers of the corners, or null without corners.
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeCamera(
         JNIEnv *env, jclass type, jlong handle, jint kind, jdouble latitude, jdouble longitude, jdouble zoom,
         jdouble bearing, jdouble tilt, jboolean gesture, jlong sequence, jdoubleArray corners) {
@@ -241,7 +242,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativePr
     onPress(thread, (void *) (intptr_t) handle, kind, latitude, longitude);
 }
 
-// The close's last step: the image releases the handle, and no upcall passes it after this
+// The last step of a close, where the image releases the handle. No upcall passes the handle after this
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeUnregister(
         JNIEnv *env, jclass type, jlong handle) {
     void *thread = mobile_platform_thread();
@@ -275,7 +276,8 @@ void mobilefx_maps_snapshot(int viewId, int64_t request) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "requestSnapshot", "(IJ)V", (jint) viewId, (jlong) request);
 }
 
-// The numbers that answer a query on the UI thread, none for null, released after the image copied them
+// The numbers that answer a query on the UI thread, or null for no answer. They are released after the image has copied
+// them.
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeQuery(
         JNIEnv *env, jclass type, jlong handle, jlong request, jdoubleArray values) {
     void *thread = mobile_platform_thread();
@@ -292,7 +294,8 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeQu
     (*env)->ReleaseDoubleArrayElements(env, values, numbers, JNI_ABORT);
 }
 
-// The ARGB pixels of a snapshot on the UI thread, none for null, released after the image copied them
+// The ARGB pixels of a snapshot on the UI thread, or null for no answer. They are released after the image has copied
+// them.
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeSnapshot(
         JNIEnv *env, jclass type, jlong handle, jlong request, jintArray pixels, jint width, jint height) {
     void *thread = mobile_platform_thread();
@@ -308,7 +311,8 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeSn
     (*env)->ReleaseIntArrayElements(env, pixels, argb, JNI_ABORT);
 }
 
-// A tap or drag of a marker on the UI thread: 0 clicked, 1 drag started, 2 drag, 3 drag ended
+// A tap, drag, or deselection of a marker on the UI thread: 0 clicked, 1 drag started, 2 drag, 3 drag ended, 4
+// deselected
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeMarker(
         JNIEnv *env, jclass type, jlong handle, jint kind, jint marker, jdouble latitude, jdouble longitude) {
     void *thread = mobile_platform_thread();

@@ -1,8 +1,9 @@
 package us.hebi.mobilefx.controls;
 
 /**
- * The size of a {@link TextRole} at the system's text size. On iOS it follows Dynamic Type per text style and content
- * size category. On Android it follows the nonlinear font scaling as Compose applies it.
+ * Computes the font size of a {@link TextRole} for the text size of the system. On iOS the sizes follow the Dynamic
+ * Type tables, which have a size for each text style and content size category. On Android they follow the nonlinear
+ * font scaling that Compose applies.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -10,8 +11,8 @@ package us.hebi.mobilefx.controls;
 final class FontScaleTables {
 
     /**
-     * @param scale Configuration.fontScale on Android, Body's size over 17 on iOS
-     *              ([UIFont preferredFontForTextStyle:UIFontTextStyleBody].pointSize / 17)
+     * @param scale Configuration.fontScale on Android. On iOS it is the size of the Body style divided by 17 ([UIFont
+     *              preferredFontForTextStyle:UIFontTextStyleBody].pointSize / 17).
      */
     static double computeFontSize(MobileOs platform, TextRole role, double scale) {
         return switch (platform) {
@@ -22,14 +23,17 @@ final class FontScaleTables {
     }
 
     /**
-     * Whether the iOS text size is one of the accessibility sizes, AX1 and up, as
-     * UIContentSizeCategory.isAccessibilityCategory
+     * Whether the iOS text size is one of the accessibility sizes (AX1 and larger). Similar to
+     * UIContentSizeCategory.isAccessibilityCategory.
      */
     static boolean isAccessibilityCategory(double scale) {
         return scale * IosStyle.BODY.pt[LARGE] > IosStyle.BODY.pt[XXX_LARGE];
     }
 
-    /** Whether the iOS text size is AX3 or larger, where UIKit's valueCell puts the value under the title */
+    /**
+     * Whether the iOS text size is AX3 or larger. At these sizes the valueCell in UIKit shows the value below the
+     * title.
+     */
     static boolean isAx3OrLarger(double scale) {
         return scale * IosStyle.BODY.pt[LARGE] >= IosStyle.BODY.pt[AX3];
     }
@@ -95,11 +99,15 @@ final class FontScaleTables {
     }
 
     private static final int LARGE = 3;
-    // xxxLarge, the last size before AX1: iOS has no Body between its 23 pt and AX1's 28
+    // xxxLarge is the last size before AX1. The Body style has 23 pt at xxxLarge and 28 pt at AX1, with nothing in
+    // between.
     private static final int XXX_LARGE = 6;
     private static final int AX3 = 9;
 
-    /** pt per content size category xSmall, Small, Medium, Large, xLarge, xxLarge, xxxLarge, AX1-AX5 */
+    /**
+     * Sizes in pt for the content size categories xSmall, Small, Medium, Large, xLarge, xxLarge, xxxLarge, and AX1 to
+     * AX5
+     */
     enum IosStyle {
 
         // Apple HIG Typography JSON, iOS/iPadOS Dynamic Type sizes
@@ -141,18 +149,21 @@ final class FontScaleTables {
 
     }
 
-    /** pt of a symbol that UIKit sizes on its own, at the Body sizes of the categories it was measured at (iOS 27 simulator) */
+    /**
+     * Sizes in pt of symbols that UIKit scales separately from the text. Each symbol has the Body sizes of the
+     * categories in which it was measured (iOS 27 simulator), and the size of the symbol in each of them.
+     */
     enum IosSymbol {
 
-        // UIListContentConfiguration's image at xSmall, Large, xxxLarge, AX1, AX3 and AX5
+        // the image of UIListContentConfiguration at xSmall, Large, xxxLarge, AX1, AX3, and AX5
         LIST_IMAGE(new int[]{14, 17, 23, 28, 40, 53}, 23.3, 28, 37.7, 36.3, 41, 54.3),
-        // UISearchTextField's magnifier and clear button at Large, AX1 and AX5
+        // the magnifier and the clear button of UISearchTextField at Large, AX1, and AX5
         SEARCH(new int[]{17, 28, 53}, 20.7, 33, 50),
         SEARCH_CLEAR(new int[]{17, 28, 53}, 20, 33, 49.7),
-        // UITableViewCell's checkmark and detail button accessories at Large, AX3 and AX5
+        // the checkmark and detail button accessories of UITableViewCell at Large, AX3, and AX5
         CHECKMARK(new int[]{17, 40, 53}, 19, 36, 48),
         DETAIL(new int[]{17, 40, 53}, 25.7, 37, 49.3),
-        // UIButton(type: .close)'s xmark at Large, AX3 and AX5
+        // the xmark of UIButton(type: .close) at Large, AX3, and AX5
         CLOSE(new int[]{17, 40, 53}, 17, 39.67, 52.67);
 
         IosSymbol(int[] body, double... pt) {

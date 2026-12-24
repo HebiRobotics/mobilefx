@@ -4,7 +4,7 @@ import javafx.scene.Node;
 import javafx.scene.shape.Circle;
 
 /**
- * An app's own icon set, which the controls take next to the built-in one
+ * Icon set of an app, which the controls accept in addition to the built-in one
  *
  * @author Florian Enner
  * @since 14 Oct 2026

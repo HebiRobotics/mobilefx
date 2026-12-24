@@ -28,9 +28,9 @@ import us.hebi.mobilefx.testing.FakeTouch;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Dialogs and snackbars page as the phone scrolls it: its buttons show their dialogs over the page on the sampler's root,
- * and a dialog that closes leaves the page where it is. And the overlays that demos open with them on the window's
- * root, at the demo's width, and the page's sheet with content of its own.
+ * The buttons of the "Dialogs and snackbars" page show their dialogs over the page on the root of the sampler. The page
+ * stays where it is scrolled when a dialog closes. The overlays of the demos show on the root of the window, at the
+ * width of the demo. A sheet can also show custom content.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -54,23 +54,23 @@ public class OverlaysPageTest {
                 created.setFitToWidth(true);
                 return created;
             });
-            // the sampler's root around its scrolling page
+            // the root of the sampler around a scrolling page
             var root = FxTestToolkit.runAndWait(() -> new MobileRoot(scroll));
             FxTestToolkit.showScene(() -> {
                 var scene = new Scene(root);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 393, 600);
-            // after the show, a theme that another test class installed sets the scene's preference when it shows
+            // after the show, because a theme from another test class sets the scene preference when the scene shows
             FxTestToolkit.runAndWait(() -> scroll.getScene().getPreferences().setReducedMotion(true));
             FxTestToolkit.waitForEvents();
             FxTestToolkit.runAndWait(() -> scroll.setVvalue(1));
             FxTestToolkit.waitForEvents();
-            // the page's own sample of a dialog, which stays where it is
+            // the dialog sample on the page, which stays where it is
             var sample = FxTestToolkit.runAndWait(() -> (Region) content.lookup(".dialog-pane"));
             double sampleHeight = FxTestToolkit.runAndWait(sample::getHeight);
 
-            // the page's two buttons, scrolled up to from the end, which show over the page and not in it
+            // the two buttons are scrolled into view from the end of the page, and their dialogs show over the page
             for (String button : new String[]{"Open an alert", "Open a dialog", "Open an alert"}) {
                 String at = platform + " " + button;
                 FxTestToolkit.runAndWait(() -> Scrolling.reveal(scroll, Find.byText(content, button)));
@@ -98,8 +98,8 @@ public class OverlaysPageTest {
         }
     }
 
-    // the page's sample of a dialog at the largest text size takes the height that the page gives it, which on iOS grew
-    // over the buttons below it
+    // At the largest text size, the dialog sample on the page is as tall as its content needs. On iOS it grew over the
+    // buttons below it.
     @Test
     public void sampleDialogKeepsItsHeightAtTheLargestTextSize() throws Exception {
         var host = FxTestToolkit.runAndWait(FakeHost::install);
@@ -133,7 +133,7 @@ public class OverlaysPageTest {
         }
     }
 
-    // a sheet with the app's own content, chips to filter by, opened from the page in the sampler
+    // a sheet with app content (chips to filter by), opened from the page in the sampler
     @Test
     public void aSheetShowsItsOwnContent() throws Exception {
         FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
@@ -166,8 +166,8 @@ public class OverlaysPageTest {
         }
     }
 
-    // the demos' overlays, as they open with the demo or from a button, show on the window's root above the demo, not in
-    // its shell
+    // The overlays of the demos show on the root of the window, above the shell of the demo. They open together with
+    // the demo or from a button.
     @Test
     public void demosShowTheirOverlaysOnTheRoot() {
         String[][] pages = {{"Stacked overlays", ".side-sheet", "Side sheet"}, {"Popover compact", ".overlay .popover-sheet", null}};
@@ -185,7 +185,7 @@ public class OverlaysPageTest {
                     root.layout();
                     FakeTouch.tap(Find.byText(shell, page[2]));
                 }
-                // a sheet's content has its parent once the scroll pane has its skin
+                // the content of a sheet has its parent once the scroll pane has its skin
                 root.applyCss();
                 assertNotNull(root.lookup(page[1]), page[0] + " on the root");
                 assertNull(shell.lookup(page[1]), page[0] + " not in the shell");
@@ -193,7 +193,7 @@ public class OverlaysPageTest {
         }
     }
 
-    // the dialogs page's popover at a tablet's width, a bubble on the root over the page on both platforms
+    // at the width of a tablet, the popover of the dialogs page is a bubble on the root over the page on both platforms
     @Test
     public void dialogsPagePopoverIsABubbleOnATablet() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -225,7 +225,7 @@ public class OverlaysPageTest {
         throw new IllegalStateException(node + " scrolls in no ScrollPane");
     }
 
-    // Cancel of the dialog that shows, whatever the JVM's language calls it
+    // the Cancel button of the open dialog, whatever its text is in the language of the JVM
     private static Button dismissing(Node content) {
         return content.lookup(".scene-dialog").lookupAll(".button").stream().map(Button.class::cast)
                 .filter(button -> ButtonBar.getButtonData(button) == ButtonBar.ButtonData.CANCEL_CLOSE).findFirst().orElseThrow();

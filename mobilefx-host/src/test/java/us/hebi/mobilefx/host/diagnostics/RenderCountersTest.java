@@ -22,7 +22,7 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Events go to the innermost rendering node, per frame and with the node's path and flags
+ * Events are counted per frame for the innermost rendering node, and reported with the path and the flags of the node
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -133,7 +133,7 @@ public class RenderCountersTest {
 
     @Test
     public void declaresTheCallbackMethods() throws Exception {
-        // jfx-static-feature RenderHooks.Target_RenderCallback
+        // has to match RenderHooks.Target_RenderCallback in jfx-static-feature
         Method[] methods = {
                 RenderCounters.class.getDeclaredMethod("isEnabled"),
                 RenderCounters.class.getDeclaredMethod("enter", NGNode.class),

@@ -8,8 +8,8 @@ import java.util.function.IntSupplier;
 import java.util.function.LongToIntFunction;
 
 /**
- * A permission that a service needs, either through its own natives or as Android runtime
- * permissions. The service picks the one for the system it runs on.
+ * A permission that a service needs, either through native code of the service or as Android runtime permissions. The
+ * service picks the one for the system it runs on.
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -17,9 +17,11 @@ import java.util.function.LongToIntFunction;
 public final class MobilePermission {
 
     /**
-     * Android runtime permissions by manifest name, which the app's manifest has to list as well (a
-     * module's META-INF/mobile/android/manifest.xml does that). GRANTED when all are granted, otherwise BLOCKED if
-     * any is blocked, else DENIED. GRANTED on iOS and the desktop, which have no runtime permissions
+     * Android runtime permissions by manifest name. The manifest of the app has to list them as well, for example
+     * through the META-INF/mobile/android/manifest.xml of a module.
+     * <p>
+     * The status is GRANTED if all of them are granted. Otherwise it is BLOCKED if any of them is blocked, and DENIED
+     * if none is. On iOS and the desktop it is always GRANTED, since these permissions only exist on Android.
      */
     public static MobilePermission ofAndroid(String... names) {
         String[] permissions = names.clone();
@@ -43,25 +45,24 @@ public final class MobilePermission {
     }
 
     /**
-     * @param check returns the ordinal of PermissionStatus, from any thread
-     * @param ask   gets a request id and returns 1 for granted, 0 for not granted (the result is then
-     *              check()), or -1 when the answer comes later through
-     *              mobile_platform_permission_result(thread, id, granted)
+     * @param check returns the ordinal of PermissionStatus, on any thread
+     * @param ask   gets a request id and returns 1 for granted, 0 for not granted (the result is then check()), or -1
+     *              if the answer comes later through mobile_platform_permission_result(thread, id, granted)
      */
     public static MobilePermission of(IntSupplier check, LongToIntFunction ask) {
         return new MobilePermission(Objects.requireNonNull(check, "check"), Objects.requireNonNull(ask, "ask"));
     }
 
-    /** Whether the app has it now, from any thread */
+    /** The current status of the permission. Can be called from any thread. */
     public PermissionStatus check() {
         return PermissionStatus.values()[check.getAsInt()];
     }
 
     /**
-     * Asks the user for what is not granted yet, over whatever the app has in front.
+     * Asks the user for the permissions that are not granted yet. The question shows on top of the app.
      *
-     * @return GRANTED, otherwise what check() returns after the question. Already completed without a
-     * question, otherwise completed on the thread that answers
+     * @return GRANTED, or otherwise what check() returns after the question. The future is already completed if there
+     * was no question. Otherwise it is completed on the thread that receives the answer.
      */
     public CompletableFuture<PermissionStatus> request() {
         CompletableFuture<Boolean> granted = new CompletableFuture<>();

@@ -18,9 +18,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static us.hebi.mobilefx.maps.MapCameraEvent.*;
 
 /**
- * The map's properties start as the platforms' maps do, its values compare by their fields, the platform's camera
- * comes back as the property and then its event, an older move's camera only as its event, the conversions follow the
- * camera or the platform's corners, a closed map ignores the camera, and a null camera throws
+ * The properties start with the defaults of the platform maps, and the values compare by their fields. A camera from
+ * the platform updates the property before it sends the event, but the camera of an older move only sends the event.
+ * The conversions follow the camera or the corners from the platform. A closed map ignores the camera, and a null
+ * camera throws.
  *
  * @author Florian Enner
  * @since 22 Nov 2026

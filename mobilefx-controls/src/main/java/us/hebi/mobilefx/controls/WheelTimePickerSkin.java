@@ -17,9 +17,11 @@ import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 
 /**
- * The hour, minute, and AM/PM wheels of a {@link TimePicker} under one band, with AM/PM before the hour where the
- * format locale writes it first. The hours and the minutes wrap around. AM/PM has ends and changes when the hours
- * pass between 11 and 12. Each wheel is a {@link WheelPicker} ("wheel-picker"). Public for the stylesheet, not API.
+ * The hour, minute, and AM/PM wheels of a {@link TimePicker} with a shared band. AM/PM comes before the hour if the
+ * format locale writes it first. Each wheel is a {@link WheelPicker} ("wheel-picker").
+ * <p>
+ * The hours and the minutes wrap around. The AM/PM wheel has ends, and it also changes when the hours pass between 11
+ * and 12. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -32,14 +34,14 @@ public class WheelTimePickerSkin extends WheelGroupSkin<TimePicker> {
         hours.setAccessibleText(Messages.get("picker.hour"));
         minutes.setAccessibleText(Messages.get("picker.minute"));
         period.setAccessibleText(Messages.get("picker.period"));
-        // endless like UIDatePicker's and NumberPicker's, with the minutes on their own
+        // endless like in UIDatePicker and NumberPicker, but a full turn of the minutes does not change the hour
         hours.setWrapAround(true);
         minutes.setWrapAround(true);
         minutes.setConverter(createConverter(minute -> String.format("%02d", minute)));
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         var periods = DateTimeFormatter.ofPattern("a", locale);
-        // CLDR's world-English locales write am/pm as in running text, the JDK's only context. The native wheels write
-        // the symbol in capitals (iOS 27 en_AT measured, en_US already).
+        // The world-English locales of CLDR write am/pm in lowercase as in running text, and the JDK has no other form.
+        // The native wheels show capitals (measured with en_AT on iOS 27, en_US already has them).
         UnaryOperator<String> symbol = text -> "en".equals(locale.getLanguage()) ? text.toUpperCase(locale) : text;
         period.getItems().setAll(symbol.apply(periods.format(LocalTime.MIDNIGHT)), symbol.apply(periods.format(LocalTime.NOON)));
         var pattern = TimePicker.getPatternWithoutQuotes(null, FormatStyle.SHORT);
@@ -131,7 +133,7 @@ public class WheelTimePickerSkin extends WheelGroupSkin<TimePicker> {
     // where the locale puts AM/PM before the hour, such as Korean
     private final boolean periodFirst;
     private boolean syncing;
-    // the hour wheel's turns that AM/PM has followed
+    // the turns of the hour wheel that are already included in AM/PM
     private int hourTurns;
 
 }

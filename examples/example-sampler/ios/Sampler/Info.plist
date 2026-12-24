@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- From examples/example-sampler/target/mobile/ios/Info.plist.sample, what the modules ask for. Xcode merges it with
-     the build settings' INFOPLIST_KEY_ entries -->
+<!-- Copied from examples/example-sampler/target/mobile/ios/Info.plist.sample, which has the keys that the modules ask
+     for. Xcode merges them with the INFOPLIST_KEY_ entries in the build settings. -->
 <plist version="1.0">
 <dict>
     <key>CFBundleLocalizations</key>
@@ -63,7 +63,7 @@
     <string>Shows the microphone's waveform in Live Charts, records sound with videos in the Native Camera demo, and lets web pages in the Hybrid Web View demo record sound when you allow it.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Shows where you are on the map.</string>
-    <!-- Export compliance: the sampler opens no connection and encrypts nothing, so uploads skip the question -->
+    <!-- The sampler opens no connection and encrypts nothing, so uploads skip the export compliance question -->
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
 </dict>

@@ -16,7 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Reads the .mesh files that convert.py writes: one mesh view per material, its id the material's name
+ * Reads the .mesh files that are written by convert.py. There is one mesh view per material, and the id of the view is
+ * the name of the material.
  */
 final class MeshLoader {
 
@@ -50,7 +51,7 @@ final class MeshLoader {
             mesh.getPoints().addAll(readFloats(data, 3 * points));
             mesh.getNormals().addAll(readFloats(data, 3 * points));
             mesh.getTexCoords().addAll(0, 0);
-            // point, normal and texture coordinate per corner, a point's normal has its index
+            // Every corner has a point, a normal, and a texture coordinate. The normal has the same index as the point.
             var faces = new int[9 * triangles];
             for (int corner = 0; corner < 3 * triangles; corner++) {
                 int point = Short.toUnsignedInt(data.getShort());

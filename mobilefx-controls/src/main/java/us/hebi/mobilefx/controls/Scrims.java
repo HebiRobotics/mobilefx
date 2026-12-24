@@ -5,7 +5,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.layout.Region;
 
 /**
- * The dimming region behind an overlay, sized by the overlay to itself
+ * Creates the dimmed background (scrim) behind an overlay. The overlay sets the size.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -20,7 +20,8 @@ final class Scrims {
     }
 
     /**
-     * UIKit's "Dismiss popup" over the dimming view, as a screen reader cannot tap outside
+     * Creates a scrim that screen readers see as a button, because they can't tap outside of the overlay. Similar to
+     * "Dismiss popup" over the dimming view in UIKit.
      */
     static Region createWithDismissButton(Runnable onTap) {
         var scrim = new Region() {

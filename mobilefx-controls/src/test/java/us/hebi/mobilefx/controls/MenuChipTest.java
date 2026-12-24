@@ -17,8 +17,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * MenuChip: a chip in the platform's target with its arrow at the end, its items open on a tap through the menu
- * buttons' touch skin, and it is selected while one of its check items is
+ * A MenuChip has the minimum touch target of the platform and an arrow at the end. A tap opens its items with the same
+ * touch skin as a MenuButton, and the chip is selected while one of its check items is.
  *
  * @author Florian Enner
  * @since 25 Oct 2026

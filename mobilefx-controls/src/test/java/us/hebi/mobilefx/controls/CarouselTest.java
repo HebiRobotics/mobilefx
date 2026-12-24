@@ -32,11 +32,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Item widths on the keylines of a 393 px wide carousel with the theme's 186 px items, 56 px small
- * ones and 8 px between them (multi-browse: 186, 135, 56), the snap after a release, vertical drags
- * left to the page, a button in an item that a drag cancels, keys and a sideways wheel that step an item,
- * and jumps under reduced motion. A release snaps by the speed of the finger's samples and uncontained items
- * go on as far as a page of the platform, with the skin's clock the test's.
+ * Tests a carousel that is 393 px wide with the 186 px items of the theme, 56 px small items, and 8 px between them
+ * (multi-browse: 186, 135, 56). A release snaps by the speed of the touch samples, and uncontained items glide as far
+ * as a page of the platform. The tests set the clock of the skin.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -73,7 +71,8 @@ public class CarouselTest {
         FxTestToolkit.runAndWait(() -> {
             var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
             layOut(MobileOs.ANDROID, carousel);
-            // half an item, held: each item halfway to the next keyline, the first one toward the small one past the start
+            // held after half an item, so each item is halfway to the next keyline, and the first one halfway to the
+            // small one past the start
             fire(carousel, MouseEvent.MOUSE_PRESSED, 300, 50);
             fire(carousel, MouseEvent.MOUSE_DRAGGED, 280, 50);
             fire(carousel, MouseEvent.MOUSE_DRAGGED, 280 - 97, 50);
@@ -86,7 +85,7 @@ public class CarouselTest {
         });
     }
 
-    // a picture wider than the item takes the width of a large one, whatever the keylines show of it, on the item's color
+    // a picture is as wide as a large item, however much of it the keylines show, on the color of the item
     @FxTest
     public void imageRegionTakesTheItemsWidth() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -151,7 +150,7 @@ public class CarouselTest {
                 fire(carousel, MouseEvent.MOUSE_RELEASED, 160, 50);
                 assertEquals(1, carousel.getSelectedIndex(), platform.name());
                 assertEquals(0, left(carousel, 1), platform.name());
-                // a quick flick past the middle goes on to the next one, and only that one, also without a speed
+                // a quick flick past the middle goes on by exactly one item, even without a speed
                 fire(carousel, MouseEvent.MOUSE_PRESSED, 300, 50);
                 fire(carousel, MouseEvent.MOUSE_DRAGGED, 290, 50);
                 fire(carousel, MouseEvent.MOUSE_DRAGGED, 170, 50);
@@ -248,7 +247,7 @@ public class CarouselTest {
                     var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
                     carousel.getItems().set(0, new StackPane(button));
                     layOut(platform, carousel);
-                    // the skin's motion comes with the second pass
+                    // the second pass sets the motion of the skin
                     carousel.applyCss();
                     long[] nanos = new long[1];
                     ((CarouselSkin) carousel.getSkin()).nanoTime = () -> nanos[0];
@@ -443,7 +442,7 @@ public class CarouselTest {
             assertEquals(0, carousel.getSelectedIndex());
             assertEquals(before, widths(carousel), "the carousel stayed");
 
-            // sideways it is the carousel's, and the page forgets the press
+            // a sideways drag belongs to the carousel, and the page forgets the press
             scroll.setVvalue(0);
             fire(item, MouseEvent.MOUSE_PRESSED, 250, 100);
             for (double x = 240; x >= 40; x -= 10) {
@@ -458,8 +457,8 @@ public class CarouselTest {
         });
     }
 
-    // a paged scroll view goes to where 0.099 s at the speed of the release end, CarouselSnapHelper on in the
-    // direction of a fling of 50 dp/s or more
+    // A paged scroll view goes to the page that it would reach in 0.099 s at the speed of the release.
+    // CarouselSnapHelper goes on in the direction of a fling of 50 dp/s or more.
     @FxTest
     public void snapsByTheSpeedOfTheRelease() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -473,7 +472,7 @@ public class CarouselTest {
         });
     }
 
-    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    // JavaFX delivers several touch samples of the screen in one frame, so their handlers run back to back
     @FxTest
     public void snapsTheSameWhenThreeDragsArriveInOneFrame() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -521,7 +520,8 @@ public class CarouselTest {
                     flick(rested, fast[0], (int) fast[1], 1, 0);
                     assertEquals(0, rested.getSelectedIndex(), platform + " after a rest");
 
-                    // a finger that went down since is not the one of this release, which leaves the handlers' times
+                    // another finger went down since, so its samples are not from this release and the times of the
+                    // handlers count
                     var pressedAgain = snapping(platform);
                     touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
                     flick(pressedAgain, fast[0], (int) fast[1], 1, 0);
@@ -533,8 +533,8 @@ public class CarouselTest {
         });
     }
 
-    // as a page of the platform, see ScrollingTest: from 1000 px/s UIScrollView's decay goes 494.5 px in 2.30 s
-    // and OverScroller's spline 194.3 px in 0.555 s. The glide is played by hand.
+    // The same distance as a page of the platform, see ScrollingTest. From 1000 px/s the decay of UIScrollView goes
+    // 494.5 px in 2.30 s, and the spline of OverScroller 194.3 px in 0.555 s. The test steps the glide by hand.
     @FxTest
     public void uncontainedGlidesAsFarAsAPage() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -554,7 +554,8 @@ public class CarouselTest {
                 assertEquals(released + page.computeDistance(1000), scrolled(carousel), 1, platform.name());
                 glide.stop();
 
-                // 215 px before the end at 3000 px/s, which would go on 1494 and 1309 px: the end stops it
+                // A release at 3000 px/s, 215 px before the end. It would go on for 1494 px on iOS and 1309 px on
+                // Android, but the end stops it.
                 var atTheEnd = carousel(Carousel.Layout.UNCONTAINED);
                 layOut(platform, atTheEnd, true);
                 atTheEnd.applyCss();
@@ -570,8 +571,8 @@ public class CarouselTest {
         });
     }
 
-    // An uncontained UICollectionView is a UIScrollView, which flings from Flutter's 100 pt/s (Motion.SCROLL_DECAY_MIN),
-    // a RecyclerView from ViewConfiguration's 50 dp/s
+    // An uncontained UICollectionView is a UIScrollView, which flings from 100 pt/s (from Flutter,
+    // Motion.SCROLL_DECAY_MIN). A RecyclerView flings from 50 dp/s (ViewConfiguration).
     @FxTest
     public void uncontainedGlidesFromThePagesSpeed() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -593,10 +594,10 @@ public class CarouselTest {
     }
 
     /**
-     * Releases 0.3 of an item from the first one on iOS, where a speed of 400 px/s takes the projection past the
-     * middle, and a tenth of an item on Android
+     * Releases about 0.3 of an item from the first one on iOS, where a speed of 400 px/s takes the projection past the
+     * middle, and about a tenth of an item from it on Android
      *
-     * @return [px/s, drags of 8 ms, the item it comes to rest on] below and above the platform's speed
+     * @return [px/s, drags of 8 ms, the item it comes to rest on] below and above the speed for the next item
      */
     private static double[][] releases(MobileOs platform) {
         return platform.isIos()
@@ -608,7 +609,7 @@ public class CarouselTest {
     private static Carousel snapping(MobileOs platform) {
         var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
         layOut(platform, carousel);
-        // the skin's motion comes with the second pass
+        // the second pass sets the motion of the skin
         carousel.applyCss();
         return carousel;
     }
@@ -617,8 +618,8 @@ public class CarouselTest {
      * Presses the carousel and drags it at a steady speed, which the screen reports every 8 ms, then lifts
      * with the last drag
      *
-     * @param pixelsPerSecond of the items toward the end, so of a finger that moves to the left
-     * @param batch           drags that the skin handles together, when the last of them happens
+     * @param pixelsPerSecond speed of the finger to the left, which moves the items toward the end
+     * @param batch           number of drags that the skin handles together, at the time of the last one
      * @param gapNanos        between the drags of a batch
      */
     private static void flick(Carousel carousel, double pixelsPerSecond, int drags, int batch, long gapNanos) {
@@ -640,7 +641,7 @@ public class CarouselTest {
     }
 
     /**
-     * The system's samples of the finger of {@link #flick}, on a clock of their own
+     * The samples that the system reports for the finger of {@link #flick}, on a separate clock
      *
      * @param restNanos between its last move and its lift
      */
@@ -656,7 +657,7 @@ public class CarouselTest {
         return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
     }
 
-    // [px] that uncontained items of 186 px and 8 px between them are scrolled, by the first one that shows
+    // [px] how far uncontained items of 186 px with gaps of 8 px are scrolled, from the first visible item
     private static double scrolled(Carousel carousel) {
         var items = items(carousel);
         for (int i = 0; i < items.size(); i++) {
@@ -773,7 +774,7 @@ public class CarouselTest {
     private static final long TOUCH_NANOS = 8_000_000;
     // [scene px] where a flick starts
     private static final double FINGER = 350;
-    // the system's clock for touches when the finger went down, which is not the skin's
+    // [ns] when the finger went down, on the touch clock of the system, which is not the clock of the skin
     private static final long UPTIME_NANOS = 123_456_789_000_000L;
 
 }

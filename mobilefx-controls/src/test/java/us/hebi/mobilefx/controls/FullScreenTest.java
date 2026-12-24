@@ -26,10 +26,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A full-screen content over the root: slides up on iOS and comes up fading on Android, leaves its layer after its
- * exit, hides what it covers once at rest, shows its shell's sheets above it, takes back before the content's shell
- * and gives the focus and the phone's orientation lock back. A shell in it gets the system's safe area and the
- * keyboard's lift.
+ * Full-screen content over the root. It slides up on iOS, comes up with a fade on Android, and leaves its layer after
+ * the exit. It hides what it covers once it is at rest, and the sheets of its shell show above it. Back goes to it
+ * before the shell below. When it closes, it gives back the focus and the orientation lock of the phone. A shell in it
+ * gets the safe area of the system and is lifted by the keyboard.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -113,7 +113,8 @@ public class FullScreenTest {
         });
     }
 
-    // the sheets, dialogs and menus of the app in the cover show above it, the content's sheet closes as on a navigation
+    // sheets, dialogs, and menus of the app in the cover show above it, and the sheet of the covered shell closes as on
+    // a navigation
     @FxTest
     public void overlaysAboveIt() {
         FxTestToolkit.runAndWait(() -> {
@@ -145,8 +146,8 @@ public class FullScreenTest {
         });
     }
 
-    // overlays first, then the cover's shell pops and goes to its first tab, then the cover hides, then the content's
-    // shell goes back, by back, Escape and a back button in the cover
+    // Back, Escape, and a back button in the cover have the same order. First the overlays close, then the shell in the
+    // cover pops and goes to its first tab, then the cover hides, and only then the covered shell goes back.
     @FxTest
     public void backInTheCoverFirst() {
         for (String by : new String[]{"root", "content shell", "escape"}) {
@@ -256,7 +257,7 @@ public class FullScreenTest {
         });
     }
 
-    // e.g. a timer on a page below that turns the screen-on off while the cover's page asks for it
+    // e.g. a timer on a covered page that turns keepScreenOn off while the page in the cover asks for it
     @FxTest
     public void coveredShellKeepsItsPageToItself() {
         FxTestToolkit.runAndWait(() -> {
@@ -340,7 +341,7 @@ public class FullScreenTest {
         });
     }
 
-    // under the window's root, as the content's shell
+    // under the root of the window, same as the shell in the content
     @FxTest
     public void shellInTheCoverGetsTheSystemSafeArea() {
         var system = new Insets(59, 0, 34, 0);
@@ -393,9 +394,10 @@ public class FullScreenTest {
         }
     }
 
-    // A shell that comes up over a keyboard pads its pages as one shown at once, not also by its way up from below the
-    // screen: the 2 dp keyboard of the Android 16 phone's grown surface squeezed the demos' pages under their bars on
-    // iOS, blank until a platform switch laid them out again (Android 16)
+    // A shell that slides up over an open keyboard gets the same page padding as a shell that shows at once. Its way up
+    // from below the screen must not add to the padding. On a phone with Android 16 a keyboard of 2 dp from the grown
+    // surface squeezed the pages of the demos under their bars with the iOS theme, and they stayed blank until a
+    // platform switch laid them out again.
     @FxTest
     public void aCoverComingUpPadsByTheKeyboardOnly() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -407,7 +409,7 @@ public class FullScreenTest {
         }
     }
 
-    // the bottom padding of the pages of a shell shown full screen while the keyboard is up, at rest after its enter
+    // the bottom padding of the pages in a shell that was shown full screen over an open keyboard, once it is at rest
     private static double paddingOverKeyboard(MobileOs platform, boolean motion) {
         var root = root(platform, shell("Content"));
         if (motion) {
@@ -443,7 +445,7 @@ public class FullScreenTest {
         return root.getLayer(Layer.FULL_SCREEN).getNodes().get(index);
     }
 
-    // two tabs, the first's root page titled by the name
+    // two tabs, where the name is the title of the root page in the first tab
     private static Shell shell(String name) {
         var shell = new Shell();
         shell.addTab("One", Icons.CHECK, page(name));

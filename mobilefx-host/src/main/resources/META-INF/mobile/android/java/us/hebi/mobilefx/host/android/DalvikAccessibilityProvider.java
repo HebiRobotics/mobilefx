@@ -19,8 +19,8 @@ import java.util.Map;
 import us.hebi.mobile.platform.android.MobileNativeViews;
 
 /**
- * The nodes of the JavaFX scene that the image sent, as virtual views of the surface: TalkBack reads them,
- * moves its focus over them by swipes and touch, and its double tap runs the node's action in the image.
+ * Shows the JavaFX nodes that the image sent as virtual views of the surface. TalkBack can read them and move the focus
+ * with swipes and touch. A double tap runs the action of the node in the image.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -82,7 +82,7 @@ final class DalvikAccessibilityProvider extends AccessibilityNodeProvider {
         }
         attachNativeViews(taken);
         send(HOST_VIEW_ID, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE);
-        // a new sheet, dialog, menu or page, whose title TalkBack says as Compose's pane appears
+        // a new sheet, dialog, menu, or page. TalkBack reads the title like for a new pane in Compose
         if (pane != null && Build.VERSION.SDK_INT >= 28 && readerOn && activity.view.getParent() != null) {
             AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
             event.setPackageName(activity.getPackageName());
@@ -92,12 +92,11 @@ final class DalvikAccessibilityProvider extends AccessibilityNodeProvider {
             event.getText().add(pane);
             activity.view.getParent().requestSendAccessibilityEvent(activity.view, event);
         }
-        // TalkBack says the new state of the node it is on, as for a native switch
+        // TalkBack reads the new state of the focused element, like for a native switch
         if (before != null && after != null && (before.flags != after.flags || !before.value.equals(after.value))) {
             send(focused, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION);
         }
-        // a live region that appeared, e.g. a snackbar's message, which TalkBack says as the new text of a live
-        // TextView
+        // a new live region, e.g. the message of a snackbar. TalkBack reads it like new text in a live TextView
         for (ReaderElement element : taken) {
             boolean appeared = (element.flags & READER_LIVE) != 0;
             for (ReaderElement old : previous) {
@@ -109,7 +108,7 @@ final class DalvikAccessibilityProvider extends AccessibilityNodeProvider {
         }
     }
 
-    // also without TalkBack, while the image keeps its tree going for a check
+    // Can be true without TalkBack, because the image can keep the tree active for a check
     boolean hasElements() {
         return !elements.isEmpty();
     }
@@ -123,8 +122,8 @@ final class DalvikAccessibilityProvider extends AccessibilityNodeProvider {
         return null;
     }
 
-    // The smallest one that holds the place, a menu's row over its full-screen "Dismiss popup", of equal ones
-    // the last, which lies on top
+    // The id of the smallest element at the point, so a row in a menu wins over the full-screen "Dismiss popup" behind
+    // it. If elements have the same size, the last one wins because it is on top
     int findIdAt(float x, float y) {
         ReaderElement found = findElementAt(x, y);
         return found == null || found.kind == KIND_NATIVE ? HOST_VIEW_ID : found.id;
@@ -248,14 +247,14 @@ final class DalvikAccessibilityProvider extends AccessibilityNodeProvider {
         } else {
             info.setSelected(selected);
         }
-        // as Compose's delegate, which leaves out the actions of a disabled node, so TalkBack says "disabled"
+        // like Compose, which removes the actions of a disabled node, so TalkBack reads "disabled"
         boolean enabled = (element.flags & READER_DISABLED) == 0;
         if ((element.kind == KIND_SLIDER || element.kind == KIND_SPINNER) && enabled) {
             info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
             info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
         }
         if (element.kind == KIND_SLIDER || element.kind == KIND_SPINNER || element.kind == KIND_PROGRESS) {
-            // the value as the state description, as Compose's Slider and ProgressIndicator, and TalkBack says
+            // the value is the state description, like for Slider and ProgressIndicator in Compose. TalkBack reads
             // "Volume, 40%, seek control"
             if (Build.VERSION.SDK_INT >= 30) {
                 info.setStateDescription(element.value.isEmpty() ? null : element.value);
@@ -271,7 +270,7 @@ final class DalvikAccessibilityProvider extends AccessibilityNodeProvider {
         if (Build.VERSION.SDK_INT >= 28) {
             info.setHeading((element.flags & READER_HEADING) != 0);
         }
-        // Compose's snackbar is a polite live region
+        // same as the snackbar in Compose
         if ((element.flags & READER_LIVE) != 0) {
             info.setLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         }
@@ -371,7 +370,7 @@ final class DalvikAccessibilityProvider extends AccessibilityNodeProvider {
         view.getParent().requestSendAccessibilityEvent(view, event);
     }
 
-    // A line of ScreenReader's tree in the image: id, kind, flags, x, y, width, height in dp, label and value
+    // A line in the tree of ScreenReader in the image: id, kind, flags, x, y, width, height [dp], label, and value
     private static final class ReaderElement {
 
         ReaderElement(String[] fields) {
@@ -443,10 +442,11 @@ final class DalvikAccessibilityProvider extends AccessibilityNodeProvider {
     // UI thread only
     private List<ReaderElement> elements = new ArrayList<ReaderElement>();
     private int focused = HOST_VIEW_ID; // the element with TalkBack's focus
-    private int hovered = HOST_VIEW_ID; // under the exploring finger
-    private Map<View, NativeDelegate> adopted = new HashMap<View, NativeDelegate>(); // the platform's views of the tree
+    private int hovered = HOST_VIEW_ID; // the element under the exploring finger
+    private Map<View, NativeDelegate> adopted = new HashMap<View, NativeDelegate>(); // the platform views in the tree
 
-    // AccessibleTree in the image: Kind by its order, the flags and ScreenReader's actions
+    // same values as the order of AccessibleTree.Kind, the flags in AccessibleTree, and the actions of ScreenReader in
+    // the image
     private static final int KIND_SWITCH = 1;
     private static final int KIND_TOGGLE_BUTTON = 2;
     private static final int KIND_CHECK_BOX = 3;

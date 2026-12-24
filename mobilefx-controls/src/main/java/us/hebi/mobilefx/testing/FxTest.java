@@ -16,11 +16,17 @@ import java.lang.annotation.Target;
 import java.lang.reflect.Method;
 
 /**
- * A test that runs on the FX thread in one go, as chart-fx's TestFx, on stepped time. FxTestToolkit's waitForEvents,
- * waitFor and advance step the controls' timers ({@link ControlClock}), the animations, and the pulses at
- * once, frame by frame. Not for a test that counts pulses against the wall clock or sleeps. A {@code @TestFactory}
- * with {@code @ExtendWith(FxTest.FxThreadExtension.class)} runs each of its dynamic tests the same way, each in one go of its
- * own. After a class's last test its scene leaves the stage, and whatever its tests left running is stopped.
+ * A test that runs completely on the FX thread and controls the time. The methods waitForEvents, waitFor, and advance
+ * of {@link FxTestToolkit} don't wait in real time. They immediately step the timers of the controls
+ * ({@link ControlClock}), the animations, and the pulses, frame by frame. This does not work for tests that sleep or
+ * compare pulses with the wall clock.
+ * <p>
+ * A {@code @TestFactory} with {@code @ExtendWith(FxTest.FxThreadExtension.class)} runs each dynamic test the same way.
+ * <p>
+ * After the last test of a class, the scene is removed from the stage, and all animations that are still running are
+ * stopped.
+ * <p>
+ * Similar to TestFx in chart-fx.
  *
  * @author Florian Enner
  * @since 16 Oct 2026

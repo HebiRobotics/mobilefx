@@ -26,10 +26,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Firebase Cloud Messaging calls of MobilePush, called by the image through JNI (mobile_push.c). Also the file of
- * the messages that arrive while the image does not listen, filled by DalvikPushService. The file is in the
- * no-backup directory, so a restore on another phone does not deliver them again. Only an app that registers for push
- * messages has this class and firebase-messaging, which the module's metadata adds with it.
+ * The Firebase Cloud Messaging calls of MobilePush, called by the image through JNI (mobile_push.c).
+ * <p>
+ * This class also has the file with the messages that arrive in DalvikPushService while the image does not listen. The
+ * file is in the no-backup directory, so a restore on another phone does not deliver the messages again.
+ * <p>
+ * Only apps that register for push messages include this class and firebase-messaging. The metadata of the module adds
+ * both.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -40,8 +43,8 @@ public final class DalvikPush {
         return GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS;
     }
 
-    // Answers with nativeToken on a thread of Firebase. The options are stored for a start of DalvikPushService
-    // without the image
+    // Answers with nativeToken on a thread of Firebase. The options are stored for the case that DalvikPushService
+    // starts without the image
     static void register(Context context, String applicationId, String apiKey, String projectId, String senderId) {
         getStore(context).edit()
                 .putString(APPLICATION_ID, applicationId)
@@ -70,7 +73,7 @@ public final class DalvikPush {
         });
     }
 
-    // Nothing before the first register, which starts Firebase
+    // Does nothing before the first register, which starts Firebase
     static void unregister(Context context) {
         if (FirebaseApp.getApps(context).isEmpty()) {
             return;
@@ -80,8 +83,8 @@ public final class DalvikPush {
         messaging.deleteToken();
     }
 
-    // Kept for the process. The kept messages and the taps go to the image on this thread before this returns, and
-    // later ones on Firebase's thread and the main thread
+    // Called once per process. The kept messages and taps go to the image on this thread before this returns. Later
+    // messages arrive on a thread of Firebase, and later taps on the main thread
     static void listen(Context context) {
         List<String> records;
         synchronized (DalvikPush.class) {
@@ -122,7 +125,8 @@ public final class DalvikPush {
         nativeToken(token, null);
     }
 
-    // Called by DalvikPushService before Firebase passes it anything, in a process where the image may not have started
+    // Called by DalvikPushService before Firebase passes anything to the service. The image may not have started in this
+    // process
     static void initialize(Context context) {
         SharedPreferences store = getStore(context);
         String applicationId = store.getString(APPLICATION_ID, null);
@@ -132,7 +136,7 @@ public final class DalvikPush {
         }
     }
 
-    // The app's own default Firebase app, if it has one, stays
+    // Keeps the default Firebase app if the app already has one
     private static void initialize(Context context, String applicationId, String apiKey, String projectId, String senderId) {
         synchronized (DalvikPush.class) {
             if (!FirebaseApp.getApps(context).isEmpty()) {
@@ -147,7 +151,8 @@ public final class DalvikPush {
         }
     }
 
-    // Under the class's lock. Beyond the limit, MobilePush.KEPT in the image, the oldest are dropped
+    // Under the lock of the class. Drops the oldest messages beyond the limit, which matches MobilePush.KEPT in the
+    // image
     private static void keep(Context context, String record) {
         List<String> records = splitRecords(readKept(context));
         while (records.size() >= KEPT) {
@@ -173,7 +178,7 @@ public final class DalvikPush {
         }
     }
 
-    // Under the class's lock: the kept records, each as a field, "" for none
+    // Under the lock of the class. Returns the kept records as one field each, or "" if there are none
     private static String readKept(Context context) {
         File file = getKeptFile(context);
         if (!file.exists()) {
@@ -236,7 +241,7 @@ public final class DalvikPush {
         return record.toString();
     }
 
-    // The fields of MobileNotifications.encode in the image: the length in chars, a colon, and the chars, null as -1:
+    // The field format of FieldCodec in the image: the length in chars, a colon, and the chars. Null is -1:
     private static void appendField(StringBuilder record, String value) {
         if (value == null) {
             record.append("-1:");
@@ -275,6 +280,6 @@ public final class DalvikPush {
     private static final String SENDER_ID = "senderId";
     private static final String KEPT_FILE = "us.hebi.mobile.push.messages"; // the records, each as a field
     private static final int KEPT = 100;
-    private static boolean listening; // the image takes the messages, guarded by the class, for the process
+    private static boolean listening; // whether the image takes the messages of this process, guarded by the class
 
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Written by the image build from what the modules ask for, from then on it is the app's, the wording of the
-     usage descriptions too. target/mobile/ios/Info.plist.sample shows what a later build asks for. -->
+<!-- The image build wrote this file once with the keys that the modules ask for. Now it belongs to the app, including
+     the wording of the usage descriptions. target/mobile/ios/Info.plist.sample shows what a later build asks for. -->
 <plist version="1.0">
 <dict>
     <key>CADisableMinimumFrameDurationOnPhone</key>

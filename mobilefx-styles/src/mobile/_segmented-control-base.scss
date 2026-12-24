@@ -2,8 +2,8 @@
 
 @use "platform";
 
-// UISegmentedControl's gray track and white indicator, Material's outline and tonal indicator
-// the colors that differ by platform, iOS's by default
+// The colors that differ by platform, by default those of iOS. iOS has the gray track and white indicator of
+// UISegmentedControl, and Android has the outline and tonal indicator of Material.
 $bg: -color-secondary-container !default;
 $border: transparent !default;
 $bg-selected: -color-surface-container !default;

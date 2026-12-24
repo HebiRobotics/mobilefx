@@ -4,10 +4,11 @@ import android.app.Activity;
 import android.os.Bundle;
 
 /**
- * Receives the redirect to the app's callback scheme that ends a sign-in in a plain Custom Tab, where
- * the browser has no Auth Tab. It shows nothing. It passes the address to DalvikBrowser and finishes.
- * DalvikBrowser brings the app's activity back over the tab when a sign-in waits for that scheme. The
- * build adds its intent filter for -Dmobile.browser.callbackScheme.
+ * Receives the redirect to the callback scheme at the end of a sign-in in a Custom Tab, which is used if the browser
+ * has no Auth Tab. The activity shows nothing. It passes the URL to DalvikBrowser and finishes, and DalvikBrowser
+ * brings the activity of the app back if a sign-in is waiting for that scheme.
+ * <p>
+ * The build adds the intent filter for the scheme in -Dmobile.browser.callbackScheme.
  *
  * @author Florian Enner
  * @since 22 Nov 2026

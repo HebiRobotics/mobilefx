@@ -22,9 +22,9 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The page that sampler-launch.properties names opens at the start as a tap on its row would, by its catalog name or
- * its export's file name, a demo over the catalog and a test page on the Settings tab, and an unknown name or an empty
- * file leave the catalog
+ * The page set in sampler-launch.properties opens at the start like after a tap on its row. The file has the catalog
+ * name or the file name of the export. A demo opens in full screen, and a test page on the Settings tab. An unknown
+ * name or an empty file leaves the Showcase open.
  *
  * @author Florian Enner
  * @since 20 Nov 2026

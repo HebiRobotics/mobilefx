@@ -20,7 +20,7 @@ import java.util.function.DoubleConsumer;
 import static us.hebi.mobilefx.controls.Nodes.setShown;
 
 /**
- * The Live Charts' PID mode: the position loop's response with its gains, target, and plant
+ * The PID mode of the Live Charts, which shows how the position loop responds to the gains, the target, and the plant
  *
  * @author Florian Enner
  * @since 27 Nov 2026
@@ -36,12 +36,12 @@ final class PidMode extends ChartMode {
         chart.getRenderers().setAll(renderer);
         chart.getPlotArea().setTriggerDistance(0);
         response.setContent(chart);
-        // the chart alone, without the line of an empty title above it
+        // only the chart, without the empty title line above it
         response.getTitleLabel().setManaged(false);
         card = new ListGroup(null, header, response);
 
         chart.getStyleClass().add("pid-chart");
-        // in landscape the chart takes the height beside the controls, which scroll on their own
+        // in landscape the chart takes the full height beside the controls, which scroll separately
         VBox.setVgrow(chart, Priority.ALWAYS);
         VBox.setVgrow(response, Priority.ALWAYS);
         VBox.setVgrow(response.getParent(), Priority.ALWAYS);
@@ -79,7 +79,7 @@ final class PidMode extends ChartMode {
         segments.selectedIndexProperty().addListener((obs, old, index) -> {
             setControls(groups[index.intValue()]);
         });
-        // a finished run in the chart from the start, which Start replaces
+        // Opens with a finished run in the chart. Start replaces it
         loadPreview();
     }
 
@@ -148,7 +148,7 @@ final class PidMode extends ChartMode {
         return setpoint;
     }
 
-    // a finished run of the settings in the chart while stopped
+    // shows a finished run of the current settings while the simulation is stopped
     private void loadPreview() {
         if (timer != null) {
             return;

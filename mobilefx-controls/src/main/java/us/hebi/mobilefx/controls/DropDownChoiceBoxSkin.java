@@ -98,7 +98,8 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         }
     }
 
-    // The stock skin takes the menu's min width, which made the box of a short item as wide as UIMenu and its shadow
+    // the stock skin uses the min width of the menu, which made the box of a short item as wide as UIMenu with its
+    // shadow
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         if (getSkinnable().getItems().isEmpty()) {
@@ -107,9 +108,9 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         return leftInset + label.minWidth(-1) + openButton.minWidth(-1) + rightInset;
     }
 
-    // As wide as its label and arrow, with the label sized for the selected item or for the widest one. The stock
-    // skin takes the menu window's width, shadow included, once the menu has a skin. So the box grew the first time it
-    // opened, which a menu that drops below it does not need.
+    // As wide as the label and the arrow, with the label sized for the selected item or for the widest one. The stock
+    // skin uses the width of the menu window including the shadow once the menu has a skin, so the box grew the first
+    // time it opened. The box does not have to be that wide for a menu that opens below it.
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         if (getSkinnable().getItems().isEmpty()) {

@@ -27,11 +27,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A tap or typing starts the search, not the focus alone. An active search bar's row moves into the search view
- * on its root with the field's focus, which back, Escape, a navigation, Android's back arrow and iOS's cancel
- * button end, the cancel button also clearing the text.
- * Android's view is Compose's full screen search bar, iOS's lifts the shell's page under the field and is only
- * for an app bar's search.
+ * A tap or typing starts the search, but the focus alone does not. The row of an active search bar moves into the
+ * search view on the root, and the field keeps the focus. The search ends on back, Escape, a navigation, the back
+ * arrow on Android, and the cancel button on iOS. The cancel button also clears the text.
+ * <p>
+ * The view on Android is the full screen search bar from Compose. On iOS the page moves up with the field, and there is
+ * only a view for a search bar inside an app bar.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -53,13 +54,13 @@ public class SearchViewTest {
             FxTestToolkit.runAndWait(() -> {
                 bar.setText("arm");
                 tap(bar.getEditor());
-                // in the same pulse, so the keyboard stays with the node
+                // expanded within the same pulse, so the keyboard stays open for the field
                 assertTrue(bar.isExpanded(), platform.name());
                 assertSame(bar.getEditor(), scene.getFocusOwner(), platform.name());
                 var view = view(scene);
                 assertNotNull(view, platform.name());
                 assertSame(view, row(bar).getParent(), platform + " the row is in the view");
-                // the bar keeps its place
+                // the bar still takes up the same space
                 assertEquals(platform.isIos() ? 44 : 56, bar.getHeight(), platform.name());
             });
         }
@@ -85,7 +86,7 @@ public class SearchViewTest {
             var container = view.lookup(".container").getBoundsInParent();
             assertEquals(393, container.getWidth());
             assertEquals(852, container.getHeight());
-            // shown at once, while there is no text yet
+            // the results show immediately, even without text
             assertTrue(view.lookup(".results").isVisible());
             assertEquals(top + 73, Nodes.getSceneBounds(results).getMinY(), 0.5);
             // Compose's back arrow in place of the magnifying glass
@@ -98,7 +99,7 @@ public class SearchViewTest {
     public void backEndsTheSearchAndKeepsTheTextOnAndroid() throws Exception {
         var bar = FxTestToolkit.runAndWait(SearchBar::new);
         var scene = showInRoot(MobileOs.ANDROID, new VBox(bar));
-        // back by the root, Escape and the back arrow
+        // the back action of the root, the Escape key, and the back arrow
         for (int way = 0; way < 3; way++) {
             int by = way;
             FxTestToolkit.runAndWait(() -> {
@@ -142,7 +143,7 @@ public class SearchViewTest {
         });
     }
 
-    // UIKit's results controller shows once there is text, Compose's content whenever the bar is expanded
+    // the results controller in UIKit only shows once there is text, but Compose shows the content for any expanded bar
     @FxTest
     public void resultsOnIosOnlyWithText() throws Exception {
         var bar = FxTestToolkit.runAndWait(SearchBar::new);
@@ -159,7 +160,7 @@ public class SearchViewTest {
         });
     }
 
-    // a screen reader reads only the search view on Android, on iOS once its results cover the page
+    // On Android a screen reader only reads the search view. On iOS this starts once the results cover the page.
     @FxTest
     public void modalForAScreenReader() throws Exception {
         for (var os : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -219,7 +220,7 @@ public class SearchViewTest {
         FxTestToolkit.runAndWait(() -> {
             tap(bar.getEditor());
             Event.fireEvent(bar.getEditor(), new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ENTER, false, false, false, false));
-            // the host puts the keyboard down, the focus and the results stay
+            // the host closes the keyboard, but the focus and the results stay
             assertSame(bar.getEditor(), shell.getScene().getFocusOwner());
             assertTrue(bar.isExpanded());
             assertNotNull(view(shell.getScene()));
@@ -240,7 +241,8 @@ public class SearchViewTest {
         });
     }
 
-    // without a root the search only shows as the open cancel button, an expanded bar shows its view once it has one
+    // Without a root there is no search view, and an expanded bar only shows the cancel button. The view opens as soon
+    // as the bar is added to a root.
     @FxTest
     public void withoutARootTheBarStays() throws Exception {
         var bar = FxTestToolkit.runAndWait(SearchBar::new);
@@ -264,7 +266,7 @@ public class SearchViewTest {
         });
     }
 
-    // UIKit's inline UISearchBar in a page's content: the cancel button opens, nothing moves
+    // a search bar in the content of a page only opens the cancel button and does not move, like a UISearchBar in UIKit
     @FxTest
     public void iosInlineBarsStay() throws Exception {
         var upper = FxTestToolkit.runAndWait(SearchBar::new);
@@ -293,7 +295,7 @@ public class SearchViewTest {
         }
     }
 
-    // Compose's SearchBar expands to the full screen wherever it sits
+    // SearchBar in Compose always expands to the full screen, also inside the content of a page
     @FxTest
     public void androidInlineBarShowsTheView() throws Exception {
         var upper = FxTestToolkit.runAndWait(SearchBar::new);
@@ -306,7 +308,7 @@ public class SearchViewTest {
         });
     }
 
-    // JavaFX focuses the scene's first control when its window shows, which must not start the search
+    // JavaFX focuses the first control of a scene when the window shows, and this must not start the search
     @FxTest
     public void focusAloneDoesNotExpandTypingDoes() throws Exception {
         var bar = FxTestToolkit.runAndWait(SearchBar::new);
@@ -323,7 +325,8 @@ public class SearchViewTest {
         });
     }
 
-    // TextFieldBehavior selects all on the window's focus, which comes after a search expanded before the window showed
+    // TextFieldBehavior selects all when the window gets the focus. If the search was expanded before the window
+    // showed, the caret still has to end up behind the text.
     @FxTest
     public void caretAtTheEndWhenTheWindowFocusesLater() throws Exception {
         var bar = FxTestToolkit.runAndWait(() -> {
@@ -353,7 +356,7 @@ public class SearchViewTest {
         });
     }
 
-    // Under full motion the view moves on its way, also on the way out
+    // with full animations the view moves when it opens and when it closes
     @FxTest
     public void movesOnItsWayInAndOut() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -388,8 +391,8 @@ public class SearchViewTest {
         }
     }
 
-    // Compose's SlowSpatial in and DefaultSpatial out of the scheme, Views' 300 and 250 ms with the Views scheme,
-    // UISearchController's spring on iOS
+    // With the Compose schemes the view opens with SlowSpatial and closes with DefaultSpatial. With the Views scheme it
+    // takes 300 ms to open and 250 ms to close. iOS uses the spring of UISearchController.
     @FxTest
     public void motionPerScheme() throws Exception {
         var bar = FxTestToolkit.runAndWait(SearchBar::new);
@@ -423,7 +426,8 @@ public class SearchViewTest {
         });
     }
 
-    // UIKit's spring passes the field's place by about 1.5 % of the travel and settles onto it, Compose's container must not
+    // The spring in UIKit overshoots by about 1.5 % of the travel and then comes back. The container in Compose must
+    // not overshoot.
     @FxTest
     public void iosPageSpringsPastItsPlace() throws Exception {
         var bar = FxTestToolkit.runAndWait(SearchBar::new);
@@ -437,7 +441,7 @@ public class SearchViewTest {
             var top = Shell.findSafeArea(bar) == null ? 0 : Shell.findSafeArea(bar).getTop();
             double travel = top - before;
             bar.setExpanded(true);
-            // whose layout starts the motion
+            // the motion starts in the layout of this pulse
             FxTestToolkit.runLayoutPulse(scene);
             var view = (SearchView) view(scene);
             var pageView = shell.findPageView(bar);
@@ -453,7 +457,8 @@ public class SearchViewTest {
         });
     }
 
-    // the row's style and layout cost is before the motion's clock starts, so the first pulse does not skip ahead
+    // The clock of the motion starts after the row is styled and laid out. Otherwise, the time for the styling and
+    // layout would make the first pulse skip ahead.
     @FxTest
     public void iosStylesAndLaysOutBeforeTheClockStarts() throws Exception {
         var bar = FxTestToolkit.runAndWait(SearchBar::new);
@@ -471,7 +476,7 @@ public class SearchViewTest {
             assertNotEquals(Animation.Status.RUNNING, view.motion.getStatus(), "not before the pulse");
             FxTestToolkit.runLayoutPulse(scene);
             assertEquals(Animation.Status.RUNNING, view.motion.getStatus(), "after its layout");
-            // the page is where the spring has it after the first frame
+            // after 33 ms the page is at the position given by the spring
             view.motion.jumpTo(Duration.millis(33));
             scene.getRoot().layout();
             assertEquals(travel * (1 - Motion.SEARCH.computeDisplacement(1, 0, 0.033)), shell.findPageView(bar).getTranslateY(), 0.01);
@@ -495,7 +500,7 @@ public class SearchViewTest {
         });
     }
 
-    // a search started again while the last one leaves takes the row from it at once
+    // if a search starts while the view of the previous search is still closing, the new view gets the row immediately
     @FxTest
     public void startedAgainOnTheWayOut() throws Exception {
         var bar = FxTestToolkit.runAndWait(SearchBar::new);
@@ -514,8 +519,8 @@ public class SearchViewTest {
         });
     }
 
-    // UISearchBar's scope bar below the field on iOS, single-choice filter chips above the results on Android, from
-    // two titles on, the selection both ways
+    // On iOS the scopes are a scope bar below the field, as in UISearchBar. On Android they are single-choice filter
+    // chips above the results. A single scope does not show. The user and the app can both change the selection.
     @FxTest
     public void scopes() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -556,7 +561,7 @@ public class SearchViewTest {
                         : scopes.getChildrenUnmodifiable().stream().map(node -> (ToggleButton) node).toList();
                 toggles.get(2).setSelected(true);
                 assertEquals(2, bar.getSelectedScope(), of + " chosen");
-                // a tap on the selected one keeps it
+                // a tap on the selected scope keeps it selected
                 toggles.get(2).setSelected(false);
                 assertTrue(toggles.get(2).isSelected(), of);
                 bar.setSelectedScope(0);
@@ -565,12 +570,13 @@ public class SearchViewTest {
         }
     }
 
-    // the clear button and an app's trailing node do their own, as Compose's trailing icons
+    // the clear button and trailing nodes of the app handle the tap themselves, like the trailing icons in Compose
     @FxTest
     public void tapOnTheClearButtonOrATrailingNodeKeepsItCollapsed() throws Exception {
         var mic = FxTestToolkit.runAndWait(() -> new IconButton(Icons.MORE, () -> {
         }));
-        // the text before the window shows, which focuses the field, where text that grows would start the search
+        // The text has to be set before the window shows. The window focuses the field, and adding text to a focused
+        // field would start the search.
         var bar = FxTestToolkit.runAndWait(() -> {
             var result = new SearchBar();
             result.getActions().add(mic);
@@ -592,7 +598,7 @@ public class SearchViewTest {
         });
     }
 
-    // Compose's InputField expands when the text grew, not on the app's own reset of the query
+    // like InputField in Compose, the bar expands when the text gets longer, but not when the app resets the query
     @FxTest
     public void appResettingTheQueryKeepsItCollapsed() throws Exception {
         var bar = FxTestToolkit.runAndWait(() -> {
@@ -610,7 +616,7 @@ public class SearchViewTest {
         });
     }
 
-    // A view that left before its window gave the field the focus moves no caret afterwards
+    // If the view closes before the window gives the field the focus, the view must not move the caret afterwards
     @FxTest
     public void viewThatLeftUnfocusedLeavesNoListener() throws Exception {
         var bar = FxTestToolkit.runAndWait(() -> {
@@ -637,12 +643,12 @@ public class SearchViewTest {
         FxTestToolkit.runAndWait(() -> {
             assertTrue(bar.getEditor().isFocused());
             assertFalse(bar.isExpanded());
-            // TextFieldBehavior's select-all of a focus that no click gave stays
+            // TextFieldBehavior selects all if the focus did not come from a click, and the selection has to stay
             assertEquals(8, bar.getEditor().getSelection().getLength());
         });
     }
 
-    // UIKit's overlays drop what overshoots under Reduce Motion
+    // overlays in UIKit don't overshoot with Reduce Motion
     @FxTest
     public void reducedMotionWithoutTheOvershootOnIos() throws Exception {
         var bar = FxTestToolkit.runAndWait(SearchBar::new);
@@ -672,7 +678,7 @@ public class SearchViewTest {
         var shell = FxTestToolkit.runAndWait(() -> {
             var result = new Shell();
             result.addTab("First", Icons.CHECK, page);
-            // a second tab, whose bar shows
+            // a second tab, so the tab bar is visible
             result.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
             return result;
         });
@@ -681,7 +687,8 @@ public class SearchViewTest {
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return scene;
         }, 393, 852));
-        // from the root, which sizes the shell to the window also when no pulse ran since the window showed
+        // The layout starts at the root, because the root sizes the shell to the window. There may not have been a
+        // pulse since the window showed.
         FxTestToolkit.runAndWait(() -> {
             shell.getScene().getRoot().applyCss();
             shell.getScene().getRoot().layout();
@@ -689,7 +696,7 @@ public class SearchViewTest {
         return shell;
     }
 
-    // once shown, as a MobileTheme that an earlier test class installed gives a shown scene its level
+    // called after the scene is shown, because a MobileTheme installed by another test sets the level when it shows
     private static void motionOff(Scene scene) {
         FxTestToolkit.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF));
     }
@@ -698,7 +705,7 @@ public class SearchViewTest {
         return new Page("Modules", content);
     }
 
-    // the search of the page's app bar, on iOS under the large title above the content
+    // A page with the search bar in the app bar. On iOS the search bar is between the large title and the content.
     static Page searchPage(SearchBar bar, Node... content) {
         var page = page(new ScrollPane(new VBox(content)));
         page.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
@@ -706,7 +713,7 @@ public class SearchViewTest {
         return page;
     }
 
-    // two bars in the page's scrolled content, as on the sampler's text field page
+    // two search bars in the scrolling content of a page, as on the text field page of the sampler
     private static Page inlinePage(SearchBar upper, SearchBar lower) {
         var column = new VBox(filler(), upper, filler(), lower, filler());
         var scroll = new ScrollPane(column);
@@ -728,7 +735,7 @@ public class SearchViewTest {
         return (Region) bar.getEditor().getParent().getParent();
     }
 
-    // a click that did not move, after the press that focused the field
+    // focuses the node like a press does and then clicks it without moving
     static void tap(Node node) {
         var bounds = Nodes.getSceneBounds(node);
         double x = bounds.getCenterX();

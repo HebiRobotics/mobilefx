@@ -8,9 +8,9 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * ListCell's own skin with the column of a mark ("left-container" with "check") in front of the text, as the rows of
- * a ContextMenu have it. The iOS theme gives it to the rows of a ComboBox's list and shows UIMenu's checkmark on the
- * selected one. Public for the stylesheet, not API.
+ * The stock skin of ListCell with a column for a check mark ("left-container" with "check") in front of the text, like
+ * in the rows of a ContextMenu. The iOS theme uses it for the list of a ComboBox and shows the check mark of UIMenu on
+ * the selected row. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -56,7 +56,7 @@ public class CheckmarkListCellSkin<T> extends ListCellSkin<T> {
     }
 
     private final Region check = new Region();
-    // null while the stock skin's constructor runs
+    // null while the constructor of the stock skin runs
     private final StackPane column;
 
 }

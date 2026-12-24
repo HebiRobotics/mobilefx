@@ -145,7 +145,7 @@ public class LottiePageTest {
         });
     }
 
-    // a press, not a tap's release, starts each mark from its start
+    // each mark plays from the start on the press, not on the release of a tap
     @Test
     public void marksPlayOnThePress() throws Exception {
         FxTestToolkit.runAndWait(() -> MobileTheme.setAnimations(Animations.FULL));
@@ -191,7 +191,8 @@ public class LottiePageTest {
         }
     }
 
-    // Canvas keeps its fast path only for a clip on whole pixels of its buffer, which is the output scale rounded up
+    // The fast path of Canvas needs a clip on whole pixels of the buffer, and the buffer uses the output scale rounded
+    // up
     @Test
     public void viewportClipsLandOnWholeBufferPixels() throws Exception {
         FxTestToolkit.runAndWait(() -> MobileTheme.setAnimations(Animations.OFF));
@@ -215,7 +216,7 @@ public class LottiePageTest {
         }
     }
 
-    // the clip rect's edges in canvas units, as LottiePlayer.renderFrame and renderAnimationContent compute it
+    // the edges of the clip rect in canvas units, as LottiePlayer.renderFrame and renderAnimationContent compute it
     private static double[] viewportClip(LottiePlayer player) {
         try {
             double viewportWidth = FrameTiming.getAnimationWidth(player.getAnimation())

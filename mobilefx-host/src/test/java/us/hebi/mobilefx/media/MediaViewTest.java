@@ -16,7 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The view takes the media's pref size and shows a player in one view at a time
+ * The pref size of the view is the size of the media, and a player shows in one view at a time
  *
  * @author Florian Enner
  * @since 20 Nov 2026

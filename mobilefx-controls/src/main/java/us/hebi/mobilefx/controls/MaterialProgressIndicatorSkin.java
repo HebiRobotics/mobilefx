@@ -8,11 +8,14 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * ProgressIndicator as Material 3's circular progress indicator: a known progress as an arc (style class
- * "indicator") clockwise from the top, and the rest of the circle as the track ("track"). When indeterminate, the
- * arc turns while it grows and shrinks, as Compose's CircularProgressIndicator does with the standard and expressive
- * schemes. With the Views scheme its head runs ahead and its tail catches up, as in Views' CircularProgressIndicator
- * (Material Components 1.13). Public for the stylesheet, not API.
+ * Shows a known progress as an arc ("indicator") clockwise from the top, and the rest of the circle as the track
+ * ("track"). If the progress is indeterminate, the arc turns while it grows and shrinks, as with
+ * CircularProgressIndicator in Compose. With the Views scheme the head runs ahead and the tail catches up, as with
+ * CircularProgressIndicator in Material Components 1.13.
+ * <p>
+ * Similar to the circular progress indicator in Material 3.
+ * <p>
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -28,7 +31,7 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
             arc.setType(ArcType.OPEN);
             arc.setManaged(false);
         }
-        // replaces the parts of the other theme's skin, which Control leaves when the skin changes
+        // When the skin changes, Control keeps the parts of the old skin. This replaces them.
         getChildren().setAll(track, indicator);
         loop.setCycle(getCycleDuration());
         registerChangeListener(motionSchemeProperty(), obs -> loop.setCycle(getCycleDuration()));
@@ -83,7 +86,7 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
             return;
         }
         double degrees = Math.clamp(control.getProgress(), 0, 1) * 360;
-        // the round caps reach half the stroke past either end
+        // the round caps extend half of the stroke width past each end
         double gap = Math.toDegrees((GAP + indicator.getStrokeWidth()) / Math.max(radius, 1));
         setArc(indicator, 0, degrees);
         if (degrees == 0) {
@@ -93,8 +96,8 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
         }
     }
 
-    // Views' CircularIndeterminateAnimatorDelegate with the Views scheme: a constant turn, where the head grows the
-    // arc and the tail shrinks it
+    // CircularIndeterminateAnimatorDelegate in Material Components, for the Views scheme. The arc turns at a constant
+    // speed while the head extends it and the tail shortens it.
     private void placeIndeterminate(double millis) {
         double turn = ROTATION_DEGREES * millis / Motion.CIRCULAR_INDETERMINATE.toMillis();
         double head = turn;
@@ -106,9 +109,10 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
         setArc(indicator, tail, head);
     }
 
-    // Compose's keyframes: a turn of 1080 degrees in the cycle, a further quarter turn in 300 ms every 1500 ms, and the
-    // arc from 0.1 of the circle to 0.87 and back in two halves. Each keyframe's easing is for the part after it, so
-    // the quarter turns and the growth are linear, and the shrinking is on EasingStandard.
+    // The keyframes of Compose. The arc turns by 1080 degrees per cycle, with another quarter turn in 300 ms every
+    // 1500 ms. It grows from 0.1 to 0.87 of the circle in the first half of the cycle and shrinks back in the second
+    // half. In Compose the easing of a keyframe applies to the part after it, so the quarter turns and the growth are
+    // linear, and only the shrinking uses EasingStandard.
     void placeCompose(double millis) {
         double turn = COMPOSE_TURN_DEGREES * millis / COMPOSE_CYCLE.toMillis();
         for (int i = 0; i < 4; i++) {
@@ -144,7 +148,7 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
     private final Arc track = new Arc();
     private final Arc indicator = new Arc();
 
-    // 4 dp between the indicator and the track, Compose's CircularProgressIndicatorTokens.TrackActiveSpace
+    // 4 dp between the indicator and the track (CircularProgressIndicatorTokens.TrackActiveSpace in Compose)
     private static final double GAP = 4;
     private static final double ROTATION_DEGREES = 1520;
     private static final double EXTRA_DEGREES = 250;
@@ -152,15 +156,16 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
     private static final double EXTEND_MILLIS = 667;
     private static final double[] EXPAND_DELAYS_MILLIS = {0, 1350, 2700, 4050};
     private static final double[] COLLAPSE_DELAYS_MILLIS = {667, 2017, 3367, 4717};
-    // Compose's CircularAnimationProgressDuration, CircularGlobalRotationDegreesTarget,
-    // CircularAnimationAdditionalRotationDelay and Duration, CircularIndeterminateMinProgress and MaxProgress
+    // The values of Compose: CircularAnimationProgressDuration, CircularGlobalRotationDegreesTarget,
+    // CircularAnimationAdditionalRotationDelay and Duration, and CircularIndeterminateMinProgress and MaxProgress
     private static final Duration COMPOSE_CYCLE = Duration.millis(6000);
     private static final double COMPOSE_TURN_DEGREES = 1080;
     private static final double COMPOSE_QUARTER_EVERY_MILLIS = 1500;
     private static final double COMPOSE_QUARTER_MILLIS = 300;
     private static final double COMPOSE_MIN_SWEEP = 0.1;
     private static final double COMPOSE_MAX_SWEEP = 0.87;
-    // three quarters open at the bottom, not starting at the top like a progress
+    // the still frame is a three quarter circle that is open at the bottom, so it does not look like a progress from
+    // the top
     private static final double STILL_TAIL = 225;
     private static final double STILL_HEAD = 495;
 

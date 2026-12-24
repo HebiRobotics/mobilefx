@@ -1,6 +1,7 @@
 /* generated from mobilefx-styles/src/android.scss by the build, do not edit */
-// Android: Material 3's baseline scheme and Roboto, 48 dp targets. Light by default, dark under
-// prefers-color-scheme, the accent is the one token -color-primary.
+// Android: the baseline scheme of Material 3, Roboto, and 48 dp targets. The default is light, and prefers-color-scheme
+// switches to dark. An app sets the accent with MobileTheme.setAccent, because -color-primary in CSS only recolors the
+// primary.
 @use "mobile/android-palette" as palette;
 @use "mobile/platform" with ($platform: android, $min-target: 48px);
 
@@ -13,7 +14,7 @@
   $use-sizes: false
 );
 
-// Material 3's shape scale, our large is its extra large
+// The shape scale of Material 3. $radius-large is the extra large step there.
 @use "mobile/shape" with (
   $radius-small: 8px,
   $radius-medium: 12px,
@@ -21,7 +22,7 @@
   $radius-large: 28px
 );
 
-// AtlantaFX's defaults of the text nodes and its text colors, before the type roles
+// the AtlantaFX defaults and colors of text nodes, loaded before the type roles
 @use "mobile/text";
 @use "mobile/type" with (
   $medium-font-family: "Roboto Medium",
@@ -32,9 +33,9 @@
   $dark: palette.$dark,
   $font-family: "Roboto"
 );
-// Material's tonal button, outlined segmented buttons with a tonal indicator (OutlinedSegmentedButtonTokens:
-// SelectedContainerColor SecondaryContainer, SelectedLabelTextColor OnSecondaryContainer), the slider's knob and the
-// tabs' selected label in the primary
+// The tonal button of Material, the outlined segmented buttons with a tonal indicator (OutlinedSegmentedButtonTokens:
+// SelectedContainerColor SecondaryContainer, SelectedLabelTextColor OnSecondaryContainer), and the primary for the knob
+// of the slider and the label of the selected tab
 @use "mobile/atlantafx" with (
   $button-fg: -color-on-secondary-container,
   $combo-box-arrow-fg: -color-on-surface-variant,
@@ -50,19 +51,20 @@
   $tab-fg: -color-on-surface-variant,
   $tab-fg-selected: -color-primary
 );
-// Material 3's elevation level 1 (ElevationTokens.Level1, 1 dp) of the elevated card, button and chips
+// elevation level 1 of Material 3 (ElevationTokens.Level1, 1 dp) for the elevated button, the elevated chips, and the
+// floating toolbar
 $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
-// level 2 (Level2, 3 dp) between level 1 and the FAB's level 3 (12, 4), not measured
+// level 2 (Level2, 3 dp) between level 1 and level 3 of the FAB (12, 4), not measured
 $elevation-level2: dropshadow(gaussian, -color-shadow, 6, 0, 0, 2);
-// the elevated card's and the floating search bar's: level 1 in black at 0.2 instead of the light -color-shadow, after
-// the platform's spot shadow of 0.19 (spotShadowAlpha) that draws Compose's shadow, not yet compared with an
-// ElevatedCard on a device
+// The elevated card and the floating search bar use level 1 in black at 0.2 instead of the light -color-shadow. Compose
+// draws its shadow with the spot shadow of the platform, which has an alpha of 0.19 (spotShadowAlpha). This has not
+// been compared with an ElevatedCard on a device yet.
 $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 @use "mobile/controls" with (
   $bar-height: 64px,
   $bar-title-padding: 0 0 0 12px,
-  // Compose's TopAppBar with a subtitle (material3 1.4.0, AppBar.kt): the title's 28 dp line of Title Large on the
-  // subtitle's 16 dp of Label Medium, no gap, centered in the 64 dp row
+  // TopAppBar with a subtitle in Compose (material3 1.4.0, AppBar.kt): a 28 dp line in Title Large above a 16 dp line
+  // in Label Medium, without a gap, centered in the 64 dp row
   $bar-subtitled-title-padding: 0 0 16px 12px,
   $bar-subtitle-padding: 28px 0 0 12px,
   $bar-subtitle-alignment: center-left,
@@ -91,11 +93,11 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   // FilledTonalIconButtonTokens: a selected toggle in OnSecondary on Secondary
   $icon-button-tonal-selected-bg: -color-secondary,
   $icon-button-tonal-selected-fg: -color-on-secondary,
-  // MaterialSwitch's 52 x 32 dp track, the 28 dp thumb is the pressed handle's size
+  // The 52 x 32 dp track of MaterialSwitch. The thumb of 28 dp has the size of the pressed handle.
   $switch-track-width: 52px,
   $switch-track-height: 32px,
   $switch-thumb-size: 28px,
-  // Material 3's slider, as the range slider's below
+  // the slider of Material 3, with the same sizes as the range slider below
   $slider-track-size: 16px,
   $slider-track-radius: 8px,
   $slider-track-radius-inner: 2px,
@@ -107,15 +109,15 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $value-indicator-width: 48px,
   $value-indicator-height: 44px,
   $value-indicator-padding-x: 16px,
-  // Compose's TextSelectionBackgroundOpacity (MaterialTheme.kt, also AOSP's textColorHighlight), the
-  // text_select_handle drawables from memory
+  // TextSelectionBackgroundOpacity in Compose (MaterialTheme.kt, same as textColorHighlight in AOSP). The sizes of the
+  // text_select_handle drawables are from memory.
   $selection-opacity: 0.4,
   $handle-stem-width: 0,
   $handle-knob-size: 22px,
   $handle-point-radius: 0,
-  // measured on a Samsung S20 (Android 13, Material 3 1.13): a selection handle is taken within 44 x 33 dp, from
-  // its knob's top to 10 dp below it, the insertion handle within 30 dp from its tip down. A dragged knob grows.
-  // The insertion knob keeps its size on Android 16, where the S20's grew by half.
+  // Measured on a Galaxy S20 (Android 13, Material 3 1.13): a touch grabs a selection handle within 44 x 33 dp, from
+  // the top of the knob to 10 dp below it. It grabs the insertion handle within 30 dp from the tip down. A dragged knob
+  // grows. The insertion knob keeps its size on Android 16, while it grew by half on the Galaxy S20.
   $handle-target-width: 44px,
   $handle-target-height: 33px,
   $handle-start-target-offset-y: 5px,
@@ -126,11 +128,13 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $handle-insertion-target-height: 33px,
   $handle-insertion-target-offset-y: 4.5px,
   $outlined-field-height: 56px,
-  // Compose's topPaddingForLabelCutout: half of bodySmall's 16 dp line height above the outline inside the field
+  // topPaddingForLabelCutout in Compose: the field reserves half of the 16 dp line height of bodySmall above the
+  // outline
   $label-overhang: 8px,
   // FilledTextFieldTokens: ContainerShape CornerExtraSmallTop (4 dp), ActiveIndicatorHeight 1 dp,
-  // FocusActiveIndicatorHeight 2 dp. The floated label's top is at TextFieldWithLabelVerticalPadding 8 dp
-  // (TextField.kt, TextFieldImpl.kt labelEndY) with Body Small's 16 dp line, the text under it (androidx-main 53bc2d6)
+  // FocusActiveIndicatorHeight 2 dp. The top of the floated label is at TextFieldWithLabelVerticalPadding, 8 dp
+  // (TextField.kt, TextFieldImpl.kt labelEndY). The label has the 16 dp line of Body Small, and the text is below it
+  // (androidx-main 53bc2d6).
   $filled-field-radius: 4px,
   $filled-field-indicator: 1px,
   $filled-field-indicator-focused: 2px,
@@ -138,15 +142,16 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   // Material 3 has no stepper: two minimum targets at the end of the outlined field
   $spinner-button-width: 48px,
   $spinner-button-height: 46px,
-  // Material 3's navigation bar has no line over it, Compose's indicator around the 24 dp icon is 56 x 32 dp
-  // (NavigationBarVerticalItemTokens) on every scheme, where Views' NavigationBarView (MDC 1.13) had 64 dp
+  // The navigation bar of Material 3 has no line above it. In Compose the indicator around the 24 dp icon is 56 x 32 dp
+  // on every scheme (NavigationBarVerticalItemTokens), while it was 64 dp wide in NavigationBarView of Views (MDC
+  // 1.13).
   $tab-bar-hairline: false,
   $tab-pill-padding: 4px 16px,
   $tab-pill-width: 56px,
-  // Compose's ShortNavigationBar with its items' icons on top, which NavigationSuiteScaffold shows at a compact width:
-  // 64 dp (NavigationBarTokens.ContainerHeight) above the system bar's insets, the indicator 6 dp below the top and the
-  // Label Medium label 6 dp above the bottom (TopIconItemVerticalPadding), 4 dp between them
-  // (TopIconIndicatorToLabelPadding) (ShortNavigationBar.kt, androidx-main 0fdef378)
+  // ShortNavigationBar in Compose with the icons on top, which NavigationSuiteScaffold shows at a compact width. It is
+  // 64 dp tall (NavigationBarTokens.ContainerHeight) above the insets of the system bar. The indicator is 6 dp below
+  // the top, and the Label Medium label is 6 dp above the bottom (TopIconItemVerticalPadding). There are 4 dp between
+  // them (TopIconIndicatorToLabelPadding) (ShortNavigationBar.kt, androidx-main 0fdef378).
   $tab-bar-padding: 0,
   $tab-bar-item-height: 64px,
   $tab-bar-item-padding: 6px 0 6px 0,
@@ -154,15 +159,16 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $tab-bar-label-height: 16px,
   // NavigationBarTokens.ContainerColor SurfaceContainer
   $tab-bar-bg: -color-surface-container,
-  // NavigationBarTokens and NavigationRailColorTokens: secondaryContainer under onSecondaryContainer, the label in
-  // secondary, a token of the bar's own since the palettes have no secondary role
+  // NavigationBarTokens and NavigationRailColorTokens: secondaryContainer under onSecondaryContainer. The label is in
+  // secondary, through the separate token -color-tab-label-selected.
   $tab-pill-bg-selected: -color-secondary-container,
   $tab-icon-selected: -color-on-secondary-container,
   $tab-label-selected: -color-tab-label-selected,
-  // a disabled item's icon and label: onSurfaceVariant at DisabledAlpha, as the disabled button's content
+  // the icon and label of a disabled item: onSurfaceVariant at DisabledAlpha, like the content of a disabled button
   $tab-content-disabled: -color-button-fg-disabled,
-  // Compose's Badge (BadgeTokens v0_103): a dot of 6 dp, a count 16 dp tall with 4 dp beside its text, BadgedBox's
-  // BadgeOffset of 6 dp and BadgeWithContentHorizontalOffset 12 dp, BadgeWithContentVerticalOffset 14 dp
+  // Badge in Compose (BadgeTokens v0_103): a dot of 6 dp, or a count that is 16 dp tall with 4 dp beside the text. The
+  // offsets are from BadgedBox: BadgeOffset 6 dp, BadgeWithContentHorizontalOffset 12 dp, and
+  // BadgeWithContentVerticalOffset 14 dp.
   $badge-dot-size: 6px,
   $badge-height: 16px,
   $badge-padding-x: 4px,
@@ -170,18 +176,18 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $badge-dot-offset-y: 6px,
   $badge-offset-x: -12px,
   $badge-offset-y: 14px,
-  // Compose's tween(AnimationDuration = 150) for the outlined field's colors before its motion schemes
+  // tween(AnimationDuration = 150) for the colors of the outlined field, from Compose before it had motion schemes
   $outlined-field-fade: 150ms,
-  // Compose's TextField: the text 16 dp minus the 12 dp around a 24 dp icon in its 48 dp target
-  // (textFieldHorizontalIconPadding), and PrefixSuffixTextPadding
+  // TextField in Compose: there are 16 dp to the text, but the 48 dp target around the 24 dp icon already contains
+  // 12 dp of them (textFieldHorizontalIconPadding). The affix gap is PrefixSuffixTextPadding.
   $slot-icon-gap: 4px,
   $slot-affix-gap: 2px,
   // Compose's supportingTextPadding and SupportingTopPadding
   $footer-padding-x: 16px,
   $form-field-spacing: 4px
 );
-// Material 3's one-, two- and three-line list items, the headline in the regular weight, and the
-// list subheader of 48 dp in Title Small at the rows' 16 dp
+// The one-, two-, and three-line list items of Material 3, with the headline in the regular weight. The list subheader
+// is 48 dp tall in Title Small, at the 16 dp of the rows.
 @use "mobile/list-item" with (
   $height-one: 56px,
   $height-two: 72px,
@@ -189,13 +195,13 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $padding-y: 10px,
   $spacing: 16px,
   $title-font-weight: normal,
-  // a tap anywhere on a settings row with a switch flips it, as Samsung's settings, E41
+  // a tap anywhere on a settings row with a switch flips it, like in the settings on Samsung phones
   $row-toggles: true,
   // ListTokens.kt ItemOverlineFont LabelSmall (TypeScaleTokens.kt: 11 sp, WeightMedium), ItemOverlineColor
   // OnSurfaceVariant
   $overline-medium: true,
-  // the value in Body Medium like the subtitle, as Android Settings' summaries (Android 16, 2026-11-14),
-  // ListItemDefaults.kt's trailing color OnSurfaceVariant
+  // The value is in Body Medium like the subtitle, similar to the summaries in the Android Settings (Android 16,
+  // 2026-11-14). The color is the trailing color in ListItemDefaults.kt, OnSurfaceVariant.
   $value-color: -color-on-surface-variant,
   $divider-width: 1px,
   $header-height: 48px,
@@ -203,10 +209,11 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   // ListTokens.ItemSelectedContainerColor secondaryContainer, its label in onSecondaryContainer
   $color-bg-selected: -color-secondary-container,
   $color-fg-selected: -color-on-secondary-container,
-  // ListItemDefaults.segmentedShapes of androidx-main: 16 dp from the sides, 2 dp between rows, 4 dp corners and
-  // 16 dp outer ones, on surfaceContainer. The subheader as much above its text as below, at the rows' text.
-  // CornerLarge all round while pressed or selected (ListItemDefaults.shapes, ListTokens.ItemPressedContainerExpressiveShape
-  // and ItemSelectedContainerExpressiveShape, androidx-main e8bbe89, 2026-09-09).
+  // ListItemDefaults.segmentedShapes of androidx-main: rows on surfaceContainer, 16 dp from the sides and 2 dp apart,
+  // with 4 dp corners and 16 dp outer corners. The subheader starts at the text of the rows and has the same space
+  // above and below its text. A pressed or selected row has CornerLarge on all corners (ListItemDefaults.shapes,
+  // ListTokens.ItemPressedContainerExpressiveShape and ItemSelectedContainerExpressiveShape, androidx-main e8bbe89,
+  // 2026-09-09).
   $group-inset: 16px,
   $group-radius: 16px,
   $group-inner-radius: 4px,
@@ -216,9 +223,10 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $group-spacing: 16px,
   $group-header-gap: 16px
 );
-// PopupMenu of Material Components 1.13 (S20 Android 13, Android 16): 8 dp above the first row and below the
-// last, labels 17.5 dp from the card's side, between groups a 1 dp divider edge to edge with 4 dp each side. A
-// checkable item's radio button ends 37 dp from the card's side, the check box is not measured and placed alike.
+// PopupMenu of Material Components 1.13 (Android 13 and 16): 8 dp above the first row and below the last row,
+// and the labels 17.5 dp from the side of the card. The groups are separated by a 1 dp divider from edge to edge, with
+// 4 dp on each side. The radio button of a checkable item ends 37 dp from the side of the card. The check box is not
+// measured and gets the same position.
 @use "mobile/menu" with (
   $radius: 4px,
   $min-width: 112px,
@@ -235,14 +243,15 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $shadow-radius: 8px,
   $shadow-offset-y: 2px,
   $box-width: widest,
-  // the selected item of a ChoiceBox's or ComboBox's menu in a container color
+  // the selected item in the menu of a ChoiceBox or ComboBox has a container color
   $color-selected: -color-secondary-container,
-  // Compose's DropdownMenuGroupLabel (androidx-main eeb1531, 2026-10-15): Label Large in the group's content
-  // color (onSurface), 32 dp tall, the text centered and at the rows' start
+  // DropdownMenuGroupLabel in Compose (androidx-main eeb1531, 2026-10-15): Label Large in the content color of the
+  // group (onSurface), 32 dp tall, with the text centered and at the start of the rows
   $title-role: label-large,
   $title-color: -color-on-surface,
-  // Views' PopupMenu's submenu (not measured): AppCompat's arrow_drop_right at a row's end, and in place a header
-  // row of 48 dp, arrow_back at the rows' 16 dp and the title in Label Large 12 dp after it
+  // The submenu of PopupMenu in Views, not measured: arrow_drop_right of AppCompat at the end of the row. The submenu
+  // opens in place with a header row of 48 dp. The header has arrow_back at the 16 dp of the rows, and the title in
+  // Label Large 12 dp after the arrow.
   $submenu-arrow: "arrow-right",
   $submenu-arrow-size: 24px,
   $header-role: label-large,
@@ -250,9 +259,9 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $header-glyph-color: -color-on-surface,
   $header-glyph-gap: 12px
 );
-// android.widget.Magnifier on a Samsung S20 (Android 13): 100 x 48 dp, its lower edge 19 dp above the line's
-// middle. Android 16 has the same box 8.6 dp above the line's top, within 1 dp of that, and
-// corners of 8.4 dp (7.7..9.1), which are taken, the S20's 1.5 dp are One UI's
+// android.widget.Magnifier on a Galaxy S20 (Android 13): 100 x 48 dp, with the lower edge 19 dp above the middle of
+// the line. Android 16 has the same size at 8.6 dp above the top of the line, which is the same position within 1 dp.
+// The corners are the 8.4 dp (7.7..9.1) of Android 16, because the 1.5 dp on the Galaxy S20 are from One UI.
 @use "mobile/text-magnifier" with (
   $width: 100px,
   $height: 48px,
@@ -262,7 +271,7 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $shadow-radius: 8px,
   $shadow-offset-y: 2px
 );
-// FloatingToolbar's selection toolbar, not measured
+// the text selection toolbar of FloatingToolbar, not measured
 @use "mobile/text-menu" with (
   $height: 48px,
   $radius: shape.$radius-small,
@@ -293,15 +302,15 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $indicator: label,
   $indicator-height: 3px,
   $indicator-min-width: 24px,
-  // rounded on top only, one radius with the bottom corners under the header area's clip
+  // Rounded only on top. All corners have the same radius, but the bottom ones are under the clip of the header area.
   $indicator-radius: 3px,
-  // TabLayout's indicator drawable of Material 1.13, 74 px under a label of 85 px at 3 px per dp
+  // the indicator drawable of TabLayout in Material 1.13, 74 px under a label of 85 px at 3 px per dp
   $indicator-label-inset: 2px,
   $indicator-overhang: 3px,
   $divider: 1px,
   $mode: fixed,
-  // Compose's TabRowDefaults.ScrollableTabRowEdgeStartPadding and ScrollableTabRowMinTabWidth, the secondary
-  // indicator's PrimaryNavigationTabTokens.ActiveIndicatorHeight
+  // TabRowDefaults.ScrollableTabRowEdgeStartPadding and ScrollableTabRowMinTabWidth in Compose. The height of the
+  // secondary indicator is PrimaryNavigationTabTokens.ActiveIndicatorHeight.
   $scrollable-edge-padding: 52px,
   $scrollable-min-width: 90px,
   $secondary-indicator-height: 3px,
@@ -317,27 +326,28 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $radius: shape.$radius-full,
   $padding-x: 16px,
   $spacing: 16px,
-  // an IconButton: the 48 dp minimum target around its 24 dp icon, which lies 16 dp from the field's end as the
-  // leading icon from its start (the text field's 12 dp and SearchBarIconOffsetX's 4)
+  // An IconButton: the 48 dp minimum target around a 24 dp icon. The icon is 16 dp from the end of the field, like the
+  // leading icon from the start (12 dp of the text field and 4 dp of SearchBarIconOffsetX).
   $clear-size: 48px,
   $clear-overlap: 12px,
-  // the app's IconButtons as the clear button, 48 dp apart with the last icon 16 dp from the end (Google Maps' mic
-  // and avatar, measured on the S20)
+  // The IconButtons of the app are placed like the clear button, 48 dp apart and with the last icon 16 dp from the end
+  // (mic and avatar in Google Maps, measured on Android 13).
   $trailing-overlap: 12px,
   $cancel-gap: 12px,
   // SearchBarTokens.ContainerColor (from memory)
   $bar-bg: -color-surface-container-high,
-  // Compose's SearchBarVerticalPadding around the field of the full screen search bar, its container
-  // SearchViewTokens.ContainerColor (surfaceContainerHigh)
+  // SearchBarVerticalPadding in Compose around the field of the full screen search bar. The container is
+  // SearchViewTokens.ContainerColor (surfaceContainerHigh).
   $view-padding: 8px 0 8px 0,
   $view-bg: -color-surface-container-high,
-  // AppBarWithSearch's 4 dp above and below the field in the 64 dp row (AppBarWithSearchVerticalPadding), 8 dp from
-  // the edge with the bar's 4 dp, and SearchBarAsTopBarPadding's 8 dp beside the navigation icon and the actions
+  // AppBarWithSearch has 4 dp above and below the field in the 64 dp row (AppBarWithSearchVerticalPadding), and 8 dp to
+  // the edge including the 4 dp of the bar. SearchBarAsTopBarPadding is the 8 dp beside the navigation icon and the
+  // actions.
   $bar-padding-y: 4px,
   $bar-padding-x: 4px,
   $bar-gap: 8px,
-  // a row of filter chips above the results in place of UIKit's scope bar, Material 3's 8 dp between chips (from
-  // memory)
+  // a row of filter chips above the results instead of the scope bar in UIKit, with 8 dp between the chips as in
+  // Material 3 (from memory)
   $scopes-padding: 8px 16px 8px 16px,
   $floating-elevation: $elevation-card
 );
@@ -362,7 +372,8 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $color-fg: -color-inverse-on-surface,
   $color-action: -color-inverse-primary,
   $elevation: none,
-  // Compose's close icon of 24 dp in the message's color, its IconButton of 40 dp as high as the action here
+  // The close icon in Compose, 24 dp in the color of the message. The IconButton of 40 dp is as high as the action
+  // here.
   $dismiss-width: 38px,
   $dismiss-height: 38px,
   $dismiss-icon-size: 24px,
@@ -384,13 +395,14 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $color-fg: -color-on-surface,
   $color-fg-filter: -color-on-surface-variant,
   $color-fg-input: -color-on-surface-variant,
-  // Compose's ElevatedAssistChip, ElevatedFilterChip and ElevatedSuggestionChip: AssistChipTokens and
-  // SuggestionChipTokens.ElevatedContainerColor, FilterChipTokens.ElevatedUnselectedContainerColor SurfaceContainerLow
-  // (selected SecondaryContainer as the outlined one), ElevatedContainerElevation Level1 (androidx-main 53bc2d6)
+  // ElevatedAssistChip, ElevatedFilterChip, and ElevatedSuggestionChip in Compose: the container is SurfaceContainerLow
+  // (ElevatedContainerColor of AssistChipTokens and SuggestionChipTokens,
+  // FilterChipTokens.ElevatedUnselectedContainerColor). A selected chip has SecondaryContainer like the outlined one.
+  // ElevatedContainerElevation is Level1 (androidx-main 53bc2d6).
   $color-bg-elevated: -color-surface-container-low,
   $elevation: $elevation-level1,
-  // MenuChip: FilterChip's trailing ArrowDropDown of FilterChipTokens.IconSize 18 dp, Chip.kt's HorizontalElementsPadding
-  // 8 dp before it and FilterChipDefaults.ContentPadding 8 dp after it
+  // MenuChip: the trailing ArrowDropDown of FilterChip in the 18 dp of FilterChipTokens.IconSize. There are 8 dp before
+  // it (HorizontalElementsPadding in Chip.kt) and 8 dp after it (FilterChipDefaults.ContentPadding).
   $menu-gap: 8px,
   $menu-padding-end: 8px,
   $menu-icon-size: 18px
@@ -419,7 +431,8 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $max-width: 560px,
   $header-padding: 16px 24px 0 24px,
   $content-padding-top: 16px,
-  // DialogTokens.kt ContainerColor and DatePickerModalTokens: SurfaceContainerHigh, also a DialogPane outside a SceneDialog
+  // SurfaceContainerHigh from ContainerColor in DialogTokens.kt and DatePickerModalTokens, also for a DialogPane
+  // outside of a SceneDialog
   $color-bg: -color-surface-container-high
 );
 @use "mobile/wheel-picker" with (
@@ -430,9 +443,10 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $outline-width: 1px
 );
 @use "mobile/date-time-picker";
-// Material 3's date picker: 40 dp days in 48 dp targets, today outlined, the month and year with a drop-down
-// arrow that turns up for the grid of years, the arrows in onSurfaceVariant. The years measured on a Samsung S20
-// (Android 13, Material 3 1.13): 72 x 36 dp pills in rows of 52 dp, Body Large, three columns 22 dp further in than the days on either side
+// The date picker of Material 3: 40 dp days in 48 dp targets, with an outline around today. The month and year have a
+// drop-down arrow that turns up for the grid of years, and the arrows are in onSurfaceVariant. The years are measured
+// on a Galaxy S20 (Android 13, Material 3 1.13): 72 x 36 dp pills in rows of 52 dp, in Body Large. The three columns
+// are 22 dp further in than the days on either side.
 @use "mobile/calendar" with (
   $day-size: 40px,
   $header-height: 48px,
@@ -454,14 +468,16 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $year-grid-padding: 0 22px,
   $year-role: body
 );
-// Compose's DatePickerDialog, the DatePicker's on Android, from Compose's tokens (the partial's defaults)
+// DatePickerDialog in Compose, which the DatePicker shows on Android. The values are the defaults of the partial, from
+// the tokens in Compose.
 @use "mobile/date-picker-dialog";
-// Compose's TimePickerDialog, which the TimePicker's field opens, from Compose's tokens (the partial's defaults)
+// TimePickerDialog in Compose, which opens from the field of the TimePicker. The values are the defaults of the
+// partial, from the tokens in Compose.
 @use "mobile/time-dial" with (
   $skin: "us.hebi.mobilefx.controls.DialTimePickerSkin"
 );
-// Compose's expandable list item: a one-line ListItem of 56 dp with the trailing expand_more in onSurfaceVariant that
-// turns to expand_less, from memory, not measured
+// the expandable list item in Compose: a one-line ListItem of 56 dp with a trailing expand_more in onSurfaceVariant
+// that turns to expand_less, from memory, not measured
 @use "mobile/titled-pane" with (
   $title-height: 56px,
   $chevron-color: -color-on-surface-variant,
@@ -469,26 +485,30 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $chevron-rotate-expanded: 270,
   $divider-width: 1px
 );
-// Material 3's FAB, the regular one's 16 dp between the shape scale's medium and large, elevation level 3
+// The FAB of Material 3 at elevation level 3. The 16 dp corners of the regular FAB are between medium and large in the
+// shape scale.
 @use "mobile/fab" with (
   $radius-small: shape.$radius-medium,
   $radius-medium: shape.$radius-medium-increased,
   $radius-large: shape.$radius-large,
   $elevation: dropshadow(gaussian, -color-shadow, 12, 0, 0, 4)
 );
-// Compose's FlexibleBottomAppBar (AppBar.kt:1291, androidx-main 0fdef378): 64 dp (DockedToolbarTokens.ContainerHeight,
-// AppBar.kt:2357), 16 dp at either end (:2347-2351), the items spaced between (Arrangement.SpaceBetween, :2360), on
-// the surface container (BottomAppBarTokens) in onSurface, its content color (contentColorFor, ColorScheme.kt:1111),
-// which IconButton takes (IconButtonDefaults.kt:50-52). No FAB slot, the page's FAB is over the content above it.
+// FlexibleBottomAppBar in Compose (AppBar.kt:1291, androidx-main 0fdef378): 64 dp tall
+// (DockedToolbarTokens.ContainerHeight, AppBar.kt:2357) with 16 dp at either end (:2347-2351) and the items spaced
+// between (Arrangement.SpaceBetween, :2360). The background is the surface container (BottomAppBarTokens). The items
+// are in onSurface, the content color of the bar (contentColorFor, ColorScheme.kt:1111), which IconButton uses
+// (IconButtonDefaults.kt:50-52). There is no slot for a FAB, because the FAB of the page is over the content above the
+// bar.
 @use "mobile/bottom-app-bar" with (
   $height: 64px,
   $padding: 0 16px,
   $item-color: -color-on-surface
 );
-// Compose's floating toolbars (FloatingToolbar.kt, androidx-main 0fdef378): 64 dp thick (ContainerSize, :635) as 48 dp
-// items in 8 dp of padding (ContentPadding, :677-683), the full shape (:671), on the surface container in onSurface
-// (standardFloatingToolbarColors, :1108-1125), level 1 with a FAB and none without (:640-666), the FAB 56 dp expanded and
-// 80 collapsed (FabSizeRange, :1153) in its own colors and at level 2, the FAB's own is level 3 (:887-907)
+// The floating toolbars in Compose (FloatingToolbar.kt, androidx-main 0fdef378): 64 dp thick (ContainerSize, :635),
+// from 48 dp items in 8 dp of padding (ContentPadding, :677-683), with the full shape (:671). The colors are onSurface
+// on the surface container (standardFloatingToolbarColors, :1108-1125). The elevation is level 1 with a FAB and none
+// without one (:640-666). The FAB is 56 dp expanded and 80 dp collapsed (FabSizeRange, :1153). It has the default
+// colors of a FAB, but level 2 instead of the default level 3 (:887-907).
 @use "mobile/floating-toolbar" with (
   $padding: 8px,
   $elevation: $elevation-level1,
@@ -496,13 +516,14 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $fab-size-collapsed: 80px,
   $fab-elevation: $elevation-level2
 );
-// Compose's MediumFlexibleTopAppBar and LargeFlexibleTopAppBar (AppBar.kt:618, :814, androidx-main 0fdef378): 112 and
-// 120 dp with the 64 dp row, 136 and 152 dp with a subtitle (AppBar.kt:2001-2020), the title in Headline Medium and
-// Display Small, the subtitle in Label Large and Title Medium (tokens/AppBarMediumFlexibleTokens.kt,
-// AppBarLargeFlexibleTokens.kt). Compose puts the last baseline 24 and 28 dp above the band's bottom (AppBar.kt:3611-3614)
-// but takes off what the text would not fit the band (:3226-3246), which leaves all four at the band's top: the title's
-// line of 36 and 44 dp, under it the subtitle's of 20 and 24, each text centered in its line as with Roboto's ascent and
-// descent (0.928, 0.244 em).
+// MediumFlexibleTopAppBar and LargeFlexibleTopAppBar in Compose (AppBar.kt:618, :814, androidx-main 0fdef378): 112 and
+// 120 dp including the 64 dp row, or 136 and 152 dp with a subtitle (AppBar.kt:2001-2020). The title is in Headline
+// Medium and Display Small, and the subtitle is in Label Large and Title Medium (tokens/AppBarMediumFlexibleTokens.kt,
+// AppBarLargeFlexibleTokens.kt). Compose puts the last baseline 24 and 28 dp above the bottom of the band
+// (AppBar.kt:3611-3614), but reduces this distance if the text does not fit into the band (:3226-3246). As a result,
+// the text starts at the top of the band in all four cases. The line of the title is 36 and 44 dp, and the line of the
+// subtitle below it is 20 and 24 dp. Each text is centered in its line, according to the ascent and descent of Roboto
+// (0.928, 0.244 em).
 @use "mobile/large-title" with (
   $font-weight: normal,
   $medium-height: 48px,
@@ -521,7 +542,7 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $large-subtitle-role: title-3,
   $large-subtitle-padding: 44px 0 20px 0
 );
-// Material 3 has no popover, a menu's surface without the arrow
+// Material 3 has no popover, so this is the surface of a menu without the arrow
 @use "mobile/popover" with (
   $radius: 4px,
   $padding: 8px 0,
@@ -530,7 +551,7 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $shadow-radius: 8px,
   $shadow-offset-y: 2px
 );
-// Material 3's modal side sheet and navigation drawer, with the large corners of 16 dp as the FAB
+// the modal side sheet and the navigation drawer of Material 3, with large corners of 16 dp like the FAB
 @use "mobile/side-sheet" with (
   $radius: 16px,
   $pref-width: 360px,
@@ -546,16 +567,16 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 @use "mobile/card" with (
   $elevation: $elevation-card
 );
-// not measured: the cards as far apart as a card's spacing, photos 2 dp as in Google Photos
+// not measured: the gap between the cards is the spacing of a card, and photos are 2 dp apart as in Google Photos
 @use "mobile/card-grid";
-// Material 3's carousel, items of the extra-large shape (28 dp)
+// the carousel of Material 3, with items in the extra-large shape (28 dp)
 @use "mobile/carousel";
 // Compose's Image with ContentScale.Crop
 @use "mobile/image-region";
 // a platform view in the scene
 @use "mobile/native-view";
-// Compose has no page indicator, the dots of its HorizontalPager samples at Material's sizes: 8 dp dots 16 dp apart in
-// a row of the 48 dp target, from memory, not measured
+// Compose has no page indicator, so this is based on the dots of the HorizontalPager samples in the sizes of Material:
+// 8 dp dots, 16 dp apart, in a row of the 48 dp target, from memory, not measured
 @use "mobile/page-indicator" with (
   $height: 48px,
   $dot-size: 8px,
@@ -563,7 +584,8 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $padding-x: 8px,
   $max-dots: 7
 );
-// Android has no photo viewer, Google Photos': on black in both schemes with light bar items, the top app bar's 64 dp
+// Android has no photo viewer, so this is based on Google Photos: black in both schemes with light bar items and the
+// 64 dp of the top app bar
 @use "mobile/photo-viewer" with (
   $page-spacing: 16px,
   $bg: #000000,
@@ -579,42 +601,44 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $indicator-padding: 4px,
   $ring-width: 4px,
   $ring-cap: round,
-  // Material has no busy button: iOS's anatomy at the button's 18 dp icon with a thinner ring, not measured
+  // Material has no busy button, so this has the layout of the iOS one with the 18 dp icon size of the button and a
+  // thinner ring, not measured
   $button-indicator-size: 18px,
   $button-ring-width: 2px
 );
-// Material 3 has no joystick: iOS's anatomy, the base onSurface at a state layer's alpha in an outline ring and the
-// thumb in the primary, not measured
+// Material 3 has no joystick, so this has the same layout as on iOS, not measured. The base is onSurface at the alpha
+// of a state layer inside an outline ring, and the thumb is in the primary.
 @use "mobile/joystick" with (
   $color-base: -color-joystick-fill,
   $color-thumb: -color-primary
 );
-// Compose has no placeholder, accompanist's with its shimmer on the switch's off track (surfaceContainerHighest), not
-// measured
+// Compose has no placeholder, so this is based on accompanist. The shimmer is on the color of the switch track that is
+// off (surfaceContainerHighest), not measured.
 @use "mobile/skeleton" with (
   $shimmer: true,
   $shimmer-width: 160px,
   $color-bg: -color-switch-track
 );
-// Material 3's avatar of its list items, 40 dp in primaryContainer with onPrimaryContainer, the other sizes not measured
+// The avatar in the list items of Material 3, 40 dp in primaryContainer with onPrimaryContainer. The other sizes are
+// not measured.
 @use "mobile/avatar" with (
   $large-size: 56px,
   $color-bg: -color-primary-container,
   $color-fg: -color-on-primary-container
 );
-// Compose has no code field, a row of Material 3's outlined text fields: 4 dp corners, 44 dp wide so six fit a 360 dp
-// phone (the S20), not measured
+// Compose has no code field, so this is a row of the outlined text fields of Material 3 with 4 dp corners. The boxes
+// are 44 dp wide so that six fit on a 360 dp phone, not measured.
 @use "mobile/one-time-code-field" with (
   $box-height: 56px,
   $radius: 4px,
   $color-bg: -color-surface,
   $color-border: -color-outline
 );
-// chart-fx's text at the system's text size, for third-party/chart-fx.css
+// the text of chart-fx in the text size of the system, for third-party/chart-fx.css
 @use "mobile/chart";
-// SystemBarsPreview for screenshots, in the system's colors
+// SystemBarsPreview for screenshots, in the colors of the system
 @use "mobile/system-bars-preview";
-// OnScreenKeyboard, the phone's keyboard on the desktop, in the keyboard's colors
+// OnScreenKeyboard, the keyboard drawn by JavaFX for the desktop and kiosk mode, in the colors of the phone keyboard
 @use "mobile/on-screen-keyboard";
 // slow path outlines, a debug aid
 @use "mobile/slow-paths";

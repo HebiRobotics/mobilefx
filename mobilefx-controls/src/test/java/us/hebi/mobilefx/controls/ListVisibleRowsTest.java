@@ -37,7 +37,7 @@ public class ListVisibleRowsTest {
         }
     }
 
-    // the platform's -fx-cell-size, which the cells only have after the list's CSS pass
+    // the -fx-cell-size of the platform, which the cells only have after the CSS pass of the list
     @FxTest
     public void themedRows() throws Exception {
         for (MobileOs platform : PLATFORMS) {

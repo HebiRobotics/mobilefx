@@ -1,41 +1,44 @@
-// RichTooltip: Compose's rich tooltip on Android, a card of surfaceContainer with a title, text and a text button, its
-// caret on request. TipKit's popover tip on iOS, its arrow always at the node. SceneRichTooltip sizes and places the
-// card and the caret. The caret's shape points down from a card above its node, and the card turns it over below. The
-// card's colors are -color-rich-tooltip-bg, -color-rich-tooltip-title, -color-rich-tooltip-fg and
-// -color-rich-tooltip-action.
+// RichTooltip. On Android it is the rich tooltip of Compose, a card in surfaceContainer with a title, a text, a text
+// button, and an optional caret. On iOS it is the popover tip of TipKit, which always has an arrow at the node.
+// SceneRichTooltip sets the size and the position of the card and the caret. The shape of the caret points down from a
+// card above the node, and the card flips it if it is below. The colors are -color-rich-tooltip-bg,
+// -color-rich-tooltip-title, -color-rich-tooltip-fg, and -color-rich-tooltip-action.
 @use "type" as *;
 
 @use "platform";
 
 $ios: platform.$ios;
-// Compose's, measured on the S20
+// the values of Compose, measured on a Galaxy S20 (Android 13)
 $max-width: 320px !default;
 $radius: 12px !default;
-// the top puts the title's first baseline at the measured 28 dp with Roboto's 13 px ascent, computed, not measured
+// The first baseline of the title is at 28 dp (measured). The top padding is computed from that with the 13 px ascent
+// of Roboto.
 $padding: 15px 16px 12px 16px !default;
 $title-role: title-small !default;
 $text-role: subheadline !default;
 $action-role: label-large !default;
-// the measured 29.3 dp from the title's baseline to the text's, computed for Roboto's line, not measured
+// The baselines of the title and the text are 29.3 dp apart (measured). The gap is computed from that with the line of
+// Roboto.
 $title-gap: 13px !default;
-// the text button's measured 40 dp pill, its top as measured below a two-line text, computed, not measured
+// The text button is a 40 dp pill (measured). The gap is computed from the measured top of the button below two lines
+// of text.
 $action-gap: 25px !default;
 $action-height: 40px !default;
-// Compose's TextButton, not measured
+// the TextButton of Compose, not measured
 $action-padding-x: 12px !default;
 $action-radius: 999px !default;
-// as wide as its text, or wider
+// the max width, null for the width of the text
 $action-max-width: null !default;
 $color-title: -color-on-surface-variant !default;
 $color-fg: -color-on-surface-variant !default;
 $color-action: -color-primary !default;
 $color-action-bg: transparent !default;
 $color-action-pressed: -color-pressed !default;
-// a rim outside the card and its caret and the card's shadow, Compose's card has neither
+// a rim around the card and the caret, and the shadow of the card. The card in Compose has neither.
 $rim-width: 0 !default;
 $color-rim: null !default;
 $elevation: none !default;
-// Compose's caretShape, 16 x 8 dp
+// the caretShape of Compose, 16 x 8 dp
 $caret-shape: "M 0 0 L 16 0 L 8 8 Z" !default;
 
 .rich-tooltip {
@@ -73,7 +76,7 @@ $caret-shape: "M 0 0 L 16 0 L 8 8 Z" !default;
     @include type($text-role);
   }
 
-  // a text button or a filled one, its gap to the text above it on the card, drawn its full height
+  // a text button or a filled one. The card adds the gap to the text above, and the background has the full height.
   > .action {
     -fx-min-height: $action-height;
     -fx-background-insets: 0;
@@ -94,7 +97,7 @@ $caret-shape: "M 0 0 L 16 0 L 8 8 Z" !default;
     }
   }
 
-  // its rim on the slanted sides, none across the base on the card
+  // the rim is on the slanted sides, and not on the base at the card
   > .caret {
     @if $color-rim {
       -fx-background-color: $color-rim, -color-rich-tooltip-bg;

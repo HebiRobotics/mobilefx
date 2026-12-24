@@ -52,17 +52,17 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * Photos full screen and paged sideways, after iOS Photos. It also follows Google Photos. Neither UIKit nor Compose
- * ships a photo viewer. The gestures follow Telephoto's ZoomableImage and PhotoView:
+ * Shows photos in full screen. Swiping sideways moves to the next or previous photo. The behavior is based on iOS
+ * Photos and Google Photos, and the gestures on ZoomableImage in Telephoto and on PhotoView:
  * <ul>
- * <li>A pinch zooms around the fingers from the fit to three times or the photo's own pixels. Past those limits a
- * rubber band springs back.
- * <li>A double tap zooms into its point and back.
- * <li>A zoomed photo pans to its edges. From there the drag goes on to the next photo.
- * <li>At the fit a drag down follows the finger, shrinks the photo, and fades the backdrop ("backdrop"). Past a
- * distance or with a flick it closes the viewer, as back does.
- * <li>A tap shows or hides the app's top and bottom bars ("top-bar", "bottom-bar", :immersive while hidden) and the
- * photo's caption ("caption").
+ * <li>A pinch zooms around the fingers, up to three times the initial size or the full resolution of the photo,
+ * whichever is more. Zooming further springs back.
+ * <li>A double tap zooms in at that point, and another one zooms out.
+ * <li>A zoomed photo can be moved up to the edges. Dragging further moves to the next photo.
+ * <li>Dragging down a photo that is not zoomed shrinks the photo and fades the backdrop ("backdrop"). A longer drag or
+ * a flick closes the viewer, and so does navigating back.
+ * <li>A tap shows or hides the bars at the top and bottom ("top-bar", "bottom-bar") and the caption ("caption"). The
+ * viewer is :immersive while they are hidden.
  * </ul>
  * Apps can add a node on top of a photo, such as the play button of a video. The node moves with the photo and receives
  * taps.
@@ -130,16 +130,17 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * The photos. A replaced one, such as a thumbnail replaced by the full picture once it loaded, swaps in place and
-     * keeps the zoom and pan. An added or removed one shows the selected index at its fit.
+     * The photos to show. Replacing a photo keeps the zoom and the position, e.g., when a thumbnail is replaced by the
+     * full picture once it has loaded. After adding or removing photos the viewer shows the selected index again
+     * without zoom.
      */
     public final ObservableList<Image> getImages() {
         return images;
     }
 
     /**
-     * The photo that shows. It changes when the pager comes to rest on another one. Setting it shows that photo at once
-     * at its fit.
+     * The index of the current photo. The value changes when a swipe comes to rest on another photo. Setting a value
+     * shows that photo immediately and without zoom.
      */
     public final IntegerProperty selectedIndexProperty() {
         return selectedIndex;
@@ -155,9 +156,11 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
 
 
     /**
-     * The bar over the top edge, a close button by default, null for none. An app's own bar can add the photo's date,
-     * for example. A tap on a photo shows or hides it, and it stays out of the safe area. An "n of N" counter is a
-     * label in it bound to {@link #selectedIndexProperty()}.
+     * The bar at the top edge. The default is a bar with a close button, and null removes the bar. The bar stays clear
+     * of the safe area, and a tap on a photo shows or hides it.
+     * <p>
+     * Apps can set a different bar, e.g., to show the date of the photo. For a counter such as "2 of 5", add a label
+     * that is bound to {@link #selectedIndexProperty()}.
      */
     public final ObjectProperty<Node> topBarProperty() {
         return topBar;
@@ -172,8 +175,8 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * The bar over the bottom edge, such as share and delete as both platforms' photo apps have them. Null for none,
-     * the default. It shows and hides with the top bar and stays out of the safe area. The caption sits above it.
+     * The bar at the bottom edge, e.g., with buttons to share or delete the photo. The default is null. The bar stays
+     * clear of the safe area and shows and hides together with the top bar. The caption is above the bar.
      */
     public final ObjectProperty<Node> bottomBarProperty() {
         return bottomBar;
@@ -188,9 +191,11 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * The text under the photo of an index, such as what it shows, null for none. It shows at the bottom edge
-     * ("caption") above a bottom bar, and shows and hides with the top bar. Google Photos shows a description this way,
-     * iOS Photos keeps it in its info panel. Asked again when the photo or the factory changes.
+     * The function that returns the caption for the index of a photo, or null for no caption. The caption is at the
+     * bottom edge above the bottom bar, and it shows and hides together with the top bar. The factory is called again
+     * when another photo shows or when the factory changes.
+     * <p>
+     * Similar to the description in Google Photos. iOS Photos only shows captions in the info panel.
      */
     public final ObjectProperty<Callback<Integer, String>> captionFactoryProperty() {
         return captionFactory;
@@ -205,9 +210,12 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * The node over the middle of the photo of an index, such as a play button on a video's poster, null for none. It
-     * pages with its photo and hides while the photo is zoomed in or flies. It takes its own taps, while a drag from it
-     * still pages. Asked again when the photos or the factory change.
+     * The function that creates a node on top of a photo, such as a play button for a video. It gets the index of the
+     * photo and returns null for no node. The node is centered and moves with the photo. It is hidden while the photo
+     * is zoomed or while the viewer opens or closes. The node receives taps, but a drag that starts on the node still
+     * moves the photo.
+     * <p>
+     * The factory is called again when the photos or the factory change.
      */
     public final ObjectProperty<Callback<Integer, Node>> overlayFactoryProperty() {
         return overlayFactory;
@@ -222,11 +230,15 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * The thumbnail of an index that shows a centered crop of its photo, such as a tile of the app's grid, null for
-     * none. This is QLPreviewControllerDelegate's transitionViewFor. On the show the photo grows out of the tapped
-     * thumbnail. On the close it shrinks into the thumbnail of the selected index. It goes from the square crop to the
-     * fit and back, and the thumbnail hides while the photo flies, as iOS Photos does. Google Photos does the same.
-     * Without a thumbnail on the screen, and under reduced motion, it fades.
+     * The function that finds the thumbnail of a photo in the app, such as a tile in a grid. It gets the index of the
+     * photo and returns null if there is no thumbnail. The thumbnail should show a centered crop of the photo.
+     * <p>
+     * The photo grows out of the thumbnail when the viewer opens, and shrinks into the thumbnail of the current photo
+     * when it closes. The thumbnail is hidden during the animation. The viewer fades instead if the thumbnail is not
+     * visible on the screen, or with reduced motion.
+     * <p>
+     * Similar to transitionViewFor of QLPreviewControllerDelegate in UIKit. iOS Photos and Google Photos have the same
+     * animation.
      */
     public final ObjectProperty<Callback<Integer, Node>> thumbnailLookupProperty() {
         return thumbnailLookup;
@@ -241,7 +253,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * Called once it is on its layer, before its entrance motion ends
+     * Called once the viewer is open, before the entrance animation ends
      */
     public final ObjectProperty<Runnable> onShownProperty() {
         return overlayState.onShown;
@@ -256,7 +268,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * Called once the viewer has gone, after its motion, whether back, a swipe down, or {@link #hide} hid it
+     * Called once the viewer is gone, after the exit animation
      */
     public final ObjectProperty<Runnable> onHiddenProperty() {
         return overlayState.onHidden;
@@ -271,10 +283,12 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * Shows it over everything on the sheet layer of the {@link MobileRoot} above the node. It opens at the photo of
-     * the selected index at its fit and with the top bar. The photo grows out of its thumbnail where
-     * {@link #thumbnailLookupProperty()} has one. A node without a scene or root, such as one of a page that has left
-     * its shell, shows nothing. A node in a scene without a root above it throws.
+     * Shows the viewer on the {@link MobileRoot} that contains the node, on top of everything else. It opens with the
+     * photo of the selected index, without zoom and with visible bars. The photo grows out of the thumbnail if
+     * {@link #thumbnailLookupProperty()} returns one.
+     * <p>
+     * Nothing is shown if the node has been removed in the meantime, e.g., because the page was closed. A node in a
+     * scene without a MobileRoot throws an IllegalStateException.
      *
      * @param from a node below the root, such as the thumbnail that was tapped
      */
@@ -301,7 +315,8 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         state[DRAG_X] = 0;
         state[DRAG_Y] = 0;
         state[SHOWN] = 0;
-        // Styled as it joins, since the next lines read its styled values. Its motion style decides its opening spring.
+        // The next lines read styled values, so the CSS has to be applied now. The motion style decides the spring of
+        // the entrance animation.
         applyCss();
         requestFocus();
         openFrom = Motion.isReduced(this) ? 1 : OPEN_FROM;
@@ -316,8 +331,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * Shrinks it into the thumbnail of the selected index, or fades it out from where it is. Then takes it off its
-     * layer.
+     * Closes the viewer. The photo shrinks into the thumbnail of the selected index, or fades out if there is none.
      */
     @Override
     public void hide() {
@@ -334,7 +348,8 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * False once it closes, also while it leaves
+     * Whether the viewer is open. The value turns false as soon as the viewer starts to close, even if the animation is
+     * still running.
      */
     @Override
     public final boolean isShowing() {
@@ -342,7 +357,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * Follows {@link #isShowing()}
+     * Whether the viewer is open, see {@link #isShowing()}
      */
     public final ReadOnlyBooleanProperty showingProperty() {
         return overlayState.showing.getReadOnlyProperty();
@@ -353,7 +368,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         updateSystemBars();
     }
 
-    // the bars out of the safe area, the caption above a bottom bar
+    // keeps the bars clear of the safe area, and the caption as well if there is no bottom bar below it
     private void padForSafeArea() {
         var insets = safeArea;
         Chrome.padForSafeArea(bar, insets == null ? null : new Insets(insets.getTop(), insets.getRight(), 0, insets.getLeft()));
@@ -369,10 +384,11 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         return bar;
     }
 
-    // Light system bars over the black backdrop on Android. iOS keeps the app's status bar with the top bar and hides
-    // it once the backdrop is black (:immersive), as Photos does. Only on the window's own root. An embedded viewer has
-    // the app's bar above it, which follows the app. The app's appearance comes back as the viewer leaves, or as its
-    // root leaves the window.
+    // Android shows light icons in the system bars over the black backdrop. iOS keeps the status bar of the app as long
+    // as the top bar shows, and hides it once the backdrop is black (:immersive), as in Photos. This only applies if
+    // the root of the viewer is the root of the window. An embedded viewer has a bar of the app above it, and the
+    // system bars follow the app. The appearance of the app is restored when the viewer closes, or when the root is
+    // removed from the window.
     private void updateSystemBars() {
         boolean ios = motion.get().isIos();
         var root = MobileRoot.of(this);
@@ -389,7 +405,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         }
     }
 
-    // a screen reader announces the app's accessible text as the pane's title
+    // screen readers announce the accessible text that is set by the app as the title of the pane
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         Object pane = MobileRoot.queryPaneAttribute(attribute, getAccessibleText());
@@ -416,8 +432,8 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         caption.resizeRelocate(0, getHeight() - bottomHeight - captionHeight, width, captionHeight);
         fit();
         clampToReplaced();
-        // each overlay in the middle of its photo's fit, which is the middle of the viewer. From that spot place() pages
-        // and drags the overlay with the photo.
+        // Each overlay goes to the middle of the viewer, which is also the middle of the photo without zoom. From there
+        // place() moves the overlay along with the photo.
         for (var node : overlays) {
             if (node != null) {
                 double overlayWidth = snapSizeX(node.prefWidth(-1));
@@ -429,7 +445,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         place();
     }
 
-    // jumps a running motion to where it goes
+    // jumps to the end of a running motion
     void finishMotion() {
         chrome.setValue(chromeShowing ? 1 : 0);
         if (glide.getStatus() == Animation.Status.RUNNING) {
@@ -457,17 +473,17 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
 
     /* the state, as of the last pulse */
 
-    // in photos from the first one, a fraction on the way to the next
+    // in photos from the first one, with a fraction on the way to the next photo
     double getPosition() {
         return state[POSITION];
     }
 
-    // of the current photo, 1 at its fit
+    // the scale of the current photo, where 1 is the size that fits the viewer
     double getScale() {
         return state[SCALE];
     }
 
-    // [px] of the current photo's middle from the viewer's middle while zoomed
+    // [px] from the middle of the viewer to the middle of the zoomed photo
     double getPanX() {
         return state[X];
     }
@@ -476,12 +492,12 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         return state[Y];
     }
 
-    // [px] of a drag that dismisses it
+    // [px] distance of a drag that dismisses the viewer
     double getDragY() {
         return state[DRAG_Y];
     }
 
-    // A replaced photo keeps the zoom and pan, which are relative to the fit, so a thumbnail can be followed by a
+    // The zoom and pan are relative to the fit. A replaced photo keeps them, so a thumbnail can be followed by a
     // sharper picture. If the new photo has another shape, the pan is limited to the new edges, as in Photos. Any other
     // change starts over without zoom.
     private void onImagesChanged(ListChangeListener.Change<? extends Image> change) {
@@ -513,7 +529,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         }
     }
 
-    // once the replaced photo has a fit, moves the pan and a motion's target inside its edges if they moved
+    // once the replaced photo has a size, limits the pan and the target of a running motion to the new edges
     private void clampToReplaced() {
         if (!clampOwed || fitWidths[1] <= 0) {
             return;
@@ -554,8 +570,9 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         }
     }
 
-    // The overlays of the three photos around the base, each index asked once until the photos or the factory change.
-    // A new one joins in front of the photos and behind the caption and the bars. The layout centers it.
+    // Updates the overlays of the three photos around the base. The factory is asked once per index until the photos or
+    // the factory change. A new overlay goes in front of the photos and behind the caption and the bars, and the layout
+    // centers it.
     private void updateOverlays() {
         var factory = getOverlayFactory();
         var next = new Node[overlays.length];
@@ -606,7 +623,8 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         }
     }
 
-    // a loaded photo keeps its size, so a shared one keeps no viewer alive
+    // A loaded photo keeps the size, so the listeners can be removed. A shared photo then does not keep the viewer in
+    // memory.
     private static boolean isLoaded(Image image) {
         return image.getWidth() > 0 || image.isError();
     }
@@ -616,7 +634,8 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         image.errorProperty().removeListener(imageSized);
     }
 
-    // Each photo as large as it fits, in the middle of the viewer, its zoom and pan as a scale and translation of that
+    // Lays out each photo in the middle of the viewer, as large as it fits. The zoom and pan are a scale and
+    // translation on top.
     private void fit() {
         double width = getWidth();
         double height = getHeight();
@@ -644,7 +663,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         }
         double stride = width + spacing.get();
         double shown = state[SHOWN];
-        // how far a drag down has taken it on its way out
+        // how far a drag down has moved the photo toward closing
         double away = height <= 0 ? 0 : Math.min(1, Math.abs(state[DRAG_Y]) / (height * DISMISS_FADE_HEIGHTS));
         backdrop.setOpacity(shown * (1 - away));
         double grow = openFrom + (1 - openFrom) * shown;
@@ -682,7 +701,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         caption.setVisible(barShown > 0 && caption.getText() != null && !caption.getText().isEmpty());
     }
 
-    // with its photo's translation, not its scale
+    // moves with the translation of the photo, but does not scale with it
     private void placeOverlay(int k, boolean visible, double x, double y) {
         var node = overlays[k];
         if (node == null) {
@@ -712,7 +731,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
             view.setClip(null);
             return;
         }
-        // in the viewer, then in the view's own coordinates around its middle
+        // computed in the coordinates of the viewer, then converted to those of the view around its middle
         double halfWidth = fitWidths[1] * scale / 2;
         double halfHeight = fitHeights[1] * scale / 2;
         double left = thumbnail.getMinX() + (width / 2 + x - halfWidth - thumbnail.getMinX()) * shown;
@@ -727,10 +746,10 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * Where the photo of the index flies from or to. That is the bounds of its thumbnail in the viewer, hidden until
-     * the flight ends, where any of it shows on the screen and motion is full.
+     * Starts the flight from or to the thumbnail of the photo with this index. The thumbnail is hidden until the flight
+     * ends. This needs full motion and a thumbnail that is at least partly visible on the screen.
      *
-     * @return false for the fade
+     * @return false if the viewer has to fade instead
      */
     private boolean startThumbnailFlight(int index) {
         endThumbnailFlight();
@@ -749,7 +768,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         return true;
     }
 
-    // shows the thumbnail again, once the photo at its fit or gone no longer covers it
+    // Shows the thumbnail again. At this point the photo is either at the final position or gone.
     private void endThumbnailFlight() {
         if (hidden != null) {
             hidden.setVisible(true);
@@ -758,7 +777,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         flight = null;
     }
 
-    // visible, with some of it inside the scene and its ancestors' clips, so not scrolled away
+    // whether a part of the node is visible inside the scene and all clips above the node, e.g., not scrolled away
     private static boolean isOnScreen(Node node) {
         var scene = node.getScene();
         var bounds = Nodes.getSceneBounds(node);
@@ -781,7 +800,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         return minX < maxX && minY < maxY;
     }
 
-    // the text of the photo nearest to the pager, so it swaps halfway to the next one
+    // shows the text of the photo nearest to the current position, so the text changes halfway to the next photo
     private void updateCaption(boolean changed) {
         int nearest = clampIndex((int) Math.round(state[POSITION]));
         if (!changed && nearest == captionIndex) {
@@ -821,8 +840,8 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         // a press catches a moving photo where it is and is not a tap, as in a UIScrollView
         caught = settle.getStatus() == Animation.Status.RUNNING || glide.getStatus() == Animation.Status.RUNNING;
         stopMotion();
-        // The photo nearest to where the pager was caught becomes the base, so the drag can go on past it. Not when the
-        // photo it leaves is still zoomed, which would jump to its fit.
+        // The photo nearest to where the pager was caught becomes the base, so the drag can move on past it. This does
+        // not work while the previous photo is still zoomed, because that photo would jump to the size without zoom.
         int nearest = (int) Math.round(state[POSITION]);
         if (caught && nearest != base && !isZoomed()) {
             double at = state[POSITION];
@@ -861,14 +880,15 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
             } else if (dy > 0) {
                 mode = Mode.DISMISS;
             } else {
-                // up at the fit, where both apps show the photo's details
+                // dragging up without zoom does nothing. Both photo apps show the details of the photo here.
                 pressX = Double.NaN;
                 return;
             }
-            // from where the finger left the touch slop, without a jump
+            // starts where the finger left the touch slop, so the photo does not jump
             pressX = event.getX();
             pressY = event.getY();
-            // the overlay releases the press, as a button in a pager does, since the drag events are the viewer's
+            // the overlay releases the press, like a button in a pager, because the viewer handles the drag from here
+            // on
             if (pressOnOverlay) {
                 Gestures.cancelPress(this, event.getTarget(), this);
             }
@@ -902,7 +922,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         var was = mode;
         mode = Mode.NONE;
         if (was == Mode.NONE) {
-            // A tap on an overlay is the overlay's own. One that caught the pager is no tap.
+            // A tap on an overlay belongs to the overlay. A press that stopped a moving pager does not count as a tap.
             if (pressOnOverlay && caught) {
                 Gestures.cancelPress(this, event.getTarget(), this);
             }
@@ -927,8 +947,9 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         }
     }
 
-    // The photo moves to its edge, then the pager moves. The pager goes past the first and the last photo only on iOS,
-    // as a UIScrollView's rubber band. The photo's other axis uses the rubber band where it overflows.
+    // The photo first moves up to the edge, and then the pager moves. Only iOS goes past the first and the last photo,
+    // like the rubber band of UIScrollView. The vertical axis also uses the rubber band if the photo is taller than the
+    // viewer.
     private void pan(double dx, double dy) {
         double width = getWidth();
         double height = getHeight();
@@ -957,9 +978,10 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * Onto a photo when the pager moved, otherwise back inside the edges or on with the finger
+     * Moves to a photo if the pager has moved. Otherwise the photo moves back inside the edges or continues with a
+     * fling.
      *
-     * @param vx [px/s] of the finger to the right
+     * @param vx [px/s] velocity of the finger, positive to the right
      */
     private void releasePan(double vx, double vy) {
         double x = Numbers.clamp(state[X], -computeLimitX(state[SCALE]), computeLimitX(state[SCALE]));
@@ -977,8 +999,8 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * Moves the pager onto the photo before or after the finger, as a paged UIScrollView or CarouselSkin does, and the
-     * current photo inside its edges
+     * Moves the pager to one of the two photos next to the current position, as in a paged UIScrollView and in
+     * CarouselSkin. The current photo also moves back inside the edges.
      */
     private void animateToPhoto(double vx, double x, double y) {
         double at = state[POSITION];
@@ -1014,7 +1036,8 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         glide.playFromStart();
     }
 
-    // Closes past a distance or with a flick down, judged by the finger's projected path. Otherwise back to the fit.
+    // Closes the viewer after a long enough drag or a flick, based on the projected path of the finger. Otherwise the
+    // photo moves back.
     private void releaseDrag(double vy) {
         double dy = state[DRAG_Y];
         if (dy + vy * DISMISS_PROJECTION_SECONDS > getHeight() * DISMISS_HEIGHTS) {
@@ -1025,7 +1048,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
                 animateToTarget(Motion.PHOTO_ZOOM, Motion.Token.DEFAULT_SPATIAL, Motion.LONG, Motion.EXIT, 0, this::remove);
                 return;
             }
-            // on in the finger's direction while it fades
+            // the photo continues in the direction of the finger while it fades
             to[DRAG_Y] = dy + Math.signum(dy) * getHeight() * DISMISS_TRAVEL_HEIGHTS;
             double velocity = to[DRAG_Y] == dy ? 0 : vy / (to[DRAG_Y] - dy);
             animateToTarget(Motion.PHOTO_ZOOM, Motion.Token.FAST_SPATIAL, Motion.MEDIUM, Motion.EXIT, Math.max(0, velocity), this::remove);
@@ -1162,7 +1185,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         }
     }
 
-    // the point under the fingers stays under them, also when they move
+    // the point of the photo below the fingers stays there, also when the fingers move
     private void zoom(double x, double y) {
         double scale = applyRubberBand(pinchScale);
         double cx = x - getWidth() / 2;
@@ -1187,7 +1210,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         return scale;
     }
 
-    // back within the fit and the maximum around the fingers' last point, and back inside the edges
+    // moves back within the zoom limits, around the last point of the fingers, and back inside the edges
     private void settleZoom() {
         double scale = state[SCALE];
         double rest = Numbers.clamp(scale, 1, getMaxScale());
@@ -1210,11 +1233,12 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     }
 
     /**
-     * Moves the state to the target. iOS uses its spring, Android the spring of the token. With the Views scheme or
-     * without a token, both use the Android spring, or the duration and curve for the Views scheme.
+     * Moves the state to the target. iOS uses the iOS spring, and Android uses the spring of the token. The Views
+     * scheme has no springs, so it uses the duration and the curve. Without a token Android also uses the spring that
+     * is passed as {@code ios}.
      *
-     * @param velocity of the progress from 0 to 1 at the start [1/s]
-     * @param end      when it arrived, null for nothing
+     * @param velocity [1/s] start velocity of the progress from 0 to 1
+     * @param end      called on arrival, or null for nothing
      */
     private void animateToTarget(Spring ios, Motion.Token token, Duration views, Interpolator viewsCurve, double velocity, Runnable end) {
         stopMotion();
@@ -1286,7 +1310,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         overlayState.fireHidden();
     }
 
-    // UIKit's bars fade with the tap, and on iOS the backdrop goes black behind them (:immersive). Not measured.
+    // As in UIKit, the bars fade after the tap. On iOS the backdrop also turns black (:immersive). Not measured.
     private void setChromeShowing(boolean showing) {
         chromeShowing = showing;
         pseudoClassStateChanged(IMMERSIVE, !showing);
@@ -1361,7 +1385,7 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     private enum Mode {NONE, PAN, DISMISS}
 
     /**
-     * Moves the current photo's pan along the platform's fling on both axes, each stopped at its edge
+     * Moves the current photo with the fling of the platform on both axes. Each axis stops at the edge.
      */
     final class Glide extends Transition {
 
@@ -1401,16 +1425,16 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     private final Region backdrop = new Region();
     private final StackPane bar = new StackPane();
     private final StackPane bottom = new StackPane();
-    // of the root it last showed on, null for none
+    // the safe area of the root where the viewer was last shown, or null for none
     private Insets safeArea;
     private final Label caption = new Label();
-    // the photo whose text the caption has
+    // the index of the photo that the current caption belongs to
     private int captionIndex;
-    // the photos before, at and after the base
+    // the photos before, at, and after the base
     private final ImageView[] views = new ImageView[3];
     private final double[] fitWidths = new double[3];
     private final double[] fitHeights = new double[3];
-    // the current photo's fit before it was replaced, until the new one has a fit of its own
+    // whether the pan still has to be limited to the size of a replaced photo, and the size of the previous photo
     private boolean clampOwed;
     private double replacedWidth;
     private double replacedHeight;
@@ -1433,16 +1457,18 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
             place();
         }
     };
-    // the overlays of the photos before, at and after the base, null for none, and the index each was asked for
+    // the overlays of the photos before, at, and after the base, or null for none, and the index that each one was
+    // created for
     private final Node[] overlays = new Node[3];
     private final int[] overlayIndexes = {NO_INDEX, NO_INDEX, NO_INDEX};
-    // the press is on an overlay, whose own tap it is
+    // the press is on an overlay, so a tap belongs to the overlay
     private boolean pressOnOverlay;
     private final ObjectProperty<Callback<Integer, Node>> thumbnailLookup = new SimpleObjectProperty<>(this, "thumbnailLookup");
-    // the thumbnail the photo flies from or to in the viewer, hidden until the flight ends, null for the fade
+    // the bounds of the thumbnail in the viewer that the photo flies from or to, or null for a fade. The thumbnail is
+    // hidden until the flight ends.
     private Bounds flight;
     private Node hidden;
-    // the current photo's part that shows while it flies
+    // the visible part of the current photo during the flight
     private final Rectangle crop = new Rectangle();
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private final InvalidationListener imageSized = obs -> {
@@ -1456,19 +1482,19 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     private int base;
     private boolean selecting;
 
-    // where it is, and where a motion goes from and to
+    // the current state, and the start and the end of a motion
     private final double[] state = new double[STATE];
     private final double[] from = new double[STATE];
     private final double[] to = new double[STATE];
     private final SpringTransition settle = new SpringTransition(PRECISION, this::setProgress);
     private Runnable onSettled;
-    // package-private for the tests, which play it by hand
+    // package-private for the tests, which advance it manually
     final Glide glide = new Glide();
-    // the top bar's opacity, 1 while it shows
+    // the opacity of the bars and the caption, 1 while they show
     private final SpringTransition chrome = new SpringTransition(PRECISION, value -> place());
     private boolean chromeShowing = true;
     private final Delay singleTap = new Delay(() -> setChromeShowing(!chromeShowing));
-    // the scale of the photo at the start of the show and the end of a close
+    // the scale of the photo when the viewer starts to open and when it has closed
     private double openFrom = OPEN_FROM;
     private boolean opening;
     private boolean closing;
@@ -1491,14 +1517,14 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
     private double tapX;
     private double tapY;
     private boolean pinching;
-    // the finger that pans on after a pinch, where it was when the other one lifted
+    // the finger that continues to pan after a pinch, and where it was when the other finger lifted
     private int panTouch = NO_TOUCH;
     private Point2D staying;
-    // the fingers' scale without the rubber band and their last point
+    // the scale of the pinch without the rubber band, and the last point between the fingers
     private double pinchScale;
     private double zoomX;
     private double zoomY;
-    // the ControlClock's, a test's own clock in its place
+    // the ControlClock, or the clock of a test
     LongSupplier nanoTime = ControlClock::nanos;
 
     private final StyleableObjectProperty<Motion.Style> motion = Motion.createStyleProperty(this, MOTION);
@@ -1510,42 +1536,45 @@ public class PhotoViewer extends Region implements BackClosable, Overlay {
         }
     };
 
-    // the state's parts
+    // the indexes of the values in the state
     private static final int POSITION = 0;
     private static final int SCALE = 1;
     private static final int X = 2;
     private static final int Y = 3;
     private static final int DRAG_X = 4;
     private static final int DRAG_Y = 5;
-    // 0 before the show and after the close, 1 while it shows
+    // 0 before opening and after closing, 1 while the viewer is open
     private static final int SHOWN = 6;
     private static final int STATE = 7;
     private static final int NO_TOUCH = -1;
-    // of an overlay not asked for, as the index before the first photo is one
+    // marks an overlay that was not created yet, because -1 is a valid index before the first photo
     private static final int NO_INDEX = Integer.MIN_VALUE;
 
-    // of the progress of a motion
+    // for the progress of a motion from 0 to 1
     private static final double PRECISION = 0.001;
     private static final double ZOOMED = 1E-3;
-    // the maximum where the photo's own pixels allow less, PhotoView's and about Telephoto's. Not measured.
+    // The maximum zoom if the resolution of the photo is lower. It is the same as in PhotoView and about the same as in
+    // Telephoto. Not measured.
     private static final double MAX_ZOOM = 3;
     private static final double DOUBLE_TAP_ZOOM = 2.5;
-    // [ln of the scale] the rubber band of a pinch past a limit, not measured
+    // [ln of the scale] the rubber band of a pinch past a limit. Not measured.
     private static final double ZOOM_BAND = Math.log(2);
     // Android's ViewConfiguration DOUBLE_TAP_SLOP in dp. Not measured on iOS.
     private static final double DOUBLE_TAP_SLOP = 100;
-    // The drag down, not measured. It closes when the finger's projected path reaches past an eighth of the height. The
-    // backdrop is gone at half the height, where the photo has shrunk by a fifth. A close goes on a further third.
+    // The drag down closes the viewer if the projected path of the finger is longer than an eighth of the height. The
+    // backdrop is gone at half of the height, where the photo has shrunk by a fifth. When closing, the photo moves on
+    // by another third of the height. Not measured.
     private static final double DISMISS_HEIGHTS = 0.125;
     private static final double DISMISS_PROJECTION_SECONDS = 0.15;
     private static final double DISMISS_FADE_HEIGHTS = 0.5;
     private static final double DISMISS_SHRINK = 0.2;
     private static final double DISMISS_TRAVEL_HEIGHTS = 1 / 3.0;
-    // the caption's maximum, of the viewer's height, before its text ends in an ellipsis. Not measured.
+    // The maximum height of the caption as a fraction of the height of the viewer. Longer text ends in an ellipsis. Not
+    // measured.
     private static final double CAPTION_HEIGHTS = 1 / 3.0;
-    // A show grows the photo from this scale while it fades in, a close shrinks it back. Not measured.
+    // When opening, the photo grows from this scale while it fades in. When closing, it shrinks back. Not measured.
     private static final double OPEN_FROM = 0.92;
-    // iOS's 20 pt between the photos, Android's 16 dp in the theme. Neither measured.
+    // 20 pt between the photos on iOS. The Android theme sets 16 dp. Neither is measured.
     private static final double DEFAULT_SPACING = 20;
     private static final PseudoClass IMMERSIVE = PseudoClass.getPseudoClass("immersive");
 

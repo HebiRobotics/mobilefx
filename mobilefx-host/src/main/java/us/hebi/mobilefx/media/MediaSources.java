@@ -14,8 +14,9 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * The sources of Media: a URI the natives open (file, http, https) or one Java copies into the cache directory first,
- * such as a classpath resource (resource: in an image, jar: on the JVM)
+ * Checks the source of a MediaPlayer and turns it into a URL that the natives can open. The natives open file, http,
+ * and https directly. Other sources get copied into the cache directory first, such as a classpath resource (resource:
+ * in an image, jar: on the JVM).
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -39,8 +40,9 @@ final class MediaSources {
         return source;
     }
 
-    // an unmodifiable copy in the given order, IllegalArgumentException for null names or values, names that are not
-    // RFC 7230 tokens, which the players reject or send as is, and values with a CR, LF or NUL
+    // Returns an unmodifiable copy in the given order. The players reject some invalid headers and send others as they
+    // are. So this throws an IllegalArgumentException for null names or values, for values with a CR, LF, or NUL, and
+    // for names that are not RFC 7230 tokens.
     static Map<String, String> checkHeaders(Map<String, String> headers) {
         Objects.requireNonNull(headers, "headers");
         var copy = new LinkedHashMap<String, String>(headers);
@@ -81,7 +83,7 @@ final class MediaSources {
         return dot < 0 || dot == last.length() - 1 ? name : name + last.substring(dot);
     }
 
-    // a url the natives open, copying other sources once into the cache directory (synchronous)
+    // Returns a URL that the natives can open. Other sources are copied once into the cache directory (synchronous).
     static String toUrl(String source, Path cacheDirectory) throws IOException {
         if (isNative(source)) {
             return source;

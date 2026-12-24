@@ -17,9 +17,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A PageIndicator shows a Carousel's pages and moves it: a dot per page it comes to rest on, a tap beside the
- * current dot a page that way, a finger along the dots a page per pitch with a selection tick, and for many pages a
- * window of dots with shrunk edges that follows the current page
+ * A PageIndicator shows the pages of a Carousel and moves it. There is one dot for each page that the carousel can rest
+ * on. A tap beside the current dot moves one page in that direction. A finger along the dots moves one page per dot,
+ * with a selection tick. For many pages it shows a window of dots with smaller ones at the edges, which follows the
+ * current page.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -178,7 +179,7 @@ public class PageIndicatorTest {
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return created;
         }, 393, 700);
-        // after the show, where an installed MobileTheme sets the scene's own
+        // after the show, because an installed MobileTheme sets the motion of the scene there
         FxTestToolkit.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF));
         FxTestToolkit.waitForEvents();
         return scene;
@@ -203,7 +204,7 @@ public class PageIndicatorTest {
         return dots(indicator).stream().map(Node::getScaleX).toList();
     }
 
-    // the scene x of the node's center
+    // the x of the node center in the scene
     private static double center(Node node) {
         var bounds = node.getLayoutBounds();
         return node.localToScene(bounds.getCenterX(), bounds.getCenterY()).getX();
@@ -216,7 +217,7 @@ public class PageIndicatorTest {
         FxTestToolkit.waitForEvents();
     }
 
-    // the indicator's middle row in the scene
+    // the y of the middle of the indicator in the scene
     private static double row(PageIndicator indicator) {
         return Nodes.getSceneBounds(indicator).getCenterY();
     }

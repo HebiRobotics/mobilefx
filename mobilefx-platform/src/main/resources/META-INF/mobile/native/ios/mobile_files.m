@@ -1,6 +1,6 @@
 // iOS natives of MobileFiles, linked into the image: the share sheet (UIActivityViewController), the
 // document picker (UIDocumentPickerViewController), and the photo picker (PHPickerViewController),
-// presented on the main thread from the view controller in front. A picker's delegate calls back
+// presented on the main thread from the view controller in front. The picker delegate calls back
 // into the image.
 
 #import <UIKit/UIKit.h>
@@ -17,7 +17,7 @@ typedef void (*OnPickDone)(void *thread, long long request);
 static OnPicked onPicked;
 static OnPickDone onPickDone;
 
-static char delegateKey; // its address is the key of the picker's delegate
+static char delegateKey; // its address is the key of the picker delegate
 static __weak UIViewController *shownPicker; // main thread
 
 // Main thread
@@ -68,7 +68,7 @@ static NSString *reserveName(NSString *original, NSMutableSet<NSString *> *names
     return name;
 }
 
-// The photo's name in the library where the picker has it, with the extension of the file it passed on
+// The name of the photo in the library if the picker reports it, with the extension of the loaded file
 static NSString *photoName(NSString *suggested, NSURL *file) {
     if (suggested.length == 0) {
         return file.lastPathComponent;
@@ -81,7 +81,7 @@ static NSString *photoName(NSString *suggested, NSURL *file) {
     return [name stringByAppendingPathExtension:extension];
 }
 
-// The file's URL or the text plus a subject for mail and the like
+// The file URL or the text to share, with a subject for mail and similar apps
 @interface MobileFilesShareItem : NSObject <UIActivityItemSource>
 @property(nonatomic, strong) id item;
 @property(nonatomic, copy) NSString *subject;
@@ -103,7 +103,7 @@ static NSString *photoName(NSString *suggested, NSURL *file) {
 
 @end
 
-// Moves the picker's copies into the directory and reports them, one per picker
+// Moves the copies made by the picker into the directory and reports them. Each picker has a separate delegate
 @interface MobileFilesPickerDelegate : NSObject <UIDocumentPickerDelegate>
 @property(nonatomic, copy) NSString *directory;
 @property(nonatomic, copy) NSArray<NSString *> *extensions;
@@ -117,7 +117,7 @@ static NSString *photoName(NSString *suggested, NSURL *file) {
     NSMutableSet<NSString *> *names = [NSMutableSet set];
     void *thread = mobile_platform_thread();
     for (NSURL *url in urls) {
-        // the types only gray out what the system knows is another kind of file
+        // the picker only grays out files that the system knows to have another type
         if (self.extensions.count > 0 && ![self.extensions containsObject:url.pathExtension.lowercaseString]) {
             NSLog(@"mobile-files: skipped %@", url.lastPathComponent);
             [files removeItemAtURL:url error:nil];
@@ -143,7 +143,7 @@ static NSString *photoName(NSString *suggested, NSURL *file) {
 
 @end
 
-// Copies the picked photos into the directory and reports them, one per picker
+// Copies the picked photos into the directory and reports them. Each picker has a separate delegate
 @interface MobileFilesPhotoPickerDelegate : NSObject <PHPickerViewControllerDelegate, UIAdaptivePresentationControllerDelegate>
 @property(nonatomic, copy) NSString *directory;
 @property(nonatomic) long long request;
@@ -224,7 +224,7 @@ static NSString *photoName(NSString *suggested, NSURL *file) {
     });
 }
 
-// A sheet that the user swiped away, which the picker does not report as a cancel
+// The picker does not report a cancel if the user swiped the sheet away
 - (void)presentationControllerDidDismiss:(UIPresentationController *)controller {
     if (!self.done) {
         self.done = YES;
@@ -234,7 +234,7 @@ static NSString *photoName(NSString *suggested, NSURL *file) {
 
 @end
 
-// A share and a pick need nothing an app could lack
+// Sharing and picking have no requirements that an app could miss
 int mobile_files_is_available(void) {
     return 1;
 }
@@ -300,7 +300,7 @@ int mobile_files_pick(char *directory, char **extensions, int count, long long r
                 reportPickDone(request);
                 return;
             }
-            // An extension that no app declares, .hrdf for example, gets a type of its own here
+            // An extension that no app declares, such as .hrdf, still gets a type here
             NSMutableArray<UTType *> *types = [NSMutableArray array];
             for (NSString *extension in delegate.extensions) {
                 UTType *extensionType = [UTType typeWithFilenameExtension:extension];
@@ -323,7 +323,7 @@ int mobile_files_pick(char *directory, char **extensions, int count, long long r
     return 1;
 }
 
-// No permission, since the picker runs outside the app's process and passes on only what the user picks
+// Needs no permission, since the picker runs outside of the app process and only passes on what the user picks
 int mobile_files_pick_photos(char *directory, int maxCount, long long request,
         OnPicked pickedUpcall, OnPickDone pickDoneUpcall) {
     onPicked = pickedUpcall;

@@ -20,7 +20,8 @@ import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.createCard;
 import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.createLabelFormatter;
 
 /**
- * The Live Charts' walk mode: a random walk of 1M points streaming at up to 500 kHz, zoomable down to single samples
+ * The random walk mode of the Live Charts. The chart shows 1M points that stream at up to 500 kHz, and it can be zoomed
+ * down to single samples.
  *
  * @author Florian Enner
  * @since 27 Nov 2026

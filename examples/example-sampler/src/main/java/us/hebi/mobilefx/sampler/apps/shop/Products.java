@@ -6,7 +6,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * A few of HEBI's parts as shophebi.com lists them, with a picture each and the variants of the shop's product page
+ * Some of the HEBI parts on shophebi.com, each with a picture and the variants from the product page of the shop
  *
  * @author Florian Enner
  * @since 17 Nov 2026

@@ -18,7 +18,8 @@ import java.text.MessageFormat;
 import java.util.ResourceBundle;
 
 /**
- * A System.Logger whose name is the tag in logcat and the category in os_log, see MobileLoggerFinder
+ * Writes to logcat on Android and to os_log on iOS. The name of the logger is the tag in logcat and the category in
+ * os_log. See MobileLoggerFinder.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -107,13 +108,13 @@ final class MobileLogger implements System.Logger {
 
     // ================== NATIVE SECTION ==================
 
-    // The OS's log of that name, kept for good
+    // The log of the OS with that name, which is never released
     private static VoidPointer open0(CCharPointer name) {
         MobileNatives.requireLinked();
         return null;
     }
 
-    // Whether the OS's log accepts the ordinal of System.Logger.Level, from any thread
+    // Whether the log of the OS accepts the ordinal of System.Logger.Level, from any thread
     private static int enabled0(VoidPointer log, int level) {
         MobileNatives.requireLinked();
         return 0;

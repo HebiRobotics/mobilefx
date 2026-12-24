@@ -47,14 +47,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The navigation rail in place of the tab bar from the medium width on Android, UITabBar's capsule on an
- * iPhone in portrait and the bar from edge to edge elsewhere, the drawer opened by its
- * button and the edge swipe and closed by the scrim, back and a swipe, which a fling at the speed of the
- * finger's samples decides, the side sheet that a navigation
- * closes, the order of back, the jump under reduced motion, the slides and fades that end in place, the cached page of
- * Material's fade through, the drawer's close as
- * measured on Android, the tabs' badges, what a screen reader sees, the back icon of the theme, and the focus that
- * no field takes by itself
+ * The bars, the drawer, and the navigation of a shell. On Android the navigation rail replaces the tab bar from the
+ * medium width on. An iPhone in portrait shows the capsule of UITabBar, and other tab bars go from edge to edge. The
+ * drawer opens by its button and the edge swipe, and closes by the scrim, back, and a swipe. The tests also cover the
+ * side sheet, the order of back, the page transitions with and without reduced motion, the badges of the tabs, what a
+ * screen reader sees, the back icon of the theme, and that no field takes the focus by itself.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -167,7 +164,8 @@ public class ShellNavigationTest {
         });
     }
 
-    // the next page's in one step as the navigation starts, so landscape to landscape does not turn through portrait
+    // the lock of the next page is set in one step as the navigation starts, so landscape to landscape does not turn
+    // through portrait
     @FxTest
     public void orientationLockAndKeepScreenOnOfTheNextPage() {
         FxTestToolkit.runAndWait(() -> {
@@ -213,7 +211,7 @@ public class ShellNavigationTest {
         });
     }
 
-    // e.g. light status bar icons over a camera's picture in the light mode, as preferredStatusBarStyle
+    // e.g. light status bar icons over the picture of a camera in light mode, similar to preferredStatusBarStyle
     @FxTest
     public void systemBarsAppearanceOfThePageThatShows() {
         FxTestToolkit.runAndWait(() -> {
@@ -244,7 +242,7 @@ public class ShellNavigationTest {
         });
     }
 
-    // e.g. a cover's shell built ahead, which turns the phone when it shows, not when it is built
+    // a shell that is built ahead, e.g. for a cover, turns the phone once it shows and not when it is built
     @FxTest
     public void followsItsPageOnceInAScene() {
         FxTestToolkit.runAndWait(() -> {
@@ -266,7 +264,7 @@ public class ShellNavigationTest {
         });
     }
 
-    // e.g. a portrait app, whose pages set none of their own
+    // e.g. a portrait app whose pages do not set an orientation
     @FxTest
     public void shellLockIsTheDefault() {
         FxTestToolkit.runAndWait(() -> {
@@ -335,7 +333,8 @@ public class ShellNavigationTest {
         });
     }
 
-    // e.g. an app that locks to portrait once at the start, which its pages with the defaults leave as it is
+    // an app that locks to portrait once at the start keeps that lock, because pages with the default values do not
+    // change it
     @FxTest
     public void defaultsLeaveTheAppsOwnLock() {
         FxTestToolkit.runAndWait(() -> {
@@ -452,8 +451,8 @@ public class ShellNavigationTest {
         });
     }
 
-    // Compose's NavigationBar: the indicator 56 x 32 dp, grown from its middle on FastSpatial for the selected item with
-    // the standard and expressive schemes, the Views scheme only fades it
+    // The indicator of NavigationBar in Compose is 56 x 32 dp. With the standard and expressive schemes it grows from
+    // its middle on FastSpatial for the selected item. The Views scheme only fades it.
     @FxTest
     public void androidIndicatorGrowsFromTheMiddle() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
@@ -475,7 +474,7 @@ public class ShellNavigationTest {
             FxTestToolkit.waitForEvents();
             var events = new ArrayList<TransitionEvent>();
             var two = FxTestToolkit.runAndWait(() -> (Region) shell.lookup("#tab-two .pill"));
-            // the scheme's own change of the insets
+            // the change of the insets that the new scheme causes
             double collapsed = scheme == MobileTheme.AndroidMotion.VIEWS ? 0 : 28;
             FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(
                     () -> Math.abs(two.getBackground().getFills().getLast().getInsets().getLeft() - collapsed) < 0.01));
@@ -501,7 +500,7 @@ public class ShellNavigationTest {
                     assertEquals(0, two.getBackground().getFills().getLast().getInsets().getLeft(), scheme.name() + " grown");
                     MotionScenes.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.VIEWS);
                 });
-                // whole again with the Views scheme, also the one that was still shrinking
+                // with the Views scheme the indicator is whole again, even one that was still shrinking
                 var one = FxTestToolkit.runAndWait(() -> (Region) shell.lookup("#tab-one .pill"));
                 FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(
                         () -> one.getBackground().getFills().getLast().getInsets().getLeft() < 0.01));
@@ -526,8 +525,8 @@ public class ShellNavigationTest {
         });
     }
 
-    // Compose's NavigationRail at the font scale 2.0 on the S20: as wide as its widest label (100.3 dp for "Modules"),
-    // which shows whole, and WideNavigationRail's 96 dp at 1.0
+    // At the font scale 2.0 on the S20, NavigationRail in Compose is as wide as its widest label (100.3 dp for
+    // "Modules"), so the whole label shows. At 1.0 the rail has the 96 dp of WideNavigationRail.
     @FxTest
     public void railWidensForItsLabels() {
         for (double scale : new double[]{1, 2}) {
@@ -552,8 +551,8 @@ public class ShellNavigationTest {
         }
     }
 
-    // NavigationBarItem(alwaysShowLabel = false): the selected tab's label alone, the others' icons in the middle of the
-    // item, which a select swaps. UITabBar keeps its labels.
+    // NavigationBarItem(alwaysShowLabel = false): only the selected tab shows its label, and the other tabs have their
+    // icon in the middle of the item. Selecting another tab swaps this. UITabBar keeps its labels.
     @FxTest
     public void onlyTheSelectedTabsLabel() {
         FxTestToolkit.runAndWait(() -> {
@@ -588,14 +587,14 @@ public class ShellNavigationTest {
         });
     }
 
-    // A shell has no height before its first layout, which is no phone in landscape: the theme would fade
-    // the bars from their landscape look into the portrait one at every start
+    // A shell without a height before its first layout must not count as a phone in landscape. Otherwise the theme
+    // would fade the bars from their landscape look into the portrait one at every start.
     @FxTest
     public void compactHeightOnlyOnceLaidOutInLandscape() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (boolean landscape : new boolean[]{false, true}) {
                 String what = platform + (landscape ? " landscape" : " portrait");
-                // every state from its creation on
+                // every state since it was created
                 var compact = new ArrayList<Boolean>();
                 var shell = FxTestToolkit.runAndWait(() -> {
                     var created = new Shell();
@@ -627,8 +626,8 @@ public class ShellNavigationTest {
         }
     }
 
-    // A resize of the scene sets the size classes before the pulse: the rail, the tab bar and the page's bar show in
-    // the new class in the frame of the resize, and no pseudo-class of the shell changes in its CSS or layout pass
+    // A resize of the scene sets the size classes before the pulse. The rail, the tab bar, and the bar of the page show
+    // in the new class in the frame of the resize, and no pseudo-class of the shell changes in the CSS or layout pass.
     @FxTest
     public void sizeClassesShowInTheFrameOfAResize() throws Exception {
         var shell = FxTestToolkit.runAndWait(() -> {
@@ -681,7 +680,7 @@ public class ShellNavigationTest {
         }
     }
 
-    // the shell's classes, and the rail, the tab bar and the page's bar with their places
+    // the pseudo-classes of the shell, and the style and place of the rail, the tab bar, the bar of the page, and a tab
     private static String drawn(Shell shell) {
         var drawn = new StringBuilder(shell.getPseudoClassStates().toString()).append('\n');
         for (Node node : List.of(shell.lookup(".rail"), shell.lookup(".tab-bar"), shell.getCurrentPage().getTopAppBar(),
@@ -721,7 +720,7 @@ public class ShellNavigationTest {
                 assertClosed(shell, drawer);
                 assertSame(page, shell.getCurrentPage());
 
-                // a swipe towards the start edge on the panel, all the way so it closes also without a speed
+                // a swipe towards the start edge on the panel, over its whole width, so it closes even without a speed
                 shell.showDrawer();
                 FxTestToolkit.runLayoutPulse(shell.getScene());
                 var item = drawer.lookup("#drawer-second");
@@ -736,7 +735,8 @@ public class ShellNavigationTest {
                 assertClosed(shell, drawer);
                 assertEquals("First", shell.getSelectedTab().getText(), "the item under the finger let go");
 
-                // from the start edge of a tab's first page on iOS. Compose's modal rail opens by its button only
+                // On iOS the drawer opens from the start edge of the first page of a tab. The modal rail of Compose
+                // only opens with its button.
                 boolean ios = platform.isIos();
                 var content = page.getContent();
                 double y = content.localToScene(0, 20).getY();
@@ -793,7 +793,8 @@ public class ShellNavigationTest {
                     swipe(item, nanos, start.getX(), start.getY(), -release[0], (int) release[1], 1, 0);
                     assertEquals(!flung, drawer.isShowing(), what + " on the open drawer");
 
-                    // and away from the start edge on a side sheet, which is at the end, on any scheme
+                    // a swipe away from the start edge closes a side sheet with any scheme, because the side sheet is
+                    // at the end
                     var sheetShell = shell(platform, 393, true);
                     var side = new SideSheet("Filters", new Label("Content"));
                     side.show(sheetShell);
@@ -807,7 +808,7 @@ public class ShellNavigationTest {
         }
     }
 
-    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    // JavaFX delivers several touch samples of the screen in one frame, so their handlers run back to back
     @FxTest
     public void queuedDragsSwipeTheDrawerAsOneAFrame() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -845,7 +846,7 @@ public class ShellNavigationTest {
                     touch[0] = sampled(fast, 50_000_000);
                     assertFalse(swipesTheDrawerOpen(platform, fast, 1, 0), platform + " after a rest");
 
-                    // a finger that went down since is not the one of this release, which leaves the handlers' times
+                    // the only sample is from a new touch, so the speed comes from the times of the handlers
                     touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
                     assertTrue(swipesTheDrawerOpen(platform, fast, 1, 0), platform + " with another finger down");
                 } finally {
@@ -856,8 +857,8 @@ public class ShellNavigationTest {
     }
 
     /**
-     * Swipes from the start edge of a tab's first page under reduced motion, so the drawer is where it settles, on
-     * Android with the Views scheme's DrawerLayout, the Android drawer that opens by a swipe
+     * Swipes from the start edge of the first page of a tab. Reduced motion is on, so the drawer is at rest right after
+     * the release. Android uses the Views scheme, because only its DrawerLayout opens by a swipe.
      *
      * @param release  [px/s, drags of 8 ms] of the finger
      * @param batch    drags that are handled together, when the last of them happens
@@ -896,7 +897,7 @@ public class ShellNavigationTest {
     }
 
     /**
-     * The system's samples of the finger of a swipe from the start edge, on a clock of their own
+     * The samples that the system reports for the finger of a swipe from the start edge, on a separate clock
      *
      * @param restNanos between its last move and its lift
      */
@@ -913,8 +914,9 @@ public class ShellNavigationTest {
         return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
     }
 
-    // Compose's ModalWideNavigationRail of the standard and expressive schemes opens by its button only, Views'
-    // DrawerLayout of the Views scheme and iOS by a swipe from the edge, neither from the middle of the page
+    // On Android only the Views scheme (DrawerLayout) opens the drawer by a swipe from the edge. The standard and
+    // expressive schemes use Compose's ModalWideNavigationRail, which opens by its button only. iOS opens the drawer
+    // from the edge as well. A swipe from the middle of the page never opens it.
     @FxTest
     public void drawerSwipesOpenFromTheEdgeWithoutComposesSchemes() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -936,9 +938,10 @@ public class ShellNavigationTest {
         }
     }
 
-    // Compose's modal rail: a release of 125 dp/s decides (AnchoredDraggableMinFlingVelocity), a drag on the scrim
-    // does nothing, and the scrim fades on DefaultEffects apart from the panel, full until the panel passes half its
-    // width (WideNavigationRail.kt:688-700, :1319-1324, :1386-1391)
+    // The modal rail in Compose goes in the direction of a release of 125 dp/s or more
+    // (AnchoredDraggableMinFlingVelocity), and a drag on the scrim does nothing. The scrim fades on DefaultEffects
+    // independently of the panel. It stays full until the panel passes half of its width
+    // (WideNavigationRail.kt:688-700, :1319-1324, :1386-1391).
     @FxTest
     public void androidDrawerDragsAsTheModalRail() {
         FxTestToolkit.runAndWait(() -> {
@@ -951,7 +954,7 @@ public class ShellNavigationTest {
             FxTestToolkit.runLayoutPulse(shell.getScene());
             var item = drawer.lookup("#drawer-second");
             var start = item.localToScene(100, 10);
-            // about 48 px, short of half the panel's 220
+            // about 48 px, which is less than half of the 220 px of the panel
             swipe(item, nanos, start.getX(), start.getY(), -200, 30, 1, 0);
             assertFalse(drawer.isShowing(), "a flick of 200 dp/s");
 
@@ -995,7 +998,8 @@ public class ShellNavigationTest {
         });
     }
 
-    // A swipe to the right across a third of the page, picked on the node, whether it leaves the drawer open
+    // swipes to the right across a third of the page with events picked on the node, and returns whether the drawer is
+    // open
     private static boolean swipes(NavigationDrawer drawer, Node node, double sceneX, Node picked) {
         double y = node.localToScene(0, 20).getY();
         Event.fireEvent(node, mouse(MouseEvent.MOUSE_PRESSED, sceneX, y, picked));
@@ -1150,7 +1154,7 @@ public class ShellNavigationTest {
         });
     }
 
-    // e.g. a deep link to the page that shows, or a second tap that lands before the first push took the row away
+    // e.g. a deep link to the page that already shows, or a second tap before the first push has moved the row away
     @FxTest
     public void pushOfThePageThatShowsChangesNothing() {
         FxTestToolkit.runAndWait(() -> {
@@ -1166,7 +1170,7 @@ public class ShellNavigationTest {
         });
     }
 
-    // the tab that shows, as a tap on it, and the others keep their pages
+    // only the current tab is popped, like by a tap on its item, and the other tabs keep their pages
     @FxTest
     public void popToRootPopsTheCurrentTab() {
         FxTestToolkit.runAndWait(() -> {
@@ -1225,7 +1229,7 @@ public class ShellNavigationTest {
         });
     }
 
-    // a page that left its stack, not one under a pushed page or in another tab
+    // only for a page that left its stack, and not for a page under a pushed page or in another tab
     @FxTest
     public void onRemovedOnceOffTheStack() {
         FxTestToolkit.runAndWait(() -> {
@@ -1324,8 +1328,8 @@ public class ShellNavigationTest {
         }
     }
 
-    // DrawerLayout as measured on the S20: closing decelerates like a
-    // released drawer, the last pixel after about 400 ms, where the side sheet keeps SideSheetDialog's exit
+    // DrawerLayout as measured on the S20. The drawer closes with the same deceleration as after a release and reaches
+    // the last pixel after about 400 ms. The side sheet keeps the exit of SideSheetDialog.
     @FxTest
     public void androidDrawerClosesAsMeasured() {
         FxTestToolkit.runAndWait(() -> {
@@ -1360,8 +1364,9 @@ public class ShellNavigationTest {
         });
     }
 
-    // Compose's ModalWideNavigationRail with hideOnCollapse on the spring schemes: DefaultSpatial in and out by a tap,
-    // while the side sheet, which Compose does not have, keeps SideSheetDialog's
+    // With the spring schemes the drawer is Compose's ModalWideNavigationRail with hideOnCollapse, so it opens and
+    // closes on DefaultSpatial after a tap. Compose has no side sheet, so the side sheet keeps the motion of
+    // SideSheetDialog.
     @FxTest
     public void androidDrawerSpringsWithComposeSchemes() {
         FxTestToolkit.runAndWait(() -> {
@@ -1419,7 +1424,7 @@ public class ShellNavigationTest {
                 FxTestToolkit.waitForIdle();
                 assertNull(side.getParent(), platform + " side sheet gone");
 
-                // a popover's fade
+                // the fade of a popover
                 MobileRoot.of(shell).resize(840, 700);
                 MobileRoot.of(shell).layout();
                 var popover = new Popover(new StackPane(new Label("Content")));
@@ -1434,7 +1439,7 @@ public class ShellNavigationTest {
         }
     }
 
-    // Material's fade through scales the incoming tab from a texture, which it draws live again once it is there
+    // the fade through in Material scales the incoming tab as a cached texture, and draws it live again at the end
     @FxTest
     public void fadeThroughScalesACachedPage() throws Exception {
         var shell = FxTestToolkit.runAndWait(() -> shell(MobileOs.ANDROID, 393, false));
@@ -1462,7 +1467,7 @@ public class ShellNavigationTest {
         });
     }
 
-    // the page under a pushed one stays in the scene, hidden, so that a back matches none of its styles anew
+    // the page under a pushed page stays in the scene but hidden, so that going back does not match its styles again
     @FxTest
     public void pageUnderStaysInTheScene() {
         FxTestToolkit.runAndWait(() -> {
@@ -1525,7 +1530,7 @@ public class ShellNavigationTest {
         });
     }
 
-    // a FAB that a tab's page sets in its onShow joins the view that fades in, without cutting the fade
+    // a FAB that the page of a tab sets in onShow joins the view that fades in, without interrupting the fade
     @FxTest
     public void fabSetOnShowKeepsTheFade() {
         FxTestToolkit.runAndWait(() -> {
@@ -1574,7 +1579,8 @@ public class ShellNavigationTest {
         });
     }
 
-    // Material's contextual top app bar closes with an X in the back button's place, which comes back with its action
+    // the contextual top app bar in Material has an X in place of the back button, which comes back together with its
+    // action
     @FxTest
     public void contextualCloseInPlaceOfBack() {
         FxTestToolkit.runAndWait(() -> {
@@ -1640,7 +1646,7 @@ public class ShellNavigationTest {
         });
     }
 
-    // pop leaves a page whose onBack would keep it, as a discard button does, and stops at the root
+    // pop leaves a page even if its onBack would keep it, as for a discard button, and stops at the root
     @FxTest
     public void popLeavesWithoutAskingThePage() {
         FxTestToolkit.runAndWait(() -> {
@@ -1668,7 +1674,7 @@ public class ShellNavigationTest {
         });
     }
 
-    // the two phases of an app's tabs in one, a root page that moves to a tab added after its own
+    // a root page is created when its tab is first selected, so it can already open a tab that was added later
     @FxTest
     public void rootPageOnTheFirstSelect() {
         FxTestToolkit.runAndWait(() -> {
@@ -1700,9 +1706,10 @@ public class ShellNavigationTest {
         });
     }
 
-    // UITabBarItem's badgeValue and Compose's BadgedBox in NavigationBarItem at the icon's top trailing corner, a dot
-    // for "", also under RTL, and the tab's reader text with it. On iOS where it was measured: 5 pt inside the right
-    // edge of the icon view, 1.67 pt wider than our icon on each side, and 2 pt below the item's top.
+    // The badge of a tab is at the top trailing corner of the icon, also under RTL, like badgeValue of UITabBarItem and
+    // BadgedBox in NavigationBarItem in Compose. "" shows a dot. The text for screen readers includes the badge.
+    // Measured on iOS: 5 pt inside the right edge of the icon view, which is 1.67 pt wider than this icon on each side,
+    // and 2 pt below the top of the item.
     @FxTest
     public void tabBadges() {
         FxTestToolkit.runAndWait(() -> {
@@ -1750,8 +1757,9 @@ public class ShellNavigationTest {
         });
     }
 
-    // one tab's badge on Material's rail as on the bar, and on a modal drawer's item bound to it at the icon as the
-    // expanded rail's, with the item's reader text; each change of the tab's badge shows in both
+    // The badge of a tab is the same on Material's rail as on the bar. An item of a modal drawer that is bound to it
+    // shows the badge at the icon, like on the expanded rail, and adds it to the text for screen readers. Each change
+    // of the badge shows in both.
     @FxTest
     public void tabBadgeOnTheRailAndTheDrawer() {
         FxTestToolkit.runAndWait(() -> {
@@ -1800,8 +1808,9 @@ public class ShellNavigationTest {
         });
     }
 
-    // a disabled tab as UITabBarItem.isEnabled and NavigationBarItem's enabled, in the bar and on the rail: no tap or
-    // reader's fire selects it, select from code does, and enabled again it takes taps
+    // A disabled tab can't be selected by a tap or a screen reader, in the bar and on the rail, like
+    // UITabBarItem.isEnabled and enabled of NavigationBarItem. Code can still select it, and it takes taps again once
+    // it is enabled.
     @FxTest
     public void disabledTabTakesNoTaps() {
         FxTestToolkit.runAndWait(() -> {
@@ -1840,7 +1849,7 @@ public class ShellNavigationTest {
         });
     }
 
-    // the handles of Shell.Tab: the item a tap selects and select(item) marks without its action
+    // a tap on a drawer item selects it and closes the drawer, select(item) only marks it and does not run its action
     @FxTest
     public void drawerItemsAsHandles() {
         FxTestToolkit.runAndWait(() -> {
@@ -1953,8 +1962,9 @@ public class ShellNavigationTest {
         });
     }
 
-    // JavaFX gives a scene without a focus owner, or one whose owner left with a page, its first control, which brought
-    // up the keyboard for the search field of an app's first tab at every start and return to the tab
+    // JavaFX focuses the first control of a scene that has no focus owner, also when the focus owner left with its
+    // page. In an app with a search field on the first tab, this opened the keyboard at every start and return to the
+    // tab.
     @FxTest
     public void noFieldTakesTheFocusByItself() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2005,8 +2015,8 @@ public class ShellNavigationTest {
         assertFalse(scene.getFocusOwner() instanceof TextInputControl, message + ": " + scene.getFocusOwner());
     }
 
-    // UIKit's chevron in the iOS theme and Material's arrow in the Android one, also for a shell that is not the
-    // scene's root and after the theme of its scene changed
+    // The back icon is the chevron of UIKit in the iOS theme and the arrow of Material in the Android theme. This also
+    // works if the shell is not the root of the scene, and after the theme of the scene changed.
     @FxTest
     public void backIconFollowsTheTheme() {
         FxTestToolkit.runAndWait(() -> {
@@ -2068,7 +2078,7 @@ public class ShellNavigationTest {
         return shell;
     }
 
-    // four tabs on a phone's screen with its safe area
+    // four tabs on the screen of a phone with its safe area
     private static Shell phone(MobileOs platform, double width, double height, Insets safeArea) {
         var shell = new Shell();
         for (String name : new String[]{"One", "Two", "Three", "Four"}) {
@@ -2158,7 +2168,7 @@ public class ShellNavigationTest {
         return mouse(type, sceneX, sceneY, null);
     }
 
-    // picked on the node, as the shell's filters see a real press
+    // with the node as the pick result, so the filters of the shell see it like a real press
     private static MouseEvent mouse(EventType<MouseEvent> type, double sceneX, double sceneY, Node picked) {
         return new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false,
@@ -2167,7 +2177,7 @@ public class ShellNavigationTest {
 
     // between two drags of a 120 Hz screen
     private static final long TOUCH_NANOS = 8_000_000;
-    // the system's clock for touches when the finger went down, which is not the drawer's
+    // the time on the touch clock of the system when the finger went down, which is not the clock of the drawer
     private static final long UPTIME_NANOS = 123_456_789_000_000L;
     // [scene px] where a swipe from the start edge goes down
     private static final double EDGE = 5;

@@ -6,8 +6,8 @@ import io.fair_acc.dataset.spi.AbstractDataSet;
 import io.fair_acc.dataset.utils.DoubleCircularBuffer;
 
 /**
- * The last samples of one series. Points are added without notifying the chart, which is told once per frame through
- * publish.
+ * The last samples of a series. Adding points does not notify the chart, so {@link #publish()} has to be called once
+ * per frame.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -25,7 +25,7 @@ final class Trace extends AbstractDataSet<Trace> {
         y.put(yValue);
     }
 
-    /** Takes the new range and tells the chart about the points added since the last call */
+    /** Updates the ranges and notifies the chart about the points added since the last call */
     void publish() {
         recomputeLimits(DIM_X);
         recomputeLimits(DIM_Y);

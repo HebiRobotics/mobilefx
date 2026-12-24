@@ -28,17 +28,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
- * The ExoPlayers of the image's media players, called by the image through JNI (mobilefx_media.c) on any thread and
- * calling back on the main thread. What arrives before the app has an activity is kept and applied when the player
- * is built.
+ * Holds an ExoPlayer for each media player of the image. The image calls this class through JNI (mobilefx_media.c) on
+ * any thread, and the upcalls run on the main thread. Settings that arrive before the app has an activity are stored
+ * and applied when the ExoPlayer gets built.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
  */
 public final class DalvikMediaPlayer {
 
-    // A new paused player, its id in the image, whose upcalls pass the image's handle. The headers are "Name: value"
-    // lines, empty for none
+    // Creates a paused player and returns the id for the image. The upcalls pass the handle of the image. The headers
+    // are "Name: value" lines, empty for none.
     static int create(long handle, final String url, String headers) {
         final State state = new State();
         state.id = lastId.incrementAndGet();
@@ -80,7 +80,7 @@ public final class DalvikMediaPlayer {
         });
     }
 
-    // ExoPlayer keeps the speed at rest without starting, so it is set right away
+    // ExoPlayer can change the speed at rest without starting, so it is set right away
     static void setRate(int id, double rate) {
         runWithState(id, state -> {
             state.rate = rate;
@@ -118,7 +118,7 @@ public final class DalvikMediaPlayer {
         });
     }
 
-    // Ends with the upcall that releases the image's handle, after which nothing reaches the image for this player
+    // Ends with the upcall that releases the handle of the image. Nothing reaches the image for this player afterwards.
     static void close(int id) {
         MAIN.post(() -> {
             State state = states.remove(id);
@@ -139,7 +139,7 @@ public final class DalvikMediaPlayer {
         });
     }
 
-    // On the UI thread: shows the player in a view, which leaves the view that showed it before
+    // On the UI thread: shows the player in a view and removes it from the view that showed it before
     static void bind(int id, int view) {
         State state = states.get(id);
         if (state == null || state.view == view) {
@@ -153,7 +153,7 @@ public final class DalvikMediaPlayer {
         attachToView(state);
     }
 
-    // On the UI thread: takes the player out of a view, nothing when it shows another one
+    // On the UI thread: takes the player out of the view. Does nothing if the player is in another view.
     static void unbind(int id, int view) {
         State state = states.get(id);
         if (state != null && state.view == view) {
@@ -180,8 +180,8 @@ public final class DalvikMediaPlayer {
         }
     }
 
-    // On the UI thread later: the action with the player's state and its ExoPlayer once there is an activity, skipped
-    // once the player closed
+    // Later on the UI thread: runs the action with the state of the player. Builds the ExoPlayer first if it is missing
+    // and there is an activity. Skipped once the player is closed.
     private static void runWithState(int id, Consumer<State> action) {
         MAIN.post(() -> {
             State state = states.get(id);
@@ -192,7 +192,7 @@ public final class DalvikMediaPlayer {
         });
     }
 
-    // On the UI thread: the ExoPlayer with the state's settings, prepared, once the app has an activity
+    // On the UI thread: builds and prepares the ExoPlayer with the stored settings, once the app has an activity
     private static void build(State state) {
         if (state.player != null) {
             return;
@@ -269,7 +269,7 @@ public final class DalvikMediaPlayer {
         }
     }
 
-    // On the UI thread: the fact of state 0 resting, 1 playing, 2 waiting to play
+    // On the UI thread: the state for the image, 0 resting, 1 playing, 2 waiting to play
     private static int getPlaybackState(ExoPlayer player) {
         if (player.isPlaying()) {
             return 1;
@@ -289,10 +289,12 @@ public final class DalvikMediaPlayer {
         return 4;
     }
 
-    // One player's settings until the ExoPlayer exists, then the ExoPlayer and what was last sent to the image
+    // The settings of a player until the ExoPlayer exists, then also the ExoPlayer and the values last sent to the
+    // image
     private static final class State {
 
-        // On the UI thread: position and buffered position to the image, each only when changed unless forced
+        // On the UI thread: sends the position and the buffered position to the image, if they have changed or if
+        // forced
         void sendTimes(boolean force) {
             long position = player.getCurrentPosition();
             if (force || position != lastPosition) {
@@ -355,7 +357,8 @@ public final class DalvikMediaPlayer {
                 nativeError(handle, getErrorType(error.errorCode), error.getErrorCodeName() + ": " + error.getMessage());
             }
 
-            // After the single callbacks of a change: the state fact, the screen and the time loop
+            // Called after the separate callbacks of a change. Updates the state, keeps the screen on, and starts the
+            // time loop.
             @Override
             public void onEvents(Player exoPlayer, Player.Events events) {
                 int fact = getPlaybackState(player);
@@ -395,7 +398,7 @@ public final class DalvikMediaPlayer {
         };
 
         int id;
-        long handle; // the image's, passed by every upcall
+        long handle; // the handle of the image, passed by every upcall
         String url;
         Map<String, String> headers;
         ExoPlayer player;

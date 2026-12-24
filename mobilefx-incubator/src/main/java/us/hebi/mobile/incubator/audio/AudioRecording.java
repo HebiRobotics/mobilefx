@@ -11,22 +11,23 @@ import java.nio.file.Path;
 import java.util.concurrent.locks.LockSupport;
 
 /**
- * A file of the running capture, from MobileAudio.record, while the app's reads go on. A thread of its own
- * takes the frames about every 20 ms and writes them. The recording ends with close, MobileAudio's stop or
- * start, or when the system restarted the capture at another rate or could not restart it. The file is
- * then complete up to that point. After a restart at the same rate it continues in the same file, without
- * the gap.
+ * Records the running capture into a file, see MobileAudio.record. The app can keep reading the capture at the same
+ * time, since a separate thread takes the frames about every 20 ms and writes them.
+ * <p>
+ * The recording ends when the app closes it, or calls stop or start of MobileAudio. It also ends if the system
+ * restarted the capture at another rate, or if the capture could not start again. The file is then complete up to that
+ * point. If the capture restarts at the same rate, the recording continues in the same file, and the gap is left out.
  *
  * @author Florian Enner
  * @since 3 Dec 2026
  */
 public final class AudioRecording implements AutoCloseable {
 
-    /** How the file holds the frames */
+    /** The file format of the recording */
     public enum Encoding {
         /** 16-bit PCM in a RIFF WAVE file, lossless */
         WAV,
-        /** AAC-LC in an MPEG-4 file (.m4a). UNAVAILABLE on the desktop */
+        /** AAC-LC in an MPEG-4 file (.m4a). UNAVAILABLE on the desktop. */
         AAC
     }
 
@@ -44,7 +45,7 @@ public final class AudioRecording implements AutoCloseable {
     }
 
     /**
-     * @return the format of the capture when the recording started, which is the file's
+     * @return the format of the file, which is the format of the capture when the recording started
      */
     public AudioFormat getFormat() {
         return format;
@@ -55,18 +56,18 @@ public final class AudioRecording implements AutoCloseable {
     }
 
     /**
-     * @return false once the recording ended, by close or by the system
+     * @return false once the recording ended for any reason, such as close, the end of the capture, or a failed write
      */
     public boolean isRecording() {
         return recording;
     }
 
     /**
-     * Leaves out the frames from now on until resume. Both take effect within about 20 ms, when the
-     * recording's thread next takes frames. The capture and the app's reads go on
+     * Leaves out all frames until resume is called. Both calls take effect within about 20 ms, when the thread of the
+     * recording takes the next frames. The capture continues, and the app can keep reading.
      */
     public void pause() {
-        // with MobileAudio's lock, so a take leaves out all or none of the frames it read
+        // with the lock of MobileAudio, so that take leaves out all or none of the frames it read
         synchronized (MobileAudio.LOCK) {
             paused = true;
         }
@@ -83,8 +84,8 @@ public final class AudioRecording implements AutoCloseable {
     }
 
     /**
-     * @return [ns] of the frames written, pauses and gaps not counted. 0 for a recording without
-     * frames, whose file is a WAV without samples or an empty file of 0 bytes for AAC on Android
+     * @return [ns] the duration of the written frames, without pauses and gaps. 0 for a recording without frames. The
+     * file is then a WAV without samples, or an empty file of 0 bytes for AAC on Android
      */
     public long getDurationNanos() {
         long written = frames;
@@ -93,19 +94,20 @@ public final class AudioRecording implements AutoCloseable {
     }
 
     /**
-     * @return the frames the recording's ring had no room for, since its thread came too seldom or
-     * stalled across a restart
+     * @return the number of frames that are missing in the file because the ring of the recording was full. This
+     * happens if the thread of the recording is too slow, or if it is stalled across a restart
      */
     public long getDroppedFrames() {
         return dropped;
     }
 
     /**
-     * Ends the recording and returns once the file is complete. Does nothing the second time.
-     * Called on the recording's own thread, such as from a format listener run on that thread, it
-     * returns before the file is complete and does not report a failure
+     * Ends the recording and returns once the file is complete. Further calls do nothing.
+     * <p>
+     * A format listener may run on the thread of the recording. If it calls this method there, the method returns
+     * before the file is complete and does not report a failure.
      *
-     * @throws MobileServiceException FAILED when writing or completing the file failed, as with a full disk
+     * @throws MobileServiceException FAILED if writing or completing the file failed, e.g., because the disk is full
      */
     @Override
     public synchronized void close() {
@@ -138,22 +140,22 @@ public final class AudioRecording implements AutoCloseable {
         thread.start();
     }
 
-    // With MobileAudio's lock: the recording took its last frames
+    // With the lock of MobileAudio, after the last frames were taken
     void markEnded() {
         recording = false;
     }
 
-    // With MobileAudio's lock: frames the file ring had no room for
+    // With the lock of MobileAudio: the frames that did not fit into the file ring
     void setDroppedFrames(long frames) {
         dropped = frames + lost;
     }
 
-    // With MobileAudio's lock: frames of the file ring that its kept ones had no room for
+    // With the lock of MobileAudio: the frames of the file ring that did not fit into the kept frames
     void addLostFrames(long frames) {
         lost += frames;
     }
 
-    // The recording's thread: takes frames until the recording ended, then completes the file
+    // The thread of the recording. Takes frames until the recording ended, and then completes the file
     private void run() {
         try {
             boolean more;
@@ -191,7 +193,7 @@ public final class AudioRecording implements AutoCloseable {
         return ByteBuffer.allocateDirect(RING_SAMPLES * Short.BYTES).order(ByteOrder.nativeOrder()).asShortBuffer();
     }
 
-    // Samples, as in the rings
+    // Number of samples, the same as in the rings
     static final int RING_SAMPLES = 65536;
     private static final long TAKE_NANOS = 20_000_000;
     private final Path file;

@@ -41,8 +41,8 @@ import java.util.function.Consumer;
 import static us.hebi.mobilefx.host.internal.FxThread.checkThread;
 
 /**
- * WebEngine: the native web view of a WebView, with its upcalls and the state of its loads, scripts and page functions.
- * FX thread only, as the view's members that it backs.
+ * The native web view behind a WebView. Handles the upcalls and keeps the state of the loads, scripts, and page
+ * functions. FX thread only unless noted otherwise.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -194,7 +194,7 @@ final class WebEngine {
         return handle;
     }
 
-    /** Cancels the load before WebView closes the native view. Later calls and events do nothing */
+    /** Cancels the load before WebView closes the native view. Later calls and events do nothing. */
     void close() {
         checkThread();
         if (closed) {
@@ -245,7 +245,7 @@ final class WebEngine {
         }
     }
 
-    // a cancelled load only ends
+    // a canceled load ends without an error
     void loadFailed(boolean cancelled, String url, String message, int domain, int code) {
         if (view.isLoading()) {
             view.loading.set(false);
@@ -287,7 +287,7 @@ final class WebEngine {
         fireError(new WebErrorEvent(view, WebErrorEvent.PROCESS_TERMINATED, "web content process terminated", view.getUrl(), 0));
     }
 
-    // dropped without a handler, one that throws is reported
+    // a download without a handler is dropped
     void downloadStarted(String url, String mimeType, String suggestedName, long contentLength) {
         var handler = view.getOnDownload();
         if (closed || handler == null) {
@@ -363,8 +363,8 @@ final class WebEngine {
         });
     }
 
-    // cancelled at once for no handler, which was removed while the call travelled, and for one that throws, which is
-    // reported
+    // Canceled right away without a handler. The handler can be removed while the call is on the way. A handler that
+    // throws also cancels, and the exception is reported
     void requestDialog(EventType<WebDialogEvent> type, String message, String defaultValue, BiConsumer<Boolean, String> answer) {
         var event = new WebDialogEvent(view, type, message, type == WebDialogEvent.PROMPT ? defaultValue : null, answer);
         var handler = view.getOnDialog();
@@ -397,7 +397,7 @@ final class WebEngine {
         handler.handle(new WebConsoleEvent(view, type, message));
     }
 
-    // the offset in CSS pixels, dropped without a handler and when it repeats the last one fired
+    // the offset in CSS pixels, dropped without a handler or if it is the same as in the last event
     void scrollChanged(double x, double y) {
         var handler = view.getOnScrollChanged();
         if (closed || handler == null || (x == lastScrollX && y == lastScrollY)) {
@@ -436,7 +436,7 @@ final class WebEngine {
         scrollChanged(x, y);
     }
 
-    // the page wants to navigate, which is answered exactly once unless the engine was closed. The native code reports
+    // The page wants to navigate. This is answered exactly once, unless the engine was closed. The native code reports
     // what a denial does to a running load
     void handleNavigationRequested(long call, String url, boolean userGesture) {
         if (closed) {
@@ -452,7 +452,8 @@ final class WebEngine {
         }
     }
 
-    // allowed for no handler, which was removed while the call travelled, denied for one that throws, which is reported
+    // Allowed without a handler. The handler can be removed while the call is on the way. A handler that throws denies,
+    // and the exception is reported
     static boolean allows(Callback<WebNavigationRequest, Boolean> handler, WebNavigationRequest request) {
         try {
             return handler == null || !Boolean.FALSE.equals(handler.call(request));
@@ -462,7 +463,7 @@ final class WebEngine {
         }
     }
 
-    // the page asks for permissions, which are denied right away without a handler. If the handler throws before it
+    // The page asks for permissions. Without a handler they are denied right away. If the handler throws before it
     // answers, the request is denied. The exception is reported
     void handlePermissionRequested(long call, String origin, int kinds) {
         if (closed) {
@@ -484,7 +485,7 @@ final class WebEngine {
         }
     }
 
-    // a server asks for a login, which is answered once unless the engine was closed first
+    // A server asks for a login. This is answered once, unless the engine was closed first
     void handleHttpAuthRequested(long call, String host, String realm) {
         if (closed) {
             return;
@@ -499,8 +500,8 @@ final class WebEngine {
         });
     }
 
-    // cancelled at once for no handler, which was removed while the call travelled, and for one that throws, which is
-    // reported
+    // Canceled right away without a handler. The handler can be removed while the call is on the way. A handler that
+    // throws also cancels, and the exception is reported
     void requestHttpAuth(String host, String realm, BiConsumer<String, String> answer) {
         var event = new WebAuthEvent(view, WebAuthEvent.HTTP_AUTH_REQUEST, host, realm, answer);
         var handler = view.getOnHttpAuthRequest();
@@ -516,7 +517,7 @@ final class WebEngine {
         }
     }
 
-    // a grant asks the user for what the app does not hold yet and answers on the FX thread
+    // a grant first asks the user for permissions that the app does not have yet, and then answers on the FX thread
     private void answerPermission(long call, Set<WebPermission> permissions, boolean grant) {
         if (!grant) {
             sendPermissionResult(call, false);
@@ -542,7 +543,7 @@ final class WebEngine {
         }
     }
 
-    // the view's properties, sent to the native unless closed
+    // the properties of the view, sent to the native code unless closed
     void setFontScale(double scale) {
         checkThread();
         if (!closed && id != 0 && isValidScale(scale)) {
@@ -571,7 +572,7 @@ final class WebEngine {
         }
     }
 
-    // the classpath folder of the asset origin's files, with a leading and no trailing slash
+    // the classpath folder for the files of the asset origin, stored with a leading and without a trailing slash
     void setAssets(String folder) {
         checkThread();
         if (folder != null) {
@@ -583,7 +584,7 @@ final class WebEngine {
         }
     }
 
-    // any thread: the file at the asset origin's path, null without one, outside the folder or unreadable
+    // any thread: the file at a path of the asset origin, null if it is missing, outside of the folder, or unreadable
     byte[] readAsset(String path) {
         String folder = assets;
         if (folder == null || path == null || !path.startsWith("/")) {
@@ -694,14 +695,15 @@ final class WebEngine {
         return (int) Math.round(value * 255);
     }
 
-    // reports exceptions on both platforms, as Android's evaluateJavascript gives null for one
+    // catches exceptions in the script, because evaluateJavascript on Android only returns null for them
     static String wrapScript(String script) {
         return "(function(){var r;try{r=(0,eval)(" + WebJson.quote(script) + ")}catch(e){return JSON.stringify({e:String("
                 + "e&&e.message!==undefined?e.message:e)})}try{return JSON.stringify({v:r===undefined?null:r})}catch(e){"
                 + "return JSON.stringify({v:null})}})()";
     }
 
-    // true where the natives load it and the load counts from here, on the desktop the load fails at once
+    // whether the native code loads the url, in which case the load starts here. On the desktop the load fails right
+    // away
     private boolean beginLoad(String url) {
         if (id == 0) {
             fireError(new WebErrorEvent(view, WebErrorEvent.LOAD_FAILED, "no web view on the desktop", url, 0));
@@ -721,7 +723,7 @@ final class WebEngine {
         }
     }
 
-    // a url the natives report replaces the last load's, without its headers
+    // a url reported by the native code replaces the url of the last load and drops the headers
     private void setReloadUrl(String url) {
         if (url != null) {
             reloadUrl = url;
@@ -760,19 +762,19 @@ final class WebEngine {
     private final int id;
     private final NativeViewHandle handle;
     private boolean closed;
-    // the last offset fired, NaN for none since the handler was set
+    // the last reported offset, NaN if there was none since the handler was set
     private double lastScrollX = Double.NaN;
     private double lastScrollY = Double.NaN;
-    // the latest offset from another thread, under the engine's lock
+    // the latest offset from another thread, guarded by the lock of the engine
     private double pendingScrollX;
     private double pendingScrollY;
     private boolean scrollPending;
-    // what a reload loads where the view has no url, the last load's url and headers as JSON
+    // what reload loads if the view has no url: the url and the headers (JSON) of the last load
     private String reloadUrl;
     private String reloadHeaders;
-    // set on the FX thread, read on the threads the natives ask for files on
+    // set on the FX thread, read on the threads that request files
     private volatile String assets;
-    // the open executeScript calls, FX thread only
+    // the pending calls of executeScript, FX thread only
     private final Map<Long, FxFuture<Object>> scripts = new HashMap<>();
     private long lastCall;
     private final WebFunctions functions = new WebFunctions();
@@ -926,7 +928,8 @@ final class WebEngine {
         ENGINES.get(handle).postScroll(x, y);
     }
 
-    // On the thread the native asks on: the reply, which the native copies before it returns, only for a file
+    // Runs on the thread that requests the file. Only replies if the file exists, and the native code copies the reply
+    // before it returns
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onAsset(IsolateThread thread, ObjectHandle handle, CCharPointer path, VoidPointer request) {
@@ -942,7 +945,7 @@ final class WebEngine {
         }
     }
 
-    // the native close's last step
+    // the last step when the native view closes
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onUnregister(IsolateThread thread, ObjectHandle handle) {
@@ -951,7 +954,7 @@ final class WebEngine {
 
     // ================== NATIVE SECTION ==================
 
-    // the id of a new web view that passes the handle to its upcalls, 0 on the desktop
+    // returns the id of a new web view that passes the handle to its upcalls, 0 on the desktop
     private static int create0(ObjectHandle handle) {
         MobileNatives.requireLinked();
         return 0;
@@ -990,7 +993,7 @@ final class WebEngine {
         MobileNatives.requireLinked();
     }
 
-    // the request of the asset upcall (onAsset), whose file the native copies inside the call
+    // request comes from onAsset, and the native code copies the file before this returns
     private static void assetReply0(VoidPointer request, CCharPointer mimeType, CCharPointer bytes, int length) {
         MobileNatives.requireLinked();
     }
@@ -1012,77 +1015,77 @@ final class WebEngine {
         MobileNatives.requireLinked();
     }
 
-    // the shim pages loaded afterwards run at document start, NULL for none
+    // the script that defines the functions at the start of pages loaded afterwards, NULL for none
     private static void setFunctions0(int id, CCharPointer script) {
         MobileNatives.requireLinked();
     }
 
-    // answers the page's call of onFunctionCall
+    // answers the call of onFunctionCall
     private static void functionResult0(int id, long call, CCharPointer reply) {
         MobileNatives.requireLinked();
     }
 
-    // goes back for -1 and forward for 1, nothing without a page in that direction
+    // goes back for -1 and forward for 1, does nothing if there is no page in that direction
     private static void go0(int id, int direction) {
         MobileNatives.requireLinked();
     }
 
-    // onDialog asks for the page's alerts, confirms and prompts while on = 1, else the platform's dialog shows
+    // while on = 1, onDialog is called for the dialogs of the page. Otherwise the platform shows a dialog
     private static void setDialogHandler0(int id, int on) {
         MobileNatives.requireLinked();
     }
 
-    // answers the page's call of onDialog, the text only for a prompt with ok = 1
+    // answers the call of onDialog, the text only for a prompt with ok = 1
     private static void dialogResult0(int id, long call, int ok, CCharPointer text) {
         MobileNatives.requireLinked();
     }
 
-    // onNavigation asks for the main frame's navigations while on = 1
+    // while on = 1, onNavigation is called for navigations in the main frame
     private static void setNavigationHandler0(int id, int on) {
         MobileNatives.requireLinked();
     }
 
-    // answers the page's call of onNavigation
+    // answers the call of onNavigation
     private static void navigationResult0(int id, long call, int allow) {
         MobileNatives.requireLinked();
     }
 
-    // onPermission asks for the page's camera, microphone and location requests while on = 1
+    // while on = 1, onPermission is called when the page asks for the camera, microphone, or location
     private static void setPermissionHandler0(int id, int on) {
         MobileNatives.requireLinked();
     }
 
-    // answers the page's call of onPermission
+    // answers the call of onPermission
     private static void permissionResult0(int id, long call, int granted) {
         MobileNatives.requireLinked();
     }
 
-    // onHttpAuth asks for the servers' login requests while on = 1
+    // while on = 1, onHttpAuth is called when a server asks for a login
     private static void setHttpAuthHandler0(int id, int on) {
         MobileNatives.requireLinked();
     }
 
-    // answers the page's call of onHttpAuth, the user and password only with ok = 1
+    // answers the call of onHttpAuth, the user and password only with ok = 1
     private static void httpAuthResult0(int id, long call, int ok, CCharPointer user, CCharPointer password) {
         MobileNatives.requireLinked();
     }
 
-    // the inspectors may attach to every view, the existing and the new ones, while on = 1
+    // while on = 1, inspectors may attach to all views, including new ones
     private static void setInspectable0(int on) {
         MobileNatives.requireLinked();
     }
 
-    // onConsole receives the page's console while on = 1
+    // while on = 1, onConsole receives the console messages of the page
     private static void setConsoleHandler0(int id, int on) {
         MobileNatives.requireLinked();
     }
 
-    // onScroll receives the page's scrolls while on = 1
+    // while on = 1, onScroll receives the scroll offsets of the page
     private static void setScrollHandler0(int id, int on) {
         MobileNatives.requireLinked();
     }
 
-    // the page's prefers-color-scheme on Android: 1 dark, 0 light, -1 as the system
+    // the prefers-color-scheme of the page on Android: 1 dark, 0 light, -1 same as the system
     private static void setAppearance0(int id, int appearance) {
         MobileNatives.requireLinked();
     }
@@ -1209,7 +1212,7 @@ final class WebEngineSubstitutions {
 
 }
 
-// see META-INF/mobile/native/android/mobilefx_web.c, iOS styles the view through NativeViewHandle's default
+// see META-INF/mobile/native/android/mobilefx_web.c. iOS uses the default of NativeViewHandle for the appearance
 @Platforms(ANDROID.class)
 @TargetClass(WebEngine.class)
 final class WebEngineAndroid {

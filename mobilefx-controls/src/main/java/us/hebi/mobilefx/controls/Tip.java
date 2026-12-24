@@ -21,11 +21,20 @@ import java.util.function.BiConsumer;
 import java.util.function.BinaryOperator;
 
 /**
- * Tip as TipKit's popover tip on iOS. On Android it is a Compose RichTooltip. {@link #show} shows it through a
- * {@link RichTooltip} card at a node and keeps TipKit's display count and invalidation. It shows while it is not
- * invalidated, the app enables its display, and it showed fewer times than its max. Its action invalidates it for good.
- * It keeps its state in the store set when it was made, without a store only in the instance. Use one instance per id
- * at a time, as two would overwrite each other's count.
+ * Tip for a feature of the app that shows in a card at a node. The card is a {@link RichTooltip}. {@link #show} only
+ * opens it if all of the following are true:
+ * <ul>
+ * <li>The tip has not been invalidated.</li>
+ * <li>It is enabled ({@link #displayEnabledProperty()}), which is the default.</li>
+ * <li>It was shown fewer times than {@link #maxDisplayCountProperty()}, if there is a limit.</li>
+ * </ul>
+ * A tap on the action invalidates the tip, so it never shows again.
+ * <p>
+ * The display count and the invalidation are kept in the store that was set when the tip was created (see
+ * {@link #setStore}). Without a store they are only kept in the instance. Use one instance per id at a time, because
+ * two instances would overwrite the count of each other.
+ * <p>
+ * Similar to a popover tip in TipKit. On Android it looks like a RichTooltip in Compose.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -33,8 +42,8 @@ import java.util.function.BinaryOperator;
 public class Tip implements Overlay {
 
     /**
-     * Where tips made from now on keep their state, one string under "mobilefx.tip." plus the id, for
-     * MobileFx.persistTips. Set it before the first tip.
+     * Sets where new tips keep their state. Each tip uses one string with the key "mobilefx.tip." plus the id. Set it
+     * before the first tip is created. MobileFx.persistTips does this and saves the tips in MobileSettings.
      */
     public static void setStore(BinaryOperator<String> load, BiConsumer<String, String> save) {
         Tip.load = load;
@@ -61,22 +70,23 @@ public class Tip implements Overlay {
     }
 
     /**
-     * The key of its state in the store
+     * The id that is part of the key in the store
      */
     public final String getId() {
         return id;
     }
 
     /**
-     * Whether {@link #show} shows it: not invalidated, display enabled, and below its max display count
+     * Whether {@link #show} opens the card. The tip must not be invalidated, the display has to be enabled, and the
+     * display count has to be below the maximum, if there is one.
      */
     public boolean isEligible() {
         return !isInvalidated() && isDisplayEnabled() && (getMaxDisplayCount() <= 0 || getDisplayCount() < getMaxDisplayCount());
     }
 
     /**
-     * Shows the card at the node and counts a display, if it is eligible and not showing yet. A node without a scene
-     * shows and counts nothing.
+     * Shows the card at the node and increases the display count. Nothing happens if the tip is not eligible or already
+     * open, or if the node has been removed in the meantime.
      */
     public void show(Node owner) {
         if (isShowing() || !isEligible()) {
@@ -95,7 +105,8 @@ public class Tip implements Overlay {
     }
 
     /**
-     * Whether its card shows. False once it closes, also while it leaves.
+     * Whether the tip is open. The value turns false as soon as the tip starts to close, even if the animation is still
+     * running.
      */
     @Override
     public boolean isShowing() {
@@ -110,7 +121,7 @@ public class Tip implements Overlay {
     }
 
     /**
-     * Called once its card is on its layer, before its entrance motion ends
+     * Called once the tip is open, before the entrance animation ends
      */
     public final ObjectProperty<Runnable> onShownProperty() {
         return overlayState.onShown;
@@ -125,7 +136,7 @@ public class Tip implements Overlay {
     }
 
     /**
-     * Called once its card has gone, after its exit motion
+     * Called once the tip is gone, after the exit animation
      */
     public final ObjectProperty<Runnable> onHiddenProperty() {
         return overlayState.onHidden;
@@ -140,7 +151,7 @@ public class Tip implements Overlay {
     }
 
     /**
-     * TipKit's invalidate(reason:): hides it and never shows it again
+     * Hides the tip and never shows it again. Similar to invalidate(reason:) in TipKit.
      */
     public void invalidate() {
         hide();
@@ -173,7 +184,7 @@ public class Tip implements Overlay {
     }
 
     /**
-     * The text of a text button below the text, null for none. A tap invalidates it, then fires
+     * The text of the button below the text, null for none. A tap on the button invalidates the tip and then calls
      * {@link #onActionProperty()}.
      */
     public final StringProperty actionTextProperty() {
@@ -201,7 +212,7 @@ public class Tip implements Overlay {
     }
 
     /**
-     * How often it shows at most, 0 for no limit as in TipKit
+     * How often the tip can be shown. The default is 0, which means no limit like in TipKit.
      */
     public final IntegerProperty maxDisplayCountProperty() {
         return maxDisplayCount;
@@ -216,7 +227,8 @@ public class Tip implements Overlay {
     }
 
     /**
-     * TipKit's parameter rule for the app to bind, by default true
+     * Whether the app allows the tip to show, which can be bound to a condition. The default is true. Similar to a
+     * parameter rule in TipKit.
      */
     public final BooleanProperty displayEnabledProperty() {
         return displayEnabled;
@@ -231,7 +243,7 @@ public class Tip implements Overlay {
     }
 
     /**
-     * How often it showed, also on earlier starts with a store
+     * How often the tip was shown. With a store this includes earlier starts of the app.
      */
     public final ReadOnlyIntegerProperty displayCountProperty() {
         return displayCount.getReadOnlyProperty();
@@ -249,7 +261,7 @@ public class Tip implements Overlay {
         return invalidated.get();
     }
 
-    // "3" or "3,invalidated". An unreadable count keeps the instance's.
+    // "3" or "3,invalidated". The instance keeps its count if the saved one is not readable.
     private void restore(String saved) {
         if (saved == null) {
             return;

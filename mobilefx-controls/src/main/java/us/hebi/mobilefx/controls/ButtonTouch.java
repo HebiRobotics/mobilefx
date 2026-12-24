@@ -11,11 +11,14 @@ import javafx.scene.input.MouseEvent;
 import javafx.stage.Window;
 
 /**
- * UIControl's tracking for the stock buttons in the iOS theme. A Button, ToggleButton, CheckBox, RadioButton, or
- * Hyperlink pressed by a finger shows its press while the finger is within {@link Gestures#LIFT_BAND} of its bounds,
- * and acts on a lift within that band. The stock behavior releases the press at the button's own edge, as a View on
- * Android does. does. A touch taken over by another gesture, such as a scroll ({@link Gestures#CANCELED}), does not get
- * this. A lift that releases an armed button gives it {@link #RELEASED} for the CSS pass that fades it back.
+ * Lets the stock buttons in the iOS theme track a finger like UIControl. This applies to a Button, ToggleButton,
+ * CheckBox, RadioButton, or Hyperlink.
+ * <p>
+ * The button looks pressed while the finger is within {@link Gestures#LIFT_BAND} of its bounds, and it acts if the
+ * finger lifts within that band. The stock behavior releases the press at the edge of the button, like a View on
+ * Android. A touch that another gesture took over, such as a scroll, is ignored ({@link Gestures#CANCELED}).
+ * <p>
+ * When a finger lifts from an armed button, the button gets {@link #RELEASED} for the CSS pass that fades it back.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -23,7 +26,8 @@ import javafx.stage.Window;
 final class ButtonTouch {
 
     /**
-     * Once per window, after {@link LongPressRepair}, which sends a held finger's drags and release to the pressed node
+     * Has to be called once per window, after {@link LongPressRepair}, which sends the drags and the release of a held
+     * finger to the pressed node
      */
     static void install(Window window) {
         var touch = new ButtonTouch();
@@ -73,7 +77,7 @@ final class ButtonTouch {
             if (node instanceof ButtonBase button) {
                 if (button.isArmed()) {
                     button.pseudoClassStateChanged(RELEASED, true);
-                    // a style class set by the action changes at once, as a UIButton's new configuration does
+                    // a style class set by the action changes immediately, like a new configuration of a UIButton
                     ListChangeListener<String> restyled = change -> button.pseudoClassStateChanged(RELEASED, false);
                     button.getStyleClass().addListener(restyled);
                     // A fade that has already started continues, because CSS does not restart a transition to the same
@@ -105,10 +109,10 @@ final class ButtonTouch {
         return null;
     }
 
-    // another gesture has the touch, until the next press
+    // another gesture has taken over the touch, until the next press
     private boolean taken;
 
-    // only for the CSS pass in which a lift releases the button, whose rules fade it back on iOS
+    // only set for the CSS pass in which a lift releases the button. The iOS rules for it fade the button back.
     static final PseudoClass RELEASED = PseudoClass.getPseudoClass("released");
 
 }

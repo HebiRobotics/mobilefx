@@ -22,9 +22,10 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's autofill form: the fields with a content type on the focused field's page, sheet or dialog, in the
- * scene's order, each with its id, bounds and text, the service's values into the field of the id, and the commit
- * after the last field's return key and when the form leaves the scene.
+ * The autofill form for Android. It contains the fields with a content type on the page, sheet, or dialog of the
+ * focused field, in the order of the scene and each with an id, the bounds, and the text. A value from the service goes
+ * into the field with that id. The form is committed after the return key of the last field and when the form leaves
+ * the scene.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -63,7 +64,7 @@ public class AutofillFormTest {
         assertEquals(List.of(onSheet), ControlTextTest.fx(() -> AutofillForm.collectFields(onSheet)), "the sheet's");
     }
 
-    // A form without a pane is the scene's
+    // Without a page, sheet, or dialog, the form has the fields of the whole scene
     @Test
     public void encodesIdsBoundsAndTexts() {
         var email = ControlTextTest.fx(() -> new TextField("ada\\lovelace"));
@@ -108,7 +109,8 @@ public class AutofillFormTest {
             assertEquals("ada", ControlTextTest.fx(email::getText), "an id of no field");
             assertEquals("secret", ControlTextTest.fx(password::getText));
         } finally {
-            // the stock skin restarts the caret's blink when the caret moves, also unfocused, and losing the focus moves it to 0
+            // The stock skin restarts the blinking caret whenever it moves, even without the focus. Losing the focus
+            // moves the caret to 0, so it goes there first
             ControlTextTest.run(() -> {
                 for (TextField field : List.of(email, password)) {
                     field.requestFocus();
@@ -120,7 +122,8 @@ public class AutofillFormTest {
         }
     }
 
-    // TextInput hands over each focused field, the commit comes after the last one's return key and when the page goes
+    // TextInput passes on each focused field. The commit comes after the return key of the last field, and when the
+    // page goes away
     @Test
     public void commitsAfterTheLastFieldAndWhenTheFormGoes() {
         var forms = new ArrayList<String>();

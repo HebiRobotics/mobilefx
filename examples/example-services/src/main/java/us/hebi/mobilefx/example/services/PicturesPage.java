@@ -15,8 +15,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * MobilePictures: takes a picture with the system's camera into the documents directory's "pictures" directory, shows
- * it with its size and the thread the answer came on, and removes the pictures again.
+ * Shows the calls of {@code MobilePictures}. It takes a picture with the camera app of the system and stores it in the
+ * "pictures" directory inside the documents directory. The label shows the file with the size, and the thread of the
+ * callback. Another button removes the pictures again.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

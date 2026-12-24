@@ -25,8 +25,9 @@ import java.util.function.Consumer;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The badge at the icon's top trailing corner as Compose's BadgedBox, a dot for "" and a count in a capsule, also
- * under RTL, and what a screen reader says with it; the toggle and the containers of its variants
+ * IconButton: a badge at the top trailing corner of the icon like BadgedBox in Compose, either a dot for "" or a count
+ * in a capsule, also from right to left and for screen readers. Also the toggle state and the variants with a
+ * container.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -60,7 +61,7 @@ public class IconButtonTest {
                 var icon = Nodes.getSceneBounds(button.lookup(".icon"));
                 var bounds = Nodes.getSceneBounds(count);
                 double height = ios ? 18.33 : 16;
-                // at least, the line of the desktop's System font is taller than SF's at 12 px
+                // the minimum height, because the System font on the desktop has taller lines than SF at 12 px
                 assertEquals(height, count.getMinHeight(), platform + " capsule");
                 assertEquals(height, bounds.getWidth(), 0.01, platform + " a circle for one digit");
                 assertEquals(icon.getMaxX() - (ios ? 9 : 12), bounds.getMinX(), 0.01, platform.toString());
@@ -96,7 +97,7 @@ public class IconButtonTest {
         });
     }
 
-    // the badge's leading edge in the icon from its trailing side, which is the left one under RTL
+    // Android puts the leading edge of the badge 12 dp from the trailing side of the icon, which is the left side here
     @FxTest
     public void badgeMirrorsUnderRtl() {
         FxTestToolkit.runAndWait(() -> {
@@ -170,8 +171,6 @@ public class IconButtonTest {
         });
     }
 
-    // the selected one and the variants on the button's capsule in the target, 40 dp on Android and 34 pt on iOS, the
-    // outlined one with an outline there
     // Compose's IconToggleButton(checked, onCheckedChange): bound to the model, a tap is a request
     @FxTest
     public void boundToggleFiresOnly() {
@@ -208,6 +207,8 @@ public class IconButtonTest {
         });
     }
 
+    // a selected button and the variants have a round container inside the touch target, 40 dp on Android and 34 pt on
+    // iOS
     @FxTest
     public void containers() {
         FxTestToolkit.runAndWait(() -> {

@@ -19,9 +19,9 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * MobileSensors: starts every sensor at a rate, with a listener or pulled by a reader thread. Once a second it shows
- * what arrived of each: the rate, the shortest and longest gap between the OS's timestamps, and the last sample. The
- * sensors stop when the page leaves the scene.
+ * Shows the calls of {@code MobileSensors}. It starts all sensors at a selected rate, either with a listener or with a
+ * thread that reads the samples. Once a second it shows the rate of each sensor, the shortest and the longest gap
+ * between the timestamps of the OS, and the last sample. The sensors stop when the page leaves the scene.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -82,7 +82,7 @@ class SensorsPage extends VBox {
         }
         System.out.println("services: sensors pulled at " + rateHz + " Hz");
         refresh.playFromStart();
-        if (received.keySet().stream().anyMatch(MobileSensors::isAvailable)) { // read returns at once without one
+        if (received.keySet().stream().anyMatch(MobileSensors::isAvailable)) { // Without a sensor, read would return immediately
             Map<Sensor, SampleStats> targets = new EnumMap<>(received);
             pulling = true;
             reader = new Thread(() -> read(targets), "services-sensors");
@@ -92,7 +92,7 @@ class SensorsPage extends VBox {
     }
 
     /**
-     * Runs on the reader thread, which owns the sensors' queue until its last read after the stop
+     * Runs on the reader thread. This thread uses the sensor queue until the last read after the stop.
      */
     private void read(Map<Sensor, SampleStats> targets) {
         SensorSamples batch = new SensorSamples(256);
@@ -106,7 +106,7 @@ class SensorsPage extends VBox {
                 }
             }
         }
-        MobileSensors.read(batch, 0, TimeUnit.MILLISECONDS); // closes the queue, the sensors stopped before the flag
+        MobileSensors.read(batch, 0, TimeUnit.MILLISECONDS); // This read closes the queue, because stop() has already stopped the sensors
     }
 
     private void stop() {
@@ -120,7 +120,7 @@ class SensorsPage extends VBox {
         if (reader != null) {
             pulling = false;
             try {
-                // A read wakes on the stop and the next one closes the queue, so this is short
+                // the stop wakes up the current read, and the next read closes the queue, so this does not take long
                 reader.join(1000);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -140,7 +140,7 @@ class SensorsPage extends VBox {
     }
 
     /**
-     * What arrived since the last look. Filled on the sensors' thread or the reader's
+     * The samples since the last update of the label. They are added on the sensor thread or on the reader thread.
      */
     private static final class SampleStats implements SampleListener {
 
@@ -181,7 +181,7 @@ class SensorsPage extends VBox {
 
     }
 
-    // Linear acceleration first, see MobileSensors.start
+    // linear acceleration has to be first, see MobileSensors.start
     private static final Sensor[] START_ORDER = {Sensor.LINEAR_ACCELERATION, Sensor.ACCELEROMETER, Sensor.GYROSCOPE,
             Sensor.MAGNETOMETER, Sensor.ORIENTATION, Sensor.PRESSURE};
 

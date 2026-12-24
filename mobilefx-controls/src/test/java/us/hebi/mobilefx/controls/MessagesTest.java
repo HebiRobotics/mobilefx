@@ -20,8 +20,8 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Every language has every word of the English file and no other, a language without a file gets English, and the
- * locales a phone passes find their file under Java's names for them
+ * Every language has exactly the words of the English file. A language without a file gets English, and the locales of
+ * the phones find their file even if Java uses another name for them.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -62,7 +62,7 @@ public class MessagesTest {
 
     @FxTest
     public void javaNamesOfPhoneLocales() {
-        // Android passes the old codes in and no, a phone's Chinese comes with a region or a script
+        // Android passes the old codes "in" and "no", and phones pass Chinese with a region or a script
         assertEquals("Batalkan", in("in-ID", () -> Messages.get("action.cancel")));
         assertEquals("Avbryt", in("no-NO", () -> Messages.get("action.cancel")));
         for (String tag : List.of("zh-CN", "zh-SG", "zh-Hans-CN", "zh")) {

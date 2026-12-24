@@ -27,9 +27,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The root's overlayShowing: true for a sheet, dialog, popover, an app's own overlay or a menu until it left its
- * layer, false for a snackbar and a tooltip. Each overlay's own showing, onShown, and onHidden. onDismissed fires only
- * when the user closes the overlay.
+ * The overlayShowing property of the root is true for a sheet, dialog, popover, menu, or app overlay until it has left
+ * its layer. Snackbars and tooltips do not count. Also covers isShowing, onShown, and onHidden of each overlay, and
+ * onDismissed, which is only called if the user closes the overlay.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -86,7 +86,7 @@ public class OverlayShowingTest {
         });
     }
 
-    // a preview must not blink on every toast
+    // apps hide native views such as a camera preview while an overlay shows, so a toast would make them blink
     @FxTest
     public void snackbarsAndTooltipsDoNotCount() {
         FxTestToolkit.runAndWait(() -> {
@@ -124,7 +124,7 @@ public class OverlayShowingTest {
         });
     }
 
-    // until the last of stacked sheets left, whichever closes first
+    // true until the last of the stacked sheets has left, whichever closes first
     @FxTest
     public void staysTrueUntilTheLastStackedSheet() {
         for (boolean lowerFirst : new boolean[]{false, true}) {
@@ -142,7 +142,7 @@ public class OverlayShowingTest {
         }
     }
 
-    // until the sheet left its layer, not as it starts to leave
+    // true until the sheet has left its layer, which is after the exit animation
     @FxTest
     public void falseAfterTheExitAnimation() {
         FxTestToolkit.runAndWait(() -> {
@@ -161,8 +161,9 @@ public class OverlayShowingTest {
         });
     }
 
-    // the overlays' own showing, onShown and onHidden, as PopupWindow's: onShown once as it shows, before its entrance
-    // motion ends, false as it starts to leave, onHidden once after its exit motion
+    // The showing property, onShown, and onHidden of each overlay, as in PopupWindow. onShown is called once before the
+    // entrance animation ends. Showing turns false as soon as the overlay starts to close, and onHidden is called once
+    // after the exit animation.
     @FxTest
     public void eachOverlayReportsShowingOnShownAndOnHidden() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -211,8 +212,8 @@ public class OverlayShowingTest {
         }
     }
 
-    // onDismissed fires when the user closes the overlay with a scrim tap or back, as Compose's onDismissRequest and
-    // UIKit's presentationControllerDidDismiss do. The app's hide() does not fire it
+    // onDismissed fires when the user closes the overlay with a scrim tap or back, same as onDismissRequest in Compose
+    // and presentationControllerDidDismiss in UIKit. A call to hide() from the app does not fire it.
     @FxTest
     public void onDismissedOnlyForTheUsersClose() {
         for (String way : List.of("hide", "scrim", "back")) {
@@ -230,7 +231,8 @@ public class OverlayShowingTest {
         }
     }
 
-    // an edge swipe that pulls a side sheet in and releases it closed is no dismissal. Swiping the open sheet closed is
+    // Pulling a side sheet in with an edge swipe and releasing it closed does not count as dismissed. Swiping an open
+    // side sheet closed does.
     @FxTest
     public void onDismissedOnlyForASideSheetThatHadOpened() {
         FxTestToolkit.runAndWait(() -> {

@@ -18,8 +18,8 @@ typedef void (*OnError)(void *thread, void *handle, int type, const char *messag
 typedef void (*OnUnregister)(void *thread, void *handle);
 typedef void (*OnFullscreen)(void *thread, void *handle, int fullscreen);
 
-// The player's upcalls in the order MediaPlayerUpcalls writes them: ready, video size, state, time, buffer, end,
-// error, unregister
+// The upcalls of the player, in the order in which MediaPlayerUpcalls writes them: ready, video size, state, time,
+// buffer, end, error, unregister
 typedef struct {
     OnReady ready;
     OnVideoSize videoSize;
@@ -39,10 +39,10 @@ static OnUnregister onViewUnregister;
 // The KVO context of the players
 static void *const OBSERVED = (void *) &OBSERVED;
 
-// The KVO context of a view's controller until it can enter the fullscreen
+// The KVO context of a controller that is waiting to enter the fullscreen
 static void *const FULLSCREEN_PENDING = (void *) &FULLSCREEN_PENDING;
 
-// The interval of the time upcalls while playing, video_player's
+// The interval of the time upcalls while playing, same as in video_player
 static const double TIME_INTERVAL_SECONDS = 0.1;
 
 // The HTTP header fields of "Name: value" lines, empty for nil
@@ -62,7 +62,7 @@ static long long millisOf(CMTime time) {
     return CMTIME_IS_NUMERIC(time) ? llround(CMTimeGetSeconds(time) * 1000) : -1;
 }
 
-// MediaException.Type of an error, or of the first of its underlying errors that has one
+// The MediaException.Type of an error, or of the first underlying error that has a type
 static int errorType(NSError *error) {
     for (NSError *cause = error; cause != nil; cause = cause.userInfo[NSUnderlyingErrorKey]) {
         if ([cause.domain isEqualToString:NSURLErrorDomain]) {
@@ -99,7 +99,7 @@ static int errorType(NSError *error) {
 // expo-video and react-native-video.
 @interface MobileFxMediaView : UIView <AVPlayerViewControllerDelegate>
 @property (nonatomic) int playerId;
-@property (nonatomic) void *handle; // the image's, passed by every upcall, NULL once closed
+@property (nonatomic) void *handle; // the handle of the image, passed by every upcall, NULL once closed
 @end
 
 // Main thread only: the view that is in fullscreen, and the view that enters once that fullscreen has ended
@@ -118,9 +118,10 @@ static __weak MobileFxMediaView *enterAfterEnd;
     if ((self = [super initWithFrame:frame])) {
         _controller = [[AVPlayerViewController alloc] init];
         _controller.showsPlaybackControls = NO;
-        // The controller publishes now-playing info and lock-screen commands by default, which the player leaves out
+        // The controller publishes now-playing info and lock-screen commands by default. The player does not support
+        // them
         _controller.updatesNowPlayingInfoCenter = NO;
-        // VisionKit's subject highlight over the video takes its touches
+        // VisionKit can highlight subjects in the video, which would take the touches
         if (@available(iOS 16.0, *)) {
             _controller.allowsVideoFrameAnalysis = NO;
         }
@@ -134,7 +135,7 @@ static __weak MobileFxMediaView *enterAfterEnd;
     return self;
 }
 
-// A new player drops an enter that waits for the old one's frame
+// A new player cancels a fullscreen that still waits for a frame of the old player
 - (void)setPlayer:(AVPlayer *)player playerId:(int)playerId {
     [self cancelPendingFullscreen];
     _player = player;
@@ -151,13 +152,14 @@ static __weak MobileFxMediaView *enterAfterEnd;
     _controller.view.backgroundColor = color;
 }
 
-// A switch off while fullscreen applies once it ends
+// Turning the controls off during fullscreen applies once the fullscreen ends
 - (void)setControlsShown:(BOOL)shown {
     _controlsShown = shown;
     _controller.showsPlaybackControls = _controlsShown || _fullscreen;
 }
 
-// Ends a fullscreen at once, as the controller's presentation outlives its removal, and releases the controller
+// Releases the controller. A fullscreen ends without an animation first, because it would outlive the removed
+// controller.
 - (void)removeController {
     [self cancelPendingFullscreen];
     AVPlayerViewController *controller = _controller;
@@ -179,8 +181,8 @@ static __weak MobileFxMediaView *enterAfterEnd;
     }
 }
 
-// Fullscreen is the controller's private selectors, as in react-native-video and expo-video, and none without them,
-// with the controls on until it ends
+// Uses private selectors of the controller, like react-native-video and expo-video, and does nothing if they don't
+// exist. The controls stay on until the fullscreen ends.
 - (void)setFullscreen:(BOOL)fullscreen {
     SEL selector = NSSelectorFromString(fullscreen ? @"enterFullScreenAnimated:completionHandler:"
             : @"exitFullScreenAnimated:completionHandler:");
@@ -195,15 +197,15 @@ static __weak MobileFxMediaView *enterAfterEnd;
     } else if (_player == nil) {
         return; // nothing to show
     } else if (!_controller.readyForDisplay) {
-        // A controller enters only once it shows a frame, some frames after it gets the player
+        // A controller can only enter once it shows a frame, which is some frames after it gets the player
         if (!_fullscreenPending) {
             _fullscreenPending = YES;
             [_controller addObserver:self forKeyPath:@"readyForDisplay" options:0 context:FULLSCREEN_PENDING];
         }
         return;
     } else if (fullscreenView != nil && fullscreenView != self) {
-        // One fullscreen at a time, as on Android: another view's ends first, as UIKit drops a presentation that
-        // starts while a dismissal runs
+        // Only one view can be in fullscreen, as on Android. The fullscreen of the other view has to end first, because
+        // UIKit drops a presentation that starts while a dismissal runs.
         enterAfterEnd = self;
         [fullscreenView exitFullscreenAnimated:YES];
         return;
@@ -237,8 +239,8 @@ static __weak MobileFxMediaView *enterAfterEnd;
     });
 }
 
-// The image is told of the enter at once, taken back if it is cancelled, and of the end once it completed, since a
-// pinch out or a swipe down can be cancelled
+// The image gets the enter right away, and it is taken back if the user cancels it. The end is only sent once it has
+// completed, because a pinch out or a swipe down can still be canceled.
 - (void)playerViewController:(AVPlayerViewController *)playerViewController
         willBeginFullScreenPresentationWithAnimationCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
     [self sendFullscreen:YES];
@@ -328,13 +330,14 @@ static MobileFxMediaView *viewOf(int viewId) {
 // Main thread only, by player id
 static NSMutableDictionary<NSNumber *, MobileFxMediaPlayer *> *players;
 
-// Main thread only, by player id: the handle of each player until it closes, one whose URL failed too
+// Main thread only, by player id: the handle of each player until it closes, including players with an invalid URL
 static NSMutableDictionary<NSNumber *, NSValue *> *handles;
 
-// Main thread only: the Playback category applied last, -1 before the first play, 1 when mixing with other apps
+// Main thread only: the last applied Playback category, 1 when mixing with other apps, 0 when not, -1 before the first
+// play
 static int playbackMix = -1;
 
-// The last player id, 0 = no native
+// The id of the player that was created last. Ids start at 1, because 0 means that there is no native player
 static atomic_int lastPlayer;
 
 // The player of an id, nil for none and once closed
@@ -403,8 +406,9 @@ static void updatePlaybackCategory(MobileFxMediaPlayer *starting) {
                 queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
             [weakSelf sendError:notification.userInfo[AVPlayerItemFailedToPlayToEndTimeErrorKey]];
         }];
-        // The layer drops its picture in the background and comes back at the keyframe before a paused time. The seek
-        // sends the time once done, which the image may have last seen before the pause took effect
+        // The layer drops the picture in the background and comes back at the keyframe before a paused time, so seek to
+        // the paused time again. The seek also sends the time, because the last time in the image may be from before
+        // the pause took effect.
         _foregroundObserver = [center addObserverForName:UIApplicationWillEnterForegroundNotification object:nil
                 queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
             MobileFxMediaPlayer *player = weakSelf;
@@ -443,7 +447,7 @@ static void updatePlaybackCategory(MobileFxMediaPlayer *starting) {
     }
 }
 
-// AVFoundation may change these on another thread, the upcalls go on the main thread
+// AVFoundation may change these on another thread, but the upcalls have to run on the main thread
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change
                        context:(void *)context {
     if (context != OBSERVED) {
@@ -491,7 +495,7 @@ static void updatePlaybackCategory(MobileFxMediaPlayer *starting) {
     }
 }
 
-// The end of the loaded range at the current time, the current time where none holds it
+// The end of the loaded range that contains the current time, or the current time if no range contains it
 - (void)sendBuffer:(void *)thread {
     CMTime now = _item.currentTime;
     CMTime end = now;
@@ -508,7 +512,8 @@ static void updatePlaybackCategory(MobileFxMediaPlayer *starting) {
     }
 }
 
-// The periodic observer exists only while not at rest, so nothing calls into the image at rest
+// The periodic observer only exists while the player plays or waits to play, so a paused player does not call into the
+// image
 - (void)sendState:(void *)thread {
     AVPlayerTimeControlStatus status = _player.timeControlStatus;
     int state = status == AVPlayerTimeControlStatusPlaying ? 1
@@ -544,8 +549,8 @@ static void updatePlaybackCategory(MobileFxMediaPlayer *starting) {
     }
 }
 
-// A seek with a completion handler raises before the item is ready, while AVPlayer applies the plain one once it is
-// ready
+// A seek with a completion handler raises an exception before the item is ready. AVPlayer applies a seek without a
+// handler once the item is ready.
 - (void)seek:(long long)positionMs {
     CMTime time = CMTimeMake(positionMs, 1000);
     if (_item.status != AVPlayerItemStatusReadyToPlay) {
@@ -570,7 +575,7 @@ static void updatePlaybackCategory(MobileFxMediaPlayer *starting) {
     }
 }
 
-// Looping keeps the rate at the end, so the seek to zero plays on without a pause in between
+// Looping keeps the rate at the end, so the seek to zero continues to play without a pause
 - (void)setLooping:(BOOL)looping {
     _looping = looping;
     _player.actionAtItemEnd = looping ? AVPlayerActionAtItemEndNone : AVPlayerActionAtItemEndPause;
@@ -631,8 +636,8 @@ int mobilefx_media_player_create(void *handle, const char *url, const char *head
     return playerId;
 }
 
-// Called by MediaPlayer.play from any thread at the rate set last. Plays switch the app to the
-// Playback category, as the ring switch silences the default one
+// Called by MediaPlayer.play from any thread. Plays at the last rate that was set. The app switches to the Playback
+// category, because the ring switch silences the default category.
 void mobilefx_media_player_play(int player) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMediaPlayer *mediaPlayer = playerOf(player);
@@ -658,8 +663,8 @@ void mobilefx_media_player_seek(int player, long long positionMs) {
     });
 }
 
-// Called by MediaPlayer's rate from any thread. Applied now when playing, else at the next play. Writing
-// AVPlayer.rate at rest would start playback, so play takes defaultRate
+// Called by the rate of MediaPlayer from any thread. The rate applies right away while playing, otherwise at the next
+// play. Setting AVPlayer.rate at rest would start the playback, so play uses the defaultRate.
 void mobilefx_media_player_set_rate(int player, double rate) {
     dispatch_async(dispatch_get_main_queue(), ^{
         AVPlayer *avPlayer = playerOf(player).player;
@@ -670,21 +675,22 @@ void mobilefx_media_player_set_rate(int player, double rate) {
     });
 }
 
-// Called by MediaPlayer's volume from any thread, from 0 to 1
+// Called by the volume of MediaPlayer from any thread. The volume is between 0 and 1
 void mobilefx_media_player_set_volume(int player, double volume) {
     dispatch_async(dispatch_get_main_queue(), ^{
         playerOf(player).player.volume = (float) volume;
     });
 }
 
-// Called by MediaPlayer's looping from any thread
+// Called by the looping property of MediaPlayer from any thread
 void mobilefx_media_player_set_looping(int player, int looping) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [playerOf(player) setLooping:looping != 0];
     });
 }
 
-// Called by MediaPlayer's mixWithOthers from any thread, applied to the session at once while playing
+// Called by the mixWithOthers property of MediaPlayer from any thread. A change applies to the session at once while
+// playing
 void mobilefx_media_player_set_mix_with_others(int player, int mix) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMediaPlayer *mediaPlayer = playerOf(player);
@@ -710,8 +716,8 @@ void mobilefx_media_player_close(int player) {
     });
 }
 
-// Called by MediaView from any thread: the id of a new view that calls back with handle. Closing the
-// handle unbinds its player, which plays on as audio, and ends with the unregister of handle
+// Called by MediaView from any thread: the id of a new view that calls back with handle. Closing the view removes the
+// player, which continues to play audio, and ends with the unregister of handle.
 int mobilefx_media_view_create(void *handle, OnFullscreen fullscreenUpcall, OnUnregister unregisterUpcall) {
     onViewFullscreen = fullscreenUpcall;
     onViewUnregister = unregisterUpcall;
@@ -732,8 +738,8 @@ int mobilefx_media_view_create(void *handle, OnFullscreen fullscreenUpcall, OnUn
     });
 }
 
-// Called by MediaView's player from any thread, 0 for none. One view per player, so a player
-// another view shows moves here
+// Called by the player of MediaView from any thread, 0 for none. A player can only be in one view, so it moves here if
+// another view shows it.
 void mobilefx_media_view_set_player(int view, int player) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMediaView *mediaView = viewOf(view);
@@ -751,8 +757,8 @@ void mobilefx_media_view_set_player(int view, int player) {
     });
 }
 
-// Called by MediaView's layout from any thread: 0 fits the video of that size into the view's frame, 1 crops it to fill
-// the frame, 2 stretches it to the frame, as does a size of 0 by 0 while unknown. The layer only needs the mode
+// Called by MediaView from any thread: 0 fits a video of that size into the frame of the view, 1 crops it to fill the
+// frame, and 2 stretches it. An unknown size of 0 by 0 also stretches. The layer itself only needs the mode.
 void mobilefx_media_view_set_fit(int view, int mode, int width, int height) {
     dispatch_async(dispatch_get_main_queue(), ^{
         AVLayerVideoGravity gravity = AVLayerVideoGravityResize;
@@ -765,8 +771,8 @@ void mobilefx_media_view_set_fit(int view, int mode, int width, int height) {
     });
 }
 
-// Called by MediaView's controls from any thread: the platform's player controls with fullscreen,
-// picture in picture, AirPlay and the caption menu, off by default
+// Called by the controls of MediaView from any thread: turns the player controls of the platform on or off. They
+// include fullscreen, picture in picture, AirPlay, and the caption menu, and are off by default.
 void mobilefx_media_view_set_controls(int view, int shown) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [viewOf(view) setControlsShown:shown != 0];

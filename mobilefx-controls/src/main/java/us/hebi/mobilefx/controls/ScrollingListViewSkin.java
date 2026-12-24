@@ -27,14 +27,20 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * ListView's own skin, whose cells a finger scrolls like a Shell page ({@link FingerScroller}). A tap selects its cell
- * even when the finger moved a little. As a {@link Page}'s content its rows show on under a bar that floats over its
- * end, and the last one scrolls clear of the bar. Its rows reorder by a grip once the list is reorderable
- * ({@link ListReorder}). An item that is a sticky {@link ListSection} pins at the list's top, as in a plain
- * UITableView. Compose has stickyHeader for it. A tap on a header or its pinned copy selects nothing. With
- * {@link Scrolling#setStackFromEnd stackFromEnd} its rows stack from the end like a chat's. A header above the rows,
- * such as a large title, collapses before they scroll. With the style class grouped, its {@link ListItem}s look like
- * the rows of a {@link ListGroup}. Public for the stylesheet, not API.
+ * The skin of a ListView with finger scrolling like the page of a Shell ({@link FingerScroller}). It adds the following
+ * to the stock skin:
+ * <ul>
+ * <li>A tap selects a cell even if the finger moved a little.</li>
+ * <li>As the content of a {@link Page}, the rows also show under a bar that floats over the end, and the last row
+ * scrolls clear of the bar.</li>
+ * <li>The rows of a reorderable list have a grip to move them ({@link ListReorder}).</li>
+ * <li>An item that is a sticky {@link ListSection} pins at the top of the list, as in a plain UITableView in UIKit and
+ * with stickyHeader in Compose. A tap on a header or on the pinned copy selects nothing.</li>
+ * <li>With {@link Scrolling#setStackFromEnd stackFromEnd}, the rows stack from the end, like in a chat.</li>
+ * <li>A header above the rows, such as a large title, collapses before the rows scroll.</li>
+ * <li>With the style class grouped, each {@link ListItem} looks like a row of a {@link ListGroup}.</li>
+ * </ul>
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -71,8 +77,9 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     }
 
     /**
-     * Called after the user moved the rows by a finger, its fling, or a wheel, as UIScrollViewDelegate's
-     * scrollViewDidScroll while isDragging or isDecelerating. Not after the app or the list's own layout moved them.
+     * Called after a finger, a fling, or a wheel moved the rows. It is not called when the app or the layout of the
+     * list moved them. Similar to scrollViewDidScroll of UIScrollViewDelegate in UIKit while isDragging or
+     * isDecelerating.
      */
     final ObjectProperty<EventHandler<ActionEvent>> onUserScrollProperty() {
         return onUserScroll;
@@ -86,7 +93,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         onUserScroll.set(value);
     }
 
-    // after the old skin's dispose, which took the pseudo-class off the list
+    // The old skin removes the pseudo-class from the list in its dispose, so it has to be set after that
     @Override
     public void install() {
         super.install();
@@ -116,8 +123,8 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         super.dispose();
     }
 
-    // UIScrollView's adjustedContentInset. The flow ends above the page's floating bar and shows its rows on under it.
-    // It starts below the header. The header moves up by its collapse.
+    // Same as adjustedContentInset of UIScrollView. The flow ends above the floating bar of the page and shows more
+    // rows under the bar. It starts below the header, which moves up by the collapsed height.
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double inset = Math.min(h, Page.getScrollerInset(getSkinnable()));
@@ -137,8 +144,9 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         super.layoutChildren(x, y + above, w, h - inset - above);
     }
 
-    // [px] the header collapse after the app scrolled to a row or removed rows. UIKit's large title follows the content
-    // offset the same way. A finger may leave the header collapsed over rows at their top or over a short list.
+    // [px] the collapsed height of the header after the app scrolled to a row or removed rows. The large title in UIKit
+    // follows the content offset the same way. A finger can leave the header collapsed above rows that are at the top,
+    // or above a short list.
     private double computeCollapse(double collapse, double height, double width, double room) {
         int rows = getRowCount();
         if (jumpedTo == 0) {
@@ -154,7 +162,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         return Math.min(scrolled ? height : collapse, most);
     }
 
-    // the rows' own heights, which the platform's style sets, so the first layout has them
+    // the heights of the rows depend on the style of the platform, so they are measured for the first layout
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         int rows = Scrolling.getVisibleRowCount(getSkinnable());
@@ -164,7 +172,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
-    // A screen reader's choice of a row, on which a combo box's list closes as on ENTER in the stock skin
+    // A screen reader selected a row. This closes the list of a combo box, the same as ENTER in the stock skin.
     @Override
     protected void executeAccessibleAction(AccessibleAction action, Object... parameters) {
         if (action == AccessibleAction.FIRE) {
@@ -189,7 +197,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
             public void scrollToTop(int index) {
                 super.scrollToTop(index);
                 onJumpTo(index);
-                // still at the top once the header's collapse made the viewport longer
+                // the viewport gets longer when the header collapses, so this keeps the row at the top
                 if (header != null && index > 0 && !Scrolling.isStackFromEnd(getSkinnable())) {
                     keepRow(index, 0);
                 }
@@ -252,7 +260,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         return header;
     }
 
-    // [px] of the header scrolled away, see FingerScroller's FlowTarget
+    // [px] how much of the header is scrolled away, see FlowTarget in FingerScroller
     double getCollapse() {
         return collapse;
     }
@@ -310,7 +318,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         return (ScrollingVirtualFlow<?>) getVirtualFlow();
     }
 
-    // with the list's PullToRefresh, also after the orientation changed
+    // includes the PullToRefresh of the list, also after the orientation changed
     private void installScrolling() {
         scrolling = FingerScroller.install(this);
         scrolling.setHeader(header);
@@ -475,9 +483,9 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         }
     }
 
-    // ListViewBehavior focuses the list at a press, which took the focus and the keyboard from a field, such as a
-    // chat's composer under its messages. UIKit's and Compose's lists leave both under a touch. The press ends at the
-    // flow, after the cell's behavior saw it, so the row still selects at the lift.
+    // ListViewBehavior focuses the list at a press. This would take the focus and the keyboard from a text field, such
+    // as the message field of a chat below the list. The lists in UIKit and Compose keep both during a touch. The press
+    // ends at the flow, after the cell behavior saw it, so the row still selects when the finger lifts.
     private void keepTextFocus(MouseEvent event) {
         var scene = getSkinnable().getScene();
         if (event.isSynthesized() && scene != null && scene.getFocusOwner() instanceof TextInputControl) {

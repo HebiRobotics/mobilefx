@@ -70,7 +70,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         if (madeReadOnly) {
             control.setEditable(false);
         }
-        // the text that takes no typing takes no touch either. A tap on it opens the calendar as one on the arrow does
+        // Text that can't be edited ignores touches, so a tap on it reaches the DatePicker, which opens the calendar.
         if (compact) {
             control.getEditor().mouseTransparentProperty().bind(control.editableProperty().not());
         }
@@ -81,8 +81,9 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
             control.getEditor().setText(mediumConverter.toString(control.getValue()));
         }
         registerChangeListener(control.getEditor().textProperty(), obs -> control.requestLayout());
-        // both themes set this skin, which CSS then keeps, and the compact style is set up here. Closed first, as
-        // DatePickerSkin's constructor shows a showing one before this one's is done.
+        // Both themes set this skin, so CSS keeps it when the platform changes, but the compact style is only set up in
+        // the constructor. The popup has to close first, because the constructor of DatePickerSkin shows an open popup
+        // before this constructor is done.
         registerChangeListener(MobileTheme.platformProperty(), obs -> {
             control.hide();
             control.setSkin(new CalendarDatePickerSkin(control));
@@ -98,8 +99,8 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         return CSS_META_DATA;
     }
 
-    // The stock width with the field as wide as its text instead of its columns, for the selected value of a
-    // DatePicker that takes no text
+    // The stock width, but with the field as wide as the text instead of the columns. This is for the selected value of
+    // a DatePicker that is not editable.
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double stock = super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
@@ -110,7 +111,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         var editor = control.getEditor();
         var text = editor.getText();
         double textWidth = TextUtils.getWidth(editor.getFont(), text == null || text.isEmpty() ? editor.getPromptText() : text);
-        // TextFieldSkin keeps half its caret's width, 1 px, beside the text on either side
+        // TextFieldSkin keeps half of the caret width, 1 px, on either side of the text
         double field = editor.snappedLeftInset() + Math.ceil(textWidth) + 2 + editor.snappedRightInset();
         return stock - getDisplayNode().prefWidth(height) + snapSizeX(field);
     }
@@ -171,7 +172,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
                 picker.setValue(calendar.getValue());
                 picker.hide();
             });
-            // the popup hides on a click that nothing consumed, as on a click beside it (JDK-8117556)
+            // a click that nothing consumed hides the popup, the same as a click outside (JDK-8117556)
             calendar.addEventHandler(MouseEvent.MOUSE_CLICKED, Event::consume);
         }
         return calendar;
@@ -184,7 +185,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
             var value = getSkinnable().getValue();
             calendar.setValue(value);
             calendar.setDisplayedMonth(value == null ? YearMonth.now() : YearMonth.from(value));
-            // as wide as it asks for again, and the menu in the scene caps the calendar to the menu's room
+            // use the preferred width again. The menu in the scene limits the calendar to the available room
             calendar.setMinWidth(Region.USE_COMPUTED_SIZE);
             calendar.setPrefWidth(Region.USE_COMPUTED_SIZE);
             var root = MobileRoot.of(getSkinnable());
@@ -196,12 +197,13 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
                 showDialog();
                 return;
             }
-            // back from the menu in the scene, since a popup that showed before no longer has the calendar
+            // takes the calendar back from the menu in the scene, because a popup that was open before no longer has it
             if (bridge != null && calendar.getParent() != bridge) {
                 bridge.getChildren().setAll(calendar);
             }
         }
-        // DatePickerSkin.show() clears the focus of its own calendar, so one stays built per picker but is never seen
+        // DatePickerSkin.show() clears the focus of the stock calendar, so each picker creates one that is never
+        // visible
         super.getPopupContent();
         super.show();
         if (own && calendar.getScene() != null && calendar.getScene().getWindow() instanceof PopupWindow && calendar.getParent() instanceof Pane pane) {
@@ -220,8 +222,8 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         super.hide();
     }
 
-    // With a MobileRoot above the field the calendar shows in the scene instead of the stock popup's window, and takes
-    // no focus there either. It shows below the field or above it, as the window does.
+    // Shows the calendar in the scene instead of in the window of the stock popup. As in the stock popup, the calendar
+    // does not take the focus and is below or above the field.
     private void showInScene(MobileRoot root) {
         var control = getSkinnable();
         if (sceneMenu == null) {
@@ -232,7 +234,8 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
         }
     }
 
-    // Compose's DatePickerDialog in DisplayMode.Picker on the date of the field. A day only selects, OK takes the date
+    // Shows DatePickerDialog in the picker mode like in Compose, with the date of the field. A tap on a day only
+    // selects it, and OK takes the date.
     private void showDialog() {
         var control = (DatePicker) getSkinnable();
         if (dialog == null) {
@@ -250,9 +253,9 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
             }
             control.hide();
         });
-        // Where the field kept the focus, as while OK waits for a date, its keyboard is hidden, since the dialog covers
-        // the field. This runs after the touch that opened the dialog, whose click on the field's button asks for the
-        // keyboard.
+        // If the field kept the focus, such as while OK waits for a date, the keyboard is hidden, because the dialog
+        // covers the field. This runs after the touch that opened the dialog, because the click on the button of the
+        // field asks for the keyboard.
         if (owner != null) {
             Platform.runLater(() -> {
                 if (dialog.getParent() != null && owner.getScene() != null && owner.getScene().getFocusOwner() == owner) {
@@ -265,9 +268,9 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     private final StyleableObjectProperty<SizingStrategy> width = SizingStrategy.createProperty(this, getSkinnable(), WIDTH);
     // whether to use the compact style of UIDatePicker, which is the case in the iOS theme
     private final boolean compact;
-    // made not editable by this skin
+    // whether this skin made the DatePicker not editable
     private final boolean madeReadOnly;
-    // the converter the skin replaced with the medium date, and the one it set
+    // the previous converter, and the converter for the medium date that replaced it
     private StringConverter<LocalDate> replaced;
     private StringConverter<LocalDate> mediumConverter;
     private CalendarView calendar;
@@ -275,7 +278,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     private SceneMenu sceneMenu;
     // Material's dialog in the scene, once it showed
     private DatePickerDialog dialog;
-    // the root of the stock popup, once the calendar showed in its window
+    // the root of the stock popup, once the calendar was open in the window
     private Pane bridge;
 
     // the property belongs to the skin, and only the current skin of a control has it

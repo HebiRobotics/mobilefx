@@ -40,9 +40,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The caret in the tint on both platforms, the selection with its handles in place of the caret,
- * Android's floating label from the prompt text, the phones' dot for a password, and the field's box:
- * Material's 56 dp outlined field around the pickers too, UITextField's 34 pt rect inside the 44 pt target
+ * The look of the text controls in both themes. The caret has the tint color, a selection shows handles instead of the
+ * caret, and passwords are masked with the dot of the phones.
+ * <p>
+ * Android: The prompt text is a floating label. Text fields and pickers are the outlined field from Material (56 dp).
+ * <p>
+ * iOS: The fields are the rounded rect from UITextField (34 pt) inside a touch target of 44 pt.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -85,7 +88,7 @@ public class TextSkinsTest {
                 var highlight = (Path) field.lookup(".selection-highlight");
                 assertEquals(accent, highlight.getFill(), platform.name());
                 assertEquals(opacity, highlight.getOpacity(), 1e-6, platform.name());
-                // TextAreaSkin's paths, one per paragraph, are in a group
+                // TextAreaSkin has a group with one path for each paragraph
                 assertEquals(opacity, area.lookup(".selection-highlight").getOpacity(), 1e-6, platform + " area");
             }
         });
@@ -117,8 +120,8 @@ public class TextSkinsTest {
         }
     }
 
-    // TextInputControlSkin started its own blink with every move of the caret, also without the focus, which pulsed
-    // in every frame with nothing to draw
+    // The stock TextInputControlSkin starts to blink whenever the caret moves, even without the focus. The blink has to
+    // stay off, because it pulses in every frame with nothing to draw.
     @FxTest
     public void unfocusedTextRequestsNoPulsesAfterACaretMove() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -131,21 +134,21 @@ public class TextSkinsTest {
                 field.positionCaret(4);
                 area.positionCaret(4);
             });
-            // past what showing the scene runs
+            // wait until the pulses from showing the scene are over
             FxTestToolkit.waitFor(Duration.seconds(1));
             var pulses = new AtomicInteger();
             Runnable pulsed = pulses::incrementAndGet;
             FxTestToolkit.runAndWait(() -> field.getScene().addPostLayoutPulseListener(pulsed));
             FxTestToolkit.advance(Duration.millis(300));
             FxTestToolkit.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
-            // at most the one after the pause that let it settle, where the blink pulsed about 18 times
+            // There may be one pulse after the wait. The blink would cause about 18.
             assertTrue(pulses.get() <= 1, platform + " " + pulses.get() + " pulses at rest");
         }
     }
 
-    // A field focused without the keyboard is not editing, as a native one that is not the first responder: no caret
-    // and no blink, where the S20 spent about 12% of a core on a focused composer at rest. The caret blinks while the
-    // keyboard is up for it.
+    // A focused field without an open keyboard is not being edited, like a native field that is not the first
+    // responder. It shows no caret and does not blink, because on the S20 the blink of an idle field took about 12% of
+    // a core. The caret blinks while the keyboard is open for the field.
     @FxTest
     public void caretOnlyWithTheKeyboard() throws Exception {
         var keyboard = new SimpleObjectProperty<Node>();
@@ -184,8 +187,8 @@ public class TextSkinsTest {
         }
     }
 
-    // The keyboard owner is static on the phones, and the caret listened to it for good, which kept every page with a
-    // text field
+    // The property with the keyboard owner is static on the phones. If the caret never stopped listening to it, every
+    // page with a text field would stay in memory.
     @FxTest
     public void anUnfocusedPageIsCollectable() throws Exception {
         var keyboard = new SimpleObjectProperty<Node>();
@@ -208,7 +211,7 @@ public class TextSkinsTest {
         }
     }
 
-    // A removed field keeps the focus until the scene's next pulse
+    // A removed field keeps the focus until the next pulse of the scene
     @FxTest
     public void aFocusedPageIsCollectableOnceRemoved() throws Exception {
         var keyboard = new SimpleObjectProperty<Node>();
@@ -239,8 +242,8 @@ public class TextSkinsTest {
         }
     }
 
-    // The iPhone: the blink was a Timeline, which pulses in every frame, so a focused field at rest pulsed 120 times a
-    // second for 2 presents
+    // The blink can't be a Timeline, because a Timeline pulses in every frame. On the iPhone this caused 120 pulses a
+    // second for only 2 presented frames.
     @FxTest
     public void caretBlinksWithoutPulsingInBetween() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -258,10 +261,11 @@ public class TextSkinsTest {
                 field.getScene().addPostLayoutPulseListener(pulsed);
                 caret(field).opacityProperty().addListener((obs, old, opacity) -> opacities.add(opacity.doubleValue()));
             });
-            // off and on again, one cycle
+            // one cycle, off and on again
             FxTestToolkit.waitFor(() -> opacities.contains(0.0) && opacities.get(opacities.size() - 1) == 1);
             FxTestToolkit.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
-            // a pulse per step, iOS fades in four steps each way, where a running animation pulses about 60 times
+            // There is one pulse for each step, and iOS fades in four steps each way. A running animation would pulse
+            // about 60 times.
             assertTrue(pulses.get() <= 20, platform + " " + pulses.get() + " pulses for " + opacities);
         }
     }
@@ -290,16 +294,16 @@ public class TextSkinsTest {
                 double lineHeight = part(start, "stem").getHeight();
                 assertEquals(selection.getHeight(), lineHeight, 2, name + " the stem over the line");
                 if (platform.isIos()) {
-                    // the dot above the start and below the end, on the bar
+                    // the start handle has the dot above the bar, and the end handle has it below the bar
                     assertEquals(0, part(start, "knob").getBoundsInParent().getMaxY(), 0.5, name);
                     assertEquals(lineHeight, part(end, "knob").getBoundsInParent().getMinY(), 0.5, name);
                     assertEquals(0, part(start, "knob").getBoundsInParent().getCenterX(), 0.5, name);
                     assertEquals(2, part(start, "stem").getWidth(), name);
-                    // UITextField's of iOS 27
+                    // same size as in UITextField on iOS 27
                     assertEquals(16, part(start, "knob").getWidth(), name);
                     assertEquals(16, part(end, "knob").getHeight(), name);
                 } else {
-                    // both drops under the line, pointing at their end from outside the selection
+                    // both drops are below the line and outside the selection
                     assertEquals(lineHeight, part(start, "knob").getBoundsInParent().getMinY(), 0.5, name);
                     assertEquals(lineHeight, part(end, "knob").getBoundsInParent().getMinY(), 0.5, name);
                     assertEquals(0, part(start, "knob").getBoundsInParent().getMaxX(), 0.5, name);
@@ -321,7 +325,7 @@ public class TextSkinsTest {
                 assertEquals(3, area.getScene().getRoot().lookupAll(".text-handle").size(), name + " the field lost the focus: one set of handles");
                 double lineHeight = part(start, "stem").getHeight();
                 assertEquals(lineHeight, end.getLayoutY() - start.getLayoutY(), 0.5, name + " the end on the second line");
-                // on the layer's whole pixels, where the two meet
+                // the layer rounds the positions to whole pixels, so both can be equal
                 assertTrue(end.getLayoutX() <= start.getLayoutX(), name + " \"of t\" ends left of where \"eral\" starts");
             });
         }
@@ -365,7 +369,7 @@ public class TextSkinsTest {
             parent.setTranslateX(40);
             parent.setTranslateY(60);
             field.setPrefWidth(200);
-            // the handles on the root's layer follow in the post-layout
+            // the handles are on a layer of the root and follow after the layout
             FxTestToolkit.runLayoutPulse(field.getScene());
             var start = handle(field, "start");
             var end = handle(field, "end");
@@ -459,8 +463,8 @@ public class TextSkinsTest {
         });
     }
 
-    // Compose's TextField floats the label on FastSpatial, there 0.2 s in, the Views scheme on Views' 400 ms
-    // emphasized curve, still moving then
+    // With the Compose schemes the label moves with FastSpatial and has arrived after 0.2 s. The Views scheme uses the
+    // emphasized curve of Views over 400 ms, so the label is still moving after 0.2 s.
     @FxTest
     public void labelFloatsOnTheSchemesMotion() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
@@ -492,8 +496,9 @@ public class TextSkinsTest {
         }
     }
 
-    // Compose's OutlinedTextField fades the label's color and the outline's on FastEffects and widens the outline on
-    // FastSpatial, the Views scheme fades both in 150 ms. A JavaFX transition runs on a showing node only.
+    // OutlinedTextField in Compose fades the colors of the label and the outline with FastEffects and widens the
+    // outline with FastSpatial. The Views scheme fades both in 150 ms. JavaFX transitions only run on nodes that are
+    // showing.
     @FxTest
     public void labelAndOutlineFadeOnFocus() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
@@ -531,8 +536,8 @@ public class TextSkinsTest {
         });
     }
 
-    // Compose's OutlinedTextField with a label is the 56 dp field and the label's upper half above it
-    // (topPaddingForLabelCutout), so nothing of the label lies outside the field
+    // OutlinedTextField in Compose is taller than 56 dp if it has a label. The upper half of the label is above the
+    // outline (topPaddingForLabelCutout) and counts as part of the field, so the label never sticks out.
     @FxTest
     public void androidLabelOverhangInsideTheField() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -557,9 +562,9 @@ public class TextSkinsTest {
         });
     }
 
-    // Compose's filled TextField: as tall as the outlined field without the overhang, the label floated inside the
-    // container 16 dp below its top without a background, resting in its middle, the text under the floated label,
-    // and the indicator line wider while focused. iOS ignores the class.
+    // The filled TextField in Compose is as tall as an outlined field without a label. The label rests in the middle of
+    // the container and floats to 16 dp below the top, without a background and above the text. The indicator line is
+    // wider while the field is focused. iOS ignores the style class.
     @FxTest
     public void androidFilledFieldHasItsLabelInside() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -601,7 +606,7 @@ public class TextSkinsTest {
         });
     }
 
-    // Material's outlined field, which the pickers have around their text and buttons
+    // in Material, the pickers also have an outlined field around the text and the buttons
     @FxTest
     public void androidFieldsAreAsTallAsTheTextField() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -614,7 +619,7 @@ public class TextSkinsTest {
         });
     }
 
-    // a FormField's field is the plain outlined field, its text as far in
+    // the field in a FormField is the plain outlined field with the same padding
     @FxTest
     public void androidFormFieldIsThePlainField() throws Exception {
         var plain = FxTestToolkit.runAndWait(() -> new TextField("Ada"));
@@ -641,8 +646,8 @@ public class TextSkinsTest {
         });
     }
 
-    // UITextField's rounded rect of iOS 27: 34 pt inside the 44 pt target, radius 5, an outline of one pixel at 3x,
-    // the text 7 pt in
+    // The rounded rect of UITextField on iOS 27 is 34 pt high inside the 44 pt touch target. It has a radius of 5 pt,
+    // an outline of one pixel at 3x, and a text inset of 7 pt.
     @FxTest
     public void iosRectInsideTheTarget() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -704,7 +709,8 @@ public class TextSkinsTest {
         });
     }
 
-    // UIDatePicker's compact date: a capsule of 34.33 pt in the target around the text, 12 pt beside it, without an arrow
+    // The compact date of UIDatePicker is a capsule of 34.33 pt inside the touch target. It has 12 pt of space on both
+    // sides of the text and no arrow.
     @FxTest
     public void iosDatePickerIsACompactDate() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -749,7 +755,7 @@ public class TextSkinsTest {
         return (Path) control.lookup(".caret");
     }
 
-    // the root's, which the focused control places
+    // the handle on the root, which is placed by the focused control
     private static Region handle(TextInputControl control, String end) {
         return (Region) control.getScene().getRoot().lookup(".text-handle." + end);
     }
@@ -758,7 +764,7 @@ public class TextSkinsTest {
         return (Region) handle.lookup("." + styleClass);
     }
 
-    // shown, a control has the focus only in a showing window
+    // shows a window, because a control can only have the focus in a showing window
     private static void show(MobileOs platform, TextInputControl... controls) throws Exception {
         show(platform, FxTestToolkit.runAndWait(() -> new VBox(controls)));
     }
@@ -784,7 +790,7 @@ public class TextSkinsTest {
         var scene = new Scene(root, 300, 400);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setColorScheme(ColorScheme.LIGHT);
-        // the label jumps
+        // the label jumps with reduced motion
         scene.getPreferences().setReducedMotion(true);
         root.applyCss();
         root.layout();
@@ -799,11 +805,12 @@ public class TextSkinsTest {
             var created = new Scene(new VBox(field), 300, 400);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             created.getPreferences().setColorScheme(ColorScheme.LIGHT);
-            // the field without the focus until the test gives it, a scene would give it to its first field as it shows
+            // The scene focuses the first field when it shows, but this field must not have the focus until the test
+            // requests it.
             created.getRoot().requestFocus();
             return created;
         }, 300, 400);
-        // once shown, where a MobileTheme that another test installed gives the scene its own
+        // set after the scene is shown, because a MobileTheme installed by another test sets both when it shows
         FxTestToolkit.runAndWait(() -> {
             MotionScenes.setAnimations(scene, level);
             MotionScenes.setAndroidMotion(scene, scheme);
@@ -816,12 +823,12 @@ public class TextSkinsTest {
         return events.stream().anyMatch(event -> event.getEventType() == TransitionEvent.END && event.getPropertyName().equals(property));
     }
 
-    // where the outline starts under the label's overhang
+    // the top of the outline, which is below the overhang of the label
     private static double outlineTop(Region field) {
         return field.getBackground().getFills().get(0).getInsets().getTop();
     }
 
-    // the theme's -color-primary where the control is
+    // the value of -color-primary in the parent of the control
     private static Color accent(Control control) {
         var probe = new Region();
         probe.setStyle("-fx-background-color: -color-primary;");

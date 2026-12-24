@@ -24,11 +24,15 @@ import javafx.util.Duration;
 import java.util.function.BooleanSupplier;
 
 /**
- * PullToRefresh as UIRefreshControl. On Android it is SwipeRefreshLayout. Pulling a list down past its top shows a
- * refresh indicator, and releasing past the threshold refreshes. The indicator follows the finger at half its speed.
- * With -mobile-motion ios the list does too. With android the list stays and the indicator comes down over it. Put it
- * on the page's own scroll. Nested in another vertical scroller it pulls on Android only with the outer one at its top,
- * and never on iOS, as natively. A ListView goes in the same way as a ScrollPane.
+ * Adds pull to refresh to a ScrollPane or a ListView. Pulling the list down past the top shows a refresh indicator, and
+ * releasing it past the threshold refreshes the content. The indicator follows the finger at half the speed. The rest
+ * depends on -mobile-motion:
+ * <ul>
+ * <li>ios: the list moves down together with the indicator, like UIRefreshControl in UIKit</li>
+ * <li>android: the list stays in place and the indicator comes down over it, like SwipeRefreshLayout</li>
+ * </ul>
+ * This is meant for the main scroller of a page. Inside another vertical scroller, a pull works on Android only while
+ * the outer scroller is at the top, and never on iOS. This matches the native controls.
  *
  * @author Florian Enner
  * @since 09 Oct 2026
@@ -36,16 +40,17 @@ import java.util.function.BooleanSupplier;
 public class PullToRefresh extends StackPane implements FingerScroller.PullHandler {
 
     /**
-     * @param scroll  the scroll pane with its content already, the list that follows the finger. On iOS with a large
-     *                title or search bar put above it by the page's app bar.
-     * @param refresh refreshes and returns true, or false when it cannot right now and the list springs back
+     * @param scroll  the scroll pane, which already needs to have the content. On iOS, the content follows the finger
+     *                together with a large title or search bar that the app bar of the page puts above it.
+     * @param refresh starts the refresh and returns true, or returns false if a refresh is not possible right now and
+     *                the list should spring back
      */
     public PullToRefresh(ScrollPane scroll, BooleanSupplier refresh) {
         this(scroll, refresh, () -> false);
     }
 
     /**
-     * @param busy whether the refresh still runs. The indicator keeps turning until it is done.
+     * @param busy whether the refresh is still running. The indicator keeps turning until it is done.
      */
     public PullToRefresh(ScrollPane scroll, BooleanSupplier refresh, BooleanSupplier busy) {
         this(scroll, scroll, scroll.getContent(), refresh, busy);
@@ -53,16 +58,16 @@ public class PullToRefresh extends StackPane implements FingerScroller.PullHandl
     }
 
     /**
-     * @param list the list that follows the finger as a whole, with the theme's list skin
+     * @param list the list, which needs the list skin of the theme. On iOS the whole list follows the finger.
      */
     public PullToRefresh(ListView<?> list, BooleanSupplier refresh) {
         this(list, refresh, () -> false);
     }
 
     /**
-     * @param refresh starts the refresh. The indicator turns until refreshing is set to false, as with endRefreshing.
-     *                A lambda with one boolean expression as its body picks the BooleanSupplier constructor. A block
-     *                lambda picks this one.
+     * @param refresh starts the refresh. The indicator turns until refreshing is set to false, similar to endRefreshing
+     *                in UIKit. A lambda with a single boolean expression selects the BooleanSupplier constructor
+     *                instead, and a lambda with a block selects this one.
      */
     public PullToRefresh(ScrollPane scroll, Runnable refresh) {
         this(scroll, () -> {
@@ -73,9 +78,9 @@ public class PullToRefresh extends StackPane implements FingerScroller.PullHandl
     }
 
     /**
-     * @param refresh starts the refresh. The indicator turns until refreshing is set to false, as with endRefreshing.
-     *                A lambda with one boolean expression as its body picks the BooleanSupplier constructor. A block
-     *                lambda picks this one.
+     * @param refresh starts the refresh. The indicator turns until refreshing is set to false, similar to endRefreshing
+     *                in UIKit. A lambda with a single boolean expression selects the BooleanSupplier constructor
+     *                instead, and a lambda with a block selects this one.
      */
     public PullToRefresh(ListView<?> list, Runnable refresh) {
         this(list, () -> {
@@ -87,7 +92,7 @@ public class PullToRefresh extends StackPane implements FingerScroller.PullHandl
 
     public PullToRefresh(ListView<?> list, BooleanSupplier refresh, BooleanSupplier busy) {
         this(list, null, list, refresh, busy);
-        // the theme's list skin puts it on its scrolling, also a skin that comes later
+        // the list skin of the theme connects this to the scrolling, including a skin that is set later
         list.getProperties().put(Scrolling.PULL_DOWN, this);
     }
 
@@ -104,8 +109,8 @@ public class PullToRefresh extends StackPane implements FingerScroller.PullHandl
         indicator.setTranslateY(-INDICATOR_SIZE);
         // hidden at rest, as its shadow would show below the header
         indicator.visibleProperty().bind(indicator.translateYProperty().greaterThan(-INDICATOR_SIZE));
-        // UIRefreshControl's spinner where the theme has UIActivityIndicatorView's spokes, upright, and turning while
-        // the indicator shows all of them
+        // The spinner of UIRefreshControl, for a theme with the spokes of UIActivityIndicatorView. It stays upright and
+        // only turns once all spokes are shown, see showSpokes.
         spinner.visibleProperty().bind(spinner.skinProperty().map(CupertinoProgressIndicatorSkin.class::isInstance).orElse(false));
         spinner.managedProperty().bind(spinner.visibleProperty());
         spinner.progressProperty().bind(Bindings.when(indicator.visibleProperty())
@@ -132,10 +137,11 @@ public class PullToRefresh extends StackPane implements FingerScroller.PullHandl
     }
 
     /**
-     * Whether it refreshes, as UIRefreshControl's isRefreshing. Set to true, it shows the turning indicator without a
-     * pull until set to false, as beginRefreshing and endRefreshing. A pull that refreshes sets it until the refresh is
-     * no longer busy. With a Runnable refresh, it stays true until the page sets it to false. Set to false, the
-     * indicator goes back at once.
+     * Whether a refresh is running. A pull that refreshes sets this to true until the refresh is no longer busy. With a
+     * Runnable refresh, it stays true until the page sets it to false.
+     * <p>
+     * Setting it to true shows the turning indicator without a pull, and setting it to false moves the indicator back
+     * at once. Similar to isRefreshing, beginRefreshing, and endRefreshing of UIRefreshControl in UIKit.
      */
     public final BooleanProperty refreshingProperty() {
         return refreshing;
@@ -176,7 +182,8 @@ public class PullToRefresh extends StackPane implements FingerScroller.PullHandl
         releasePull(false);
     }
 
-    // back, or to the threshold while a refresh runs
+    // Starts the refresh if the pull is past the threshold (armed). The indicator then moves to the threshold, also if
+    // a refresh is already running. Otherwise it moves back.
     private void releasePull(boolean armed) {
         indicator.pseudoClassStateChanged(ARMED, false);
         if (isBusy()) {
@@ -241,7 +248,7 @@ public class PullToRefresh extends StackPane implements FingerScroller.PullHandl
         motion.play();
     }
 
-    // slides back from wherever it is, also mid-turn when the page ends the refresh, as endRefreshing does
+    // slides back from the current position, also during a turn when the page ends the refresh, like endRefreshing
     private void slideBack() {
         motion.stop();
         sceneProperty().removeListener(turnWhenBack);
@@ -283,8 +290,9 @@ public class PullToRefresh extends StackPane implements FingerScroller.PullHandl
         return scroll != null && scroll.getContent() != null ? scroll.getContent() : list;
     }
 
-    // On Android the indicator comes down from below what the content has above the list, a large title, as Compose's
-    // PullToRefreshBox does below the top app bar. On iOS it comes from the top above the large title.
+    // On Android the indicator comes out below anything that the content has above the list, such as a large title.
+    // This matches PullToRefreshBox in Compose, where it comes out below the top app bar. On iOS it comes from the top,
+    // above the large title.
     private void placeLayer() {
         if (scroll == null) {
             return;
@@ -298,8 +306,8 @@ public class PullToRefresh extends StackPane implements FingerScroller.PullHandl
         layer.setTranslateY(node != null && getListShift(1) == 0 ? top : 0);
     }
 
-    // UIRefreshControl's spokes come one by one with the pull. Here the last one comes at the pull that refreshes. How
-    // far UIRefreshControl's pull goes for that is not measured.
+    // The spokes of UIRefreshControl appear one by one during the pull. Here the last spoke appears at the pull that
+    // refreshes. How far the pull of UIRefreshControl goes for the last spoke was not measured.
     private void showSpokes(double fraction) {
         if (spinner.getSkin() instanceof CupertinoProgressIndicatorSkin skin) {
             skin.setSpokesShown(fraction);
@@ -330,8 +338,8 @@ public class PullToRefresh extends StackPane implements FingerScroller.PullHandl
     private final BooleanProperty refreshing = new SimpleBooleanProperty(this, "refreshing") {
         @Override
         protected void invalidated() {
-            // set by the page, the turns set it quietly. It is read either way, since a property not read since its
-            // last change sends no further invalidations.
+            // The turns set the value quietly, so this only acts on values set by the page. The value is read in both
+            // cases, because a property that was not read since the last change sends no further invalidations.
             boolean value = get();
             if (!quiet) {
                 begun = value;
@@ -352,7 +360,7 @@ public class PullToRefresh extends StackPane implements FingerScroller.PullHandl
             }
         }
     };
-    // back, to the threshold, or the turn, also for the tests
+    // the animation back, to the threshold, or of the turn, also used by the tests
     Timeline motion = new Timeline();
 
     private static final PseudoClass ARMED = PseudoClass.getPseudoClass("armed");

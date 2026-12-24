@@ -1,19 +1,19 @@
 package us.hebi.mobilefx.controls;
 
 /**
- * Arithmetic that several controls do the same way
+ * Arithmetic that is shared by several controls
  *
  * @author Florian Enner
  * @since 17 Nov 2026
  */
 final class Numbers {
 
-    /** the value a fraction of the way from one to the other, unclamped */
+    /** Returns the value at the given fraction between the two values. The fraction is not clamped. */
     static double lerp(double from, double to, double fraction) {
         return from + (to - from) * fraction;
     }
 
-    /** the value kept within min and max, min when they cross, where Math.clamp would throw */
+    /** Limits the value to the range. Returns min if min is larger than max, where Math.clamp would throw. */
     static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
     }

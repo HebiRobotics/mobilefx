@@ -1,6 +1,6 @@
-/* The catalog's platform segments and its apps (DemoCards): the theme's cards, white with the App Store's 16 px
-   corners on the grouped background on iOS and Material's filled cards on Android, each over a preview on a tinted
-   surface. The previews draw in the stock accent the catalog has. */
+/* The platform segments and the app cards of the catalog (DemoCards). On iOS the cards are white on the grouped
+   background, with 16 px corners like in the App Store. On Android they are the filled cards of Material. Each card has
+   a preview on a tinted surface. The previews use the default accent color of the catalog. */
 
 @use "helpers";
 
@@ -14,8 +14,8 @@
   -fx-padding: 0 16px 8px 16px;
 }
 
-/* The title of a section in the list below the cards, at the same inset as the cards. It is closer to its list than to
-   the content above. That is 22 px away, with the 8 px below the cards or a list */
+/* The title of a section in the list below the cards has the same inset as the cards. It is closer to its list than to
+   the content above, which is 22 px away, including the 8 px below the cards or a list. */
 .app-section-title {
   -fx-padding: 14px 20px 0 20px;
 }
@@ -60,7 +60,7 @@
   -fx-background-radius: 10px;
   -fx-padding: 8px;
 }
-/* the orbit's arrow clear of the preview's sides */
+/* keeps the arrow of the orbit away from the sides of the preview */
 .app-card > .app-preview.orbit {
   -fx-padding: 8px 16px;
 }
@@ -70,7 +70,7 @@
 .root:android .app-card > .app-preview {
   -fx-background-radius: 8px;
 }
-/* two lines tall at least, so a row of one-line descriptions is as tall as a row with a wrapped one */
+/* at least two lines tall, so a row of cards with short descriptions is as tall as a row with a wrapped one */
 .app-card > .app-description {
   -fx-min-height: 3em;
   -fx-alignment: top-left;
@@ -100,7 +100,7 @@
   -fx-fill: white;
 }
 
-/* Shared subtle gridlines for Live Charts & 3D Viewer */
+/* grid lines of the previews for Live Charts and 3D Viewer */
 .app-preview-grid {
   @include helpers.grid-line(0.45);
 }
@@ -185,8 +185,8 @@
   @include helpers.round-line;
 }
 
-/* Show layers in a demo's intro (LayerOutlines): a dashed outline around each native view, a solid one around each JavaFX
-   surface over it, a tag on the first of each */
+/* Show layers in the info of a demo (LayerOutlines). Each native view has a dashed outline with a tag. The JavaFX
+   surfaces above them have a solid outline, and the first one also has a tag. */
 .layers-native-view {
   -fx-border-color: -color-primary;
   -fx-border-width: 2px;

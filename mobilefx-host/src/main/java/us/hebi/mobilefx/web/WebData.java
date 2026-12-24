@@ -26,18 +26,21 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * The cookies, cache, and storage shared by all web views of the app, android.webkit.CookieManager and WebStorage on
- * Android and WKWebsiteDataStore on iOS. The cookies live in the platform's store, not in java.net.CookieHandler, and
- * third-party cookies are blocked in web views on both platforms. Use it from the FX thread only. WebData's futures
- * complete on the FX thread, and fail with a plain Exception when the platform fails. On the desktop they complete
- * exceptionally at once with UnsupportedOperationException.
+ * The cookies, cache, and storage that all web views of the app share. The platform stores the cookies, so they are
+ * separate from java.net.CookieHandler. Web views block third-party cookies on both platforms.
+ * <p>
+ * WebData has to be used on the FX thread. The returned futures also complete on the FX thread, and they fail with a
+ * plain Exception if the platform fails. On the desktop they complete exceptionally right away with an
+ * UnsupportedOperationException.
+ * <p>
+ * This uses android.webkit.CookieManager and WebStorage on Android, and WKWebsiteDataStore on iOS.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
  */
 public final class WebData {
 
-    /** The cookies the platform would send to the url. Android knows only their names and values */
+    /** Returns the cookies that the platform would send to the url. On Android they only have a name and a value. */
     public static CompletableFuture<List<HttpCookie>> getCookies(String url) {
         FxThread.checkThread();
         var uri = URI.create(url);
@@ -63,9 +66,10 @@ public final class WebData {
     }
 
     /**
-     * Stores the cookie for the url, a maxAge of 0 removes it. SameSite is not set, as HttpCookie has none
+     * Stores the cookie for the url. A maxAge of 0 removes the cookie. SameSite is not set, because HttpCookie does not
+     * have it.
      *
-     * @throws IllegalArgumentException for a value, domain or path with ';', ',' or a control character
+     * @throws IllegalArgumentException for a value, domain, or path with ';', ',', or a control character
      */
     public static CompletableFuture<Void> setCookie(String url, HttpCookie cookie) {
         FxThread.checkThread();
@@ -92,7 +96,7 @@ public final class WebData {
         return clearData(CLEAR_CACHE);
     }
 
-    /** Removes localStorage, sessionStorage, IndexedDB and service workers */
+    /** Removes localStorage, sessionStorage, IndexedDB, and service workers */
     public static CompletableFuture<Void> clearStorage() {
         return clearData(CLEAR_STORAGE);
     }
@@ -175,7 +179,7 @@ public final class WebData {
         return cookies;
     }
 
-    // a cookie without a domain is Android's, which the platform already filtered
+    // Android already filters by url and returns cookies without a domain
     static boolean matches(HttpCookie cookie, URI url) {
         if (cookie.getDomain() == null) {
             return true;

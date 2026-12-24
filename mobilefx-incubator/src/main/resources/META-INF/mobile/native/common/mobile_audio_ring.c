@@ -3,8 +3,8 @@
 #include <stdatomic.h>
 #include <string.h>
 
-// One writer and one reader: the writer owns head and the reader tail, both counting samples and wrapping
-// with the unsigned difference
+// One writer and one reader. The writer owns head, and the reader owns tail. Both count samples and may overflow, since
+// only the unsigned difference is used
 typedef struct {
     int16_t samples[MOBILE_AUDIO_RING_SAMPLES];
     _Atomic uint32_t head;
@@ -12,7 +12,7 @@ typedef struct {
     _Atomic long long dropped;
 } audio_ring;
 
-// The ring of MobileAudio.read, and the recording's, which the writer fills only while recording is set
+// The ring of MobileAudio.read, and the ring of a recording, which the writer fills only while recording is set
 static audio_ring stream_ring;
 static audio_ring file_ring;
 static _Atomic int recording = 0;
@@ -21,13 +21,13 @@ static int ring_channels = 1;
 static int ring_rate = 48000;
 static _Atomic int interrupted = 0;
 
-// The sample index and capture time of the first frame of the stream ring's last write, under a sequence count
-// that is odd while the writer changes them
+// The sample index and the capture time of the first frame of the last write to the stream ring. The sequence count is
+// odd while the writer changes them
 static _Atomic uint32_t stamp_sequence = 0;
 static _Atomic uint32_t stamp_index = 0;
 static _Atomic long long stamp_nanos = 0;
 
-// The reader's
+// Only used by the reader
 static long long read_nanos = 0;
 
 void mobile_audio_ring_reset(int channels, int sample_rate) {
@@ -37,7 +37,7 @@ void mobile_audio_ring_reset(int channels, int sample_rate) {
     atomic_store_explicit(&stream_ring.head, 0, memory_order_relaxed);
     atomic_store_explicit(&stream_ring.tail, 0, memory_order_relaxed);
     atomic_store_explicit(&stream_ring.dropped, 0, memory_order_relaxed);
-    // the file ring's dropped frames count for the whole recording, which continues after a restart
+    // the dropped frames of the file ring count for the whole recording, which continues after a restart
     atomic_store_explicit(&file_ring.head, 0, memory_order_relaxed);
     atomic_store_explicit(&file_ring.tail, 0, memory_order_relaxed);
     atomic_store_explicit(&stamp_index, 0, memory_order_relaxed);
@@ -84,7 +84,7 @@ void mobile_audio_ring_interrupt(void) {
     atomic_store_explicit(&interrupted, 1, memory_order_release);
 }
 
-// The time of the frame at sample index t from the last write's stamp, exact while no frames were dropped
+// The time of the frame at sample index t, based on the stamp of the last write. Exact while no frames were dropped
 static long long nanos_at(uint32_t t) {
     uint32_t before;
     uint32_t index;
@@ -99,7 +99,7 @@ static long long nanos_at(uint32_t t) {
     return nanos + frames * 1000000000LL / ring_rate;
 }
 
-// Copies up to max_frames and returns their number, with the sample index of the first in first_index
+// Copies up to max_frames and returns their number. first_index gets the sample index of the first frame
 static int ring_read(audio_ring *ring, int16_t *dst, int max_frames, uint32_t *first_index) {
     if (dst == NULL || max_frames <= 0) {
         return 0;
@@ -145,7 +145,7 @@ int mobile_audio_is_interrupted(void) {
 }
 
 void mobile_audio_record_begin(void) {
-    // the writer does not touch the file ring while recording is clear, so its reader may move both ends
+    // the writer does not touch the file ring while recording is 0, so the reader may change both ends
     uint32_t h = atomic_load_explicit(&file_ring.head, memory_order_acquire);
     atomic_store_explicit(&file_ring.tail, h, memory_order_relaxed);
     atomic_store_explicit(&file_ring.dropped, 0, memory_order_relaxed);

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Fails unless every shared library in the given AABs, APKs, or AARs has its LOAD segments aligned to 16 KB or more,
-# which Google Play requires of apps for Android 15 and later. READELF picks another readelf, such as the NDK's
-# llvm-readelf.
+# which Google Play requires of apps for Android 15 and later. READELF picks another readelf, such as
+# llvm-readelf of the NDK.
 set -eu
 [ $# -gt 0 ] || { echo "usage: check-16kb.sh app.aab..." >&2; exit 2; }
 readelf=${READELF:-readelf}

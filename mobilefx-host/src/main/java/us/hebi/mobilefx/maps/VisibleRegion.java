@@ -3,8 +3,10 @@ package us.hebi.mobilefx.maps;
 import java.util.Objects;
 
 /**
- * VisibleRegion as Google's VisibleRegion: the points of the map in the four corners of the view's area inside the
- * map padding, a trapezoid once the map is tilted. Near is the area's bottom edge, far its top.
+ * The points of the map in the four corners of the view, excluding the map padding. The region is a trapezoid if the
+ * map is tilted. Near is the bottom edge of this area, and far is the top edge.
+ * <p>
+ * Similar to VisibleRegion in Google Maps.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -18,22 +20,22 @@ public final class VisibleRegion {
         this.farRight = Objects.requireNonNull(farRight, "farRight");
     }
 
-    /** The point in the padded area's bottom left corner */
+    /** The point in the bottom left corner */
     public LatLng getNearLeft() {
         return nearLeft;
     }
 
-    /** The point in the padded area's bottom right corner */
+    /** The point in the bottom right corner */
     public LatLng getNearRight() {
         return nearRight;
     }
 
-    /** The point in the padded area's top left corner */
+    /** The point in the top left corner */
     public LatLng getFarLeft() {
         return farLeft;
     }
 
-    /** The point in the padded area's top right corner */
+    /** The point in the top right corner */
     public LatLng getFarRight() {
         return farRight;
     }

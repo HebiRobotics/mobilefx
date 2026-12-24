@@ -19,8 +19,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A BottomSheet's own content: below what came before, edge to edge across the sheet, and scrolling with the sheet;
- * the footer that stays at the bottom while it scrolls and above the keyboard, and the action beside the title
+ * The content of a BottomSheet goes below what was added before, reaches from edge to edge, and scrolls with the sheet.
+ * The footer stays at the bottom while the content scrolls, and it stays above the keyboard. The header action is
+ * beside the title.
  *
  * @author Florian Enner
  * @since 12 Nov 2026

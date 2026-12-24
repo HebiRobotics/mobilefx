@@ -31,8 +31,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's buttons get the ripple, iOS's keep Button's skin. The ripple follows Android 16's timing
- * and renders at the theme's opacity, with reduced motion it is a plain press layer.
+ * Buttons on Android get the ripple, and buttons on iOS keep the skin of Button. The ripple follows the timing of
+ * Android 16 and renders at the opacity of the theme. With reduced motion it is a plain press layer.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -174,7 +174,7 @@ public class RippleButtonSkinTest {
             var clip = ripple.getClip();
             assertTrue(clip.contains(width / 2, height / 2));
             for (int corner = 0; corner < 4; corner++) {
-                // the arc cuts a corner's diagonal at 0.29 of its radius
+                // the arc cuts the diagonal of a corner at 0.29 of the radius
                 double[] out = corner(corner, 1 + 0.2 * radii[corner], width, height);
                 double[] in = corner(corner, 1 + 0.4 * radii[corner], width, height);
                 assertFalse(clip.contains(out[0], out[1]), "outside corner " + corner);
@@ -268,7 +268,7 @@ public class RippleButtonSkinTest {
         return (Circle) button.lookup(".wave");
     }
 
-    // the control's fill 10 px into its shape, as the root renders it
+    // the fill of the control 10 px from the left edge, as the root renders it
     private static Color fill(StackPane root, ButtonBase control) {
         var bounds = root.sceneToLocal(Nodes.getSceneBounds(control));
         var parameters = new SnapshotParameters();
@@ -276,7 +276,8 @@ public class RippleButtonSkinTest {
         return root.snapshot(parameters, null).getPixelReader().getColor((int) bounds.getMinX() + 10, (int) bounds.getCenterY());
     }
 
-    // how much of the layer's color the pressed fill took on, by the channel in which the two differ most
+    // how much of the layer color the pressed fill took on, by the channel in which the layer and the fill at rest
+    // differ most
     private static double share(Color rest, Color pressed, Color layer) {
         double red = layer.getRed() - rest.getRed();
         double green = layer.getGreen() - rest.getGreen();

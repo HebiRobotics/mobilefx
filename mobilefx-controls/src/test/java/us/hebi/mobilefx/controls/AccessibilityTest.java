@@ -32,8 +32,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Role and text of every library control and of the parts that act as buttons, and FIRE (INCREMENT
- * for the wheel) doing what a tap does
+ * The role and text of every control and of the parts that act as buttons. FIRE does the same as a tap, and so does
+ * INCREMENT for the wheel.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -405,7 +405,7 @@ public class AccessibilityTest {
             assertEquals(second, carousel.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
             carousel.executeAccessibleAction(AccessibleAction.DECREMENT);
             assertEquals(0, carousel.getSelectedIndex());
-            // three slots at 393 px, so the fourth card is the last at the start
+            // three slots at 393 px, so the fourth of the six cards is the last one that can be at the start
             var last = (Node) carousel.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 5);
             carousel.executeAccessibleAction(AccessibleAction.SHOW_ITEM, last);
             assertEquals(3, carousel.getSelectedIndex());
@@ -505,7 +505,7 @@ public class AccessibilityTest {
         });
     }
 
-    // what TalkBack says as a pane appears, its title else Compose's pane title
+    // what TalkBack says when a pane appears, which is its title or otherwise the pane title in Compose
     @FxTest
     public void panesAndTheirTitles() {
         FxTestToolkit.runAndWait(() -> {

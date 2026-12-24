@@ -22,8 +22,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The large title scrolls with the page under the bar, whose own title fades in over the second half
- * of that way, and goes along when the page is pulled past its top, also above a content set later.
+ * The large title scrolls with the page under the bar, and the title in the bar fades in over the second half of that
+ * way. The large title also follows when the page is pulled past its top, and it works for content that is set later.
  * Android's medium and large bars are 112 and 120 dp tall when expanded and 64 dp when collapsed.
  *
  * @author Florian Enner
@@ -48,7 +48,7 @@ public class LargeTitleTest {
             assertEquals(34, ((Label) large.lookup(".label")).getFont().getSize());
             assertEquals("Modules", ((Label) large.lookup(".label")).getText());
 
-            // [px] scrolled, the opacity of the bar's title
+            // [px] scrolled, the opacity of the bar title
             double[][] steps = {{0, 0}, {20, 0}, {39, 0.5}, {53, 1}, {200, 1}};
             for (double[] step : steps) {
                 scrollTo(shell, page.scroll, step[0]);
@@ -89,8 +89,8 @@ public class LargeTitleTest {
         });
     }
 
-    // UINavigationBar's large title shows whole or not at all after a release on the page without a fling. Material's
-    // does the same with Compose's exitUntilCollapsedScrollBehavior.
+    // After a release on the page without a fling, the large title of a UINavigationBar shows either whole or not at
+    // all. The Material title does the same with exitUntilCollapsedScrollBehavior in Compose.
     @FxTest
     public void snapsOpenOrShutAtRest() {
         // [px] the finger drags up, of which the first step past the slop does not scroll, and where the page rests
@@ -171,7 +171,8 @@ public class LargeTitleTest {
                 assertEquals(medium ? 112 : 120, bar.getHeight() + large.getHeight(), size + " expanded");
                 var label = (Label) large.lookup(".label");
                 assertEquals(medium ? 28 : 36, label.getFont().getSize(), 0, size.name());
-                // the title's line of 36 and 44 dp at the band's top, where Compose clamps the padding below its baseline
+                // the line of the title is 36 or 44 dp high at the top of the band, where Compose clamps the padding
+                // below the baseline
                 var text = label.lookup(".text");
                 double top = large.localToScene(0, 0).getY();
                 assertEquals(top + (medium ? 36 : 44) / 2.0, Nodes.getSceneBounds(text).getCenterY(), 0.5, size + " title's line");
@@ -183,8 +184,9 @@ public class LargeTitleTest {
         });
     }
 
-    // Compose's medium and large bars take the scrolled container color 1:1 with their title's collapse, on
-    // FastOutLinearInEasing, here as the layer over the whole bar. The small bar keeps :scrolled, iOS neither.
+    // In Compose the medium and large bars blend to the scrolled container color 1:1 with the collapse of their title,
+    // on FastOutLinearInEasing. Here a layer over the whole bar does this. The small bar uses :scrolled instead, and on
+    // iOS no color changes.
     @FxTest
     public void blendsTheScrolledColorWithTheCollapse() {
         FxTestToolkit.runAndWait(() -> {
@@ -199,7 +201,7 @@ public class LargeTitleTest {
                     String of = platform + " " + size;
                     assertEquals(platform.isAndroid(), layer.getBackground() != null, of + " colored by the stylesheet");
                     assertEquals(bar.getLayoutBounds(), layer.getBoundsInParent(), of + " over the whole bar");
-                    // the collapsed fraction, for the small bar 0, 30 and 200 px
+                    // the collapsed fraction, which stands for 0, 30, and 200 px on the small bar
                     for (double fraction : new double[]{0, 0.5, 1}) {
                         double height = bar.getLargeTitle().getHeight();
                         double pixels = size == TopAppBar.TitleSize.SMALL ? (fraction == 0 ? 0 : fraction == 0.5 ? 30 : 200) : fraction * height;
@@ -207,7 +209,7 @@ public class LargeTitleTest {
                         String at = of + " at " + fraction;
                         double opacity = blends ? Motion.FAST_OUT_LINEAR_IN.interpolate(0.0, 1.0, fraction) : 0;
                         assertEquals(opacity, layer.getOpacity(), 0.01, at);
-                        // which only Android's stylesheet colors
+                        // iOS sets the state as well, but only the stylesheet of Android has a color for it
                         assertEquals(size == TopAppBar.TitleSize.SMALL && pixels > 0, bar.getPseudoClassStates().contains(scrolled), at + " :scrolled");
                     }
                     if (blends) {
@@ -223,7 +225,8 @@ public class LargeTitleTest {
         });
     }
 
-    // UINavigationBar's titles are semibold and bold, Material's regular. JavaFX has one heavier weight to ask for.
+    // The titles of a UINavigationBar are semibold and bold, and the Material titles are regular. JavaFX has only one
+    // heavier weight to ask for.
     @FxTest
     public void titleWeights() {
         FxTestToolkit.runAndWait(() -> {
@@ -263,7 +266,8 @@ public class LargeTitleTest {
         });
     }
 
-    // a page whose content wraps its ScrollPane, e.g. under an empty state, names it as UIKit's contentScrollView
+    // a page whose content wraps the ScrollPane, e.g. under an empty state, has to set the scroller, similar to
+    // contentScrollView in UIKit
     @FxTest
     public void wrappedScrollerNamedByThePage() {
         FxTestToolkit.runAndWait(() -> {
@@ -282,7 +286,8 @@ public class LargeTitleTest {
         });
     }
 
-    // UINavigationBar's title is centered in the bar, which must not make each layout of the bar ask for the next one
+    // on iOS the title is centered in the bar as in UINavigationBar, which must not request a new layout after every
+    // layout
     @FxTest
     public void barRequestsNoLayoutAfterItsLayout() {
         FxTestToolkit.runAndWait(() -> {

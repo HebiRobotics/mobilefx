@@ -17,10 +17,16 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * A page of the app's own in a web view (page.html). Its buttons await the app's deviceInfo and show the platform's
- * alert, confirm, and prompt. The page has no background of its own, so the web view's fill shows. The page follows the
- * app's light or dark through its setTheme, which runs after each load and on a change. The top bar's Ask runs the
- * page's taps() and shows what it returns. The desktop has no web view, so it shows why instead.
+ * A page that comes with the app (page.html), shown in a web view.
+ * <ul>
+ * <li>One button of the page calls the deviceInfo function of the app. The other buttons show the native alert,
+ * confirm, and prompt dialogs.
+ * <li>The page has a transparent background, so the fill of the web view shows behind it.
+ * <li>The page follows the light or dark mode of the app. The app calls setTheme after each load and whenever the mode
+ * changes.
+ * <li>The Ask button in the top bar calls taps() in the page and shows the result.
+ * </ul>
+ * The desktop has no web view, so it shows a placeholder instead.
  */
 @Reachable(resources = "page.html")
 public final class HybridPage extends Page {
@@ -40,8 +46,8 @@ public final class HybridPage extends Page {
         getTopAppBar().getActions().add(ask);
         webView.loadContent(Samples.readText(HybridPage.class, "page.html"));
 
-        // Follows the app's light or dark while the page shows. Beside a list the shell moves the panes into new views,
-        // e.g. on a tab switch.
+        // Follows the light or dark mode of the app while the page is in the scene. If the page is beside a list, the
+        // shell sometimes moves it into a new view, e.g., on a tab switch.
         webView.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
                 MobileTheme.darkProperty().removeListener(dark);
@@ -61,7 +67,7 @@ public final class HybridPage extends Page {
         }
     }
 
-    // the reason instead where the script fails
+    // shows the error message if the script fails
     private void ask() {
         webView.executeScript("taps()").whenComplete((taps, error) -> Snackbar.show(ask, error == null
                 ? "The page counted " + taps + " taps"

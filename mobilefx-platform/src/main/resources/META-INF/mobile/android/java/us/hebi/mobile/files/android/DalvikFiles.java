@@ -38,12 +38,13 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The Android API calls of MobileFiles, called by the image through JNI (mobile_files.c): the
- * share sheet, the document picker, and the photo picker. Since Android 7 receivers of a share
- * cannot read file URIs, so this is also the provider that gives them a content URI for each
- * shared file in the app's data directory (the support library's FileProvider is not in the
- * app). Not exported, so receivers get a read grant per URI. Declared by the module's
- * android-manifest.xml.
+ * The Android API calls of MobileFiles, called by the image through JNI (mobile_files.c). They open the share sheet,
+ * the document picker, and the photo picker.
+ * <p>
+ * Since Android 7 the receivers of a share cannot read file URIs, so this class is also the content provider that gives
+ * them a content URI for each shared file in the data directory of the app. The app does not include the FileProvider
+ * of the support library. The provider is not exported, so the receivers get a read grant for each URI. It is declared
+ * in files.xml.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -54,7 +55,7 @@ public final class DalvikFiles extends ContentProvider {
         return context.getPackageManager().resolveContentProvider(context.getPackageName() + AUTHORITY_SUFFIX, 0) != null;
     }
 
-    // Without an activity the app is in the background, where Android 10 lets it start no activity
+    // Without an activity the app is in the background, and since Android 10 it cannot start an activity from there
     static void share(String[] paths, String subject) {
         Activity activity = MobileHost.getCurrentActivity();
         if (activity == null) {
@@ -127,9 +128,9 @@ public final class DalvikFiles extends ContentProvider {
     }
 
     /**
-     * The system's photo picker where Android has one, from 13 and on 11 and 12 with the system
-     * update that adds it. Else the document picker for images, which cannot be held to the limit,
-     * so only the first maxCount are copied. Not GET_CONTENT, since its grant ends before the copies
+     * Uses the photo picker of the system on Android 13 and later, and on Android 11 and 12 with the system update that
+     * adds it. Otherwise uses the document picker for images, which cannot limit the count, so only the first maxCount
+     * are copied. GET_CONTENT is not an option, since its grant ends before the copies are done.
      *
      * @return false without an activity in front. In that case nativePickDone is not called
      */
@@ -170,7 +171,7 @@ public final class DalvikFiles extends ContentProvider {
                     Log.i(TAG, "copying the first " + maxCount + " of " + uris.size() + " picked");
                     uris.subList(maxCount, uris.size()).clear();
                 }
-                // The result's grant ends with the activity that got it, which finishes after this call
+                // The grant ends with the activity that got the result, and that activity finishes after this call
                 final ContentResolver resolver = context.getContentResolver();
                 for (Uri uri : uris) {
                     try {
@@ -212,7 +213,7 @@ public final class DalvikFiles extends ContentProvider {
         });
     }
 
-    // Staged under a dot name in the directory, then moved over a file of the document's name
+    // Copies into a hidden file in the directory first, and then replaces any file with the name of the document
     private static File copy(ContentResolver resolver, Uri uri, File directory, Set<String> wanted, int index, Set<String> names) {
         String original = getFileName(resolver, uri, index);
         int dot = original.lastIndexOf('.');
@@ -348,7 +349,7 @@ public final class DalvikFiles extends ContentProvider {
 
     private static final String TAG = "mobile-files";
 
-    // the provider's authority in android-manifest.xml is the application id plus this
+    // the authority of the provider in files.xml is the application id plus this
     private static final String AUTHORITY_SUFFIX = ".mobile.files";
 
 }

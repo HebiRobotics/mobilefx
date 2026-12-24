@@ -21,10 +21,11 @@ import us.hebi.mobilefx.testing.FakeTouch;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * UIKit's Large Content Viewer of the tab bar, measured on the iOS 27 simulator: none up to xxxLarge, from AX1 on a
- * finger that rests on a tab shows the tab's name in a 220 pt square in the middle of the root, which follows the
- * finger over the tabs while the selection stays, and the lift selects the tab under it. A tap selects without the
- * viewer, Android never shows the viewer, and the scene rests once the viewer went.
+ * The Large Content Viewer that UIKit has for the tab bar, measured on the iOS 27 simulator. From text size AX1 on, a
+ * finger that rests on a tab shows the name of the tab in a 220 pt square in the middle of the root. The viewer follows
+ * the finger over the tabs, and the selection only changes to the tab below the finger when it lifts. A quick tap
+ * selects without the viewer. There is no viewer for text sizes up to xxxLarge or on Android, and the scene stops
+ * redrawing once the viewer is gone.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -148,7 +149,7 @@ public class LargeContentPressTest {
         assertSame(shell.getTabs().get(1), shell.getSelectedTab());
     }
 
-    // three tabs at the text size, on the platform's theme
+    // three tabs at the text size, with the theme of the platform
     private Shell shell(MobileOs platform, double scale) throws Exception {
         MobileTheme.setPlatform(platform);
         Application.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));

@@ -54,8 +54,8 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createUndoSnackbar;
 import static us.hebi.mobilefx.sampler.Samples.runOnceOpened;
 
 /**
- * Dialogs, sheets, a popover, menus, snackbars, tooltips and tips, and the checks of dialog layouts, stacked
- * overlays and the compact popover
+ * Dialogs, sheets, a popover, menus, snackbars, tooltips, and tips. The checks cover dialog layouts, stacked overlays,
+ * and the compact popover.
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -87,7 +87,7 @@ final class DialogsPage {
         below.setTooltip(createRichTooltip("Below its button", "A card that does not fit above its button shows below it.", last));
         var withTooltip = new Button("Hold for a tooltip");
         withTooltip.setTooltip(new Tooltip("A tooltip"));
-        // the look of a tooltip without its window, so the snapshots show it
+        // the look of a tooltip without the window, so it is visible in the snapshots
         var tooltip = new Label("A tooltip");
         tooltip.getStyleClass().add("tooltip");
 
@@ -148,11 +148,11 @@ final class DialogsPage {
             dialog.setHeaderText("A dialog");
             dialog.setContentText("Its content, with the buttons below.");
             dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
-            // in the scene as on a phone, which has no windows
+            // shown in the scene like on a phone, which has no windows
             closeWithPage(update, SceneDialog.show(update, dialog, result -> {
             }));
         });
-        // an app's Alert in the scene
+        // a standard Alert, also shown in the scene
         var alert = new Button("Open an alert");
         alert.setOnAction(event -> closeWithPage(alert, SceneDialog.show(alert,
                 new Alert(Alert.AlertType.CONFIRMATION, "Its content, with the buttons below."),
@@ -182,10 +182,10 @@ final class DialogsPage {
         // two actions that do not fit side by side, which stack on iOS
         var longActions = new MobileRoot();
         longActions.setPrefHeight(300);
-        SceneDialog.confirm(longActions, "Long actions", "Two that do not fit side by side.", "Delete all downloaded files",
+        SceneDialog.confirm(longActions, "Long actions", "These two buttons do not fit side by side.", "Delete all downloaded files",
                 null, () -> {
                 }, ActionStyle.DESTRUCTIVE);
-        // text fields in the content, one group on iOS, a login the system fills in
+        // text fields as the content, which are a single group on iOS. The system can fill in the login.
         var user = new TextField();
         user.setPromptText("User name");
         InputTraits.setContentType(user, InputTraits.ContentType.USERNAME);
@@ -257,7 +257,7 @@ final class DialogsPage {
     // opens a dialog above the overlay that contains the button
     private static Button createAlertButton(Shell shell) {
         var alert = new Button("Alert");
-        alert.setOnAction(event -> SceneDialog.alert(shell, "Alert", "Over what opened it.", ButtonType.OK, ButtonType.CANCEL));
+        alert.setOnAction(event -> SceneDialog.alert(shell, "Alert", "This alert is above the overlay that opened it.", ButtonType.OK, ButtonType.CANCEL));
         return alert;
     }
 
@@ -333,7 +333,7 @@ final class DialogsPage {
             sheet.addChoice("Item " + i, i == 1, () -> {
             });
         }
-        // stays at the bottom of the screen at either detent and while the list scrolls
+        // the button stays at the bottom of the screen at both detents and while the list scrolls
         var done = new Button("Done");
         done.getStyleClass().add(Styles.ACCENT);
         done.setOnAction(event -> sheet.hide());
@@ -404,7 +404,7 @@ final class DialogsPage {
 
     private static final String PIN_ACTIONS = "Pin frequently used actions so they stay one tap away.";
 
-    // [px] the standard sheet's peek, its handle and title
+    // [px] the visible part of the standard sheet at the bottom, with the handle and the title
     private static final double STANDARD_SHEET_PEEK = 96;
 
     private DialogsPage() {

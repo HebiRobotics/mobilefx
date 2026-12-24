@@ -13,11 +13,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ButtonBar's own skin for the buttons of a Material 3 dialog: the dismissing actions before the confirming ones, all
- * at the trailing edge, each as wide as its label. Buttons that do not fit side by side go onto rows below, with the
- * confirming one on top, as in the FlowRow of Compose's AlertDialog. ButtonBar picks its order and the least width by
- * the desktop OS and makes the buttons equally wide. This skin replaces that, but an order set by the app stays.
- * Public for the stylesheet, not API.
+ * Arranges the buttons of a ButtonBar as in a Material 3 dialog. All buttons sit at the trailing edge, with the
+ * dismissing actions before the confirming ones. Each button is as wide as the label. Buttons that do not fit side by
+ * side go onto separate rows with the confirming one on top, as in the FlowRow of Compose's AlertDialog.
+ * <p>
+ * ButtonBar selects the order and the min width by the desktop OS, and makes the buttons equally wide. This skin
+ * replaces that, but an order set by the app stays. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -50,7 +51,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         double rowWidth = (width >= 0 ? width : getSkinnable().getWidth()) - leftInset - rightInset;
         var rows = splitIntoRows(rowWidth);
         if (rows.size() < 2) {
-            // the row's for the width, since at that width a label that wraps takes more lines
+            // the height for this width, because a label that wraps takes more lines
             return rows.isEmpty() ? super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset)
                     : topInset + row.prefHeight(rowWidth) + bottomInset;
         }
@@ -66,12 +67,11 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         super.layoutChildren(x, y, width, height);
         var rows = splitIntoRows(width);
         if (rows.size() > 1 != stacked) {
-            // a dialog that asked before it had a width
+            // the dialog may have asked for the height before it had a width
             stacked = rows.size() > 1;
             getSkinnable().requestLayout();
         }
-        // the buttons out of the row's own layout while they are on rows, since that layout would squeeze them side by
-        // side
+        // Buttons on separate rows are unmanaged, because the layout of the HBox would squeeze them side by side
         for (List<Node> buttons : rows) {
             buttons.forEach(button -> button.setManaged(!stacked));
         }
@@ -103,7 +103,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         var shown = row.getChildren().stream()
                 .filter(node -> node.isVisible() && getSkinnable().getButtons().contains(node))
                 .toList();
-        // what the row leaves them: its padding, and the gaps from the button order at their least width
+        // the padding of the row and the gaps from the button order (at the min width) leave less space for the buttons
         width -= row.snappedLeftInset() + row.snappedRightInset();
         for (Node node : row.getChildren()) {
             if (node.isManaged() && !getSkinnable().getButtons().contains(node)) {
@@ -175,7 +175,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
                     region.setPrefWidth(Region.USE_COMPUTED_SIZE);
                 }
             }
-            // ButtonBar puts its least width on the buttons only when it orders them
+            // ButtonBar only sets the min width when it orders the buttons
             if (button instanceof Region region) {
                 region.setMinWidth(BUTTON_MIN_WIDTH);
             }
@@ -190,12 +190,13 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
     private final List<Node> hugging = new ArrayList<>();
     private final ListChangeListener<Node> buttonsChanged = change -> clearUniformWidths();
 
-    // help at the leading edge, then cancel, no and back before next, apply, yes, finish and OK
+    // help at the leading edge, then cancel, no, and back before next, apply, yes, finish, and OK
     static final String BUTTON_ORDER = "L_HE+UCNBXAYIO_R";
-    // a dialog's text button in Material Components for Android (m3_btn_dialog_btn_min_width, from memory), which
-    // fits the native dialog: the text of its OK ends 47 dp before the card's edge, 24 dp and half of 64 - 18 dp
+    // The min width of a text button in a dialog of Material Components for Android (m3_btn_dialog_btn_min_width, from
+    // memory). It fits the native dialog, where the text of OK ends 47 dp before the edge of the card. That is 24 dp
+    // plus half of 64 - 18 dp.
     static final double BUTTON_MIN_WIDTH = 64;
-    // between two of them (m3_btn_dialog_btn_spacing, from memory), about 9 dp in the native dialog's shot
+    // between two buttons (m3_btn_dialog_btn_spacing, from memory), about 9 dp in a screenshot of the native dialog
     static final double BUTTON_SPACING = 8;
     // Compose's ButtonsCrossAxisSpacing of 8 dp less what the 48 dp target adds to the 40 dp button
     static final double ROW_SPACING = 0;

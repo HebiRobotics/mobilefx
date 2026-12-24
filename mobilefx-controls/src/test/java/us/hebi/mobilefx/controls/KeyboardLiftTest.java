@@ -25,9 +25,10 @@ import java.util.Collections;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The root's keyboard keeps a focused field of a page in a plain ScrollPane above the keyboard, also a field focused
- * while the keyboard is up, the last field, and a TextArea taller than the room by its caret. A field clear of the
- * keyboard stays where it is, and the keyboard's hiding restores the padding and the scroll position
+ * A focused field in a plain ScrollPane moves above the keyboard. This includes the last field, a field that gets the
+ * focus while the keyboard is up, and a TextArea taller than the room, which shows its caret. A field that the keyboard
+ * does not cover stays where it is. Hiding the keyboard restores the padding, and the page does not stay scrolled past
+ * its end.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -45,7 +46,7 @@ public class KeyboardLiftTest {
             FxTestToolkit.runAndWait(() -> {
                 var fields = fields();
                 var scroll = page(platform, fields);
-                // a field the keyboard would cover, as the Name field on the sampler's Text input page
+                // a field that the keyboard would cover, like the Name field on the Text input page of the sampler
                 var field = fields.getChildren().stream()
                         .filter(node -> Nodes.getSceneBounds(node).getMaxY() > HEIGHT - KEYBOARD && Nodes.getSceneBounds(node).getMaxY() < Nodes.getSceneBounds(scroll).getMaxY())
                         .findFirst().orElseThrow();
@@ -64,7 +65,7 @@ public class KeyboardLiftTest {
         }
     }
 
-    // a dialog on a root of its own in the page, as the sampler's Sign in, whose root has no keyboard
+    // a field in a nested root without a keyboard, like the Sign in dialog in the sampler
     @FxTest
     public void fieldOfANestedRootRises() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -161,7 +162,7 @@ public class KeyboardLiftTest {
         });
     }
 
-    // as UIScrollView once its inset for the keyboard is gone: no farther than the page scrolls by itself
+    // like UIScrollView once the inset for the keyboard is gone: the page can't stay scrolled past its end
     @FxTest
     public void pageStaysWithinItsEndAfterTheKeyboard() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -230,8 +231,8 @@ public class KeyboardLiftTest {
         });
     }
 
-    // Compose brings the focused field's whole node into view as the keyboard resizes the window, the decoration box
-    // with its supporting text (CoreTextField's bringSelectionEndIntoView, case 5)
+    // When the keyboard resizes the window, Compose brings the whole node of the focused field into view, including the
+    // supporting text (bringSelectionEndIntoView in CoreTextField, case 5)
     @FxTest
     public void formFieldRisesWithItsSupportingLine() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -295,7 +296,7 @@ public class KeyboardLiftTest {
         }
     }
 
-    // UIKit moves the keyboard on its spring, not on the 0.383 s and curve 7 of its notification (keyboard in
+    // UIKit moves the keyboard with a spring, not with the 0.383 s and curve 7 of its notification (see keyboard in
     // docs/measurements). The tests run as iOS.
     @FxTest
     public void iosKeyboardMovesOnUIKitsSpring() {
@@ -319,8 +320,8 @@ public class KeyboardLiftTest {
         return fields;
     }
 
-    // as the sampler's phone host: the app in a root, padded by the safe area, under reduced motion so the keyboard
-    // jumps on the test stage, where the focused text area shows its caret
+    // The app is in a root and padded by the safe area, like in the phone host of the sampler. Reduced motion makes the
+    // keyboard jump, and the focused text area shows its caret.
     private static ScrollPane page(MobileOs platform, VBox fields) {
         var scroll = new ScrollPane(fields);
         scroll.setFitToWidth(true);

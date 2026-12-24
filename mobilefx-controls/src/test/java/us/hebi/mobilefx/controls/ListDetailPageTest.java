@@ -19,9 +19,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The list beside its detail at the expanded width, each pane with its own bar, and the detail pushed onto the stack
- * narrower: the bars that stay in their panes, the moves of the detail across the width, the order of back, the
- * detail's own stack in its pane, the safe area and the drawer button of both bars, and the large title that collapses per pane
+ * The list is beside its detail at the expanded width, and each pane has a separate bar. On narrower screens the detail
+ * is pushed onto the stack. The tests cover the bars in their panes, how the detail moves when the width changes, the
+ * order of back, the stack in the detail pane, the safe area and the drawer button of both bars, and the large title
+ * that collapses per pane.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -33,7 +34,7 @@ public class ListDetailPageTest {
         FxTestToolkit.ensureStarted();
     }
 
-    // Android's search field and actions, and the contextual color, end at the list's pane
+    // on Android the search field, the actions, and the contextual color end at the list pane
     @FxTest
     public void androidListBarStaysInItsPane() {
         FxTestToolkit.runAndWait(() -> {
@@ -71,7 +72,7 @@ public class ListDetailPageTest {
         });
     }
 
-    // the list's two-row large title and the detail's small one, each in its own pane
+    // the two-row large title of the list and the small title of the detail, each in the matching pane
     @FxTest
     public void iosTitlesInTheirPanes() {
         FxTestToolkit.runAndWait(() -> {
@@ -117,7 +118,7 @@ public class ListDetailPageTest {
                 assertTrue(detail.getTopAppBar().getNavigationIcon().getStyleClass().contains("back-button"));
                 assertEquals(1, list.hides, "the list under it");
 
-                // a second detail takes the first one's place
+                // a second detail replaces the first one
                 var other = new CountingPage("Other");
                 split.showDetail(other);
                 assertSame(other, shell.getCurrentPage());
@@ -161,7 +162,8 @@ public class ListDetailPageTest {
         });
     }
 
-    // a pushed detail that swaps for its sibling, e.g. the next module, stays the page's detail and moves into the pane
+    // a detail that is replaced by a sibling, e.g. the next module, is still the detail of the page and moves into the
+    // pane
     @FxTest
     public void siblingStaysTheDetail() {
         FxTestToolkit.runAndWait(() -> {
@@ -209,7 +211,7 @@ public class ListDetailPageTest {
             assertEquals(2, list.shows, "beside it");
             assertEquals(0, placeholder.shows);
 
-            // MEDIUM is narrow as COMPACT
+            // MEDIUM shows one pane like COMPACT
             layOut(shell, 700);
             assertSame(detail, shell.getCurrentPage());
             assertTrue(detail.getTopAppBar().getNavigationIcon().getStyleClass().contains("back-button"));
@@ -479,8 +481,8 @@ public class ListDetailPageTest {
         });
     }
 
-    // a step of a flow in the detail's pane stays in that pane, as in UISplitViewController's secondary navigation
-    // controller
+    // a step of a flow in the detail pane stays in that pane, same as in the secondary navigation controller of a
+    // UISplitViewController
     @FxTest
     public void tiledPushAndReplaceStayInThePane() {
         FxTestToolkit.runAndWait(() -> {
@@ -562,7 +564,7 @@ public class ListDetailPageTest {
         });
     }
 
-    // as on the stack, a page that comes into the detail's pane shows once its content is in the scene
+    // a page that comes into the detail pane shows once its content is in the scene, same as on the stack
     @FxTest
     public void paneShowsItsPageInTheScene() {
         FxTestToolkit.runAndWait(() -> {
@@ -671,7 +673,8 @@ public class ListDetailPageTest {
         });
     }
 
-    // the pages pushed in the pane are removed once, in the pane or from the tab's stack, never when a width change moves them
+    // Pages pushed in the pane are removed exactly once, no matter if they leave the pane or the stack of the tab. A
+    // width change only moves them and does not remove them.
     @FxTest
     public void panePagesAreRemovedOnce() {
         FxTestToolkit.runAndWait(() -> {
@@ -728,7 +731,7 @@ public class ListDetailPageTest {
         });
     }
 
-    // a swap for the page the pane already shows keeps it, as a push of it does
+    // replacing the page that the pane already shows with itself keeps the page, like pushing it again
     @FxTest
     public void replaceWithThePaneTopKeepsIt() {
         FxTestToolkit.runAndWait(() -> {
@@ -744,7 +747,8 @@ public class ListDetailPageTest {
         });
     }
 
-    // a detail the width moved under a pushed page is removed with the shell, though it never got a view on the stack
+    // A detail that a width change moved below a pushed page never got a view on the stack. It still has to be removed
+    // together with the shell.
     @FxTest
     public void movedDetailIsRemovedWithTheShell() {
         FxTestToolkit.runAndWait(() -> {
@@ -780,7 +784,7 @@ public class ListDetailPageTest {
             assertTrue(shell.back());
             assertSame(detail, shell.getCurrentPage(), "in order");
 
-            // a push above the detail goes onto the tab's stack as before, and into the pane once tiled
+            // a push above the detail goes onto the stack of the tab as before, and into the pane once tiled
             shell.push(pushed);
             assertSame(pushed, shell.getCurrentPage());
             layOut(shell, 1000);
@@ -863,8 +867,8 @@ public class ListDetailPageTest {
         });
     }
 
-    // UIKit's edge effect is each scroll view's: the fade over a grouped list whose rows run on under the tab bar
-    // keeps its state beside a detail that ends above it
+    // The fade under the tab bar is separate for each pane, like the edge effect of each scroll view in UIKit. The rows
+    // of the grouped list extend under the tab bar, so the list keeps its fade beside a detail that ends above the bar.
     @FxTest
     public void iosListFadeBesideAShortDetail() {
         FxTestToolkit.runAndWait(() -> {
@@ -886,7 +890,7 @@ public class ListDetailPageTest {
         });
     }
 
-    // no frame shows the list's rows unfaded under the bar as a detail comes in beside it
+    // the rows of the list never show unfaded under the bar while a detail comes in beside it
     @FxTest
     public void iosListFadeHoldsThroughShowDetail() {
         FxTestToolkit.runAndWait(() -> {
@@ -899,7 +903,7 @@ public class ListDetailPageTest {
 
             split.showDetail(new ScrollPage("Module", TopAppBar.TitleSize.SMALL));
             for (int pulse = 0; pulse < 3; pulse++) {
-                // each pulse's CSS pass and layout, then its frame
+                // each pulse runs the CSS pass and the layout, and then the frame
                 MobileRoot.of(shell).applyCss();
                 MobileRoot.of(shell).layout();
                 assertTrue(fadeOver(shell, x).getOpacity() > 0, "pulse " + pulse);
@@ -937,12 +941,12 @@ public class ListDetailPageTest {
         MobileRoot.of(shell).layout();
     }
 
-    // the view of the pane that holds the page's bar
+    // the view of the pane that holds the bar of the page
     private static Region paneOf(Page page) {
         return (Region) page.getTopAppBar().getParent();
     }
 
-    // the shell's fade under the tab bar over x
+    // the fade of the shell under the tab bar at x
     private static Region fadeOver(Shell shell, double x) {
         return (Region) shell.lookupAll(".edge-fade").stream()
                 .filter(fade -> fade.isVisible() && Nodes.getSceneBounds(fade).getMinX() <= x && x < Nodes.getSceneBounds(fade).getMaxX())

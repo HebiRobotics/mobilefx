@@ -3,7 +3,8 @@ package us.hebi.mobile.incubator.audio;
 import java.util.Objects;
 
 /**
- * Signed 16-bit PCM of one or two channels, interleaved in a frame, in the byte order of the platform
+ * The format of captured sound: signed 16-bit PCM with one or two channels. The samples of the channels are
+ * interleaved, and they use the byte order of the platform.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -12,14 +13,20 @@ public final class AudioFormat {
 
     /** What the system does to the sound before the app gets it */
     public enum Processing {
-        /** Nothing: iOS's measurement mode, Android's UNPROCESSED input or VOICE_RECOGNITION on a phone without one */
+        /**
+         * No processing. This is the measurement mode on iOS, and the UNPROCESSED input on Android, or
+         * VOICE_RECOGNITION on a phone without that input.
+         */
         RAW,
-        /** Echo cancellation, noise suppression, and gain control for a call: iOS's voice processing in the voice chat mode, Android's VOICE_COMMUNICATION input */
+        /**
+         * Echo cancellation, noise suppression, and gain control for calls. This is the voice processing in the voice
+         * chat mode on iOS, and the VOICE_COMMUNICATION input on Android.
+         */
         VOICE
     }
 
     /**
-     * RAW sound
+     * Creates a format for RAW sound
      *
      * @param sampleRate [Hz] frames per second
      * @param channels   1 for mono, 2 for stereo
@@ -31,7 +38,7 @@ public final class AudioFormat {
     /**
      * @param sampleRate [Hz] frames per second
      * @param channels   1 for mono, 2 for stereo
-     * @param processing ignored on the desktop, whose line is as the system configures it
+     * @param processing ignored on the desktop, where the processing depends on the settings of the system
      */
     public AudioFormat(int sampleRate, int channels, Processing processing) {
         if (sampleRate <= 0) {

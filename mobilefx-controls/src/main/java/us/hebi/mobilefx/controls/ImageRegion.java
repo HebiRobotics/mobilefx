@@ -56,7 +56,7 @@ public class ImageRegion extends Region {
     }
 
     /**
-     * The picture that fills the region. The background shows while it has no size, such as while it loads
+     * The image to show. The background shows as long as the image has no size, e.g., while it is loading.
      */
     public final ObjectProperty<Image> imageProperty() {
         return image;
@@ -71,7 +71,7 @@ public class ImageRegion extends Region {
     }
 
     /**
-     * Whether the image fills the region and is cut, or fits inside it. CROP by default
+     * Whether the image fills the region and gets cropped, or fits inside. The default is CROP.
      */
     public final ObjectProperty<ContentMode> contentModeProperty() {
         return contentMode;
@@ -108,14 +108,14 @@ public class ImageRegion extends Region {
         double scaledWidth = picture.getWidth() * scale;
         double scaledHeight = picture.getHeight() * scale;
         if (fit) {
-            // whole device pixels, so the side with the background around it is not resampled
+            // whole device pixels, so the image is not resampled along the side with the background around it
             scaledWidth = snapSizeX(scaledWidth);
             scaledHeight = snapSizeY(scaledHeight);
         }
-        // the image's own rectangle where it fits, since the pattern would repeat around it
+        // the rectangle has the size of the image if it fits, because the pattern would otherwise repeat
         double fillWidth = fit ? scaledWidth : width;
         double fillHeight = fit ? scaledHeight : height;
-        // around the middle, an alignment of type Pos would go here
+        // Center the image
         fill.relocate(snapPositionX(snappedLeftInset() + (width - fillWidth) / 2),
                 snapPositionY(snappedTopInset() + (height - fillHeight) / 2));
         fill.setWidth(fillWidth);
@@ -145,7 +145,7 @@ public class ImageRegion extends Region {
     // average.
     private Image scaleImage(Image picture, double cropWidth, double cropHeight, int pixelWidth, int pixelHeight) {
         var reader = picture.getPixelReader();
-        // a writable one may still change, and a copy would miss that
+        // a writable image may still change, and a copy would miss that
         if (pixelWidth < 1 || pixelHeight < 1 || reader == null || picture instanceof WritableImage
                 || pixelWidth >= cropWidth || pixelHeight >= cropHeight) {
             return picture;
@@ -175,7 +175,8 @@ public class ImageRegion extends Region {
                 for (int x = 0; x < pixelWidth; x++) {
                     double x0 = cropX + x * rx;
                     double x1 = cropX + (x + 1) * rx;
-                    // the source pixels the target pixel covers, those at its edges weighted by the part it covers
+                    // the source pixels below the target pixel, where the ones at the edges are weighted by the covered
+                    // part
                     double a = 0, r = 0, g = 0, b = 0, n = 0;
                     for (int sy = bandTop; sy < bandBottom; sy++) {
                         double wy = Math.min(sy + 1, y1) - Math.max(sy, y0);
@@ -203,7 +204,8 @@ public class ImageRegion extends Region {
         return Math.clamp(Math.round(value), 0, 255);
     }
 
-    // a loaded image keeps its size, so a shared one holds no reference to the region
+    // Whether the image has the final size or failed to load. The listeners can then be removed, so a shared image does
+    // not keep the region in memory.
     private static boolean isLoaded(Image image) {
         return image.getWidth() > 0 || image.isError();
     }
@@ -213,13 +215,13 @@ public class ImageRegion extends Region {
         image.errorProperty().removeListener(onSized);
     }
 
-    // a centered crop of a source at a pixel size
+    // a centered crop of an image, scaled to a size in pixels
     private record Crop(double width, double height, int pixelWidth, int pixelHeight) {
     }
 
     private final Rectangle fill = new Rectangle();
-    // the last copy of the image, kept while the region is taken out and put back, such as on a page the Shell shows
-    // again
+    // The last copy of the image. It is kept while the region is removed and added again, e.g., on a page that the
+    // Shell shows again.
     private WritableImage copy;
     private Crop copyCrop;
     private ImagePattern pattern;

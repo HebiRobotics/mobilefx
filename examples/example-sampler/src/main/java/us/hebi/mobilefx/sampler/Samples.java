@@ -48,8 +48,13 @@ import static us.hebi.mobilefx.sampler.DemoButtons.SHOW_INFO;
 import static us.hebi.mobilefx.sampler.DemoButtons.addButtons;
 
 /**
- * The pages of the sampler. A page is a column of controls at phone width, a pattern's page with bars of its own, or
- * the intro of a demo, which opens full screen in a shell of its own. The snapshot test renders the same pages.
+ * The pages of the sampler. There are three kinds:
+ * <ul>
+ * <li>Pages with a column of controls at phone width
+ * <li>Patterns, which are complete pages with top bars
+ * <li>Demos, which open full screen in a separate shell
+ * </ul>
+ * The snapshot test renders the same pages.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -79,7 +84,7 @@ public class Samples {
         }
 
         /**
-         * The section that the catalog shows the page in
+         * The section of the catalog that contains the page
          */
         public String getGroup() {
             return group;
@@ -90,22 +95,24 @@ public class Samples {
         }
 
         /**
-         * One line on what the page shows, below its name in the catalog
+         * One line about what the page shows. The catalog displays it below the name.
          */
         public String getDescription() {
             return description;
         }
 
         /**
-         * [px] a phone's width, or a tablet's for the demos made for one. The snapshots show the page at that width.
+         * [px] The width of a phone, or a larger width for demos that are made for a tablet. The snapshots use this
+         * width.
          */
         public double getWidth() {
             return width;
         }
 
         /**
-         * A new node tree every time, so the sampler and the snapshots never share one. A demo's is its intro, which
-         * its info button shows in a sheet. A pattern's is the content of a new page of it.
+         * Creates the page content as a new node tree on every call, so the sampler and the snapshots never share
+         * nodes. This does not include the bars of a pattern (see {@link #createPattern()}), and demos only return
+         * their description and switches (see {@link #openDemo(Node)}).
          */
         public Region createContent() {
             return content.get();
@@ -127,8 +134,9 @@ public class Samples {
         }
 
         /**
-         * A new page of the pattern as the Showcase shows it, beside its list or pushed. It has the look's menu and an
-         * info button for its intro after its actions.
+         * Creates a new page of the pattern, which the Showcase shows beside the list or pushes on top. The top bar
+         * gets two more buttons after the actions of the page: the appearance button, and an info button that shows the
+         * description and a few switches.
          */
         public Page createPattern() {
             var page = pattern.get();
@@ -141,25 +149,26 @@ public class Samples {
         }
 
         /**
-         * Shows a new shell of the demo full screen over the root of the node, with a close and an info button on the
-         * first page of each tab, and returns it
+         * Opens a new shell of the demo full screen on the root that contains the node, and returns the shell. The
+         * first page of each tab gets a close button and an info button.
          */
         public Shell openDemo(Node from) {
             var root = MobileRoot.of(from);
             var shell = demo.get();
             var layers = surfaces == null ? null : new LayerOutlines(shell, surfaces).showingProperty();
-            // from the tapped button, in the scheme around it as the look menu's sheet
+            // The sheet opens from the tapped button, so it uses the color scheme around the button. The sheet of the
+            // appearance button does the same.
             Consumer<Node> info = button -> {
-                // one overlay at a time: the drawer that the demo opened with closes for the intro
+                // only one overlay at a time, so close the drawer in case the demo opened with one
                 shell.hideDrawer();
                 showInfo(button, layers);
             };
-            // for a demo whose bar is hidden, see DemoButtons.showInfo
+            // for demos that hide the top bar, see DemoButtons.showInfo
             shell.getProperties().put(SHOW_INFO, info);
             addButtons(shell, () -> root.hideFullScreen(shell), info);
             root.showFullScreen(shell);
             if (shell.getProperties().remove(OPENED) instanceof Runnable opened) {
-                // at the root's width, which decides between a popover's bubble and its sheet
+                // at the width of the root, which decides whether a popover is shown as a bubble or as a sheet
                 root.layout();
                 opened.run();
             }
@@ -239,22 +248,22 @@ public class Samples {
                 pattern);
     }
 
-    // what a demo opens over itself as it shows, e.g. its popover
+    // sets an action that runs when the demo is shown, e.g., to open a popover
     static Shell runOnceOpened(Shell shell, Runnable opened) {
         shell.getProperties().put(OPENED, opened);
         return shell;
     }
 
     /**
-     * Group by group, the checks last. The checks are fixtures for one behavior each, opened by the tests and the
-     * device scripts.
+     * All pages in the order of the groups, with the checks at the end. Each check is a fixture for one behavior that
+     * the tests and the device scripts open.
      */
     public static List<SamplerPage> getAll() {
         var pages = new ArrayList<>(List.of(
                 new SamplerPage(CONTROLS, "Buttons", "Buttons, toggles, icon buttons, FAB", ButtonsPage::create),
                 new SamplerPage(CONTROLS, "Text fields", "Fields, search, forms, input masks", TextFieldsPage::create),
                 new SamplerPage(CONTROLS, "On-screen keyboard", "Embedded keypad, layouts, return keys, languages", KeyboardPage::create),
-                new SamplerPage(CONTROLS, "Selection", "Checkboxes, switches, segments & chips", SelectionPage::create),
+                new SamplerPage(CONTROLS, "Selection", "Checkboxes, switches, segments, chips", SelectionPage::create),
                 new SamplerPage(CONTROLS, "Pickers", "Combo box, spinner, wheels, colors", PickersPage::create),
                 new SamplerPage(CONTROLS, "Date and time", "Time and date pickers, calendar", DateAndTimePage::create),
                 new SamplerPage(CONTROLS, "Sliders and joysticks", "Sliders, range slider, joysticks", SlidersPage::create),
@@ -325,7 +334,7 @@ public class Samples {
                 new SamplerPage(CHECKS, "Focus and keyboard", "A dialog and tabs beside a focused field", KeyboardPage::createFocusChecks),
                 new SamplerPage(CHECKS, "Keyboard layouts", "Every InputTraits.KeyboardType layout", OnScreenKeyboardPage::create),
                 new SamplerPage(CHECKS, "Keyboard looks", "Return keys, Done strip, held key", OnScreenKeyboardLooksPage::create),
-                new SamplerPage(CHECKS, "Bars, rows and fields", "Title graphics, long rows, placeholders",
+                new SamplerPage(CHECKS, "Bars, rows, and fields", "Title graphics, long rows, placeholders",
                         RowsAndFieldsPage::create)));
         if (FxmlPage.ON) {
             pages.add(new SamplerPage(CHECKS, "FXML", "Controls loaded from an FXML file", FxmlPage::create));
@@ -334,7 +343,7 @@ public class Samples {
     }
 
     /**
-     * Whether the page wants a {@link PullToRefresh} on the scroll that shows it
+     * Whether the page needs a {@link PullToRefresh} around the scroll pane that shows it
      */
     static boolean hasPullToRefresh(Region page) {
         return page.getProperties().containsKey(PullToRefresh.class);
@@ -349,7 +358,7 @@ public class Samples {
 
     // iPhone 14 Pro in points
     public static final double PHONE_WIDTH = 393;
-    // where Material's expanded width starts, a tablet in landscape
+    // the start of the expanded width class in Material, a tablet in landscape
     public static final double TABLET_WIDTH = 840;
     /**
      * The id of the control whose popup the snapshot test opens

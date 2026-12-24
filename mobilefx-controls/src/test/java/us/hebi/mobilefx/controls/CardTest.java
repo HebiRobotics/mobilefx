@@ -99,7 +99,7 @@ public class CardTest {
         }
     }
 
-    // its shadow cache is off while held above a native view's hole, an app's own stays
+    // A card held above the hole of a native view turns off the cache for its shadow. A cache set by the app stays on.
     @FxTest
     public void uncachedWhileHeld() {
         FxTestToolkit.runAndWait(() -> {

@@ -10,11 +10,15 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 
 /**
- * Touch handling for a MenuButton on phones. It replaces the stock behavior, which opens the menu at the press
- * and closes it when the finger lifts beside the button. For -mobile-motion ios the menu opens at the press and
- * keeps that touch, as UIMenu does. The page stops scrolling, rows of a menu in the scene highlight as the finger
- * slides over them, a lift on a row chooses it, and a lift anywhere else leaves the menu open. For android the
- * button is armed while held and opens the menu when the finger lifts on it, as a View's click does.
+ * Touch handling for a MenuButton on phones. It replaces the stock behavior, which opens the menu at the press and
+ * closes it if the finger lifts outside the button. -mobile-motion selects the behavior:
+ * <ul>
+ * <li>ios: The menu opens at the press and keeps the touch, like UIMenu. The page stops scrolling, and the rows of a
+ * menu in the scene highlight as the finger slides over them. Lifting the finger on a row chooses it, and lifting it
+ * anywhere else leaves the menu open.</li>
+ * <li>android: The button is armed while it is held, and the menu opens when the finger lifts on the button, like a
+ * click on a View.</li>
+ * </ul>
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -22,7 +26,7 @@ import javafx.scene.input.MouseEvent;
 final class MenuTouch {
 
     /**
-     * @param opener what a press opens the menu on, the button itself or a SplitMenuButton's arrow
+     * @param opener the node that opens the menu, either the button or the arrow of a SplitMenuButton
      */
     MenuTouch(MenuButton button, Node opener, ObservableValue<Motion.Style> motion) {
         this.button = button;
@@ -72,13 +76,13 @@ final class MenuTouch {
 
     private void onMouseDragged(MouseEvent event) {
         if (opened) {
-            // a finger resting on the button is not on a row of a menu opened over it
+            // a finger that rests on the button does not highlight a row of a menu that opened over it
             sliding = sliding || start.distance(event.getScreenX(), event.getScreenY()) > Gestures.TOUCH_SLOP;
             if (sliding && sceneMenu != null) {
                 sceneMenu.highlightRowAt(event.getSceneX(), event.getSceneY());
             }
         } else if (!isOn(event)) {
-            // a View's press is gone once the finger leaves it
+            // a View is no longer pressed once the finger leaves it
             button.disarm();
         }
     }
@@ -101,7 +105,7 @@ final class MenuTouch {
     }
 
     /**
-     * The menu shown by the skin in the scene, null for the stock menu's window and after the menu closed
+     * Sets the menu that the skin shows in the scene, null for the stock window and after the menu closed
      */
     void setSceneMenu(SceneMenu inScene) {
         sceneMenu = inScene;

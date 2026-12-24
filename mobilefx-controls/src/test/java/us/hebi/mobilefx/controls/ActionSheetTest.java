@@ -30,10 +30,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Cancel the last capsule of the alert's card on iOS and gone on Android, the actions at the theme's height,
- * and a tapped action that closes the sheet and runs, above the shell's safe area and on iOS in its middle.
- * On iOS from a source a popover that grows out of its arrow, without one the alert's zoom, under Reduce Motion
- * fades only; Android's bottom sheet either way.
+ * Where an action sheet shows, how it moves, and when its actions run. On iOS it is a popover that grows out of its
+ * arrow if it has a source, and otherwise an alert card with Cancel as the last capsule. With Reduce Motion both only
+ * fade. On Android it is a bottom sheet without Cancel in both cases.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -68,8 +67,9 @@ public class ActionSheetTest {
         }
     }
 
-    // UIAlertController's action sheet of iOS 27 (gallery-Present-05.txt): the alert's card, 320 pt with a radius of
-    // 34, the title 22 pt below the top and 30 pt from the sides, capsules of 288 x 48 pt 8 pt apart, Cancel last
+    // The action sheet of UIAlertController on iOS 27 (gallery-Present-05.txt) uses the card of an alert. The card is
+    // 320 pt wide with a radius of 34, and the title is 22 pt below the top and 30 pt from the sides. The capsules are
+    // 288 x 48 pt and 8 pt apart, with Cancel last.
     @FxTest
     public void iosCardAsUIAlertController() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -92,7 +92,7 @@ public class ActionSheetTest {
             assertEquals(30, sceneX(title) - sceneX(card), "title");
             assertEquals(30, sceneX(message) - sceneX(card), "message");
             assertEquals(22, sceneY(title) - sceneY(card), "above the title");
-            // 7.67 and 20.33 pt on the phone's pixels, whole ones here
+            // 7.67 and 20.33 pt in the pixels of the phone, rounded to whole pixels here
             assertEquals(7.67, sceneY(message) - sceneY(title) - title.getHeight(), 1, "between title and message");
 
             var capsules = new ArrayList<>(sheet.lookupAll(".action"));
@@ -185,7 +185,8 @@ public class ActionSheetTest {
         });
     }
 
-    // shown again while it leaves, the new sheet takes the content over and the tapped action does not wait for it
+    // The sheet is shown again while it closes. The new sheet takes over the content, and the tapped action runs
+    // without waiting.
     @FxTest
     public void actionRunsWhenAnotherSheetTakesOver() throws Exception {
         var runs = new AtomicInteger();
@@ -218,8 +219,8 @@ public class ActionSheetTest {
         });
     }
 
-    // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
-    // either.
+    // Shown from a page that has already left. Compose shows nothing if the scope is gone, and UIKit shows nothing for a
+    // view outside of the window.
     @FxTest
     public void nodeInNoSceneShowsNothing() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -238,7 +239,7 @@ public class ActionSheetTest {
         });
     }
 
-    // an action sheet on iOS: the action runs, a hide does not
+    // On iOS this is an action sheet. A tap runs the action, but hiding the sheet does not.
     @FxTest
     public void confirmShowsASheetOnIos() throws Exception {
         var runs = new AtomicInteger();
@@ -278,7 +279,8 @@ public class ActionSheetTest {
         }));
     }
 
-    // Material has no action sheet, so it is SceneDialog's confirm: the action runs, a cancel does not
+    // Material has no action sheet, so this is the dialog of SceneDialog.confirm. The button runs the action, but
+    // canceling does not.
     @FxTest
     public void confirmShowsADialogOnAndroid() throws Exception {
         var runs = new AtomicInteger();
@@ -326,7 +328,8 @@ public class ActionSheetTest {
         });
     }
 
-    // as a disabled UIAlertAction: grayed out, and neither a tap nor a screen reader's FIRE runs it or closes the sheet
+    // Same as a disabled UIAlertAction, the action is grayed out. Neither a tap nor FIRE from a screen reader runs it
+    // or closes the sheet.
     @FxTest
     public void disabledActionIgnoresTaps() throws Exception {
         var runs = new AtomicInteger();
@@ -379,8 +382,8 @@ public class ActionSheetTest {
         }
     }
 
-    // UIAlertController's action sheet with a sourceView on iOS 27: a popover 240 pt wide
-    // pointing at the source, without Cancel and without a dim
+    // on iOS 27 the action sheet of a UIAlertController with a sourceView is a popover 240 pt wide that points at the
+    // source, without Cancel and without a dim
     @FxTest
     public void iosFromASourceIsAPopoverAtIt() {
         FxTestToolkit.runAndWait(() -> {
@@ -413,8 +416,8 @@ public class ActionSheetTest {
         });
     }
 
-    // the popover as measured on iOS 27: alpha and scale on spring(0.345, 0.80) out of the arrow's tip at the source,
-    // back into it on spring(0.373, 0.85)
+    // As measured on iOS 27, the popover fades and scales out of the tip of its arrow at the source on
+    // spring(0.345, 0.80), and back into it on spring(0.373, 0.85).
     @FxTest
     public void iosFromASourceGrowsOutOfItsArrow() {
         FxTestToolkit.runAndWait(() -> {
@@ -422,7 +425,7 @@ public class ActionSheetTest {
             var source = source(shell, 300, 120);
             new ActionSheet("Title", "Message").addAction("Share", () -> {
             }).show(source);
-            // placed by the pulse's layout
+            // placed by the layout of the pulse
             FxTestToolkit.runLayoutPulse(shell.getScene());
             var popover = popover(shell);
             var bubble = popover.getBubble();
@@ -450,8 +453,8 @@ public class ActionSheetTest {
         });
     }
 
-    // UIAlertController's action sheet without a source on iOS 27: the alert's spring(0.275, 1.0) for the dim, the
-    // alpha and the zoom from 1.2, no slide, and the dim and the alpha on the way out
+    // On iOS 27 an action sheet of UIAlertController without a source moves like an alert. The dim, the alpha, and the
+    // zoom from 1.2 follow spring(0.275, 1.0), and nothing slides. On the way out only the dim and the alpha change.
     @FxTest
     public void iosWithoutASourceZoomsAsTheAlert() {
         FxTestToolkit.runAndWait(() -> {
@@ -488,7 +491,8 @@ public class ActionSheetTest {
         });
     }
 
-    // Reduce Motion on iOS 27 left the alpha alone on the same springs, also with Prefer Cross-Fade Transitions
+    // With Reduce Motion, iOS 27 only animates the alpha, on the same springs. This also applies to Prefer Cross-Fade
+    // Transitions.
     @FxTest
     public void iosReducedOnlyFades() {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.REDUCED, MobileTheme.Animations.CROSS_FADE}) {
@@ -523,7 +527,7 @@ public class ActionSheetTest {
         }
     }
 
-    // Compose's modal bottom sheet from a source and without one alike, coming up from the bottom
+    // the modal bottom sheet of Compose, which comes up from the bottom with or without a source
     @FxTest
     public void androidBottomSheetEitherWay() {
         FxTestToolkit.runAndWait(() -> {

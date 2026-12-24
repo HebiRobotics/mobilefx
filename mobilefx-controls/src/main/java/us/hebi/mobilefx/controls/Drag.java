@@ -8,11 +8,12 @@ import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
 
 /**
- * Follows one finger on a control by its touch point id, so two thumbs can work two controls at once. JavaFX
- * synthesizes mouse events only for the primary touch, which is why {@link Gestures} is not enough here. Mouse events
- * remain the fallback for the desktop, the harness robot, and the device console. The mouse copy of a touch goes to
- * the same node, where the touch either already owns the drag or takes it over. Each touch point stays grabbed by the
- * node it pressed, so moves and the release arrive here even off the node.
+ * Follows one finger on a control by the ID of the touch point, so two thumbs can use two controls at the same time.
+ * {@link Gestures} is not enough for this, because JavaFX synthesizes mouse events only for the primary touch.
+ * <p>
+ * Mouse events are the fallback for the desktop and for tests. The mouse copy of a touch
+ * goes to the same node, where the touch either already owns the drag or takes it over. Each touch point stays grabbed
+ * by the node that it pressed, so the moves and the release also arrive when the finger is outside of the node.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -22,7 +23,7 @@ public class Drag {
     public interface DragListener {
 
         /**
-         * @param local position in the node's coordinates
+         * @param local position in the coordinates of the node
          */
         void onPressed(Point2D local);
 
@@ -58,8 +59,8 @@ public class Drag {
     }
 
     /**
-     * Whether the node or one of its parents follows a finger itself, such as a slider that the edge swipe back
-     * leaves alone
+     * Whether the node or one of its parents follows a finger, such as a slider. The edge swipe back ignores drags that
+     * start there.
      */
     static boolean isInDraggable(Node node) {
         for (var parent = node; parent != null; parent = parent.getParent()) {

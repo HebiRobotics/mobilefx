@@ -38,8 +38,8 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * The Shop demo: HEBI's parts by collection as cards in two columns, and a product's sheet that requests a quote for
- * a quantity of it, without prices
+ * The Product Catalog pattern. Cards in two columns show the HEBI parts, and chips select a category. A tap opens a
+ * sheet for the product that can request a quote for a quantity. There are no prices.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -92,7 +92,7 @@ public final class ShopPage extends Page {
         return quotes;
     }
 
-    // the cards of the chosen collection, two to a row
+    // shows the cards of the selected collection, two in a row
     private void fill() {
         grid.getChildren().clear();
         int i = 0;
@@ -177,7 +177,7 @@ public final class ShopPage extends Page {
     private static final String STYLESHEET = ShopPage.class.getResource("shop.css").toExternalForm();
     private static final Icon BOOKMARK = Icon.ofPath("bookmark", "Save", "M6 4h12v16l-6-4-6 4z");
 
-    // null for all, as the shop's own "All products"
+    // null shows all products, like "All products" in the shop
     private final ChipGroup<Category> collections = new ChipGroup<>(
             Stream.concat(Stream.of((Category) null), Arrays.stream(Category.values())).toList(),
             value -> value == null ? "All" : value.getText());

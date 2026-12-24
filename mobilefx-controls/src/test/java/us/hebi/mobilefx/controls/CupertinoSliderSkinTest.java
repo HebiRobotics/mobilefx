@@ -22,8 +22,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * iOS's sliders move only with the thumb, also when grabbed just beside it on the track, spring
- * to a value set by code, and keep a scrolling page still under a dragged thumb
+ * The sliders on iOS only move with the thumb, which can also be grabbed just beside it on the track. They spring to a
+ * value set by code, and dragging the thumb does not scroll the page.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -56,7 +56,7 @@ public class CupertinoSliderSkinTest {
             layOut(slider, true);
             var track = part(slider, "track");
             var thumb = part(slider, "thumb");
-            // 15 px right of the thumb's middle, outside its 26 px but inside the 44 px target
+            // 15 px right of the thumb center, outside of the 26 px thumb but inside the 44 px target
             double grab = thumb.getLayoutX() + thumb.getWidth() / 2 + 15 - track.getLayoutX();
             track.fireEvent(mouse(track, MouseEvent.MOUSE_PRESSED, grab));
             assertEquals(40, slider.getValue(), "no jump to the finger");
@@ -172,7 +172,7 @@ public class CupertinoSliderSkinTest {
             assertEquals(25, slider.getValue(), 1, "stays at the release");
             assertFalse(slider.isValueChanging());
 
-            // a drag up from the thumb is still the page's
+            // a drag up from the thumb scrolls the page
             thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, xOf(slider, 25)));
             for (double dy = -10; dy >= -60; dy -= 10) {
                 thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 25), dy));
@@ -183,7 +183,7 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    // a UISlider keeps a touch that began on its thumb, one beside it is the page's
+    // a UISlider keeps a touch that began on the thumb, and a touch beside it scrolls the page
     @FxTest
     public void verticalDragKeepsThePageStill() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -261,7 +261,7 @@ public class CupertinoSliderSkinTest {
         root.layout();
     }
 
-    // under a gap in a page of the theme's scroller that is longer than the screen
+    // in a page that is longer than the screen and scrolls with the scroller of the theme, below a gap
     private static ScrollPane inAPage(Slider slider, MobileOs platform) {
         var above = new Region();
         above.setMinHeight(250);
@@ -280,7 +280,7 @@ public class CupertinoSliderSkinTest {
         return scroll;
     }
 
-    // where the thumb's middle is at the value, half a thumb inside either end
+    // the x of the thumb center at the value, which is half a thumb inside at either end
     private static double xOf(Slider slider, double value) {
         double reach = part(slider, "thumb").getWidth() / 2;
         double left = slider.snappedLeftInset() + reach;
@@ -298,7 +298,7 @@ public class CupertinoSliderSkinTest {
         return mouse(node, type, x, 0);
     }
 
-    // below the node's middle by dy
+    // dy below the middle of the node
     private static MouseEvent mouse(Node node, EventType<MouseEvent> type, double x, double dy) {
         var scene = node.localToScene(x, node.getLayoutBounds().getHeight() / 2 + dy);
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,

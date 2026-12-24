@@ -1,5 +1,5 @@
-/* The Loading, Error & Offline States pattern (LoadingStatesPage): offline banner as a card on the grouped list's
-   cell color with a warning border and icon, and the cached rows muted. */
+/* The Loading & Offline pattern (LoadingStatesPage). The offline banner is a card in the cell color of a
+   grouped list, with a border and an icon in the warning color. Cached rows are muted. */
 .states-offline-banner {
   -fx-background-color: -color-list-cell;
   -fx-border-color: -color-warning;

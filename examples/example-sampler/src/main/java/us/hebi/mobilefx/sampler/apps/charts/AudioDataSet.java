@@ -8,17 +8,20 @@ import javafx.scene.canvas.GraphicsContext;
 import us.hebi.mobilefx.sampler.Sampler;
 
 /**
- * Two and a half seconds of 48 kHz mono audio with a 64-sample min/max mipmap, so {@link AudioWaveRenderer} draws it in
- * O(plot width). During a run the drawn "now" follows the frame clock from the newest sample, with a blank edge until
- * the next chunk arrives. So the wave scrolls every frame even though the microphone delivers its samples in chunks. It
- * allocates nothing per frame.
+ * Stores the last 2.5 seconds of 48 kHz mono audio with a 64-sample min/max mipmap, so {@link AudioWaveRenderer} can
+ * draw them in O(plot width).
+ * <p>
+ * The microphone delivers the samples in chunks. To scroll the wave on every frame anyway, the right edge of the window
+ * ("now") follows the frame clock during a run, and a blank edge shows until the next chunk arrives. Nothing is
+ * allocated per frame.
  */
 final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
 
     static final int CAPACITY = 48_000 * 5 / 2;
     static final int BLOCK_SIZE = 64;
-    static final double MIN_HALF_RANGE = 0.01; // -40 dBFS, above a phone's raw room noise
-    // samples kept behind the window for at most a chunk of lag, two maximum drains
+    static final double MIN_HALF_RANGE = 0.01; // -40 dBFS, above the raw room noise of a phone
+    // extra samples behind the window, because the window can lag by up to one chunk. This has room for two maximum
+    // drains.
     private static final int SLACK = 2 * AudioMode.MAX_DRAIN;
     private static final int RING = CAPACITY + SLACK;
     private static final int BLOCK_COUNT = RING / BLOCK_SIZE;
@@ -33,7 +36,10 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
         loadPreview();
     }
 
-    /** Starts the frame clock of a run at this sample rate, with an empty window in place of the preview. */
+    /**
+     * Starts the frame clock for a run at this sample rate. If the preview shows, the run starts with an empty window
+     * instead.
+     */
     void start(int rate) {
         sampleRate = Math.max(8_000, rate);
         running = true;
@@ -143,8 +149,8 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
     }
 
     /**
-     * Moves the drawn now by the frame's time, once per frame of a run, kept between a chunk behind and a chunk and a
-     * quarter past the newest sample.
+     * Moves "now" forward by the time since the last frame. This is called once per frame during a run. "Now" stays
+     * between one chunk behind the newest sample and 1.25 chunks past it.
      */
     void advance(long nanos) {
         boolean steady = lastNanos != 0 && nanos - lastNanos < STALL_NANOS;
@@ -167,12 +173,18 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
         publishRanges();
     }
 
-    /** The drawn now as a sample index, fractional during a run, counted from the preview's end or a clearing start. */
+    /**
+     * The right edge of the window ("now") as a sample index, which is fractional during a run. The count starts at the
+     * end of the preview, or at the start of the run that cleared the preview.
+     */
     double getNow() {
         return now;
     }
 
-    /** Samples appended since the preview or the start that cleared it. */
+    /**
+     * The number of samples appended since the preview was loaded, or since the start of the run that cleared the
+     * preview.
+     */
     long getWritten() {
         return written;
     }
@@ -202,8 +214,8 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
         fireInvalidated(ChartBits.DataSetData);
     }
 
-    // publishRanges sets both ranges together with the samples. Otherwise chart-fx scans every sample per axis each
-    // frame, on the common pool.
+    // publishRanges already sets both ranges together with the samples. Otherwise, chart-fx would scan every sample per
+    // axis on each frame, on the common pool.
     @Override
     public DataSet recomputeLimits(int dimIndex) {
         return this;
@@ -214,12 +226,17 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
         return (long) Math.floor(now) - (CAPACITY - 1);
     }
 
-    /** The window's samples up to the newest one, fewer than the window while the drawn now runs past it. */
+    /**
+     * The end index of the samples in the window. It is smaller than the window while "now" is past the newest sample.
+     */
     int getEndIndex() {
         return (int) Math.clamp(written - getWindowStart(), 0, CAPACITY);
     }
 
-    /** The window's samples before the oldest one it holds, those before the preview or the run's start. */
+    /**
+     * The index of the oldest available sample in the window. The indices before it are older than the preview, the
+     * run, or the ring buffer.
+     */
     int getFirstIndex() {
         return (int) Math.clamp(Math.max(oldest, written - RING) - getWindowStart(), 0, CAPACITY);
     }
@@ -268,10 +285,11 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
     }
 
     /**
-     * Fills one min/max column per {@code samplesPerColumn} samples between these times, with column bounds at whole
-     * samples counted from the end of the preview or the start that cleared it, so a column keeps its samples while
-     * the window moves. Columns get their center time and stop at the newest sample. An empty column has a min above
-     * its max.
+     * Fills one min/max column for every {@code samplesPerColumn} samples between the two times. The time of a column
+     * is the center. A column without samples has a min above the max, for example past the newest sample.
+     * <p>
+     * The column bounds are whole samples, counted from the end of the preview or from the start of the run that
+     * cleared it. A column therefore keeps the same samples while the window moves.
      *
      * @return the number of columns
      */
@@ -337,7 +355,7 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
             }
 
             double plotWidth = Math.max(1.0, xAxis.getLength());
-            // the scroll by whole device pixels, so the columns keep their place in a device pixel between frames
+            // scrolls by whole device pixels, so a column keeps the same position within a device pixel between frames
             var scene = gc.getCanvas().getScene();
             var window = scene == null ? null : scene.getWindow();
             double scale = window == null ? 1 : window.getRenderScaleX();

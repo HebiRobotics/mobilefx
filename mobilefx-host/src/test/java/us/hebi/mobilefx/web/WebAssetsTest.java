@@ -10,7 +10,8 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The asset origin's files come from the classpath folder, only from inside it, with the type of their extension
+ * The files of the asset origin come from the classpath folder, never from outside of it, and the file extension sets
+ * their type
  *
  * @author Florian Enner
  * @since 22 Nov 2026

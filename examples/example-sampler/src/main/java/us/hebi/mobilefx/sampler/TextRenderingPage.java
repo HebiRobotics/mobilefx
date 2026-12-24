@@ -23,7 +23,7 @@ import java.util.List;
 import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
- * Text at iOS's 13, 17 and 34 pt in three weights, SF's face candidates, scripts and emoji
+ * Text at 13, 17, and 34 pt like on iOS in three weights, candidates for the faces of SF, scripts, and emoji
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -31,9 +31,10 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 @Reachable(resources = "text-rendering.css")
 final class TextRenderingPage {
 
-    // Rows of "Hamburgefonstiv 0123" at 13, 17, and 34, and the l's at 34. Each comes in regular, the theme's semibold
-    // or medium, and bold, black on white in light and white on black in dark. A 34 row runs past the S20's screen.
-    // Below them, for a device check, are the candidate names of SF's Medium and Semibold faces, scripts, and emoji.
+    // Rows of "Hamburgefonstiv 0123" at 13, 17, and 34, and a row of l's at 34. Each one is shown in regular, in the
+    // semibold or medium of the theme, and in bold. The text is black on white in light mode, and white on black in
+    // dark mode. The text rows at 34 are wider than the screen of a Galaxy S20. The candidate names for the Medium and
+    // Semibold faces of SF, the scripts, and the emoji below are for a device check.
     static Region create() {
         var page = new Pane();
         page.getStyleClass().add("text-page");
@@ -156,7 +157,8 @@ final class TextRenderingPage {
             0x1f609, 0x1f60a, 0x1f60b, 0x1f60c, 0x1f60d, 0x1f60e, 0x1f389, 0x1f38a, 0x1f381, 0x1f680, 0x1f681, 0x1f682,
             0x1f683, 0x1f34e, 0x1f34f, 0x1f350, 0x1f351, 0x1f352, 0x1f353, 0x1f436, 0x1f431};
 
-    // names under which an iPhone might know SF Medium or Semibold, since JavaFX's System has only regular and bold
+    // names that may refer to SF Medium or Semibold on an iPhone, because the System font of JavaFX only has regular
+    // and bold
     private static final List<String> SF_CANDIDATES = List.of("System", "System Medium", "System Semibold",
             ".SFUI-Medium", ".SFUI-Semibold", ".SFUIText-Medium", ".SFUIText-Semibold", "SF Pro Text Medium",
             "SF Pro Text Semibold", "SFProText-Medium", "SFProText-Semibold", "SF Pro Display Medium",

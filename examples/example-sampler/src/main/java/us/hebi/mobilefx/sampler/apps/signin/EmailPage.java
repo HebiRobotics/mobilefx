@@ -12,8 +12,8 @@ import us.hebi.mobilefx.controls.TextRole;
 import java.util.regex.Pattern;
 
 /**
- * The first step: a work email prefilled with the demo's, Continue once there is text, and a problem under the field
- * for one that does not look like an address
+ * The first step, which asks for a work email. The field starts with the address of the demo. Continue is enabled once
+ * there is text, and a problem shows below the field if the text does not look like an address.
  */
 public final class EmailPage extends Page {
 
@@ -62,7 +62,7 @@ public final class EmailPage extends Page {
         getShell().push(new CodePage(email.getText().strip(), this::startOver));
     }
 
-    // back from the welcome, which is right above this page, with the demo's email
+    // returns from the welcome page, which is right above this page, and restores the email of the demo
     private void startOver() {
         email.setText(DEMO_EMAIL);
         getShell().back();

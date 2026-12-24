@@ -20,8 +20,9 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Writes the Android projects of an app with every entry of the class path's mobile-metadata.json and of one with none
- * of the conditional ones, which CI compiles with Gradle against the newest platform of the runner's Android SDK
+ * Writes two Android projects, which CI compiles with Gradle against the newest platform in the Android SDK of the
+ * runner. One has every entry of the mobile-metadata.json files on the class path, and the other one has none of the
+ * conditional entries.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -44,8 +45,8 @@ public class AndroidCheckProjectTest {
         assertFalse(Files.exists(main.resolve("java/us/hebi/mobile/bluetooth/android")));
     }
 
-    // The app project in target/android-check/<name>/android and its library module in target/android, which it returns,
-    // with an empty placeholder for the image
+    // Writes the app project to target/android-check/<name>/android with an empty placeholder for the image, and
+    // returns the library module in target/android-check/<name>/target/android
     private static Path writeProject(String name, boolean reached) throws IOException, URISyntaxException {
         Path check = Path.of("target", "android-check", name).toAbsolutePath();
         Path image = check.resolve("target").resolve("AndroidCheck.so");
@@ -93,7 +94,7 @@ public class AndroidCheckProjectTest {
         return entries;
     }
 
-    // The newest platform of $ANDROID_HOME, else the minSdk where there is no Android SDK to compile with anyway
+    // The newest platform in $ANDROID_HOME. Nothing gets compiled without an Android SDK, so the minSdk is enough there
     private static int compileSdk() throws IOException {
         String sdk = System.getenv("ANDROID_HOME");
         if (sdk != null && Files.isDirectory(Path.of(sdk, "platforms"))) {
@@ -106,7 +107,7 @@ public class AndroidCheckProjectTest {
         return Objects.requireNonNull(System.getProperty("mobile.check.minSdk"), "surefire sets mobile.check.minSdk");
     }
 
-    // A fresh project each run, since writeProject keeps an app project's existing files
+    // Every run needs a new project, since MobilePackageFeature.writeProject keeps the existing files of an app project
     private static void delete(Path directory) throws IOException {
         if (Files.exists(directory)) {
             try (var paths = Files.walk(directory)) {

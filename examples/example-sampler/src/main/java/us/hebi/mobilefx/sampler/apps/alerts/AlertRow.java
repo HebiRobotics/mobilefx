@@ -17,8 +17,8 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * An alert's row with its robot's picture and a dot while unread. As in Mail, it swipes to Done from its trailing edge
- * and to Read or Unread from its leading one.
+ * The row of an alert with the picture of the robot, and a dot while the alert is unread. The swipe actions work like
+ * in Mail: Done is at the trailing edge, and Read or Unread is at the leading edge.
  *
  * @author Florian Enner
  * @since 17 Nov 2026

@@ -26,14 +26,15 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongToIntFunction;
 
 /**
- * The system's share sheet for files of the app or a text, and its document and photo pickers,
- * which copy what the user picks into a directory of the app. None needs a permission. On
- * Android the module adds a content provider, through which the receivers of a share read the
- * files. Its authority is the application id plus ".mobile.files".
+ * Opens the share sheet, the document picker, and the photo picker of the system. The share sheet shares files of the
+ * app or a text, and the pickers copy the selected files into a directory of the app. None of them needs a permission.
  * <p>
- * Each method says which thread it calls back on. MobilePlatform's class doc explains how to move a
- * future to another thread. In the background Android has no activity to show anything over, so a
- * share then does nothing and a pick completes empty at once.
+ * On Android the module adds a content provider, and the receivers of a share read the files through this provider. The
+ * authority of the provider is the application id plus ".mobile.files".
+ * <p>
+ * Each method says which thread it calls back on. The Javadoc of MobilePlatform explains how to move a future to
+ * another thread. In the background Android has no activity that could show a sheet or a picker. A share then does
+ * nothing, and a pick immediately completes with an empty list.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -41,21 +42,21 @@ import java.util.function.LongToIntFunction;
 public final class MobileFiles {
 
     /**
-     * @return whether files can be shared and picked. False on Android when the app's manifest
-     * lacks the module's provider, which the generated library's manifest adds, and on the desktop
+     * @return whether files can be shared and picked. False on the desktop, and on Android if the manifest of the app
+     * does not have the content provider of this module. The manifest of the generated library adds the provider
      */
     public static boolean isAvailable() {
         return isAvailable0() != 0;
     }
 
     /**
-     * Shows the system's share sheet over the app, from any thread. Returns at once and does not
-     * report whether the user sent the files anywhere.
+     * Shows the share sheet of the system on top of the app. The method returns immediately and does not report whether
+     * the user sent the files. Can be called from any thread. On Android nothing is shown if the app has no activity in
+     * front.
      *
-     * @param files   existing files. On Android only files in the app's data directory, which holds
-     *                the support, documents, cache, and temp directories of MobilePlatform. Others
-     *                reach no receiver. Nothing is shown there while the app has no activity in front
-     * @param subject for receivers that have one, mail for example, may be empty
+     * @param files   existing files. On Android the receivers can only read files in the data directory of the app,
+     *                which contains the support, documents, cache, and temp directories of MobilePlatform
+     * @param subject for receivers that have a subject, such as mail. May be empty
      */
     public static void shareFiles(List<Path> files, String subject) {
         if (files.isEmpty()) {
@@ -72,10 +73,10 @@ public final class MobileFiles {
     }
 
     /**
-     * Shows the system's share sheet for a text, a link for example, as shareFiles does for files.
-     * Needs no provider on Android.
+     * Shows the share sheet of the system for a text, such as a link. Works like {@link #shareFiles}, but does not need
+     * the content provider on Android.
      *
-     * @param subject for receivers that have one, mail for example, may be empty
+     * @param subject for receivers that have a subject, such as mail. May be empty
      */
     public static void shareText(String text, String subject) {
         Objects.requireNonNull(text, "text");
@@ -86,18 +87,20 @@ public final class MobileFiles {
     }
 
     /**
-     * Shows the system's document picker over the app, from any thread, and copies the documents
-     * the user picks into the directory under their own names. A file of that name is replaced.
-     * Two documents with the same name in one pick are both kept, the second as name-1.txt.
+     * Shows the document picker of the system on top of the app and copies the selected documents into the directory.
+     * Can be called from any thread.
+     * <p>
+     * The copies keep the names of the documents and replace existing files with the same name. If two documents in one
+     * pick have the same name, the second one is stored as name-1.txt.
      *
      * @param directory  an existing directory of the app
-     * @param extensions without the dot and in any case, "hrdf" for example. Documents with
-     *                   another one are not copied, and iOS does not let the user pick them.
-     *                   An empty list accepts any file
-     * @return the copies, completed on the host's main thread and never exceptionally. A document
-     * that could not be copied is left out. Empty on a cancel and when no picker could be shown:
-     * already completed on Android without an activity in front and on the desktop, and completed
-     * later on iOS while another picker is up
+     * @param extensions accepted extensions without the dot, such as "hrdf". The case does not matter.
+     *                   Documents with another extension are not copied, and the picker on iOS grays out files that the
+     *                   system knows to have another type. An empty list accepts any file
+     * @return the copies without the documents that could not be copied. The list is empty if the user canceled or if
+     *         no picker could be shown. Completes on the platform thread, see MobilePlatform and never fails. Already
+     *         completed on the desktop and on Android without an activity in front. If another picker is open on iOS,
+     *         the empty list arrives later
      */
     public static CompletableFuture<List<Path>> pickFiles(Path directory, List<String> extensions) {
         Objects.requireNonNull(directory, "directory");
@@ -115,17 +118,20 @@ public final class MobileFiles {
     }
 
     /**
-     * Shows the system's photo picker over the app, from any thread, and copies the photos the user
-     * picks into the directory as pickFiles does. They keep their names in the library where the
-     * system reports them. iOS passes a HEIC photo as JPEG, since JavaFX cannot read HEIC.
-     * Needs no permission for the photo library.
+     * Shows the photo picker of the system on top of the app and copies the selected photos into the directory like
+     * {@link #pickFiles}. Can be called from any thread. Needs no permission for the photo library.
+     * <p>
+     * The copies keep the names of the photos in the library if the system reports them. iOS converts HEIC photos to
+     * JPEG, since JavaFX cannot read HEIC.
+     * <p>
+     * Android 13 and later have a photo picker, and Android 11 and 12 get one with a system update. Android phones
+     * without one show the document picker for images, where users can select more than maxCount photos if maxCount is
+     * above 1. Only the first maxCount are copied.
      *
      * @param directory an existing directory of the app
-     * @param maxCount  how many photos the user may pick, 1 for a single one. Android's photo picker
-     *                  has a lower limit of its own, MediaStore.getPickImagesMaxLimit. Where Android
-     *                  has no photo picker (before 13 without the system update that adds it), the
-     *                  document picker for images is used instead, and only the first maxCount are copied
-     * @return the copies, completed as in pickFiles
+     * @param maxCount  how many photos the user may pick, at least 1. The photo picker on Android also has an upper
+     *                  limit, see MediaStore.getPickImagesMaxLimit
+     * @return the copies, completed like in {@link #pickFiles}
      */
     public static CompletableFuture<List<Path>> pickPhotos(Path directory, int maxCount) {
         Objects.requireNonNull(directory, "directory");
@@ -155,7 +161,7 @@ public final class MobileFiles {
         final CompletableFuture<List<Path>> result = new CompletableFuture<>();
     }
 
-    // Upcall on the host's main thread, once per copy and before onPickDone
+    // Upcall on the main thread of the host, once per copy and before onPickDone
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPicked(IsolateThread thread, long request, CCharPointer path) {
@@ -165,7 +171,7 @@ public final class MobileFiles {
         }
     }
 
-    // Upcall on the host's main thread, once per pick0 or pickPhotos0 that returned 1
+    // Upcall on the main thread of the host, once per pick0 or pickPhotos0 that returned 1
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPickDone(IsolateThread thread, long request) {

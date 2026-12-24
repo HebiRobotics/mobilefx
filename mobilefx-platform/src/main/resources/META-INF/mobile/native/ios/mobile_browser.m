@@ -1,6 +1,6 @@
-// iOS natives of MobileBrowser, linked into the image: SFSafariViewController, presented on the main
-// thread from the view controller in front, and ASWebAuthenticationSession for the sign-in. Their
-// delegate and handler call back into the image.
+// iOS natives of MobileBrowser, linked into the image. Pages are shown in an SFSafariViewController, which is presented
+// on the main thread from the view controller in front, and the sign-in in an ASWebAuthenticationSession. The delegate
+// and the completion handler call back into the image.
 
 #import <UIKit/UIKit.h>
 #import <SafariServices/SafariServices.h>
@@ -168,7 +168,7 @@ static MobileBrowserSignInPresenter *signInPresenter; // the session only keeps 
 // Main thread, once per request
 static void reportSignInResult(long long request, NSURL *redirect, NSError *error) {
     if (request == shownSignInRequest) {
-        shownSignIn = nil; // the late handler of a cancelled session keeps the next one
+        shownSignIn = nil; // but not for the late handler of a canceled session, which must keep the next one
     }
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
@@ -220,8 +220,8 @@ int mobile_browser_authenticate(const char *url, const char *callbackScheme, lon
     return 1;
 }
 
-// Called by the cancelled future of MobileBrowser.authenticate, from any thread. A cancelled session calls no
-// handler (seen on the iPhone), so the close is reported here. A late handler finds no request
+// Called from any thread when the future of MobileBrowser.authenticate is canceled. A canceled session calls no handler
+// (seen on the iPhone), so the close is reported here. A late handler finds no request
 void mobile_browser_cancel_authentication(long long request) {
     dispatch_async(dispatch_get_main_queue(), ^{
         if (shownSignIn == nil || shownSignInRequest != request) {

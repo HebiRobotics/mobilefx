@@ -7,10 +7,13 @@ import us.hebi.mobilefx.controls.LicensesPage.License;
 import java.util.List;
 
 /**
- * The licenses the sampler adds to the library's, with the copyright lines, notices, and texts shipped in their jars
- * and sources. They cover ChartFX, used by the Module app's chart, and what it brings along, and lottie4j, Jackson,
- * and the animations of the Lottie page. On Android they also cover androidx.webkit of the web view demo and AndroidX
- * Media3 of the video demo.
+ * The licenses that the sampler adds to the ones of the library. The copyright lines, notices, and texts come from the
+ * jars and sources:
+ * <ul>
+ * <li>ChartFX and its dependencies for the Live Charts demo, and HdrHistogram for the latency check
+ * <li>lottie4j, Jackson, and the animations of the Lottie page
+ * <li>androidx.webkit for the web view demo and AndroidX Media3 for the video demo, which are only used on Android
+ * </ul>
  *
  * @author Florian Enner
  * @since 20 Nov 2026

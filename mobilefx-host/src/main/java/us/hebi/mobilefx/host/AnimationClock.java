@@ -13,9 +13,9 @@ import java.util.function.LongSupplier;
 
 /**
  * The clock for JavaFX's animations on Android and iOS. It stops while the app is in the background, so animations
- * continue where they stopped. JavaFX uses System.nanoTime, which would count that time. A finite animation would then
- * end at once, an indefinite Timeline would run the handlers of every missed cycle, and an AnimationTimer would get one
- * very long step.
+ * continue where they stopped. Without this clock JavaFX uses System.nanoTime, which also counts the time in the
+ * background. After the return a finite animation would then end at once, an indefinite Timeline would run the handlers
+ * of every missed cycle, and an AnimationTimer would get one very long step.
  *
  * @author Florian Enner
  * @since 23 Dec 2026

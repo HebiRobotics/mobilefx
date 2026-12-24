@@ -6,14 +6,15 @@ import us.hebi.mobilefx.controls.InputTraits.KeyboardType;
 import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
 
 /**
- * The keys that DesktopKeyboard shows, which tap its type, delete and enter
+ * The keys shown by DesktopKeyboard. A tap on a key calls type, delete, or enter there.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
  */
 interface KeyboardView {
 
-    // the layout of those keys, with iOS's accessory over them, again with another while showing
+    // shows the layout for the keyboard type, with the accessory bar of iOS above it. Also called to switch to another
+    // layout
     void show(KeyboardType keys, ReturnKey returnKey, Capitalization capitalization, boolean accessory);
 
     void hide();
@@ -25,7 +26,7 @@ interface KeyboardView {
     // [scene px] height of the keys without the safe area below. 0 before the first layout, which then calls resized
     double getHeight();
 
-    // whether the keys float at the node, which overlap nothing, as the iPad's popover pads
+    // whether the keys float next to the node and overlap nothing, like the popover pads on the iPad
     boolean isPopover();
 
     // whether the node is part of the keys, e.g. a key or the scrim around a popover

@@ -13,11 +13,12 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 
 /**
- * The endless cycle of the progress skins and of the skeleton's shimmer. It runs while the control is indeterminate
- * or the skeleton shimmers, while visible with its parents, and in a showing window. The progress also runs under
- * reduced motion, as UIKit's do. Material's do as well. Otherwise the skin shows a still frame. A running animation
- * holds its skin, so the animation stops as soon as the control leaves the scene. Out of sight, such as scrolled away,
- * the parts stay where they are until the control shows again.
+ * Runs the endless cycle of the progress skins and of the shimmer of the skeleton. It runs while the control is
+ * indeterminate or the skeleton shimmers, as long as the node and all parents are visible in a showing window.
+ * Otherwise the skin shows a still frame. The progress also runs with reduced motion, as in UIKit and Material.
+ * <p>
+ * A running animation keeps the skin in memory, so the animation stops as soon as the control leaves the scene. If the
+ * control is out of sight, e.g., scrolled away, the parts do not move until it is visible again.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -25,14 +26,14 @@ import javafx.util.Duration;
 final class ProgressLoop {
 
     /**
-     * @param onFrame places the parts, in every pulse while running and when the state changes
+     * @param onFrame places the parts. Called in every pulse while running, and when the state changes.
      */
     ProgressLoop(ProgressIndicator control, Duration cycle, Runnable onFrame) {
         this(control, control.indeterminateProperty(), cycle, onFrame);
     }
 
     /**
-     * @param running in place of a progress indicator's indeterminate state
+     * @param running replaces the indeterminate state of a progress indicator
      */
     ProgressLoop(Node control, ObservableValue<Boolean> running, Duration cycle, Runnable onFrame) {
         this.control = control;
@@ -48,7 +49,7 @@ final class ProgressLoop {
             @Override
             protected void interpolate(double fraction) {
                 ProgressLoop.this.fraction = fraction;
-                // a frame out of sight still repaints the whole scene, 11 ms of the render thread on the S20
+                // a frame out of sight still repaints the whole scene, 11 ms of the render thread on a Galaxy S20
                 if (isInSight()) {
                     onFrame.run();
                 }
@@ -59,12 +60,12 @@ final class ProgressLoop {
         treeVisible = createTreeVisibleBinding(control);
         treeVisible.addListener(update);
         running.addListener(update);
-        // the skin places its parts in its first layout, as it is not done constructing yet
+        // the skin is still being constructed, so it places the parts in the first layout
         playOrStop();
     }
 
     /**
-     * Of the cycle from 0 to 1, only meaningful while running
+     * The position in the cycle from 0 to 1. Only meaningful while running.
      */
     double getFraction() {
         return fraction;
@@ -82,7 +83,7 @@ final class ProgressLoop {
     }
 
     /**
-     * Another cycle from its start, such as for another motion scheme
+     * Changes the duration and restarts the cycle, e.g., for another motion scheme
      */
     void setCycle(Duration cycle) {
         if (!cycle.equals(transition.getCycleDuration())) {
@@ -111,8 +112,8 @@ final class ProgressLoop {
         onFrame.run();
     }
 
-    // Within the scene and every clip above it, such as not scrolled out of a ScrollPane's viewport. In primitives, as
-    // it runs in every pulse.
+    // Whether the control is inside the scene and all clips above it, e.g., not scrolled out of the viewport of a
+    // ScrollPane. This only uses primitives because it runs in every pulse.
     private boolean isInSight() {
         var scene = control.getScene();
         if (scene == null) {
@@ -133,7 +134,7 @@ final class ProgressLoop {
         return intersects(sight, 0, 0, scene.getWidth(), scene.getHeight());
     }
 
-    // the scene's box around the node's bounds as minX, minY, maxX, maxY
+    // the bounds of the node in the scene as minX, minY, maxX, maxY
     private static void toScene(Node node, Bounds bounds, double[] box) {
         var transform = node.getLocalToSceneTransform();
         box[0] = box[1] = Double.POSITIVE_INFINITY;
@@ -150,7 +151,7 @@ final class ProgressLoop {
         }
     }
 
-    // as Bounds.intersects, where edges that touch count
+    // same as Bounds.intersects, where touching edges count
     private static boolean intersects(double[] box, double minX, double minY, double maxX, double maxY) {
         return box[2] >= minX && box[3] >= minY && box[0] <= maxX && box[1] <= maxY;
     }
@@ -169,7 +170,7 @@ final class ProgressLoop {
     private final ObservableValue<Boolean> running;
     private final Runnable onFrame;
     private final Cycle transition;
-    // a change listener, as the fluent binding would not report a second invalidation without a read
+    // these need a change listener, because the fluent binding does not report a second invalidation without a read
     private final ObservableValue<Boolean> showing;
     private final ObservableValue<Boolean> treeVisible;
     private final ChangeListener<Object> update = (obs, old, value) -> update();

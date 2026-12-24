@@ -60,8 +60,9 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * What a screen reader gets of a scene: one element per control in the scene graph's order with JavaFX's own
- * role, text and state, nothing of the skins, nothing hidden or scrolled out of a list, and what a double tap does
+ * What a screen reader gets from a scene: one element per control in the order of the scene graph, with the role, the
+ * text, and the state from JavaFX. The parts of a skin are left out, and so is everything that is hidden or scrolled
+ * out of a list. Also tests what a double tap does.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -150,7 +151,7 @@ public class AccessibleTreeTest {
         assertTrue(elements.stream().noneMatch(element -> element.kind() == Kind.TEXT), "an empty label says nothing");
     }
 
-    // the pages under a pushed one stay in the scene, hidden, and a reader swipes through the shown page only
+    // the pages below the pushed one stay in the scene but are hidden, so a reader only swipes through the shown page
     @Test
     public void nothingOfThePagesUnderThePushedOne() {
         for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -203,7 +204,7 @@ public class AccessibleTreeTest {
         assertTrue(trees.getLast().stream().noneMatch(element -> element.kind() == Kind.NATIVE), "not under the pushed page");
     }
 
-    // as the Maps demo: buttons floating over a map read before the map's own content
+    // buttons that float over a map come before the content of the map, like in the Maps demo
     @Test
     public void nativeViewAfterWhatLiesOverIt() {
         List<Element> elements = onFx(() -> {

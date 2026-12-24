@@ -10,8 +10,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A burst of marker and shape changes reaches the platform as one send per property or shape, none for one that left
- * the map or without a view, and a flush sends at once
+ * A burst of marker and shape changes reaches the platform as one send per marker property or shape. Nothing is sent
+ * without a view or after the marker left the map, and a flush sends immediately.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -193,7 +193,7 @@ public class UnsentWritesTest {
         assertEquals(List.of("shape 1 true false"), sent);
     }
 
-    // a platform that records the sends, the coordinate's latitude, the text or the shape's point count
+    // records what gets sent, with the latitude, the title, or the number of points in the shape
     private static UnsentWrites.Sender record(List<String> sent) {
         return new UnsentWrites.Sender() {
             @Override

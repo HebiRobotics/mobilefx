@@ -12,21 +12,23 @@ import javafx.scene.paint.Paint;
 import javafx.scene.text.Text;
 
 /**
- * iOS's inline prediction in the placeholder's color, as UIKit draws it. The host puts the predicted rest of the word
- * into the control's properties. The skin's text paints that range in the prompt text fill through its own selection
- * range. The skins set that range only for the control's selection, which is empty while there is a prediction. So
- * the highlight, handles, and caret stay as they are.
+ * Draws the inline prediction of iOS in the color of the placeholder, like UIKit does. The host puts the range of the
+ * predicted text into the properties of the control. The painter selects this range in the Text of the skin and fills
+ * it with the prompt text color.
+ * <p>
+ * The skins only set the selection range of the Text for the selection of the control, which is empty while there is a
+ * prediction. So the highlight, the handles, and the caret do not change.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
  */
 final class PredictionPainter {
 
-    // us.hebi.mobilefx.host.ControlText.PREDICTION_PROPERTY, the same
+    // same value as us.hebi.mobilefx.host.ControlText.PREDICTION_PROPERTY
     static final String PREDICTION_PROPERTY = "mobilefx.controls.prediction";
 
     /**
-     * @param selectionFill what the skin binds the text's selection fill to
+     * @param selectionFill the value that the skin binds the selection fill of the text to
      */
     PredictionPainter(TextInputControl control, Text text, ObservableValue<Paint> selectionFill, ObservableValue<Paint> promptFill) {
         this.control = control;
@@ -39,7 +41,7 @@ final class PredictionPainter {
         control.getProperties().addListener(predicted);
         control.selectionProperty().addListener(mirrored);
         control.lengthProperty().addListener(mirrored);
-        // TextFieldSkin sets it when the selection changes, and TextAreaSkin with every layout
+        // TextFieldSkin sets the range when the selection changes, and TextAreaSkin sets it on every layout
         text.selectionEndProperty().addListener(mirrored);
         paint();
     }

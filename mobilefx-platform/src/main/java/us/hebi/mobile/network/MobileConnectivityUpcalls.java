@@ -8,7 +8,8 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.function.CFunctionPointer;
 
 /**
- * Function pointer to MobileConnectivity.onState for mobile_connectivity_start, so only an image that adds a listener has it
+ * Function pointer to MobileConnectivity.onState for mobile_connectivity_start. It is in a separate class, so that only
+ * images that add a listener include it.
  *
  * @author Florian Enner
  * @since 2 Dec 2026

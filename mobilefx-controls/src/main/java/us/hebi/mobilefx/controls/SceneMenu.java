@@ -38,27 +38,29 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 import java.util.List;
 
 /**
- * A menu in the scene, on the menu layer of the {@link MobileRoot} above the control that opens it, in place of the
- * stock ContextMenu's window. On iOS it is UIMenu over its button. On Android it is Material 3's menu below the
- * button, or above it without room. It stays inside the root, the safe area, and above the keyboard, and scrolls
- * where it is taller than that. It follows its control when a page scrolls.
+ * A menu inside the scene instead of in the window of the stock ContextMenu. It is on the menu layer of the
+ * {@link MobileRoot} above the control that opens it. On iOS it lies over the button like UIMenu. On Android it opens
+ * below the button like the menu of Material 3, or above it if there is no room below. The menu stays inside the root,
+ * inside the safe area, and above the keyboard. It scrolls if it is taller than that, and it follows the control when
+ * the page scrolls.
  * <p>
- * A press beside it closes it and goes no further. The exception is a box's list of values in the Android theme,
- * which passes the press on as the exposed dropdown menu does. The menu takes no focus. A ComboBox's list and a
- * DatePicker's calendar show in it in place of rows. So does an app's ContextMenu at a point of a node
+ * A press outside closes the menu and does not reach the page. The exception is the list of values of a box in the
+ * Android theme, which passes the press on like the exposed dropdown menu. The menu does not take the focus. It can
+ * also show the list of a ComboBox, the calendar of a DatePicker, or the ContextMenu of an app at a point of a node
  * ({@link Menus#show}).
  * <p>
- * On iOS a long press on a control lifts it as UIContextMenuInteraction does, with the menu below or above its
- * preview ({@link Menus#setPreview}). Compose's menu has no lift, so on Android the menu opens at the finger. The
- * container's fill and shadow are a node of their own under the rows that renders once per size, so a row that
- * lights up repaints no shadow.
+ * On iOS a long press lifts the control like UIContextMenuInteraction, with the menu below or above the preview
+ * ({@link Menus#setPreview}). The menu in Compose has no lift, so on Android it opens at the finger.
+ * <p>
+ * The fill and the shadow of the container are a separate node behind the rows that renders once per size, so
+ * highlighting a row does not repaint the shadow.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
  */
 final class SceneMenu extends Region implements BackClosable {
 
-    // Menus.show's, also the root's for the ContextMenu of a control
+    // for Menus.show, and for the root with the ContextMenu of a control
     static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY) {
         show(menu, anchor, new Point2D(sceneX, sceneY), false);
     }
@@ -69,8 +71,8 @@ final class SceneMenu extends Region implements BackClosable {
     }
 
     /**
-     * As show, for a long press on the control. On iOS the control is lifted out of the page with the menu at its
-     * preview.
+     * Shows the menu for a long press on the control. On iOS the control lifts out of the page, and the menu is next to
+     * the preview.
      */
     static void showLifted(ContextMenu menu, Control control, double sceneX, double sceneY) {
         show(menu, control, new Point2D(sceneX, sceneY), true);
@@ -90,11 +92,11 @@ final class SceneMenu extends Region implements BackClosable {
             }
             return;
         }
-        // as the stock show
+        // the stock menu does not show without items either
         if (menu.getItems().isEmpty()) {
             return;
         }
-        // its last one fires onHidden before the next onShowing, also on its way out
+        // the previous menu fires onHidden before the next onShowing, even if it is still closing
         if (menu.getProperties().get(SceneMenu.class) instanceof SceneMenu last && last.root != null) {
             last.close();
             last.removeFromLayer();
@@ -110,9 +112,11 @@ final class SceneMenu extends Region implements BackClosable {
     }
 
     /**
-     * @param opener   the control the menu belongs to and is placed at
-     * @param dropDown a box's list of values, at least as wide as the box, instead of a menu of actions
-     * @param onClose  when the menu closes other than through {@link #close}, for the control to follow
+     * @param opener   the control that the menu belongs to and is placed at
+     * @param dropDown whether this is the list of values of a box, which is at least as wide as the box, instead of a
+     *                 menu of actions
+     * @param onClose  called when the menu was closed by {@link #hide}, so the control can leave the showing state as
+     *                 well
      */
     SceneMenu(Region opener, boolean dropDown, Runnable onClose) {
         this(opener, dropDown, onClose, null, null, null);
@@ -126,17 +130,17 @@ final class SceneMenu extends Region implements BackClosable {
         this.at = at;
         this.lift = lift;
         getStyleClass().add("scene-menu");
-        // a press beside the card goes to what is under it, unless the scrim takes it
+        // a press outside the card goes to the node below it, unless the scrim takes it
         setPickOnBounds(false);
         scrim.getStyleClass().add("scrim");
-        // UIKit's "Dismiss popup" over the dimming view, as a screen reader cannot tap outside
+        // UIKit has "Dismiss popup" on the dimming view, because a screen reader can't tap outside
         scrim.setAccessibleRole(AccessibleRole.BUTTON);
         scrim.setAccessibleText(Messages.get("popup.dismiss"));
         scrim.addEventHandler(MouseEvent.MOUSE_PRESSED, event -> {
             event.consume();
             hide();
         });
-        // a finger from the scrim does not scroll the page
+        // a drag that starts on the scrim does not scroll the page
         scrim.addEventHandler(ScrollEvent.ANY, ScrollEvent::consume);
         surface.getStyleClass().add("menu-surface");
         surface.setCache(true);
@@ -155,18 +159,18 @@ final class SceneMenu extends Region implements BackClosable {
         frame.getTransforms().add(scale);
         getChildren().addAll(scrim, frame);
         if (lift != null) {
-            // the scrim dims while the preview lies between it and the rows
+            // makes the scrim dim the page. The preview lies between the scrim and the rows
             pseudoClassStateChanged(LIFTED, true);
             getChildren().add(1, lift.getPreview());
         }
     }
 
     /**
-     * Shows the items on the root's menu layer in place of the menu already on that layer
+     * Shows the items on the menu layer of the root and replaces a menu that is already open
      *
-     * @param selected the index of the item in the middle of a menu that scrolls, -1 for its start
-     * @param over     lies over the opener from the edge of what the theme draws of it, as UIMenu does, instead of
-     *                 below or above it
+     * @param selected the index of the item in the middle of a menu that scrolls, -1 for the start
+     * @param over     whether the menu covers the opener like UIMenu instead of opening below or above it. The menu
+     *                 then starts at the visible edge of the opener, without a transparent margin.
      */
     void show(MobileRoot root, List<? extends MenuItem> items, int selected, boolean over) {
         hideOtherMenus(root);
@@ -176,14 +180,15 @@ final class SceneMenu extends Region implements BackClosable {
     }
 
     /**
-     * Shows a ComboBox's list or a DatePicker's calendar in place of rows, in the container of their stock popup. The
-     * node stays in the menu after the hide until something else takes it, such as the stock popup.
+     * Shows the list of a ComboBox or the calendar of a DatePicker instead of rows, in the container of the stock
+     * popup. The node stays in the menu after it was hidden until something else takes the node, such as the stock
+     * popup.
      */
     void show(MobileRoot root, Region content, boolean over) {
         hideOtherMenus(root);
         this.content = content;
         if (content.getParent() != card) {
-            // the themes' rules for a list and a calendar hang on the stock popup's style class
+            // the theme rules for a list and a calendar depend on the style class of the stock popup
             card.getStyleClass().setAll("combo-box-popup");
             card.getChildren().setAll(content);
             if (content instanceof CalendarView) {
@@ -198,7 +203,7 @@ final class SceneMenu extends Region implements BackClosable {
         for (Node overlay : root.getLayer(MobileRoot.Layer.MENU).copyChildren()) {
             if (overlay instanceof SceneMenu menu && menu != this) {
                 menu.hide();
-                // the page's blur belongs to one lift at a time, also while one goes back
+                // only one lift can blur the page at a time, including a lift that is still going back
                 if (menu.lift != null) {
                     menu.removeFromLayer();
                 }
@@ -214,9 +219,9 @@ final class SceneMenu extends Region implements BackClosable {
         this.over = over;
         showing = true;
         android = MobileTheme.getPlatform().isAndroid();
-        // Android's exposed dropdown menu passes a tap beside it on, and a scrim would take it
+        // the exposed dropdown menu on Android passes a tap outside on, and a scrim would take it
         scrim.setVisible(!(android && dropDown));
-        // placed in the next layout pass, after the opener, well before a finger moves past the slop onto a row
+        // placed in the next layout pass after the opener, which is well before a finger moves past the slop onto a row
         requestLayout();
         if (lift != null) {
             lift.lift(root);
@@ -226,7 +231,7 @@ final class SceneMenu extends Region implements BackClosable {
         opener.localToSceneTransformProperty().addListener(openerMoved);
         opener.layoutBoundsProperty().addListener(openerMoved);
         opener.sceneProperty().addListener(openerMoved);
-        // none for a root that is in no scene yet
+        // null for a root that is not in a scene yet
         filtered = scrim.isVisible() ? null : getScene();
         if (filtered != null) {
             filtered.addEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);
@@ -241,11 +246,11 @@ final class SceneMenu extends Region implements BackClosable {
 
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-        // a screen reader comes to "Dismiss popup" after the rows, as to UIKit's
+        // screen readers reach "Dismiss popup" after the rows, like in UIKit
         if (attribute == AccessibleAttribute.CHILDREN) {
             return FXCollections.observableArrayList(frame, scrim);
         }
-        // the title of Compose's popup window, as a DropdownMenu is one
+        // the title of a popup window in Compose, because a DropdownMenu is one
         Object pane = MobileRoot.queryPaneAttribute(attribute, Messages.get("pane.popup"));
         return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
     }
@@ -260,7 +265,7 @@ final class SceneMenu extends Region implements BackClosable {
     }
 
     /**
-     * Closes it as back, a navigation, and a press beside the menu do
+     * Closes the menu for back, a navigation, or a press outside, and tells the control about it
      */
     @Override
     public void hide() {
@@ -271,7 +276,8 @@ final class SceneMenu extends Region implements BackClosable {
     }
 
     /**
-     * Fades out on Android, shrinks back toward its control on iOS, and leaves the layer
+     * Closes the menu without telling the control. The menu fades out on Android and shrinks back toward the control on
+     * iOS.
      */
     void close() {
         if (!showing) {
@@ -281,7 +287,7 @@ final class SceneMenu extends Region implements BackClosable {
         if (model != null) {
             Event.fireEvent(model, new WindowEvent(model, WindowEvent.WINDOW_HIDING));
         }
-        // what is under a menu that leaves takes the next touch
+        // the nodes below a closing menu already take the next touch
         setMouseTransparent(true);
         opener.localToSceneTransformProperty().removeListener(openerMoved);
         opener.layoutBoundsProperty().removeListener(openerMoved);
@@ -295,10 +301,10 @@ final class SceneMenu extends Region implements BackClosable {
             removeFromLayer();
             return;
         }
-        // with cross-fade it only fades
+        // with cross-fade the menu only fades
         boolean shrinks = !android && !Motion.isCrossFade(this);
         if (lift != null && shrinks) {
-            // the preview springs back into the control's place while the menu shrinks into it
+            // the preview springs back to the place of the control while the menu shrinks into it
             lift.startReturn();
             var spring = new SpringTransition(PRECISION, value -> apply(value, value));
             spring.setValue(frame.getOpacity());
@@ -316,22 +322,22 @@ final class SceneMenu extends Region implements BackClosable {
     }
 
     /**
-     * Lights the row under a finger that went down outside the menu, such as on the button that opened it
+     * Highlights the row below a finger that went down outside the menu, such as on the button that opened it
      *
-     * @param sceneX of the finger, as sceneY
+     * @param sceneX the position of the finger, together with sceneY
      */
     void highlightRowAt(double sceneX, double sceneY) {
         rows.highlightRowAt(sceneX, sceneY);
     }
 
     /**
-     * Chooses the row that such a finger lifts on, like a tap on it
+     * Chooses the row where the finger of {@link #highlightRowAt} lifts, like a tap on the row
      */
     void chooseRowAt(double sceneX, double sceneY) {
         rows.chooseRowAt(sceneX, sceneY);
     }
 
-    // the container with its padding, as large as the stock menu
+    // the container including the padding, as large as the stock menu
     Region getCard() {
         return card;
     }
@@ -464,7 +470,8 @@ final class SceneMenu extends Region implements BackClosable {
 
     private void play(Animation animation, Runnable onFinished) {
         motion = animation;
-        // A scaled menu repaints every row each frame (~15 ms for 26 rows on the S20). A cached one scales a texture.
+        // Without the cache a scaled menu repaints every row in each frame (~15 ms for 26 rows on a Galaxy S20). With
+        // the cache it only scales a texture.
         frame.setCacheHint(CacheHint.SCALE);
         frame.setCache(true);
         if (lift != null) {
@@ -488,7 +495,7 @@ final class SceneMenu extends Region implements BackClosable {
     }
 
     /**
-     * @param size    from the start (0) to the rest (1), may pass it with the spring
+     * @param size    from the start (0) to the rest (1), can go above 1 with the spring
      * @param opacity of the menu
      */
     private void apply(double size, double opacity) {
@@ -526,20 +533,21 @@ final class SceneMenu extends Region implements BackClosable {
         return new BoundingBox(minX, minY, Math.max(0, maxX - minX), Math.max(0, maxY - minY));
     }
 
-    // Over the opener from its far edge toward the middle of the area, as UIMenu. Otherwise below it where the menu
-    // fits, then above where it fits. Compose's menu fits only where it stays 48 px inside the area. Without room it
-    // centers on the top edge of the opener where that fits. Otherwise it lies 48 px in from the edge of the area, on
-    // the side of the opener. A menu taller than the area inside those margins is centered. It scrolls only when it is
-    // taller than the whole area. Other menus lie on the side with more room and scroll there.
+    // UIMenu lies over the opener and extends from the far edge of the opener toward the middle of the area. Other
+    // menus go below the opener if they fit there, and otherwise above it. In Compose a menu only fits if it stays
+    // 48 px inside the area. If it fits on neither side, it is centered on the top edge of the opener. If that does not
+    // fit either, it is 48 px away from the edge of the area on the side of the opener. A menu that is taller than the
+    // area inside these margins is centered in the area, and it only scrolls if it is taller than the whole area. Menus
+    // without the margins use the side with more room and scroll there.
     @Override
     protected void layoutChildren() {
         scrim.resizeRelocate(0, 0, getWidth(), getHeight());
-        // read, so the next move invalidates it again
+        // read the transform, so the next move invalidates it again
         opener.getLocalToSceneTransform();
         if (opener.getScene() != getScene() || getScene() == null) {
             return;
         }
-        // a ContextMenu starts at its point, which moves with its node
+        // a ContextMenu starts at a point that moves with the node
         var box = sceneToLocal(opener.localToScene(at != null ? new BoundingBox(at.getX(), at.getY(), 0, 0) : opener.getLayoutBounds()));
         var drawn = at == null && opener instanceof Region control ? sceneToLocal(opener.localToScene(Skins.getDrawnBounds(control))) : box;
         var area = computeArea();
@@ -547,9 +555,9 @@ final class SceneMenu extends Region implements BackClosable {
         // ComboBox and the calendar have a separate max width.
         double maxWidth = content == null ? card.maxWidth(-1) : card.snappedLeftInset() + content.maxWidth(-1) + card.snappedRightInset();
         double width = Math.max(card.minWidth(-1), Math.min(Math.max(card.prefWidth(-1), dropDown ? box.getWidth() : 0), maxWidth));
-        // inside the area's margins, where a calendar's days shrink
+        // stay inside the margins of the area, where the days of a calendar shrink
         width = Math.min(width, Math.max(0, area.getWidth() - 2 * TextMenu.MARGIN));
-        // a calendar's height may follow its width
+        // the height of a calendar can depend on the width
         double given = card.getContentBias() == null ? -1 : width;
         double height = card.prefHeight(given);
         if (lift != null) {
@@ -570,7 +578,7 @@ final class SceneMenu extends Region implements BackClosable {
         // than the bars.
         double room = over || edge ? area.getHeight() : Math.max(0, down ? below : above);
         height = Math.max(Math.min(height, room), card.minHeight(given));
-        // UIMenu over a control in the trailing half ends at its trailing edge
+        // over a control in the trailing half, UIMenu ends at the trailing edge of the control
         boolean trailing = over && box.getCenterX() > area.getMinX() + area.getWidth() / 2;
         double x = Math.max(area.getMinX() + TextMenu.MARGIN,
                 Math.min(trailing ? box.getMaxX() - width : box.getMinX(), area.getMaxX() - TextMenu.MARGIN - width));
@@ -588,9 +596,10 @@ final class SceneMenu extends Region implements BackClosable {
         place(x, y, width, height, box);
     }
 
-    // Below the lifted preview where the menu fits, otherwise above it. Otherwise on the side with more room, with the
-    // preview moved away from it as far as the area allows, at the preview's edge on its side of the area. The app's
-    // preview moves sideways into the area too, while a picture stays over its control.
+    // The menu goes below the lifted preview if it fits there, and otherwise above it. If it fits on neither side, it
+    // uses the side with more room, and the preview moves away from the menu as far as the area allows. The menu aligns
+    // with the leading edge of the preview in the leading half of the area, and with the trailing edge in the other
+    // half. A preview set by the app also moves sideways into the area, while a picture stays over the control.
     private void placeLifted(Bounds source, Bounds area, double width, double height) {
         var preview = lift.placePreview(source, area.getWidth());
         double shiftX = !lift.isCustom() ? 0
@@ -644,11 +653,11 @@ final class SceneMenu extends Region implements BackClosable {
     private final Node opener;
     private final boolean dropDown;
     private final Runnable onClose;
-    // the ContextMenu whose items show, which gets the events its window would fire, null for a control's own menu
+    // the ContextMenu that provides the items and gets the events of a window, null for the menu of a control
     private final ContextMenu model;
-    // where it starts in the opener's coordinates, null for the opener's bounds
+    // where the menu starts in the coordinates of the opener, null to use the bounds of the opener
     private final Point2D at;
-    // a control's lift out of the page on iOS, null for a menu that opens over the page as it is
+    // lifts the control out of the page on iOS, null for a menu that opens over the unchanged page
     private final ContextMenuLift lift;
     private final Region scrim = new Region() {
         @Override
@@ -663,7 +672,7 @@ final class SceneMenu extends Region implements BackClosable {
     private final Region surface = new Region();
     private final MenuRows rows = new MenuRows(item -> hide(), this::animateHeight);
     private final StackPane card = new StackPane(rows);
-    // what the open and close motion moves
+    // the node that the entrance and exit animations move
     private final Group frame = new Group(surface, card);
     private final Scale scale = new Scale();
     private final InvalidationListener openerMoved = observable -> onOpenerMoved();
@@ -677,23 +686,22 @@ final class SceneMenu extends Region implements BackClosable {
     private boolean over;
     private boolean android;
     private Animation motion;
-    // the card's height after a submenu's rows took the place of the last ones, stepped by the tests
+    // animates the height of the card after the rows changed, stepped by the tests
     Animation resize;
-    // [px] the card's height before, and how far it went toward the rows' own
+    // [px] the previous height of the card, and the progress toward the height of the new rows
     private double resizeFrom;
     private double resizeProgress;
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.createSchemeProperty(this, SCHEME);
 
-    // the style class of a section's caption
+    // the style class for the title of a section
     static final String TITLE = "title";
     private static final PseudoClass LIFTED = PseudoClass.getPseudoClass("lifted");
-    // the key of a control's preview in its properties
     // [px] between the lifted preview and the menu, not measured
     private static final double LIFT_GAP = 8;
-    // Compose's MenuVerticalMargin from the top and bottom of the window's visible frame
+    // MenuVerticalMargin in Compose, from the top and bottom of the visible frame of the window
     private static final double VERTICAL_MARGIN = 48;
     private static final double IOS_FROM = 0.6;
-    // Compose's DropdownMenu (ClosedScaleTarget) on both axes. Views' popup unfolds from half its height.
+    // DropdownMenu in Compose (ClosedScaleTarget) scales both axes. The popup of Views unfolds from half the height.
     private static final double COMPOSE_FROM = 0.8;
     private static final double MATERIAL_FROM = 0.5;
     private static final double PRECISION = 0.002;

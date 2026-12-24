@@ -31,8 +31,8 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 import static us.hebi.mobilefx.sampler.SampleLayouts.createShell;
 
 /**
- * The interactive on-screen keyboard with its Done strip, globe, and held key. Also the checks of a fixed page that
- * pans for the keyboard, and of the focus and keyboard kept through a dialog and tabs.
+ * The interactive on-screen keyboard with the Done strip, the globe, and a held key. The checks cover a fixed page that
+ * moves up for the keyboard, and whether the focus and the keyboard stay when a dialog opens or a tab changes.
  *
  * @author Florian Enner
  * @since 19 Nov 2026

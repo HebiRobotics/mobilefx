@@ -4,7 +4,7 @@ import android.os.Looper;
 import android.view.Choreographer;
 
 /**
- * Sends the display's frames to AndroidVsync in the image while the surface exists
+ * Sends the frames of the display to AndroidVsync in the image while the surface exists
  *
  * @author Florian Enner
  * @since 24 Dec 2026
@@ -19,7 +19,8 @@ final class DalvikVsync {
         setPulsing(false);
     }
 
-    // Without the activity, as AndroidVsync in the image counts on each change also while none exists. Like runOnUiThread
+    // Works without an activity, because AndroidVsync in the image relies on every change being applied, also while no
+    // activity exists. Runs immediately on the main thread and posts otherwise, like runOnUiThread
     private static void setPulsing(final boolean on) {
         Runnable change = new Runnable() {
             @Override

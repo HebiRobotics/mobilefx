@@ -56,19 +56,22 @@ import java.util.ResourceBundle;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * With -Dmobilefx.keyboard the desktop's keyboard comes up for a tap on a field as the phone's does, not for a
- * focus alone, and reports its overlap. Its keys edit the field and fire its action, Next moves on with the keyboard
- * up, Done and hideKeyboard put it down. Over a MobileRoot its keys are an OnScreenKeyboard that types without taking
- * the focus and moves with the root's overlap, on iOS with the accessory's strip over a pad, whose Done puts it down.
- * Its shift follows the capitalization both ways and keeps one the user set, and its held delete stops at the start.
- * Gboard's keys span the safe area across.
- * -Dmobilefx.keyboard.locale gives its keys a language, also as LANG's de_CH, or several that its globe cycles. On an
- * iOS tablet the pads are a popover at the field that overlaps nothing and shrinks away with a tap outside it, the
- * field keeping the focus and a tap on it bringing the docked keys on their numbers page until the focus left, the pad
- * after Escape. Escape and a tap beside the
- * field put the keys down, also a text area's, Escape before it goes back, a tap on its edit menu, its handles or a
- * button does not.
- * Without the flag the desktop has no keyboard.
+ * The on-screen keyboard of the desktop, which -Dmobilefx.keyboard or the kiosk mode turns on. Like the keyboard of a
+ * phone, it comes up for a tap on a field, but not for the focus alone, and it reports its overlap. The keys edit the
+ * field and fire its action. Next moves on with the keyboard up, and Done and hideKeyboard hide it.
+ *
+ * <p>Over a MobileRoot the keys are an OnScreenKeyboard that types without taking the focus and moves with the overlap
+ * of the root. On iOS a pad has an accessory bar on top, and its Done hides the keys. The shift follows the
+ * capitalization in both directions, but keeps a shift that the user set. A held delete goes on at the start of the
+ * text. The keys of Gboard span the width of the safe area. -Dmobilefx.keyboard.locale sets the language of the keys,
+ * also in the form of LANG (de_CH), or several languages that the globe cycles through.
+ *
+ * <p>On an iOS tablet the pads are a popover at the field, which overlaps nothing. A tap outside shrinks it away, and
+ * the field keeps the focus. Another tap on the field then shows the docked keys on their numbers page until the focus
+ * leaves. After Escape it shows the pad again.
+ *
+ * <p>Escape and a tap next to the field hide the keys, also for a text area. Escape does so before it goes back. A tap
+ * on the edit menu, the handles, or a button keeps the keys.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -144,7 +147,7 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // a hardware Enter puts the keys down as the return key does, with the caret's owner
+    // a hardware Enter hides the keys and clears the keyboard owner, like the return key does
     @Test
     public void hardwareEnterHidesTheKeys() throws Exception {
         var field = ControlTextTest.fx(TextField::new);
@@ -202,7 +205,7 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // only the test's jvmKeyboard is told, no keys and no overlap
+    // only the jvmKeyboard of the test is told, so there are no keys and no overlap
     @Test
     public void withoutTheFlagTheDesktopHasNone() throws Exception {
         ControlTextTest.startToolkit();
@@ -268,7 +271,7 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // LANG's form of the tag
+    // the form of the tag in LANG
     @Test
     public void readsTheFlagsLocaleWithAnUnderscore() {
         System.setProperty(DesktopKeyboard.LOCALE_PROPERTY, "de_CH");
@@ -292,7 +295,7 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // the first for the keys, the globe to the next
+    // starts with the first locale, and the globe switches to the next one
     @Test
     public void theGlobeCyclesTheFlagsLocales() throws Exception {
         System.setProperty(DesktopKeyboard.LOCALE_PROPERTY, "de,en");
@@ -316,7 +319,7 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // a kiosk's language over the app's
+    // the language of the flag wins over the one of the app, e.g. in a kiosk
     @Test
     public void theKeysTakeTheLocaleOfTheFlag() throws Exception {
         System.setProperty(DesktopKeyboard.LOCALE_PROPERTY, "de-CH");
@@ -338,7 +341,7 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // the theme's phone, not the desktop's: sentences on iOS, none on Android
+    // the platform of the theme decides, not the desktop: sentences on iOS, none on Android
     @Test
     public void textCapitalizesAsTheThemesPhone() throws Exception {
         var previous = MobileTheme.getPlatform();
@@ -361,7 +364,8 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // the capitalization's shift goes off again after a delete, a shift the user set stays for a tap on the field
+    // a shift from the capitalization goes off again after a delete, but a shift that the user set stays after a tap on
+    // the field
     @Test
     public void theAutomaticShiftFollowsTheTextAndTheUsersStays() throws Exception {
         var field = ControlTextTest.fx(() -> new TextField("Hello."));
@@ -388,8 +392,8 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // the app's edit moves it too, e.g. a chat's send that empties the field, as Gboard and iOS start the next message
-    // shifted
+    // An edit by the app also updates the shift, e.g. if a chat clears the field after sending. Gboard and iOS start
+    // the next message shifted as well
     @Test
     public void theAppsEditMovesTheAutomaticShift() throws Exception {
         var field = ControlTextTest.fx(() -> new TextArea("Hall"));
@@ -410,8 +414,8 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // a single shift stays with its field on both, a caps lock goes along to the next one on iOS only
-    // (iPhone and S20): the next field, starting a sentence, has the shift on but not locked
+    // A single shift stays with its field on both platforms, but only iOS takes a caps lock along to the next field
+    // (iPhone and S20). The next field starts a sentence, so its shift is on, but not locked on Android
     @Test
     public void onlyIosTakesTheCapsLockToANewField() throws Exception {
         var previous = MobileTheme.getPlatform();
@@ -474,8 +478,8 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // held, the root's delete empties the field and goes on at the start, each a back space the field ignores, as the
-    // native editors' delete at the start
+    // A held delete on the root empties the field and goes on at the start. There each repeat is a back space that the
+    // field ignores, like the delete of the native editors
     @Test
     public void theHeldDeleteGoesOnAtTheStart() throws Exception {
         var field = ControlTextTest.fx(() -> new TextField("Ada"));
@@ -528,7 +532,8 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // the node's default accessory over the number pad, 48 higher, its Done as mobilefx_host.m's puts the keys down
+    // the default accessory above the number pad adds 48 to the height, and its Done hides the keys like in
+    // mobilefx_host.m
     @Test
     public void iosAccessoryDoneHidesTheKeys() throws Exception {
         var previous = MobileTheme.getPlatform();
@@ -574,7 +579,7 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // a field in a root nested in the app's, as the Dialogs page's sample sign-in, gets its keys on the app's root
+    // a field in a nested root, like the sample sign-in on the Dialogs page, gets its keys on the root of the app
     @Test
     public void aNestedRootsFieldGetsTheKeysOfTheOutermostRoot() throws Exception {
         var field = ControlTextTest.fx(TextField::new);
@@ -591,7 +596,7 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // from a docked keyboard to the pad and away with a tap outside it, the root never lifted for the pad
+    // from a docked keyboard to the pad, and away with a tap outside it. The pad never lifts the root
     @Test
     public void iosTabletPadsAreAPopoverAtTheField() throws Exception {
         var previous = MobileTheme.getPlatform();
@@ -681,7 +686,7 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // with motion the pad stays in the root while it shrinks into its arrow's tip, then goes
+    // with animations the pad shrinks into the tip of its arrow before it leaves the root
     @Test
     public void iosTabletPadShrinksAwayBeforeItGoes() throws Exception {
         var previous = MobileTheme.getPlatform();
@@ -708,8 +713,7 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // as Android's back, which the app sees only once the keys are down. When the keys go down, the text area keeps the
-    // focus
+    // Like with back on Android, the app only sees Escape once the keys are hidden. The text area keeps the focus
     @Test
     public void escapeHidesTheKeysBeforeTheSheet() throws Exception {
         var page = ControlTextTest.fx(StackPane::new);
@@ -741,7 +745,8 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // a still tap beside a text area, whose Return types a new line, puts its keys down, one on a key does not
+    // A tap without movement next to a text area hides the keys, since Return types a new line there. A tap on a key
+    // does not
     @Test
     public void aTapOutsideATextAreaHidesTheKeys() throws Exception {
         var label = ControlTextTest.fx(() -> new Label("Notes"));
@@ -764,8 +769,8 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // a button or an icon button beside the field keeps its keys and focus on both phones, as a chat's send, whose
-    // icon changes before the click, the background puts them down
+    // A button or an icon button next to the field keeps the keys and the focus on both phones, e.g. the send button of
+    // a chat, which changes its icon before the click. A tap on the background hides the keys
     @Test
     public void aTapOnAButtonKeepsTheKeys() throws Exception {
         var previous = MobileTheme.getPlatform();
@@ -780,7 +785,7 @@ public class DesktopKeyboardTest {
                 ControlTextTest.run(() -> send.setOnAction(event -> { field.clear(); send.setIcon(send.getIcon() == Icons.SEND ? Icons.ADD : Icons.SEND); }));
                 var root = startInRoot(send, label, field, button);
                 try {
-                    // the theme's, whose buttons take no focus
+                    // the stylesheet of the theme, where buttons take no focus
                     ControlTextTest.run(() -> {
                         root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                         root.applyCss();
@@ -790,7 +795,7 @@ public class DesktopKeyboardTest {
                     tap(button);
                     assertTrue(overlap() > 0, platform + " button");
                     assertSame(field, ControlTextTest.fx(() -> root.getScene().getFocusOwner()), platform + " keeps the focus");
-                    // through the scene, whose click goes to the scene once the icon left
+                    // through the scene, because the click goes to the scene once the old icon is gone
                     ControlTextTest.run(() -> FakeTouch.tap(send));
                     waitForRunLater();
                     assertTrue(overlap() > 0, platform + " icon button");
@@ -807,7 +812,8 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // the field's edit menu and handles on the root's layers are no tap beside it
+    // the edit menu and the handles of the field are on the layers of the root, and a tap on them does not count as
+    // next to the field
     @Test
     public void aTapOnTheEditMenuOrAHandleKeepsTheKeys() throws Exception {
         ControlTextTest.startToolkit();
@@ -835,7 +841,8 @@ public class DesktopKeyboardTest {
                 assertEquals("Ada Lovelace", ControlTextTest.fx(field::getSelectedText));
                 assertTrue(overlap() > 0, "an item");
 
-                // the selection's menu on its bar between the items, as the row's that hide it go with the lift, then a handle
+                // First a tap on the bar of the selection menu between the items, because the items that hide the menu
+                // are gone on the release. Then a tap on a handle
                 FxTestToolkit.waitFor(() -> ControlTextTest.fx(() -> root.lookup(".text-menu")) != null);
                 tap(ControlTextTest.fx(() -> root.lookup(".text-menu")));
                 assertTrue(overlap() > 0, "the menu");
@@ -854,8 +861,8 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // a double tap on a word in a scroller keeps the keys, also where iOS's handles come over the word before the
-    // second release, whose click then goes to the root
+    // A double tap on a word in a scroller keeps the keys. On iOS the handles may cover the word before the second
+    // release, and the click then goes to the root
     @Test
     public void aDoubleTapOnAWordKeepsTheKeys() throws Exception {
         ControlTextTest.startToolkit();
@@ -920,7 +927,7 @@ public class DesktopKeyboardTest {
         });
     }
 
-    // a MobileRoot that applies the posted keyboard as HostApplication's, without motion
+    // a MobileRoot that follows the posted keyboard overlap like in HostApplication, without animation
     private MobileRoot startInRoot(Node... fields) throws Exception {
         return startInRoot(300, 400, fields);
     }
@@ -943,10 +950,11 @@ public class DesktopKeyboardTest {
         });
     }
 
-    // the keyboard goes with the focus, before the flag
+    // the keyboard has to hide with the focus before the flag is cleared
     private void stop(Node field) {
         try {
-            // the stock skin restarts the caret's blink when the caret moves, also unfocused, and losing the focus moves it to 0
+            // The stock skin restarts the blinking caret whenever it moves, even without the focus. Losing the focus
+            // moves the caret to 0, so it goes there first
             ControlTextTest.run(() -> {
                 if (field.getScene().getFocusOwner() instanceof TextInputControl owner) {
                     owner.positionCaret(0);
@@ -973,7 +981,7 @@ public class DesktopKeyboardTest {
         tap(node, 1);
     }
 
-    // the clicks'th of quick taps
+    // one tap with the click count, e.g. 2 for the second tap of a double tap
     private static void tap(Node node, int clicks) {
         ControlTextTest.run(() -> {
             var at = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());

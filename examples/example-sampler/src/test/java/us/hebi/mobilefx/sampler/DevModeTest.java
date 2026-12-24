@@ -17,8 +17,8 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler as the store build starts it, without the test pages, the CSS reload and the logs, and the test pages
- * in the tests' dev mode
+ * The store build of the sampler starts without the test pages, the CSS reload, and the logs. The tests run in dev
+ * mode, which has the test pages.
  *
  * @author Florian Enner
  * @since 17 Nov 2026

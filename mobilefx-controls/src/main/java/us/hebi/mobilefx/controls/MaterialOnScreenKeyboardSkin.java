@@ -12,9 +12,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * OnScreenKeyboard as Gboard 18.6 on the S20 with its default settings, in English (US) and German, with other
- * languages as LatinIME's. The letters are in lower case until shifted, the top row has digits as hints, and the
- * enter key's icon follows the return key. Public for the stylesheet, not API.
+ * Draws the {@link OnScreenKeyboard} like Gboard 18.6 with the default settings on a Galaxy S20. English (US) and
+ * German were measured, and other languages mostly use the layouts of LatinIME. The letters are in lower case until
+ * shift is on, the top row shows digits as hints, and the icon of the enter key depends on the return key.
+ * <p>
+ * The class is only public for the stylesheet and is not part of the API.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -31,8 +33,8 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return KeyPage.LETTERS;
     }
 
-    // as TextInput passes the keys to Android: a date on the text keyboard, since Samsung's date keypad has no
-    // separator
+    // The same mapping that TextInput uses for the keyboards on Android. A date uses the text keyboard, because the
+    // date keypad on Samsung phones has no separator.
     @Override
     List<List<Key>> rows(KeyboardType keys, KeyPage page, FormFactor form) {
         return switch (keys) {
@@ -49,8 +51,8 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // [dp] the system keyboards: 360 dp wide in portrait, 726
-    // in landscape beside the navigation bar, the toolbar's strip on top
+    // [dp] The width of the system keyboard is 360 dp in portrait and 726 in landscape beside the navigation bar. The
+    // strip of the toolbar is at the top.
     @Override
     Metrics metrics(KeyboardType keys, FormFactor form) {
         if (form.isTablet()) {
@@ -58,7 +60,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         }
         boolean landscape = form.isLandscape();
         return switch (keys) {
-            // the number row on top, 284 dp in portrait and 232 in landscape
+            // 284 dp in portrait and 232 in landscape, with the number row at the top
             case PASSWORD -> landscape
                     ? new Metrics(43.3, 33.9, 3.3, 6, 0, 10, Double.MAX_VALUE, 4.7)
                     : new Metrics(52, 38, 8, 10, 2, 10, Double.MAX_VALUE, 4.7);
@@ -86,7 +88,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // the check of done measured, the others by the same pill
+    // the check mark for done was measured, the other icons use the same pill
     @Override
     String getReturnIcon(ReturnKey returnKey) {
         return switch (returnKey) {
@@ -98,7 +100,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // Türkçe-Q for Turkish
+    // Turkish uses the Türkçe-Q layout
     @Override
     LetterLayout getLetterLayout(Locale locale) {
         return locale.getLanguage().equals("tr") ? LetterLayout.TURKISH : super.getLetterLayout(locale);
@@ -114,13 +116,13 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return true;
     }
 
-    // [s] measured: the card 307-337 ms after the touch
+    // [s] measured: the card shows 307-337 ms after the touch
     @Override
     double accentHold() {
         return 0.32;
     }
 
-    // full size ~40 ms after its first frame
+    // the card reaches the full size ~40 ms after the first frame
     @Override
     Duration getAccentGrowDuration() {
         return Duration.millis(40);
@@ -142,7 +144,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return list;
     }
 
-    // [s] measured: the first repeat ~430 ms after the touch, then a character each ~53 ms, steady
+    // [s] measured: the first repeat ~430 ms after the touch, then one character every ~53 ms
     @Override
     double getDeleteRepeatDelay() {
         return 0.43;
@@ -167,15 +169,16 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // [dp] e's 7 entries in a 180 x 100 card of 4 and 3, so 40 dp cells (the highlight's circle) with 10 dp
-    // around, ~6 above the key row. At most 5 to a row as German's o of 9 in 5 and 4
-    // unmeasured: other counts at the same cells, landscape and the tablet as portrait
+    // [dp] The 7 entries of e are in a card of 180 x 100 with rows of 4 and 3. So the cells are 40 dp, the size of the
+    // circle of the highlight, with 10 dp around them. The card is ~6 above the key row. A row has at most 5 entries,
+    // e.g., the 9 of the German o are in rows of 5 and 4.
+    // unmeasured: other counts, which use the same cells, and landscape and the tablet, which are the same as portrait
     @Override
     AccentMetrics accentMetrics() {
         return new AccentMetrics(40, 40, 10, 10, 6, 5, false);
     }
 
-    // a letter's digit in its top right corner, a phone pad's letters beside its digit
+    // the digit of a letter is in the top right corner, and the letters of a phone pad are beside the digit
     @Override
     void layoutSub(Key key, Text glyph, Text sub, double width, double height) {
         var bounds = sub.getLayoutBounds();

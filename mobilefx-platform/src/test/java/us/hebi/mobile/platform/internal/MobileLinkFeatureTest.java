@@ -13,7 +13,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The prebuilt archives an entry ships for one os, which native sources go into an entry's archive, and what an image exports
+ * Which prebuilt archives an entry has for an OS, which native sources go into its archive, and what an image exports
  *
  * @author Florian Enner
  * @since 26 Oct 2026

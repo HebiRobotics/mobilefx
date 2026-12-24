@@ -4,11 +4,14 @@ import org.graalvm.nativeimage.hosted.Feature;
 import org.graalvm.nativeimage.hosted.RuntimeSystemProperties;
 
 /**
- * Carries the build's -Dmobile.app.name, -Dmobile.app.languages, -Dmobile.app.appStoreId, and the four
- * -Dmobile.push.firebase.* into the image's system properties, which a -D of native-image does not reach on its own.
- * mobile.app.name sets the name of the support directory on the desktop, mobile.app.languages the language of the
- * texts, mobile.app.appStoreId MobileStore's App Store page, and mobile.push.firebase.* MobilePush's Firebase
- * project on Android.
+ * Copies properties of the build into the system properties of the image, since a -D of native-image does not get there
+ * by itself:
+ * <ul>
+ * <li>-Dmobile.app.name: the name of the support directory on the desktop
+ * <li>-Dmobile.app.languages: the languages of the texts
+ * <li>-Dmobile.app.appStoreId: the App Store page for MobileStore
+ * <li>the four -Dmobile.push.firebase.*: the Firebase project of MobilePush on Android
+ * </ul>
  * <p>
  * Not API. Enabled with --features.
  *
@@ -39,7 +42,7 @@ public class MobileBuildPropertiesFeature implements Feature {
         }
     }
 
-    // MobilePush's Firebase project on Android
+    // the Firebase project for MobilePush on Android
     private static final String[] FIREBASE = {"mobile.push.firebase.applicationId", "mobile.push.firebase.apiKey",
             "mobile.push.firebase.projectId", "mobile.push.firebase.senderId"};
 

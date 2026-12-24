@@ -1,7 +1,8 @@
-// OneTimeCodeField, one set of rules: $box-width by $box-height boxes $gap apart, filled in -color-code-box-bg over the surface inside a
-// $border-width outline in -color-code-box-border, the box the next digit goes into outlined $current-border-width in
-// the accent with the caret in it, all outlines and the problem under them in the danger color while :invalid. The field
-// over the boxes, which takes the typing, is hidden at opacity 0 in every state.
+// OneTimeCodeField, the same rules for both platforms. The boxes are $box-width by $box-height and $gap apart. They
+// have the fill -color-code-box-bg above the surface, and an outline of $border-width in -color-code-box-border. The
+// box for the next digit has an outline of $current-border-width in the accent color and contains the caret. While
+// :invalid, all outlines and the message below them have the error color. The text field above the boxes handles the
+// input and always has an opacity of 0.
 @use "shape";
 @use "type" as *;
 

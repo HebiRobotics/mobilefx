@@ -5,10 +5,12 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.ResourceBundle;
 
 /**
- * The words shown by the controls or read out by a screen reader, in the language of the default locale. The
- * launcher sets that locale to the app's language from -Dmobile.app.languages. Languages the library has no words
- * for get English, see Messages.properties. A native image has them for the locales in -H:IncludeLocales, which lists
- * the app's languages besides the locales it formats for.
+ * The texts that the controls show and that a screen reader reads, in the language of the default locale. The launcher
+ * sets this locale to the language of the app from -Dmobile.app.languages. Languages without a translation use English,
+ * see Messages.properties.
+ * <p>
+ * A native image contains the texts for the locales in -H:IncludeLocales. This option lists the languages of the app,
+ * and the locales that are used for formatting.
  *
  * @author Florian Enner
  * @since 15 Oct 2026

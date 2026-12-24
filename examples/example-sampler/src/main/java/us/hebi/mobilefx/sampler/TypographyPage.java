@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The text styles among the {@link TextRole}s, the largest first. Each one shows its name, and the size and weight of
+ * The text styles of {@link TextRole}, starting with the largest. Each one shows the name, and the size and weight of
  * the text on the current platform. Line height is not modeled.
  *
  * @author Florian Enner

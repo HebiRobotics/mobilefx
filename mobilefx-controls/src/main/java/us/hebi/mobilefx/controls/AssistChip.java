@@ -7,10 +7,12 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * AssistChip as Material 3's outlined assist chip. iOS has no chips, so on iOS it is a plain capsule button. It is a
- * compact suggested action with an icon before the text, such as "Add to calendar" under a message. A Button with the
- * style classes "chip" and "assist". Unlike {@link FilterChip} it has no selection, and a tap runs the action. Without
- * an icon it is Material 3's suggestion chip, which has the same outline and height.
+ * A compact button for a suggested action, such as "Add to calendar" below a message. It has an icon before the text
+ * and the style classes "chip" and "assist". A tap runs the action, and unlike a {@link FilterChip} it can't be
+ * selected.
+ * <p>
+ * Similar to the outlined assist chip of Material 3. Without an icon it is the suggestion chip, which has the same
+ * outline and height. iOS has no chips, so there it is a plain capsule button.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

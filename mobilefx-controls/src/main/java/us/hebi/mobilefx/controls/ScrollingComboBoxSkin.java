@@ -70,10 +70,11 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         return CSS_META_DATA;
     }
 
-    // The box alone for the selected value. For the widest item the stock skin's width, the wider of the box and its
-    // list, with the list's width as it was before it first opened. Until the list first opens, it measures its rows in
-    // the box's style. From then on it measures the visible rows in the popup's style, so the box grew once it had
-    // opened. Also the box as with the widest item in it, which is wider than that item's row.
+    // SELECTED is the width of the box alone with the selected value. WIDEST is the width of the stock skin, which is
+    // the wider of the box and the list. However, the stock width changes when the list opens. Before that, the list
+    // measures the rows in the style of the box, and afterwards it measures the visible rows in the style of the popup,
+    // so the box would grow. This keeps the width of the list from before it first opened. WIDEST also includes the box
+    // with the widest item in it, which is wider than the row of that item.
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double stock = super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
@@ -84,8 +85,8 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         }
         @SuppressWarnings("unchecked")
         var control = (ComboBox<T>) getSkinnable();
-        // the box as ComboBoxBaseSkin measures it. getDisplayNode puts the value back into an editor that the user
-        // is typing in.
+        // Measures the box like ComboBoxBaseSkin. An editable box uses the editor directly, because getDisplayNode puts
+        // the value back into an editor while the user is typing.
         var display = control.isEditable() ? control.getEditor() : getDisplayNode();
         var arrow = arrowButton.getChildrenUnmodifiable().get(0);
         double around = leftInset + arrowButton.snappedLeftInset() + snapSizeX(arrow.prefWidth(-1)) + arrowButton.snappedRightInset() + rightInset;
@@ -93,7 +94,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         if (width.get() == SizingStrategy.SELECTED) {
             return box;
         }
-        // the stock cells show the converter's text, and an app's own may show anything
+        // the stock cells show the text of the converter, but the cells of an app can show anything
         double longestBox = display instanceof ListCell<?> cell && control.getButtonCell() == null && control.getCellFactory() == null
                 ? around + cell.snappedLeftInset() + widest.getWidestTextWidth(cell.getFont(), control.getConverter()) + cell.snappedRightInset()
                 : 0;
@@ -118,8 +119,8 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
 
     @Override
     public void show() {
-        // the stock constructor calls this for a box that is already showing, before the fields here are set. Our
-        // constructor shows it at its end
+        // The stock constructor calls this for a box that is already showing, before the fields here are set. The
+        // constructor of this class shows the list at the end.
         if (motion == null) {
             return;
         }
@@ -129,12 +130,13 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             showInScene(root, list);
             return;
         }
-        // before its first show the list is in the combo's own scene
+        // before it first shows, the list is in the scene of the combo box
         if (list.getScene() != null && list.getScene().getWindow() instanceof PopupWindow popup && popup.isShowing()) {
             return;
         }
         if (shownInScene) {
-            // back from the menu in the scene, as a popup that showed before no longer has the list
+            // The list was in the menu in the scene before, so a popup that has shown earlier no longer contains the
+            // list
             list.setManaged(false);
             if (bridge != null && list.getParent() != bridge) {
                 bridge.getChildren().setAll(list);
@@ -155,8 +157,8 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         super.hide();
     }
 
-    // With a MobileRoot above the box the list shows in the scene, in place of the stock popup's window. It takes no
-    // focus, as in its window. A box that loses the focus hides its list.
+    // Shows the list in the scene instead of the popup window of the stock skin. It takes no focus, the same as in the
+    // window. A box that loses the focus hides the list.
     private void showInScene(MobileRoot root, ListView<?> list) {
         var control = getSkinnable();
         if (sceneMenu == null) {
@@ -166,8 +168,8 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             return;
         }
         shownInScene = true;
-        // Out of the box first, where the stock skin keeps it unmanaged (JDK-8115587): the box and its page are not
-        // laid out for it. The menu sizes it as its child.
+        // Take the list out of the box first, where the stock skin keeps it unmanaged (JDK-8115587). This way the box
+        // and the page are not laid out for the list. The menu sizes the list as a child.
         getChildren().remove(list);
         list.setManaged(true);
         list.setMinHeight(Region.USE_COMPUTED_SIZE);
@@ -191,8 +193,8 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         }
     }
 
-    // The selected item in the middle of the list, as far as its rows go, as in DropDownChoiceBoxSkin's menu. The stock
-    // skin leaves the list where it was, at the top on the first show.
+    // Scrolls the selected item to the middle of the list as far as possible, like the menu of DropDownChoiceBoxSkin.
+    // The stock skin does not scroll the list, so it would be at the top when it first shows.
     private void revealSelected(ListView<?> list) {
         var selection = ((ComboBox<?>) getSkinnable()).getSelectionModel();
         int index = selection == null ? -1 : selection.getSelectedIndex();
@@ -246,7 +248,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         }
     }
 
-    // JDK-8115969, as the stock skin's
+    // JDK-8115969, same as in the stock skin
     private boolean isOnScrollBar(MouseEvent event) {
         for (var node = event.getTarget() instanceof Node target ? target : null; node != null && node != getPopupContent(); node = node.getParent()) {
             if (node instanceof ScrollBar) {
@@ -289,9 +291,9 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     private double closedListWidth;
     // the root of the stock popup, once the list showed in its window
     private Pane bridge;
-    // the menu in the scene, once the list showed there
+    // the menu in the scene, once the list has been shown there
     private SceneMenu sceneMenu;
-    // from then on the list is the menu's or the popup's, never the box's again
+    // from then on the list belongs to the menu or to the popup, never to the box again
     private boolean shownInScene;
     private boolean openAtPress;
     private Point2D start;

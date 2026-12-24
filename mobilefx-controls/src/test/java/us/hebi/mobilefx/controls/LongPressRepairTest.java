@@ -55,10 +55,10 @@ import static com.sun.glass.events.MouseEvent.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A finger held past iOS's long press, with the calls that iOS's glass makes for it: a right press and a menu
- * request while the finger is down and no mouse release when it lifts. The controls act at the lift like after
- * a tap, where it lifts, a drag after the hold stays with the pressed control, as does the touch after it, and
- * the long presses of the text controls and of Android's tooltips keep working.
+ * A finger held past the long press of iOS, with the same calls that glass makes there: a right press and a menu
+ * request while the finger is down, and no mouse release when it lifts. The controls still act at the lift like after a
+ * tap. A drag after the hold and the touch after it stay with the pressed control. The long presses of the text
+ * controls and of the Android tooltips keep working.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -188,8 +188,8 @@ public class LongPressRepairTest {
         });
     }
 
-    // the release is the pressed button's wherever the finger lifts, which then fires only on the button or close to
-    // it: the other one lies beyond UIControl's band
+    // The pressed button gets the release wherever the finger lifts. It only fires on the button or close to it, and
+    // the other button is outside the band of UIControl.
     @FxTest
     public void firesWhereItLifts() throws Exception {
         var fired = new AtomicInteger();
@@ -219,7 +219,7 @@ public class LongPressRepairTest {
         });
     }
 
-    // the scene has no press-drag-release of its own for the touch after one that glass did not release
+    // the scene has no press-drag-release gesture for the next touch if glass did not release the one before
     @FxTest
     public void nextTouchStaysWithItsButton() throws Exception {
         var fired = new AtomicInteger();
@@ -250,7 +250,7 @@ public class LongPressRepairTest {
         });
     }
 
-    // without a long press the scene's targets stand, e.g. after a press whose release went to another window
+    // without a long press the scene keeps the targets, e.g. after a press whose release went to another window
     @FxTest
     public void leavesOtherTouchesAlone() throws Exception {
         var drags = new AtomicInteger();
@@ -261,7 +261,7 @@ public class LongPressRepairTest {
         var other = button(new AtomicInteger());
         var scene = show(MobileOs.IOS, button, other);
         FxTestToolkit.runAndWait(() -> {
-            // a tap first, the stage is the one of the test before, which may have ended in a hold
+            // a tap first, because the stage is the one of the previous test, which may have ended in a hold
             var finger = new Finger(scene);
             finger.down(center(other));
             finger.lift();
@@ -279,7 +279,7 @@ public class LongPressRepairTest {
         });
     }
 
-    // the scene stays without its press-drag-release over a second hold, until the tap's release from glass
+    // the scene has no press-drag-release gesture during a second hold either, until glass sends the release of a tap
     @FxTest
     public void twoHoldsThenATap() throws Exception {
         var fired = new AtomicInteger();
@@ -311,7 +311,7 @@ public class LongPressRepairTest {
             assertFalse(button.isArmed());
             assertFalse(button.isPressed());
 
-            // glass released, so the scene's targets stand again
+            // glass sent a release, so the scene keeps the targets again
             fire(button, MouseEvent.MOUSE_PRESSED);
             fire(other, MouseEvent.MOUSE_DRAGGED);
             assertEquals(3, otherDrags.get(), "left alone after the tap");
@@ -423,8 +423,8 @@ public class LongPressRepairTest {
         });
     }
 
-    // The phone's sequence in a page that scrolls: the knob dragged across, then the finger leaves the switch
-    // upward by more than it went sideways, which the page's scroller takes for a scroll
+    // The same sequence as on a phone, in a page that scrolls. The finger drags the knob across and then leaves the
+    // switch upward, further than it moved sideways. The scroller of the page would take that for a scroll.
     @Test
     public void switchKnobDragInAScrollingPageCommits() throws Exception {
         for (boolean held : new boolean[]{false, true}) {
@@ -468,14 +468,14 @@ public class LongPressRepairTest {
         }
     }
 
-    // a scroll that starts on the switch is the page's
+    // a scroll that starts on the switch belongs to the page
     @Test
     public void scrollFromASwitchLeavesIt() throws Exception {
         var control = FxTestToolkit.runAndWait(Switch::new);
         var scene = showScrolling(control);
         FxTestToolkit.runAndWait(() -> {
             var scroll = (ScrollPane) scene.getRoot();
-            // stands still, so the finger did not rest on the switch
+            // the clock stands still, so the finger did not rest on the switch
             FingerScroller.install(scroll).nanoTime = () -> 0;
             var thumb = control.lookup(".thumb");
             Point2D start = center(thumb);
@@ -491,8 +491,8 @@ public class LongPressRepairTest {
         });
     }
 
-    // UIScrollView leaves a finger that rested 0.10 s on a control to it, by the scroller's clock, which is the
-    // test's. The control then has UIControl's band around it.
+    // After a finger rested on a control for 0.10 s, UIScrollView leaves the touch to the control. The test sets the
+    // clock of the scroller. The control then has the band of UIControl around it.
     @Test
     public void restedButtonInAScrollingPageKeepsTheTouch() throws Exception {
         var fired = new ArrayList<String>();
@@ -546,8 +546,9 @@ public class LongPressRepairTest {
         });
     }
 
-    // UIControl's band: a button shows its press and acts while the finger is within about 70 pt of it, the one
-    // under the finger does not. At once and after glass's long press, whose drags and release LongPressRepair sends on.
+    // The band of UIControl. A button shows its press and acts while the finger is within about 70 pt of it, and the
+    // button under the finger does not. This is tested right after the press and after the long press of glass, where
+    // LongPressRepair sends the drags and the release.
     @FxTest
     public void buttonActsAtALiftInTheBand() throws Exception {
         for (boolean held : new boolean[]{false, true}) {
@@ -600,7 +601,7 @@ public class LongPressRepairTest {
         }
     }
 
-    // a touch that the page's scroller took is not the button's any more, in the band around it either
+    // a touch that the scroller of the page took no longer belongs to the button, not even in the band around it
     @Test
     public void scrollFromAButtonLeavesTheBandOff() throws Exception {
         var fired = new ArrayList<String>();
@@ -608,7 +609,7 @@ public class LongPressRepairTest {
         var scene = showScrolling(controls.toArray(Node[]::new));
         FxTestToolkit.runAndWait(() -> {
             var scroll = (ScrollPane) scene.getRoot();
-            // stands still, so the finger did not rest on the control
+            // the clock stands still, so the finger did not rest on the control
             FingerScroller.install(scroll).nanoTime = () -> 0;
             var finger = new Finger(scene);
             for (ButtonBase control : controls) {
@@ -632,8 +633,8 @@ public class LongPressRepairTest {
         });
     }
 
-    // A row that swipes takes the touch as a scroller does. A stock button in it moves along under the finger, and on
-    // iOS the finger stays in the band around the button wherever the finger goes on.
+    // A row that swipes takes the touch like a scroller. A stock button in the row moves along under the finger, so on
+    // iOS the finger stays in the band around the button wherever it goes.
     @FxTest
     public void swipeFromAButtonInARowFiresNothing() throws Exception {
         for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -642,7 +643,7 @@ public class LongPressRepairTest {
             List<SwipeRow> rows = FxTestToolkit.runAndWait(() -> controls.stream().map(control -> {
                 var row = new SwipeRow(new StackPane(control)).addAction(Icons.CLOSE, "Delete", () -> {
                 }, ActionStyle.DESTRUCTIVE);
-                // stands still, so the finger did not rest on the control
+                // the clock stands still, so the finger did not rest on the control
                 row.nanoTime = () -> 0;
                 return row;
             }).toList());
@@ -679,8 +680,8 @@ public class LongPressRepairTest {
         }
     }
 
-    // The band is the stock buttons': a switch and a segmented control follow the finger in their skins, a
-    // MenuButton has MenuTouch, and a text field takes a tap only
+    // Only the stock buttons have the band. The skins of a switch and a segmented control follow the finger, a
+    // MenuButton has MenuTouch, and a text field only takes a tap.
     @FxTest
     public void bandLeavesTheOtherControlsAlone() throws Exception {
         var fired = new ArrayList<String>();
@@ -732,7 +733,7 @@ public class LongPressRepairTest {
         });
     }
 
-    // the close is a target of its own, the chip that the scene keeps pressed under it stays unarmed
+    // the close icon is a separate target, so the chip stays unarmed even though the scene keeps it pressed
     @FxTest
     public void inputChipCloseLeavesTheChipAlone() throws Exception {
         var closes = new AtomicInteger();
@@ -750,8 +751,9 @@ public class LongPressRepairTest {
         });
     }
 
-    // :released for the CSS pass after a lift that lets go of the press, none for a lift beyond the band or for
-    // colors set by code. A MenuButton's menu takes the touch at the press, the button gets it when the menu goes.
+    // A lift that lets go of the press sets :released for the CSS pass, but a lift beyond the band or a state set by
+    // code does not. The menu of a MenuButton takes the touch at the press, so the button gets :released when the menu
+    // closes.
     @Test
     public void liftGivesTheReleaseFade() throws Exception {
         var controls = FxTestToolkit.runAndWait(() -> {
@@ -805,7 +807,8 @@ public class LongPressRepairTest {
         FxTestToolkit.runAndWait(() -> controls.forEach(control -> assertFalse(isReleased(control), control.getText() + " set by code")));
     }
 
-    // UIButton's configuration set by the action changes at once, without a fade, e.g. a stop that resets
+    // a style that the action sets shows at once without a fade, like the configuration of a UIButton, e.g. a stop
+    // button that resets
     @FxTest
     public void styleSetAtTheLiftChangesAtOnce() throws Exception {
         MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
@@ -850,7 +853,7 @@ public class LongPressRepairTest {
         return fills.get(fills.size() - 1).getFill();
     }
 
-    // a View's press is gone once the finger leaves it
+    // a View on Android loses the press once the finger leaves it
     @FxTest
     public void androidButtonLosesThePressAtItsEdge() throws Exception {
         var fired = new ArrayList<String>();
@@ -871,9 +874,10 @@ public class LongPressRepairTest {
         });
     }
 
-    // A stock button that is still pressed arms again when the finger comes back over it. Steps of nearly half
-    // the control: the finger is on it when the scroll starts, off it at the next step until the content has
-    // followed, and on it again at the lift. Past the top the content stays behind and the finger comes back to it.
+    // A stock button that is still pressed arms again when the finger comes back over it. The steps are nearly half the
+    // height of the control. The finger is on the control when the scroll starts, off it at the next step until the
+    // content has followed, and on it again at the lift. Past the top the content stays behind, and the finger comes
+    // back to it.
     @Test
     public void scrollFromAButtonFiresNothing() throws Exception {
         // the rubber band and the stretch need motion
@@ -899,7 +903,7 @@ public class LongPressRepairTest {
             var scene = showScrolling(platform, controls.toArray(Node[]::new));
             FxTestToolkit.runAndWait(() -> {
                 var scroll = (ScrollPane) scene.getRoot();
-                // stands still, so the finger did not rest on the control
+                // the clock stands still, so the finger did not rest on the control
                 FingerScroller.install(scroll).nanoTime = () -> 0;
                 var finger = new Finger(scene);
                 for (ButtonBase control : controls) {
@@ -947,8 +951,8 @@ public class LongPressRepairTest {
         }
     }
 
-    // the segments are stock toggle buttons: a finger that moved on 50 ms after the press, sooner than UIScrollView
-    // leaves it to the control, scrolls the page and is back over the segment at the lift
+    // The segments are stock toggle buttons. The finger moves on 50 ms after the press, before UIScrollView would leave
+    // it to the control, so it scrolls the page. At the lift it is back over the segment.
     @Test
     public void scrollFromASegmentSelectsNothing() throws Exception {
         for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -987,7 +991,7 @@ public class LongPressRepairTest {
         }
     }
 
-    // the library's own tap, and its long press, which comes before glass's and is no tap
+    // The tap and the long press of the library. The long press comes before the one of glass and is not a tap.
     @FxTest
     public void gesturesTapAtTheLift() throws Exception {
         var taps = new AtomicInteger();
@@ -1016,7 +1020,7 @@ public class LongPressRepairTest {
         });
     }
 
-    // StepperSkin's hold starts over on a press and stops only on a release, on the skin's clock, which is the test's
+    // The hold of StepperSkin starts over on a press and only stops on a release. The test sets the clock of the skin.
     @FxTest
     public void stepperRepeatsUntilTheLift() throws Exception {
         var spinner = FxTestToolkit.runAndWait(() -> new Spinner<Integer>(0, 1_000_000, 0));
@@ -1047,7 +1051,7 @@ public class LongPressRepairTest {
         });
     }
 
-    // the release that glass leaves out after its long press is the tap's, which UIStepper steps on
+    // Glass leaves out the release after a long press. The tap still needs it, because UIStepper steps on the release.
     @FxTest
     public void stepperStepsAtTheLiftOfAHeldTap() throws Exception {
         var spinner = FxTestToolkit.runAndWait(() -> new Spinner<Integer>(0, 10, 3));
@@ -1055,7 +1059,7 @@ public class LongPressRepairTest {
         var finger = FxTestToolkit.runAndWait(() -> new Finger(scene));
         var increment = FxTestToolkit.runAndWait(() -> spinner.lookup(".increment-arrow-button"));
         FxTestToolkit.runAndWait(() -> {
-            // stands still, so the hold has not come to its first step
+            // the clock stands still, so the hold has not reached the first step
             ((StepperSkin<?>) spinner.getSkin()).nanoTime = () -> 0;
             finger.down(center(increment));
             finger.longPress();
@@ -1065,7 +1069,7 @@ public class LongPressRepairTest {
         });
     }
 
-    // TextTouch's own long press comes first, its menu comes up at the lift and takes the click that follows
+    // The long press of TextTouch comes first. The menu opens at the lift and takes the click that follows.
     @FxTest
     public void textLongPressKeepsItsMenu() throws Exception {
         var clicks = new AtomicInteger();
@@ -1076,9 +1080,10 @@ public class LongPressRepairTest {
         var finger = FxTestToolkit.runAndWait(() -> new Finger(scene));
         FxTestToolkit.runAndWait(() -> {
             scene.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> clicks.incrementAndGet());
-            // which its long press makes the scrollers around it let go with
+            // sent by the long press, so that the scrollers around the field let go
             field.addEventHandler(Gestures.CANCELED, event -> longPresses.incrementAndGet());
-            // the finger comes down after the text with the caret on its end, which the hold leaves there with the menu
+            // The finger goes down after the text while the caret is at the end. The hold leaves the caret there and
+            // shows the menu.
             field.requestFocus();
             field.positionCaret(field.getLength());
             finger.down(center(field));
@@ -1164,7 +1169,7 @@ public class LongPressRepairTest {
         });
     }
 
-    // between two controls, so that one lies beyond UIControl's band around the other
+    // between two controls, so that one is outside the UIControl band of the other
     private static Region gap() {
         return FxTestToolkit.runAndWait(() -> {
             var gap = new Region();
@@ -1191,13 +1196,14 @@ public class LongPressRepairTest {
         }
     }
 
-    // [scene px] under the middle of the node's bottom edge
+    // [scene px] below the middle of the bottom edge of the node
     private static Point2D below(Node node, double distance) {
         var bounds = Nodes.getSceneBounds(node);
         return new Point2D(bounds.getCenterX(), bounds.getMaxY() + distance);
     }
 
-    // synthesized, as JavaFX makes them from touch, in the node's middle and straight to it, past the scene's picking
+    // Synthesized like the mouse events that JavaFX makes from touch. The event is in the middle of the node and goes
+    // straight to the node, so the scene does not pick a target.
     private static void fire(Node target, EventType<MouseEvent> type) {
         Point2D at = center(target);
         Event.fireEvent(target, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1,
@@ -1233,7 +1239,7 @@ public class LongPressRepairTest {
         return scene;
     }
 
-    // in a page taller than the window, which the theme's scroller moves, as the sampler's pages
+    // in a page that is taller than the window and scrolls with the scroller of the theme, same as the sampler pages
     private static Scene showScrolling(Node... nodes) throws Exception {
         return showScrolling(MobileOs.IOS, nodes);
     }

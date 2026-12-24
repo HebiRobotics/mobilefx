@@ -24,9 +24,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The bubble goes below, above or beside its anchor with the arrow pointing at it (iOS only), a tap
- * outside, back, a screen reader's dismiss and a navigation close it, at the compact width it is a
- * bottom sheet, also when the width changes while it shows, and content taller than the room scrolls
+ * The bubble opens below, above, or beside its node. On iOS an arrow points at the node. A tap outside, back, the
+ * dismiss action of a screen reader, and a navigation close it. At the compact width it is a bottom sheet, even if the
+ * width changes while it is open. Content taller than the room scrolls.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -38,8 +38,8 @@ public class PopoverTest {
         FxTestToolkit.ensureStarted();
     }
 
-    // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
-    // either.
+    // Shown from a page that has already left. Compose shows nothing if the scope is gone, and UIKit shows nothing for
+    // a view outside of the window.
     @FxTest
     public void nodeInNoSceneShowsNothing() {
         FxTestToolkit.runAndWait(() -> {
@@ -61,7 +61,7 @@ public class PopoverTest {
             shell.getChildren().add(anchors);
             var popover = new Popover(content(240, 200));
 
-            // near the top, below it with the arrow up at the anchor's middle
+            // the anchor is near the top, so the popover is below it with the arrow up at the middle of the anchor
             var top = anchor(anchors, 700, 80);
             popover.show(top);
             layOut(shell);
@@ -103,7 +103,7 @@ public class PopoverTest {
             assertEquals(Side.RIGHT, tall.getArrowSide());
             assertEquals(Nodes.getSceneBounds(right).getMinX() - 13, Nodes.getSceneBounds(tall.getBubble()).getMaxX(), 0.5);
 
-            // an anchor at the corner, the arrow stays off the rounded corner
+            // for a node at the corner, the arrow stays off the rounded corner of the bubble
             var corner = anchor(anchors, 820, 40);
             popover.show(corner);
             layOut(shell);
@@ -314,7 +314,7 @@ public class PopoverTest {
                 double height = sheet.getHeight();
                 assertTrue(height > 200, platform.name());
 
-                // up without motion, on its way out with it
+                // back in the bubble without motion, while the sheet still animates out
                 shell.getScene().getPreferences().setReducedMotion(false);
                 resize(shell, TABLET_WIDTH);
                 assertNotNull(popover.getParent(), platform + " the bubble");
@@ -324,7 +324,7 @@ public class PopoverTest {
         });
     }
 
-    // the frame and its shadow a texture while it grows and shrinks, as SceneMenu's, and nodes at rest
+    // the frame and its shadow are cached as a texture while they grow and shrink, like in SceneMenu, but not at rest
     @FxTest
     public void frameCachedWhileItGrows() throws Exception {
         var popover = FxTestToolkit.runAndWait(() -> {

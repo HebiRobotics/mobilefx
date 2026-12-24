@@ -16,7 +16,7 @@ import java.util.function.BiConsumer;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The keys and the Done bar a node keeps for the host, null for the defaults
+ * The input traits that a node stores for the host, and the focus when the keyboard hides
  *
  * @author Florian Enner
  * @since 24 Oct 2026

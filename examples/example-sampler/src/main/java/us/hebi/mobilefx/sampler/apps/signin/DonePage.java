@@ -9,7 +9,7 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Styles;
 
 /**
- * The last step: a welcome, and Start over back to an empty first step
+ * The last step: a welcome, and a Start over button that goes back to the first step
  */
 final class DonePage extends Page {
 

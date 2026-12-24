@@ -15,8 +15,8 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * EmptyState's factories after UIContentUnavailableConfiguration: loading() with a spinner in the icon's place,
- * search() with the search glyph and the query in the title, and an action under the text
+ * The factories of EmptyState, which follow UIContentUnavailableConfiguration: loading() with a spinner in place of the
+ * icon, search() with the search glyph and the query in the title, and an action under the text
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -37,7 +37,7 @@ public class EmptyStateTest {
             assertNull(state.getIcon());
             assertEquals(Messages.get("empty-state.loading"), state.getTitle());
 
-            // an app that edits it puts an icon in the spinner's place
+            // an icon that the app sets later replaces the spinner
             state.setIcon(Icons.REFRESH);
             assertEquals(3, state.getChildren().size());
             assertFalse(state.getChildren().stream().anyMatch(ProgressIndicator.class::isInstance));
@@ -59,7 +59,7 @@ public class EmptyStateTest {
         });
     }
 
-    // in a short column the title and the text were cut to a line each with an ellipsis
+    // a column that is too short must not cut the title and the text to one line each
     @FxTest
     public void aShortParentKeepsTheWrappedText() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -76,7 +76,7 @@ public class EmptyStateTest {
         });
     }
 
-    // ContentUnavailableView's actions under the description
+    // the actions are under the description, same as in ContentUnavailableView
     @FxTest
     public void actionUnderTheText() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -108,14 +108,14 @@ public class EmptyStateTest {
         });
     }
 
-    // At a larger text size a title wider than the screen takes more lines, centered as the text under it. Long enough
-    // to be wider than both screens in any system font, which is SF on macOS and narrower than Linux's
+    // At a larger text size a wide title wraps and stays centered. The title is long enough to be wider than both
+    // screens with any system font. SF on macOS is narrower than the font on Linux.
     @FxTest
     public void titleWrapsAtALargerTextSize() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxTestToolkit.runAndWait(() -> {
                 var state = new EmptyState(Icons.REFRESH, "Nothing to show yet in this list of saved places", "Nothing to show yet.");
-                // as wide as the iPhone's and the S20's screens
+                // as wide as the screens of the iPhone and the S20
                 var scene = new Scene(state, platform.isIos() ? 393 : 360, 600);
                 scene.setUserAgentStylesheet(FontScaleStylesheet.of(platform, 1.3));
                 state.applyCss();

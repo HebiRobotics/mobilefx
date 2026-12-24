@@ -1,5 +1,5 @@
-// iOS natives of MobilePush, linked into the image: APNs through UIApplication. The token, messages, and taps come
-// from the app delegate and the notification center's delegate in mobile_notification_center.m.
+// iOS natives of MobilePush, linked into the image. They register for APNs with UIApplication. The token, messages,
+// and taps come from the app delegate and from the delegate of the notification center (mobile_notification_center.m).
 
 #import <UIKit/UIKit.h>
 #include "mobile_platform.h"
@@ -18,7 +18,7 @@ static void appendField(NSMutableString *record, NSString *value) {
     }
 }
 
-// A value of the payload as a string: strings as they are, numbers in decimal, and the rest as JSON
+// Converts a value of the payload to a string. Strings stay as they are, numbers are decimal, and the rest is JSON
 static NSString *stringOf(id value) {
     if ([value isKindOfClass:NSString.class]) {
         return value;
@@ -35,7 +35,7 @@ static NSString *stringOf(id value) {
     return [value description];
 }
 
-// MobilePush.decode's record: the alert's title and body, then the keys and values outside aps
+// The record for MobilePush.decode: the title and body of the alert, and then the keys and values outside of aps
 static NSString *recordOf(NSDictionary *userInfo) {
     NSMutableString *record = [NSMutableString string];
     id aps = userInfo[@"aps"];
@@ -58,7 +58,7 @@ static NSString *recordOf(NSDictionary *userInfo) {
     return record;
 }
 
-// The device token as the lowercase hex that APNs takes
+// The device token in lowercase hex, which is the format for APNs
 static NSString *hexOf(NSData *token) {
     const unsigned char *bytes = token.bytes;
     NSMutableString *hex = [NSMutableString stringWithCapacity:token.length * 2];
@@ -68,14 +68,14 @@ static NSString *hexOf(NSData *token) {
     return hex;
 }
 
-// mobile_platform.m's weak definition returns false. MobileFxHost then picks the app delegate with the remote
-// notification methods, and mobilefx_host.m adds them to glass's
+// Replaces the weak definition in mobile_platform.m that returns false. MobileFxHost then picks the app delegate with
+// the remote notification methods, and mobilefx_host.m adds them to the app delegate of glass
 bool mobile_platform_handles_remote_notifications(void) {
     return true;
 }
 
-// Called by MobilePush on any of its threads. The token follows through the upcall of mobile_push_listen, which
-// MobilePush called earlier
+// Called by MobilePush on any of its threads. The token arrives in the upcall of mobile_push_listen, which MobilePush
+// calls before this
 void mobile_push_register_apns(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [UIApplication.sharedApplication registerForRemoteNotifications];
@@ -88,13 +88,13 @@ void mobile_push_unregister(void) {
     });
 }
 
-// The kept messages and taps go to the upcall on the calling thread before this returns, and the later ones and the
-// tokens on the main thread. The upcalls are function pointers into the image, valid for the whole process, so the
-// handlers can keep them. Called once by MobilePush
+// Called once by MobilePush. Kept messages and taps are passed to the upcall on the calling thread before this returns.
+// Later ones and the tokens arrive on the main thread. The upcalls are function pointers into the image. They stay
+// valid for the whole process, so the handlers can keep them
 void mobile_push_listen(OnToken tokenUpcall, OnMessage messageUpcall) {
     id modes = [NSBundle.mainBundle objectForInfoDictionaryKey:@"UIBackgroundModes"];
     if (![modes isKindOfClass:NSArray.class] || ![modes containsObject:@"remote-notification"]) {
-        NSLog(@"mobile-push: the Info.plist's UIBackgroundModes lacks remote-notification, so data messages reach the app only in front");
+        NSLog(@"mobile-push: UIBackgroundModes in the Info.plist does not contain remote-notification, so data messages only reach the app while it is in the foreground");
     }
     mobile_notification_center_listen_registration(^(NSData *token, NSError *error) {
         void *thread = mobile_platform_thread();

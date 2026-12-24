@@ -15,8 +15,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The entries of one META-INF/mobile/mobile-metadata.json. Each lists what a module adds to the host
- * projects and the condition that gates it. Paths are relative to META-INF/mobile/.
+ * The entries of one META-INF/mobile/mobile-metadata.json file. Each entry lists what a module adds to the host
+ * projects, and the condition under which it does so. Paths are relative to META-INF/mobile/.
  *
  * @author Florian Enner
  * @since 30 Nov 2026
@@ -45,9 +45,16 @@ public final class MobileMetadata {
     public static final class Entry {
 
         public final String name;
-        /** Decided at build time. Holds when a declared method or constructor of the type is reachable, since GraalVM marks the enclosing class of every reachable nested type reachable. Null for none */
+        /**
+         * Condition that holds if a declared method or constructor of this type is reachable, null for none. It is
+         * decided at build time. A reachable type is not enough, since GraalVM marks the enclosing class of every
+         * reachable nested type as reachable.
+         */
         public final String typeReached;
-        /** "fully.qualified.Class#methodName" names. Holds when any overload of one is reachable. Empty for none */
+        /**
+         * Condition that holds if any overload of one of these methods is reachable, empty for none. The names have the
+         * form "fully.qualified.Class#methodName".
+         */
         public final List<String> methodReached;
         public final Android android;
         public final Ios ios;

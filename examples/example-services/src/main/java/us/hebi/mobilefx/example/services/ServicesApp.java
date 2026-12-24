@@ -20,8 +20,8 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * A list of pages, one for mobilefx-host and one per OS service module, each with a button per
- * call of the module and a label for what the call did. Android's back and the page's own button
+ * Shows a list of pages, with one page for mobilefx-host and one for each service module. Each page has buttons for the
+ * calls of the module, and a label that shows the result. The back action on Android and the back button on the page
  * return to the list.
  *
  * @author Florian Enner
@@ -29,7 +29,7 @@ import java.util.function.Supplier;
  */
 public class ServicesApp implements MobileApplication {
 
-    // the native image's main class, the host launches it by name
+    // the main class of the native image, which the host launches by name
     public static void main(String[] args) {
         MobileFxLauncher.launch(new ServicesApp(), args);
     }
@@ -62,7 +62,8 @@ public class ServicesApp implements MobileApplication {
             list.getChildren().add(open);
         });
         back.setOnAction(event -> show(list));
-        // hebiservices: URLs, the scheme of the Android manifest and the Partial-Info.plist, also the one of a start
+        // Prints URLs with the hebiservices: scheme, including the one that started the app. The scheme is declared in
+        // the Android manifest and in the Partial-Info.plist.
         MobilePlatform.addUrlOpenListener(url -> System.out.println("services: url " + url), Runnable::run);
         HostPage.addListeners();
         NotificationsPage.addListeners();
@@ -77,7 +78,8 @@ public class ServicesApp implements MobileApplication {
         scroll.setFitToWidth(true);
         root.setContent(scroll);
 
-        // Where a test cannot tap: SERVICES_PRESS=Power,Vibrate in the environment opens the Host page and presses those once
+        // For tests that can't tap. SERVICES_PRESS=Power,Vibrate in the environment opens the Host page and presses
+        // these buttons once.
         String press = System.getenv("SERVICES_PRESS");
         if (press != null) {
             HostPage host = new HostPage();
@@ -100,7 +102,7 @@ public class ServicesApp implements MobileApplication {
     }
 
     private final Map<String, Supplier<Node>> pages = new LinkedHashMap<>();
-    // made in start, main makes the app before JavaFX runs
+    // created in start, because main creates the app before JavaFX runs
     private VBox list;
     private VBox page;
     private Button back;

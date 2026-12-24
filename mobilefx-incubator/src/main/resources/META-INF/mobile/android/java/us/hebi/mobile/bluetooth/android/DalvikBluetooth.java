@@ -29,10 +29,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Android API calls of MobileBluetooth, called by the image through JNI (mobile_bluetooth.c): the adapter's state
- * and its broadcast, which DalvikBleConnection's connections receive as well, and BluetoothLeScanner. The image's calls
- * return at once and run on the Bluetooth thread, where the callbacks of the scan and the broadcast arrive as well, so
- * the state below belongs to the Bluetooth thread.
+ * The Android API calls of MobileBluetooth, called by the image through JNI (mobile_bluetooth.c). This class runs the
+ * scan with BluetoothLeScanner and gets the state of the adapter from a broadcast, which also ends the connections of
+ * DalvikBleConnection.
+ * <p>
+ * The calls of the image return immediately and continue on the Bluetooth thread. The broadcast and the results of the
+ * scan are handled there as well, so the state below belongs to this thread.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -56,7 +58,7 @@ public final class DalvikBluetooth {
         return Build.VERSION.SDK_INT;
     }
 
-    // Reports the current state once registered
+    // Reports the current state as soon as the receiver is registered
     static void watch(Context context) {
         handler.post(() -> {
             watching = true;
@@ -72,7 +74,7 @@ public final class DalvikBluetooth {
         });
     }
 
-    // The comma separated service UUIDs, "" for all. Restarts a running scan
+    // Takes the service UUIDs separated by commas, or "" for all. Restarts a running scan
     static void startScan(Context context, String services) {
         handler.post(() -> {
             stopScan(context, false);
@@ -130,7 +132,7 @@ public final class DalvikBluetooth {
             try {
                 scanner.stopScan(callback);
             } catch (RuntimeException e) {
-                // the adapter is off, and the scan with it
+                // the adapter is off, so the scan has already stopped
             }
             scanner = null;
             callback = null;
@@ -141,13 +143,14 @@ public final class DalvikBluetooth {
         }
     }
 
-    // The scan ended. The image is told after its earlier calls
+    // Reports the end of the scan to the image, after the calls that the image posted earlier
     private static void fail(int failure, String reason) {
         Log.w(TAG, "scan failed: " + reason);
         nativeFailed(failure, reason);
     }
 
-    // The state's broadcast while watching, scanning, or connected, and before Android 12 the location's as well
+    // Listens for the state of the adapter while watching, scanning, or connected. Before Android 12 also for the
+    // location being switched on or off
     static void registerReceiverIfNeeded(Context context) {
         if (registered) {
             return;
@@ -197,7 +200,7 @@ public final class DalvikBluetooth {
         return manager != null && manager.isLocationEnabled();
     }
 
-    // At most one result per device in MIN_GAP_NS, by the result's own time
+    // Reports at most one result per device in MIN_GAP_NS, based on the time of the result
     private static void reportResult(ScanResult result) {
         String id = result.getDevice().getAddress();
         long nanos = result.getTimestampNanos();
@@ -205,7 +208,7 @@ public final class DalvikBluetooth {
         if (result.getRssi() == 127 || before != null && nanos - before < MIN_GAP_NS) { // 127: not available
             return;
         }
-        // addresses nearby change every few minutes, so an open scan keeps finding new ones
+        // nearby devices change their address every few minutes, so an open scan keeps finding new ones
         if (seen.size() >= MAX_SEEN) {
             seen.values().removeIf(time -> nanos - time >= MIN_GAP_NS);
         }
@@ -243,7 +246,7 @@ public final class DalvikBluetooth {
         nativeResult(id, name, result.getRssi(), services.toString(), data.toByteArray(), nanos);
     }
 
-    // Bluetooth thread shared by both classes. Started on first use, never quits
+    // The Bluetooth thread, shared by both classes. It starts on first use and never quits
     static final Handler handler = startThread();
 
     private static Handler startThread() {
@@ -272,7 +275,8 @@ public final class DalvikBluetooth {
             }
         }
 
-        // SCAN_FAILED_SCANNING_TOO_FREQUENTLY is not reported. When scans start too often, Android just delivers no results
+        // Android does not report SCAN_FAILED_SCANNING_TOO_FREQUENTLY. If scans start too often, there are just no
+        // results
         @Override
         public void onScanFailed(int errorCode) {
             handler.post(() -> {
@@ -287,8 +291,8 @@ public final class DalvikBluetooth {
 
     }
 
-    // The Bluetooth thread, only while registered. A scan stops with the adapter, and before Android 12 with the
-    // location too. The connections end as the adapter turns off
+    // Runs on the Bluetooth thread. A scan ends when the adapter turns off, and before Android 12 also when the
+    // location is switched off. The connections already end while the adapter is turning off
     private static final BroadcastReceiver receiver = new BroadcastReceiver() {
 
         @Override
@@ -319,11 +323,11 @@ public final class DalvikBluetooth {
     private DalvikBluetooth() {
     }
 
-    private static boolean watching; // a listener of the adapter's state
+    private static boolean watching; // a listener for the adapter state is set
     private static boolean registered; // the receiver
-    private static BluetoothLeScanner scanner; // the running scan's, null for none
+    private static BluetoothLeScanner scanner; // of the running scan, or null
     private static ScanCallback callback; // of the running scan, or null
-    private static final Map<String, Long> seen = new HashMap<>(); // address to the last result's time, see heard
+    private static final Map<String, Long> seen = new HashMap<>(); // address to last result time, see reportResult
 
     private static final String TAG = "mobile-bluetooth";
     private static final long MIN_GAP_NS = 100_000_000L;
@@ -332,7 +336,7 @@ public final class DalvikBluetooth {
     // MobileBluetooth.AdapterState
     private static final int UNSUPPORTED = 0, OFF = 2, ON = 3;
 
-    // MobileBluetooth's codes of a failed scan
+    // The codes of MobileBluetooth for a failed scan
     private static final int UNSUPPORTED_SCAN = 0, UNAUTHORIZED_SCAN = 1, BLUETOOTH_OFF = 2, LOCATION_OFF = 3, FAILED = 4;
 
 }

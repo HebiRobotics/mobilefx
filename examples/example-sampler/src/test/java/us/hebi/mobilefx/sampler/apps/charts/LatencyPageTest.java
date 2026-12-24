@@ -27,9 +27,9 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests for the Wakeup latency check ({@link LatencyPage}): opens at rest on a preview named so in its title, pauses
- * worker and timer on stop/hide/close, zooms on touch without hijacking page scroll, and passes
- * {@link SlowPaths#assertNone}.
+ * Tests for the Wakeup latency check ({@link LatencyPage}). It opens at rest on a preview, and the chart titles say so.
+ * It pauses the worker and the timer on stop, hide, and close, zooms on touch without scrolling the page, and does not
+ * draw with a slow path ({@link SlowPaths#assertNone}).
  */
 @ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class LatencyPageTest {
@@ -60,7 +60,7 @@ public class LatencyPageTest {
         assertTrue(FxTestToolkit.isIdle(scene), "0 pulses at rest");
     }
 
-    // the preview's invented samples read as measured ones
+    // the made up samples of the preview looked like measured ones
     @FxTest
     public void theTitleNamesThePreviewUntilAStart() throws Exception {
         var page = (LatencyPage) show().getCurrentPage();
@@ -191,7 +191,7 @@ public class LatencyPageTest {
         }
     }
 
-    // the target interval's picker beside the charts was cut off at the right edge
+    // the picker of the target interval beside the charts was cut off at the right edge
     @FxTest
     public void theControlsFitTheWidthInSplitScreen() throws Exception {
         try {
@@ -239,7 +239,7 @@ public class LatencyPageTest {
                     FxTestToolkit.waitForIdle(page.getScopeChart().getScene());
                     snapshots.write("latency-" + MobileTheme.getName() + ".png", page.getScopeChart().getScene().getRoot());
 
-                    // the Pi 5 kiosk's landscape screen
+                    // the landscape screen of the Pi 5 kiosk
                     var widePage = (LatencyPage) show(1536, 864, null).getCurrentPage();
                     var wideScene = widePage.getScopeChart().getScene();
                     FxTestToolkit.waitForIdle(wideScene);

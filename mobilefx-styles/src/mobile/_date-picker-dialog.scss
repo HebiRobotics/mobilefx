@@ -1,9 +1,12 @@
-// DatePickerDialog, Compose Material 3's DatePickerDialog on a phone, one set of rules for both platforms on the
-// SceneDialog's card. From the spec and Compose's DatePickerModalTokens as remembered, not measured: 360 dp wide,
-// about 568 dp tall with the 48 dp rows of the calendar, a header of 120 dp with the supporting title in Label Large
-// 16 dp below its top and 24 dp from its start, the headline in Headline Large 12 dp above its bottom, both in
-// onSurfaceVariant, a 1 dp divider, the month and year row of 56 dp, the date field 10 dp below the divider and 24 dp
-// from the sides, the buttons 8 dp above the bottom and 6 dp from the end.
+// DatePickerDialog is the DatePickerDialog of Compose Material 3 on a phone, with the same rules for both platforms. It
+// uses the card of SceneDialog. The sizes are from the spec and from the DatePickerModalTokens of Compose as
+// remembered, not measured:
+// - The dialog is 360 dp wide and about 568 dp tall, with calendar rows of 48 dp.
+// - The header is 120 dp tall. The supporting title is Label Large, 16 dp below the top and 24 dp from the start. The
+//   headline is Headline Large, 12 dp above the bottom. Both are onSurfaceVariant.
+// - The divider is 1 dp, and the row with the month and year is 56 dp.
+// - The date field is 10 dp below the divider and 24 dp from the sides.
+// - The buttons are 8 dp above the bottom and 6 dp from the end.
 @use "type" as *;
 
 $width: 360px !default;
@@ -12,11 +15,11 @@ $title-padding: 16px 12px 0 24px !default;
 $headline-padding: 0 12px 12px 24px !default;
 $divider-width: 1px !default;
 $month-height: 56px !default;
-// of the calendar, where its own does not fit the dialog
+// the padding of the calendar, null to keep the default one
 $calendar-padding: null !default;
 $input-padding: 10px 24px 0 24px !default;
 $pane-padding: 0 0 8px 0 !default;
-// the buttons' row without AtlantaFX's 2em above it
+// the padding of the button row, without the 2em that AtlantaFX has above it
 $buttons-padding: 0 6px 0 0 !default;
 
 .scene-dialog.date-picker-dialog > .dialog-pane {

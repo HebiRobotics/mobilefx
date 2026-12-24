@@ -4,10 +4,11 @@ import javafx.geometry.Bounds;
 import javafx.scene.control.TextInputControl;
 
 /**
- * A node's text as the software keyboard edits it. The keyboard works on a copy with its
- * predictions, corrections, and compositions, so it has to know the text and the selection and
- * be told of what changes them. JavaFX's text controls have one by themselves. A node with its own
- * text model puts one in its properties under EditableText.class. Offsets count chars. FX thread only.
+ * The text of a node that the software keyboard can edit. The keyboard works on a copy of the text for predictions,
+ * corrections, and compositions, so it needs to know the text, the selection, and any changes to them.
+ * <p>
+ * JavaFX text controls work out of the box. A node with a custom text model needs an implementation in the properties
+ * of the node, with {@code EditableText.class} as the key. All offsets count chars. FX thread only.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -15,7 +16,7 @@ import javafx.scene.control.TextInputControl;
 public interface EditableText {
 
     /**
-     * With the text that is being composed
+     * The complete text, including the text that is still being composed
      */
     String getText();
 
@@ -26,34 +27,36 @@ public interface EditableText {
     void select(int start, int end);
 
     /**
-     * Puts the committed text followed by the composed text in place of that range, with the
-     * caret behind it. Composed text is what the keyboard still works on, usually shown
-     * underlined, and a later call replaces it.
+     * Replaces the range with the committed text followed by the composed text, and puts the caret after it. The
+     * keyboard is still working on the composed text, which is usually shown with an underline and gets replaced by a
+     * later call.
      */
     void replace(int start, int end, String committed, String composed);
 
     /**
-     * iOS's inline prediction, the part of the composed text of the next replace that the keyboard offers
-     * to complete the word with, usually shown like a placeholder. An empty range for none
+     * Sets the range of the inline prediction on iOS, which is usually shown like a placeholder. The range is the part
+     * of the composed text in the next {@code replace} call that the keyboard suggests to complete the word. An empty
+     * range means that there is no prediction.
      */
     default void setPrediction(int start, int end) {
     }
 
     /**
-     * [screen px] where that range is drawn, null if unknown
+     * The bounds [screen px] of the drawn range, or null if they are unknown
      */
     default Bounds getBounds(int start, int end) {
         return null;
     }
 
     /**
-     * @param listener to call after the text or the selection changed by any means, null once the
-     *                 keyboard left
+     * Sets the listener that has to be called after any change of the text or the selection. It is null once the
+     * keyboard is no longer connected.
      */
     void setOnChanged(Runnable listener);
 
     /**
-     * A text control's, for a node that shows one without giving it the focus
+     * Creates the editable text for a text control. This is useful for a node that contains a text control but keeps
+     * the focus itself.
      */
     static EditableText of(TextInputControl control) {
         return new ControlText(control);

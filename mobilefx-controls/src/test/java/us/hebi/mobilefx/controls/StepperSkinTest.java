@@ -27,11 +27,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Spinners have both buttons at the end, disabled at a bound and taken by the minimum target: iOS's are
- * steppers, Android's keep the outlined field. A finger steps them like UIStepper on iOS. On Android it steps them as
- * SpinnerSkin does. Both run on the skin's clock, which is the test's, and leave the focus where it is. They ask for
- * the keys of their values. iOS's keep their preferred width, Android's fill the width, and the value is as wide as its
- * longest bound.
+ * Both spinner buttons are at the end, disabled at a bound, and have the minimum touch target. iOS shows a stepper, and
+ * Android keeps the outlined field. A finger steps like UIStepper on iOS and like SpinnerSkin on Android, without
+ * taking the focus. The spinner asks for the keyboard that fits its values. The spinner keeps its preferred width on
+ * iOS and fills the width on Android. The value is as wide as its longest bound.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -72,7 +71,7 @@ public class StepperSkinTest {
         });
     }
 
-    // the buttons are smaller than a finger's target, which reaches over their top and bottom edges
+    // the buttons are smaller than the target for a finger, which reaches over their top and bottom edges
     @FxTest
     public void buttonsAreTakenByTheMinimumTarget() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -118,7 +117,7 @@ public class StepperSkinTest {
         });
     }
 
-    // a fill with uneven corners is a path that Prism fills every frame, the gray of iOS's buttons is one
+    // Prism fills uneven corners as a path in every frame, so the gray under both iOS buttons is a single fill
     @FxTest
     public void restingFillsHaveEvenCorners() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -142,7 +141,7 @@ public class StepperSkinTest {
         });
     }
 
-    // UIStepper is an accessory beside its value, a Compose form's outlined field fills its width
+    // UIStepper is an accessory beside its value, but the outlined field of a form in Compose fills the width
     @FxTest
     public void prefWidthOnIosFullWidthOnAndroid() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -215,7 +214,7 @@ public class StepperSkinTest {
                 var text = new Text("100 mm");
                 text.setFont(editor.getFont());
                 assertTrue(hundreds.prefWidth(-1) < millimeters.prefWidth(-1), platform + " 0-100 under 0-100 mm");
-                // beside the caret's 1 px on either side
+                // without the 1 px for the caret on either side
                 assertTrue(editor.getWidth() - editor.snappedLeftInset() - 2 - editor.snappedRightInset() >= text.getLayoutBounds().getWidth(),
                         platform + " room for 100 mm");
             }
@@ -241,7 +240,7 @@ public class StepperSkinTest {
         });
     }
 
-    // UIStepper's minus and plus, Material's remove and add
+    // minus and plus as in UIStepper, remove and add as in Material
     @FxTest
     public void glyphsAreMinusAndPlus() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -390,7 +389,8 @@ public class StepperSkinTest {
         });
     }
 
-    // as SpinnerSkin does: a step at the press, then after the spinner's initial delay with its repeat delay
+    // as in SpinnerSkin: a step at the press, the next after the initial delay of the spinner, then one per repeat
+    // delay
     @FxTest
     public void androidStepsAtThePressAndRepeats() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -430,7 +430,7 @@ public class StepperSkinTest {
                 FakeTouch.release(scene, plus.getX(), plus.getY());
                 assertEquals(4, spinner.getValue(), platform.name());
                 assertSame(other, scene.getFocusOwner(), platform + " after the tap");
-                // a mouse's click focuses the spinner as SpinnerSkin does, for its keys
+                // a mouse click focuses the spinner as in SpinnerSkin, so its keys work
                 for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
                     SceneHelper.processMouseEvent(scene, new MouseEvent(type, plus.getX(), plus.getY(), plus.getX(), plus.getY(),
                             MouseButton.PRIMARY, 1, false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false,
@@ -498,7 +498,7 @@ public class StepperSkinTest {
         return scene;
     }
 
-    // the skin's clock, which stands still unless the test moves it
+    // the clock of the skin, which stands still unless the test moves it
     private static long[] clock(Spinner<?> spinner) {
         long[] nanos = {0};
         ((StepperSkin<?>) spinner.getSkin()).nanoTime = () -> nanos[0];
@@ -508,7 +508,7 @@ public class StepperSkinTest {
     /**
      * Plays the pulses of a held button by hand, one every 2 ms of the clock
      *
-     * @return [ms] since the clock's start at which the value changed
+     * @return [ms] since the start of the clock at which the value changed
      */
     private static List<Integer> hold(Spinner<Integer> spinner, long[] nanos, int untilMillis) {
         var steppedAt = new ArrayList<Integer>();

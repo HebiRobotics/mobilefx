@@ -15,11 +15,13 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * ButtonBar's skin for the actions of UIAlertController on iOS 27. Up to two sit side by side and equally wide, with
- * the dismissing one first. Three or more, or two whose titles do not fit beside each other, stack over the bar's
- * width with the dismissing one last and the others as the app added them. ButtonBar picks its order by the desktop
- * OS, which this skin replaces, but an order set by the app stays. The gaps are the theme's, on the grid
- * ("container"). Public for the stylesheet, not API.
+ * Arranges the buttons of a ButtonBar like the actions of UIAlertController on iOS 27. Up to two buttons sit side by
+ * side with equal widths, and the dismissing button comes first. Three or more buttons are stacked over the full width,
+ * with the dismissing one last and the rest in the order the app added them. Two buttons are also stacked if a title
+ * does not fit into half of the width.
+ * <p>
+ * ButtonBar selects an order for the desktop OS, and this skin replaces that order. An order set by the app stays. The
+ * theme sets the gaps on the grid ("container"). Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -40,7 +42,7 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         if (width >= 0) {
             fitSideBySide(width - leftInset - rightInset);
-            // for the width, since at that width a title that wraps takes more lines
+            // the height for this width, because a title that wraps takes more lines
             return topInset + container.prefHeight(width - leftInset - rightInset) + bottomInset;
         }
         return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
@@ -52,7 +54,7 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
         super.layoutChildren(x, y, width, height);
     }
 
-    // Two buttons whose titles do not fit their halves stack, and are rearranged only when that changes
+    // Stacks two buttons if a title does not fit into half of the width, and only rearranges them when that changes
     private void fitSideBySide(double width) {
         var buttons = container.getChildren();
         if (buttons.size() != 2) {

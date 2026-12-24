@@ -11,7 +11,7 @@
 <?import javafx.util.Duration?>
 <?import us.hebi.mobilefx.controls.*?>
 
-<!-- One element per control of the package, as an app's layout declares it, see FxmlTest -->
+<!-- One element per control of the package, as declared in the layout of an app, see FxmlTest -->
 <VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml">
     <MobileRoot fx:id="mobileRoot">
         <Label text="Content"/>

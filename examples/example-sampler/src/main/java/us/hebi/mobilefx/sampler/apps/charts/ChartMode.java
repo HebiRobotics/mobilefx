@@ -10,7 +10,7 @@ import javafx.scene.Node;
 import java.util.List;
 
 /**
- * One mode of the Live Charts: its chart, its controls and its run
+ * A mode of the Live Charts with a chart, controls, and a run that can be started and stopped
  *
  * @author Florian Enner
  * @since 27 Nov 2026
@@ -29,7 +29,7 @@ abstract class ChartMode {
         controls.set(value);
     }
 
-    /** False where the mode cannot be started */
+    /** False if the mode cannot be started */
     ObservableValue<Boolean> canRunProperty() {
         return canRun;
     }
@@ -55,7 +55,7 @@ abstract class ChartMode {
     void onHide() {
     }
 
-    /** Also while it waits to start, as on a permission */
+    /** Also true while the mode waits to start, e.g., for a permission */
     abstract boolean isRunning();
 
     abstract void start();

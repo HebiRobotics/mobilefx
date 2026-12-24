@@ -35,8 +35,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A skin's own -mobile-* properties from a stylesheet, whether the skin came from setSkin or from
- * -fx-skin (Control.getCssMetaData merges the skin's), and the motion of the base class
+ * The -mobile-* properties of a skin from a stylesheet, and the motion of the base class. The skin comes from setSkin
+ * or from -fx-skin. Control.getCssMetaData includes the properties of the skin.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -81,7 +81,8 @@ public class MotionSkinTest {
             var label = new Label("x");
             var scene = new Scene(new StackPane(label));
             scene.getStylesheets().add(stylesheet(".label { -fx-skin: \"" + LengthSkin.class.getName() + "\"; -mobile-test-length: 42px; }"));
-            // the skin comes in the first CSS pass, which reapplies the CSS, so its property only in the next pass
+            // the first CSS pass creates the skin and reapplies the CSS, so the property of the skin is only set in the
+            // next pass
             label.applyCss();
             var skin = assertInstanceOf(LengthSkin.class, label.getSkin());
             assertTrue(label.getCssMetaData().contains(LengthSkin.LENGTH));
@@ -164,7 +165,7 @@ public class MotionSkinTest {
         });
     }
 
-    // e.g. a switch that the Android curve slid on, then a tap in the iOS theme
+    // e.g. a switch that slid with the Android curve and is then tapped in the iOS theme
     @FxTest
     public void springStartsWhereTheCurveLeftTheValue() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -195,8 +196,9 @@ public class MotionSkinTest {
         });
     }
 
-    // Material's springs by -mobile-motion-scheme: a spatial value overshoots with the expressive scheme only, and not
-    // under reduced motion, an effects value never, and the Views scheme keeps the value's own curve, here none
+    // The Material springs by -mobile-motion-scheme. A spatial value only overshoots with the expressive scheme, and
+    // not under reduced motion. An effects value never does. The Views scheme uses the curve of the value, which is
+    // none here.
     @FxTest
     public void androidSchemesPickTheSprings() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -233,7 +235,7 @@ public class MotionSkinTest {
         }
     }
 
-    // the stylesheet change resets the old skin's properties through its metadata
+    // a stylesheet change resets the properties of the old skin through the metadata of that skin
     @FxTest
     public void otherSkinSurvivesAStylesheetChange() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -265,7 +267,7 @@ public class MotionSkinTest {
         return "data:text/css;base64," + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));
     }
 
-    // a value of each kind of Material's springs, without a curve of its own
+    // one value for each kind of Material spring, without a curve for the Views scheme
     private static class SchemeSkin extends MotionSkin<Label> {
 
         SchemeSkin(Label label, double[] farthest) {

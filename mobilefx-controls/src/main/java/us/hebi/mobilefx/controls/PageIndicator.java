@@ -14,11 +14,14 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * PageIndicator as UIPageControl. On Android it is the dots that Compose apps draw under a HorizontalPager. It shows a
- * dot per page with the current one marked. It works for a {@link Carousel} through {@link #setCarousel}, a
- * {@link Pager} through {@link #setPager}, or any other pager through its page count and selected index. A tap beside
- * the current dot moves a page to that side. A finger along the dots moves page by page. A screen reader sees an
- * adjustable "Page 2 of 5".
+ * Shows a dot for each page and marks the current page. It can follow a {@link Carousel} ({@link #setCarousel}), a
+ * {@link Pager} ({@link #setPager}), or anything else with pages by setting the page count and the selected index.
+ * <p>
+ * A tap next to the current dot moves by one page to that side, and a finger that moves along the dots moves page by
+ * page. Screen readers see an adjustable value such as "Page 2 of 5".
+ * <p>
+ * Similar to UIPageControl in UIKit. Compose does not have a component for this, but many apps draw such dots below a
+ * HorizontalPager.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -42,7 +45,7 @@ public class PageIndicator extends Control {
     }
 
     /**
-     * The number of pages, one dot each
+     * The number of pages. Each page gets a dot, up to a maximum number of dots set by the theme.
      */
     public final IntegerProperty pageCountProperty() {
         return pageCount;
@@ -57,7 +60,7 @@ public class PageIndicator extends Control {
     }
 
     /**
-     * The page on screen from 0, changed by a tap or a finger along the dots
+     * The index of the current page, starting at 0. The value changes with a tap or a finger along the dots.
      */
     public final IntegerProperty selectedIndexProperty() {
         return selectedIndex;
@@ -73,8 +76,8 @@ public class PageIndicator extends Control {
 
 
     /**
-     * The carousel whose pages it shows and moves, null for none. Its page count is bound to the carousel's, and its
-     * selected index to the carousel's both ways.
+     * The carousel to control, or null for none. The page count is bound to the page count of the carousel. The
+     * selected index is bound bidirectionally to the selected index of the carousel.
      */
     public final ObjectProperty<Carousel> carouselProperty() {
         return carousel;
@@ -89,7 +92,8 @@ public class PageIndicator extends Control {
     }
 
     /**
-     * The pager whose pages it shows and moves, null for none. Bound as with {@link #carouselProperty()}.
+     * The pager to control, or null for none. The page count is bound to the page count of the pager. The selected
+     * index is bound bidirectionally to the selected index of the pager.
      */
     public final ObjectProperty<Pager> pagerProperty() {
         return pager;
@@ -103,7 +107,7 @@ public class PageIndicator extends Control {
         pager.set(value);
     }
 
-    // in place of the one followed before
+    // replaces the binding to a previous carousel or pager
     private void bindTo(ReadOnlyIntegerProperty count, IntegerProperty current) {
         unbindFrom(followed);
         pageCount.bind(count);
@@ -136,7 +140,7 @@ public class PageIndicator extends Control {
         }
     }
 
-    // a page on, as far as there are pages
+    // moves by a number of pages, but not past the first or the last one
     void step(int pages) {
         if (getPageCount() > 0) {
             setSelectedIndex(Math.max(0, Math.min(getPageCount() - 1, getSelectedIndex() + pages)));

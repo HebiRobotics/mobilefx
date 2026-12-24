@@ -25,8 +25,9 @@ import java.util.zip.ZipOutputStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Ready, playing and buffering follow the native, every end is reported, and the player keeps to the FX thread. It
- * takes URIs with a scheme and a checked copy of the request headers, and sources the natives cannot open are copied into the cache once
+ * Ready, playing, and buffering follow the native player, every end is reported, and the player keeps to the FX thread.
+ * The source has to be a URI with a scheme, and the request headers are checked and copied. Sources that the natives
+ * cannot open are copied into the cache once.
  *
  * @author Florian Enner
  * @since 20 Nov 2026

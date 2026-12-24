@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The controls declared in fxml as an app's layout would, with the attributes and the children they take there
+ * Loads the controls from FXML like the layout of an app, with their attributes and children
  *
  * @author Florian Enner
  * @since 14 Oct 2026
@@ -115,7 +115,7 @@ public class FxmlTest {
             controller.iconButton.executeAccessibleAction(AccessibleAction.FIRE);
             controller.floatingActionButton.fire();
             controller.assistChip.fire();
-            // the close, in the graphic, a child of the chip only once it has a skin
+            // the close button is in the graphic, which is only a child of the chip once it has a skin
             controller.inputChip.getGraphic().lookup(".close").executeAccessibleAction(AccessibleAction.FIRE);
             assertEquals(List.of("refresh", "record", "assist", "close"), controller.actions);
             assertEquals(List.of("icon"), events, "an ActionEvent for a listener besides onAction");
@@ -310,8 +310,9 @@ public class FxmlTest {
         var expected = new TreeSet<String>();
         for (Class<?> control : publicControls()) {
             expected.add(control.getName());
-            // the enums an attribute names, which FXML coerces through their valueOf: the package's, and JavaFX's in a
-            // property of the control's own, e.g. SegmentedControl's SelectionMode
+            // FXML converts attributes to enums with their valueOf method. This includes the enums of the package, and
+            // enums of JavaFX for properties that the control declares itself, such as the SelectionMode of
+            // SegmentedControl.
             for (Method setter : control.getMethods()) {
                 var types = setter.getParameterTypes();
                 if (setter.getName().startsWith("set") && types.length == 1 && types[0].isEnum()
@@ -331,17 +332,19 @@ public class FxmlTest {
         expected.add(ListReorder.class.getName());
         expected.add(Menus.class.getName());
         expected.add(RichTooltip.class.getName()); // <tooltip><RichTooltip title="..."/></tooltip>
-        expected.add(Orientation.class.getName()); // <FloatingToolbar orientation="VERTICAL"/>, a setter of ToolBar's
+        expected.add(Orientation.class.getName()); // <FloatingToolbar orientation="VERTICAL"/>, a setter of ToolBar
         assertEquals(expected, registered);
     }
 
-    // a constructor without arguments or with only named ones, unlike NativeView's, which takes the platform's view
+    // FXML needs a constructor without arguments or with only named ones. NativeView has neither, since it takes the
+    // view of the platform.
     private static boolean fxmlConstructs(Class<?> type) {
         return Arrays.stream(type.getConstructors()).anyMatch(constructor -> Arrays.stream(constructor.getParameterAnnotations())
                 .allMatch(annotations -> Arrays.stream(annotations).anyMatch(NamedArg.class::isInstance)));
     }
 
-    // The public Node classes of the package that a file can declare, found on the class path so that a new one is in
+    // The public Node classes of the package that a file can declare. They are looked up on the class path, so new ones
+    // are included automatically.
     static List<Class<?>> publicControls() throws Exception {
         var controls = new ArrayList<Class<?>>();
         var directory = Path.of(MobileRoot.class.getResource("MobileRoot.class").toURI()).getParent();
@@ -355,7 +358,7 @@ public class FxmlTest {
                 var type = Class.forName(className, false, MobileRoot.class.getClassLoader());
                 if (Modifier.isPublic(type.getModifiers()) && !Modifier.isAbstract(type.getModifiers())
                         && Node.class.isAssignableFrom(type) && fxmlConstructs(type)
-                        // a cell comes from a ListView's cell factory, not from a file, e.g. ListItemCell
+                        // a cell such as ListItemCell comes from the cell factory of a ListView, not from a file
                         && !Cell.class.isAssignableFrom(type)) {
                     controls.add(type);
                 }

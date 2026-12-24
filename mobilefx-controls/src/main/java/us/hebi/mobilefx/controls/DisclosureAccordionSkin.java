@@ -13,10 +13,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Accordion as a column of expandable sections ({@link DisclosureTitledPaneSkin}), each as tall as it is open. So the
- * column grows and shrinks with them inside a scrolling page, while the stock skin fills a fixed height with the open
- * one. Opening a section closes the one that was open, as the stock skin does. The expanded pane tells which.
- * Public for the stylesheet, not API.
+ * Shows an Accordion as a column of expandable sections ({@link DisclosureTitledPaneSkin}). The height follows the
+ * sections, so the column grows and shrinks inside a scrolling page. The stock skin instead fills a fixed height with
+ * the open section.
+ * <p>
+ * Opening a section closes the one that was open, like in the stock skin. The expanded pane of the Accordion is the
+ * open section. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 16 Oct 2026

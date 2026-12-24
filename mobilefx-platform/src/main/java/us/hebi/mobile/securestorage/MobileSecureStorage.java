@@ -20,18 +20,19 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Secure storage for tokens and other small secrets, from any thread: the iOS Keychain, an Android
- * Keystore key, and a plain file on the desktop. The desktop's file is mobile-secure-storage.properties
- * in MobilePlatform's support directory, readable by anyone who can read the user's files. Without
- * mobile.app.name that is the working directory, so keep the file out of version control. The first
- * use logs a warning.
- * <p>
- * On iOS a value is a generic password of the service "mobile-secure-storage". It is readable after the
- * first unlock since a start, never synced or restored onto another device, and it may outlive an
- * uninstall of the app. On Android it is encrypted with AES-GCM under a key of the AndroidKeyStore,
- * alias "mobile-secure-storage", into the private SharedPreferences file of that name. The key never
- * leaves the Keystore and is not part of a backup, so a value restored onto another phone cannot be
- * read and is dropped at its first get.
+ * Stores tokens and other small secrets. All methods can be called from any thread.
+ * <ul>
+ * <li>iOS: the values are in the Keychain, as generic passwords of the service "mobile-secure-storage". They can be
+ * read after the first unlock since the phone started. They are never synced or restored onto another device, and they
+ * may still exist after the app was uninstalled.</li>
+ * <li>Android: the values are in the private SharedPreferences file "mobile-secure-storage", encrypted with AES-GCM.
+ * The key has the same name in the AndroidKeyStore. It never leaves the Keystore and is not part of a backup. A value
+ * that was restored onto another phone can therefore not be read, and the first get removes it.</li>
+ * <li>Desktop: the values are not encrypted, and the first use logs a warning. They are in the file
+ * mobile-secure-storage.properties in the support directory of MobilePlatform, so anyone who can read the files of the
+ * user can read them. Without mobile.app.name the support directory is the working directory, so keep the file out of
+ * version control.</li>
+ * </ul>
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -39,7 +40,7 @@ import java.util.Set;
 public final class MobileSecureStorage {
 
     /**
-     * @return the value as UTF-8, null if there is none
+     * @return the value decoded as UTF-8, or null if there is none
      */
     public static String getString(String key) {
         byte[] value = getBytes(key);
@@ -60,9 +61,9 @@ public final class MobileSecureStorage {
     }
 
     /**
-     * Keeps the value as UTF-8
+     * Stores the value as UTF-8
      *
-     * @throws MobileServiceException of reason FAILED if the system did not keep it
+     * @throws MobileServiceException with the reason FAILED if the system could not store the value
      */
     public static void putString(String key, String value) {
         Objects.requireNonNull(value, "value");
@@ -70,9 +71,9 @@ public final class MobileSecureStorage {
     }
 
     /**
-     * Keeps a copy of the value
+     * Stores a copy of the value
      *
-     * @throws MobileServiceException of reason FAILED if the system did not keep it
+     * @throws MobileServiceException with the reason FAILED if the system could not store the value
      */
     public static void putBytes(String key, byte[] value) {
         Objects.requireNonNull(key, "key");
@@ -103,7 +104,7 @@ public final class MobileSecureStorage {
     }
 
     /**
-     * Removes all of the app's values
+     * Removes all values of the app
      */
     public static void clear() {
         if (isDesktop()) {
@@ -114,7 +115,7 @@ public final class MobileSecureStorage {
     }
 
     /**
-     * @return the keys of the app's values, a copy
+     * @return a copy of the keys of all values
      */
     public static Set<String> getKeys() {
         if (isDesktop()) {
@@ -154,7 +155,7 @@ public final class MobileSecureStorage {
 
     // ================== NATIVE SECTION ==================
 
-    // The value's length, -1 if there is none
+    // The length of the value, -1 if there is none
     private static int get0(CCharPointer key, CCharPointer bytes, int capacity) {
         MobileNatives.requireLinked();
         return -1;

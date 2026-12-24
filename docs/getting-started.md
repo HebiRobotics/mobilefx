@@ -1,39 +1,52 @@
 # Getting started
 
-This page takes you from a checkout of this repository to an app of your own that runs on the desktop, on an Android phone, and on an iPhone. The desktop part takes a few minutes. Each phone part needs its toolchain set up once.
+A MobileFX app runs on the desktop, an Android phone, and an iPhone from the same code. This page takes you from a checkout of this repository to a separate app that runs on all three. The desktop part takes a few minutes. Each phone part needs a toolchain that has to be set up once.
 
-What a machine can do depends on its operating system. On Windows, the app runs on the desktop and builds for Android in a container, but there is no iOS build. Linux x86_64 does the same without the container. An Apple Silicon Mac runs the app on the desktop and builds for iOS. It also builds for Android in the container, which runs x86_64 code through Rosetta.
+What you can build depends on the operating system of your machine:
 
-The steps start from a copy of the smallest app in this repository, renamed to your own names. The first Android and iOS builds then write the Android and Xcode projects for you. [Your own project](your-own-project.md) explains every line of the pom, and [Building](building.md) explains the toolchains.
+- Windows runs the app on the desktop and builds for Android in a container.
+- Linux x86_64 runs the app on the desktop and builds for Android without a container.
+- A Mac with Apple Silicon runs the app on the desktop and builds for iOS. It also builds for Android in the container, which runs x86_64 code through Rosetta.
+
+The steps start with a copy of the smallest app in this repository, which you then rename. The first Android and iOS builds create the Android and Xcode projects for you. [Your own project](your-own-project.md) explains the pom, and [Building](building.md) explains the toolchains.
 
 ## What you need
 
 | To | You need | On |
 |---|---|---|
-| run on the desktop | a JDK 25 or later as `JAVA_HOME` and Maven | Windows, macOS or Linux |
-| build for Android | Oracle GraalVM 25.6 as `JAVA_HOME`, the Android NDK r29 as `ANDROID_NDK_HOME`, an Android SDK with a platform as `ANDROID_HOME` | Linux x86_64, also in WSL |
+| run on the desktop | a JDK 25 or later without JavaFX as `JAVA_HOME`, and Maven | Windows, macOS, or Linux |
+| build for Android | Oracle GraalVM 25.6 as `JAVA_HOME`, the Android NDK r29 as `ANDROID_NDK_HOME`, and an Android SDK with a platform as `ANDROID_HOME` | Linux x86_64, also in WSL |
 | build for Android in a container | Docker | Windows or macOS |
-| install on an Android phone | Android Studio or the Gradle wrapper, `adb`, a phone with arm64 and Android 9 or later | any |
-| build for iOS | Oracle GraalVM 25.6 as `JAVA_HOME`, Xcode 26 or later | a Mac with Apple Silicon |
-| install on an iPhone | an Apple developer team in Xcode, iOS 15 or later | the same Mac |
+| install on an Android phone | Android Studio or the Gradle wrapper, `adb`, and a phone with arm64 and Android 9 or later | any |
+| build for iOS | Oracle GraalVM 25.6 as `JAVA_HOME`, and Xcode 26 or later | a Mac with Apple Silicon |
+| install on an iPhone | an Apple developer team in Xcode, and iOS 15 or later on the phone | the same Mac |
 
-Oracle GraalVM 25.6 is the release `25.6.5.1`, and its archives are named `graalvm-jdk-25i6-25.0.5.1`. The phone images need exactly this release because the JDK parts they link were built for it. The archives for [Linux x86_64](https://gds.oracle.com/download/graal/25i6/archive/graalvm-jdk-25i6-25.0.5.1_linux-x64_bin.tar.gz) and [macOS on Apple Silicon](https://gds.oracle.com/download/graal/25i6/archive/graalvm-jdk-25i6-25.0.5.1_macos-aarch64_bin.tar.gz) are available under the GraalVM Free Terms and Conditions. Windows needs neither, because its Android build runs in the container, which downloads its own copy. The NDK comes from the SDK manager with `sdkmanager "ndk;29.0.14206865"`.
+**The JDK must not contain JavaFX**, so use one such as Temurin or a regular Zulu instead of Zulu FX or Liberica Full ([Troubleshooting](troubleshooting.md#on-the-desktop) has the errors that show up otherwise).
 
-A JDK that bundles JavaFX, such as Zulu FX or Liberica Full, puts its own JavaFX ahead of the app's. The app then logs CSS errors, and its tests fail.
+**Oracle GraalVM 25.6** is the release `25.6.5.1`, and the archives are named `graalvm-jdk-25i6-25.0.5.1`. The native images for the phones (the app compiled ahead of time into a library) need exactly this release, because the linked JDK parts were built for it. The archives are available under the GraalVM Free Terms and Conditions:
 
-The exact versions that belong together are the properties at the top of `examples/example-hellofx/pom.xml`, as [Your own project](your-own-project.md) explains.
+- [Linux x86_64](https://gds.oracle.com/download/graal/25i6/archive/graalvm-jdk-25i6-25.0.5.1_linux-x64_bin.tar.gz)
+- [macOS on Apple Silicon](https://gds.oracle.com/download/graal/25i6/archive/graalvm-jdk-25i6-25.0.5.1_macos-aarch64_bin.tar.gz)
+
+Windows does not need GraalVM, because the Android build runs in a container that downloads a separate copy.
+
+**The Android NDK** can be installed with the SDK manager: `sdkmanager "ndk;29.0.14206865"`.
+
+All versions that belong together are listed as properties at the top of `examples/example-hellofx/pom.xml`, as described in [Your own project](your-own-project.md).
 
 <!-- Not on Maven Central until the 0.1 release: before it these artifacts resolve only after mvn install in a checkout of this repository. The Android container reads its own volume and does not see them, so they go into it as well, from the checkout: docker run --rm -v "${PWD}:/src:ro" -v mobilefx-m2:/root/.m2 mobilefx-android sh -c "cp -r /src /tmp/src && cd /tmp/src && mvn install -DskipTests" -->
 
 ## 1. Create the project
 
-Clone this repository, copy its `examples/example-hellofx` to a `myapp/` directory outside of the checkout, and make it yours:
+Clone this repository, copy `examples/example-hellofx` to a `myapp/` directory outside of the checkout, and rename it:
 
-- Delete `android/`, `ios/`, `target/`, and `README.md`. The first Android and iOS builds write `android/` and `ios/` again under the app's names.
-- In `pom.xml`, change the project's own `groupId` and `artifactId` at the top, for example to `com.example` and `myapp`. Leave those of the dependencies, such as `mobilefx-host`, as they are. Also change `name` and `description`, set `app.name` to `MyApp`, and set `app.mainClass` to `com.example.myapp.MyApp`.
-- Move `HelloFx.java` to `src/main/java/com/example/myapp/MyApp.java` and `HelloFxTest.java` to `src/test/java/com/example/myapp/MyAppTest.java`. Then change their packages, and replace `HelloFx` with `MyApp` in both files.
+- Delete `android/`, `ios/`, `target/`, and `README.md`. The first Android and iOS builds create `android/` and `ios/` again with the names of the new app.
+- In `pom.xml`, change the `groupId` and `artifactId` of the project at the top, for example to `com.example` and `myapp`. Do not change the ones of the dependencies, such as `mobilefx-host`. Also change `name` and `description`, set `app.name` to `MyApp`, and set `app.mainClass` to `com.example.myapp.MyApp`.
+- Move `HelloFx.java` to `src/main/java/com/example/myapp/MyApp.java` and `HelloFxTest.java` to `src/test/java/com/example/myapp/MyAppTest.java`. Then change the packages, and replace `HelloFx` with `MyApp` in both files.
 
-That leaves:
+Most of the pom consists of profiles for the phone and desktop images. You can ignore them until step 3.
+
+The directory should then contain the following files:
 
 ```
 myapp/
@@ -45,9 +58,9 @@ myapp/
     .github/workflows/build.yml
 ```
 
-[Your own project](your-own-project.md) explains the pom and its builds. On GitHub, `build.yml` compiles the app and builds an Android debug apk and an iOS simulator app with the commands from the next steps. This works once `android/` and `ios/` are committed.
+[Your own project](your-own-project.md) explains the pom and the builds. On GitHub, `build.yml` compiles the app and builds an Android debug apk and an iOS simulator app with the commands from the next steps. This works once `android/` and `ios/` are committed.
 
-`MyApp.java` shows a counter on a page inside a _Shell_, with a reset item in the menu of its app bar:
+`MyApp.java` shows a counter on a page inside a _Shell_. The menu of the app bar has an item to reset the counter:
 
 ```java
 package com.example.myapp;
@@ -90,29 +103,35 @@ public class MyApp implements MobileApplication {
 }
 ```
 
-`MyAppTest.java` taps the button and the reset item on the desktop JVM, as [Testing an app](testing.md) describes. It also writes a snapshot of the app with its menu open to `target/snapshots`. You run it with `mvn test`.
+A _Page_ adds no padding around the content. This example centers the content. Otherwise a plain _Button_ would start at the left edge of the screen, so a layout typically needs a padding (see [Padding and scrolling](../mobilefx-controls/docs/controls/navigation.md#padding-and-scrolling)). Rows in a _ListGroup_ already have the right insets.
+
+`MyAppTest.java` taps the button and the reset item on the desktop JVM, as described in [Testing an app](testing.md). It also writes a snapshot of the app with the open menu to `target/snapshots`. You can run it with `mvn test`.
+
+The tests print the harmless warning "A restricted method in java.lang.System has been called" (see [Troubleshooting](troubleshooting.md#on-the-desktop)).
 
 ## 2. Run it on the desktop
+
+The following command starts the app on the desktop:
 
 ```
 mvn compile exec:java
 ```
 
-A phone-sized window opens with the Android look. `mvn compile exec:java -Dmobilefx.style=ios` shows the iOS look instead. The Escape key acts as Android's back button. At launch, JavaFX logs "Unsupported JavaFX configuration", which is expected.
+A phone-sized window opens with the Android look. Add `"-Dmobilefx.style=ios"` to the command to see the iOS look instead. The Escape key acts like the back button on Android. JavaFX logs the harmless warning "Unsupported JavaFX configuration" at launch (see [Troubleshooting](troubleshooting.md#on-the-desktop)).
 
-This is where you develop an app. You can also run the main class from the IDE in the same way, with its debugger.
+Most of the development can be done this way. You can also run the main class from the IDE and use the debugger.
 
 <img src="images/getting-started-android.png" width="200" alt="The app with the Android theme after two taps, its menu open">
 
-*The app with the Android theme after two taps, with its menu open. `MyAppTest` writes this picture with a preview of Android's system bars as they look on a Pixel with Android 16 (`SystemBarsPreview`).*
+*The app with the Android theme after two taps, with the menu open. `MyAppTest` writes this picture with a preview of the system bars of a Pixel with Android 16 (`SystemBarsPreview`).*
 
 ## 3. Run it on an Android phone
 
-The app's image builds on Linux x86_64. Windows and Macs build it in a container with the same toolchain.
+The Android image of the app can only be built on Linux x86_64. Windows and Macs build it in a container with the same toolchain.
 
 ### On Linux x86_64, also in WSL
 
-In `myapp/`, with a phone connected and USB debugging on:
+Connect a phone with USB debugging enabled, and run the following commands in `myapp/`:
 
 ```
 export JAVA_HOME=/path/to/graalvm-25.6
@@ -123,49 +142,70 @@ cd android
 ./gradlew installDebug
 ```
 
-`mvn -Pandroid package "-Dandroid.gradle=installDebug"` does both steps in one command.
+The following command does both steps at once:
+
+```
+mvn -Pandroid package "-Dandroid.gradle=installDebug"
+```
 
 ### On Windows or a Mac, in a container
 
-Build the container image in `docker/android` once, from the checkout of this repository:
+The Docker image only needs to be built once. Run the following command in the checkout of this repository:
 
 ```
 docker build -t mobilefx-android docker/android
 ```
 
-Then build the app in the container from `myapp/`, and install the app with a phone connected and USB debugging on. The lines are written for PowerShell, but they also work as they are in a Mac's shell:
+Then connect a phone with USB debugging enabled, build the app in the container, and install it. Run the commands in `myapp/`. They work in PowerShell and in the shell of a Mac:
 
 ```
 docker run --rm -v "${PWD}:/app" -v mobilefx-m2:/root/.m2 -v mobilefx-gradle:/root/.gradle -v mobilefx-android-home:/root/.android mobilefx-android mvn -Pandroid package "-Dandroid.gradle=assembleDebug"
 adb install android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The image is about 6 GB. Building it downloads Oracle GraalVM under the GraalVM Free Terms and Conditions and accepts the Android SDK's licenses. The volumes `mobilefx-m2` and `mobilefx-gradle` keep the downloads between runs. The volume `mobilefx-android-home` keeps the debug key that signs the apk. Without it, every run signs with a new key, so `adb install` refuses to replace the app installed before, and a Google Maps key registered for the old certificate stops working. Building the image and the app's first build may each take several minutes.
+The container only builds the apk, because it can't access a phone. `adb` on the host then installs the apk.
 
-A container cannot see a phone, so it only builds the apk, and `adb` on the host installs it.
+The Docker image is about 6 GB. Building it downloads Oracle GraalVM under the GraalVM Free Terms and Conditions and accepts the licenses of the Android SDK. Building the Docker image and the first build of the app may each take several minutes.
 
-The image is x86_64, so a Mac runs it through Rosetta, and Docker warns that the platform does not match the host. Rosetta has to be installed (`softwareupdate --install-rosetta`) and turned on in Docker: in Docker Desktop with "Use Rosetta for x86_64/amd64 emulation", in Colima with `colima start --vm-type vz --vz-rosetta`. Without Rosetta, Docker silently falls back to QEMU. On an M1 with 8 cores and 12 GB for the virtual machine, the sampler's Android image took 7 minutes with Rosetta and more than two hours with QEMU.
+The volumes keep files between runs:
 
-Git Bash on Windows rewrites the path `/app` unless `MSYS_NO_PATHCONV=1` is set. The container sees only the folders shared by Docker with its virtual machine. Docker Desktop shares `/Users` on a Mac and every drive on Windows, while Colima shares only the home directory unless others are added to its `mounts` list. A folder outside of the shared ones shows up empty in the container.
+- `mobilefx-m2` and `mobilefx-gradle` contain the downloads of Maven and Gradle.
+- `mobilefx-android-home` contains the debug key that signs the apk. Without it, every run signs with a new key. `adb install` then refuses to replace the installed app, and a Google Maps key registered for the old certificate stops working.
+
+On Windows, Git Bash rewrites the path `/app` unless `MSYS_NO_PATHCONV=1` is set.
+
+The container can only access folders that Docker shares with the virtual machine. Docker Desktop shares `/Users` on a Mac and every drive on Windows. Colima only shares the home directory unless others are added to the `mounts` list. Any other folder shows up empty in the container.
+
+#### Rosetta on a Mac
+
+The Docker image is x86_64, so a Mac runs it through Rosetta, and Docker warns that the platform does not match the host. Rosetta has to be installed with `softwareupdate --install-rosetta` and enabled in Docker:
+
+- Docker Desktop: enable "Use Rosetta for x86_64/amd64 emulation" in the settings
+- Colima: `colima start --vm-type vz --vz-rosetta`
+
+Without Rosetta, Docker silently falls back to QEMU, which is much slower. On an M1 with 8 cores and 12 GB for the virtual machine, building the Android image of the sampler took 7 minutes with Rosetta and more than two hours with QEMU.
 
 ### What the build writes
 
-Either way, the build writes two directories:
+The build creates two directories, with or without the container:
 
-- `target/android` is a Gradle library module, written again by every build. It contains the app as the native library `libmy_app.so` (the `app.name` in snake_case), the Android classes of the modules, their permissions, and the launcher activity that starts `com.example.myapp.MyApp`.
-- `android/` is the app's Gradle project. It includes that module as `:mobile`. Only the first build writes it.
+- `target/android` is a Gradle library module that every build writes again. It contains the app as the native library `libmy_app.so` (the `app.name` in snake_case), the Android classes and permissions of the modules, and the launcher activity that starts `com.example.myapp.MyApp`.
+- `android/` is the Gradle project of the app, which includes the library module as `:mobile`. The first build creates it, and later builds only add missing files, as described in [Building](building.md#android).
 
-`android/gradle.properties` holds `applicationId` and `label`. The `applicationId` starts as the package of the main class, `com.example.myapp`. The `label` is the name under the launcher icon, and it starts as `MyApp`. Passing `-Dmobile.app.id` and `-Dmobile.app.label` to the first build sets other values. After that, the file is yours to change.
+The project belongs to the app, so commit `android/` and change it as needed. `android/gradle.properties` contains two values that you may want to change:
 
-Commit `android/`. Later builds write only the missing files, as [Building](building.md#android) describes.
+- `applicationId` starts as the package of the main class, `com.example.myapp`.
+- `label` is the name below the launcher icon, which starts as `MyApp`.
 
-The Gradle step runs on any system. You can therefore build the image on Linux and open the project in Android Studio elsewhere, as long as `target/android` comes along next to `android/`.
+To start with other values, set `-Dmobile.app.id` and `-Dmobile.app.label` in the pom before the first build. Each one is a separate `<buildArg>` of the `native-maven-plugin`, for example `<buildArg>-Dmobile.app.id=com.example.counter</buildArg>`.
 
-After a change to the Java code, run the Maven build and the install again. The Android project stays as it is. That also holds when the app gets other modules, other permissions, or a newer version of the libraries, because those arrive through `:mobile`.
+After a change to the Java code, run the Maven build and the install again. The Android project does not need to change, even if the app gets other modules, other permissions, or a newer version of the libraries, because they are all part of `:mobile`.
+
+The Gradle step runs on any system. For example, you can build the image on Linux and open the project in Android Studio on another machine. This only requires copying `target/android` along with `android/`.
 
 ## 4. Run it on an iPhone
 
-On the Mac, in `myapp/`:
+Run the following commands on the Mac in `myapp/`:
 
 ```
 export JAVA_HOME=/path/to/graalvm-25.6/Contents/Home
@@ -173,19 +213,29 @@ mvn -Pios package              # target/iphoneos/MyApp.framework, for a phone
 mvn -Pios-simulator package    # target/iphonesimulator/MyApp.framework, for the simulator
 ```
 
-Each build also writes the Swift package `MobileFxHost` to `target/mobile/ios`. The first build additionally writes `ios/`, the app's Xcode project, just as the Android build writes `android/`:
+Each build also writes the Swift package `MobileFxHost` to `target/mobile/ios`. The first build additionally creates the Xcode project of the app in `ios/`:
 
-- `ios/App.xcodeproj` has the target and scheme `App`. It builds `MyApp.app` with the bundle id `com.example.myapp`, which is the package of the main class, and with the name `MyApp` under the icon. Passing `-Dmobile.app.id` and `-Dmobile.app.label` to the first build sets other values. The project embeds the framework from `target/` and takes `MobileFxHost` from `target/mobile/ios/MobileFxHost`.
+- `ios/App.xcodeproj` has the target and scheme `App`, which builds `MyApp.app`. The project embeds the framework from `target/` and uses `MobileFxHost` from `target/mobile/ios/MobileFxHost`.
 - `ios/App/main.swift` starts `com.example.myapp.MyApp`.
 - `ios/Info.plist` has the scene manifest with `MobileFxHost.SceneDelegate`.
 
-Commit `ios/`. As with `android/`, later builds write only the missing files.
+The bundle id starts as the package of the main class, `com.example.myapp`, and the name below the icon starts as `MyApp`. To start with other values, set `-Dmobile.app.id` and `-Dmobile.app.label` in the pom before the first build, in the same way as for Android.
 
-Open `ios/App.xcodeproj`, select your team under Signing & Capabilities, and run the app on the phone or a simulator. If the app later adds a module that needs a usage description, the build writes the new entries to `target/mobile/ios/Info.plist.sample`, and you copy them into `ios/Info.plist`.
+The project belongs to the app, so commit `ios/` and change it as needed. As with `android/`, later builds only add missing files.
+
+To run the app, open `ios/App.xcodeproj`, select your team under Signing & Capabilities, and start it on a phone or a simulator.
+
+If you later add a module that needs a usage description, the build writes the new entries to `target/mobile/ios/Info.plist.sample`. Copy them into `ios/Info.plist`.
 
 ### From the command line
 
-`xcrun simctl list devices available` lists the simulators with their ids. `xcrun simctl boot <udid>` boots one of them, and `open -a Simulator` shows it. With a simulator booted and after running `mvn -Pios-simulator package`, Xcode's command line tools can build, install, and start the app without opening Xcode:
+The app can also be built, installed, and started in a simulator without opening Xcode. This requires a running simulator:
+
+- `xcrun simctl list devices available` lists the simulators with their ids.
+- `xcrun simctl boot <udid>` starts the simulator with this id.
+- `open -a Simulator` shows it.
+
+Then run `mvn -Pios-simulator package` and the following commands:
 
 ```
 xcodebuild -project ios/App.xcodeproj -scheme App -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build build
@@ -195,10 +245,10 @@ xcrun simctl launch booted com.example.myapp
 
 ## Where to go from here
 
-- [Components](components.md) and the [controls reference](../mobilefx-controls/README.md#controls) for what to build screens from, and the sampler (`examples/example-sampler`) to see each control move.
-- [Theming](theming.md) for the brand color and the app's own styles.
-- [Testing](testing.md) for tests that tap and type on the desktop JVM.
-- [Services](services.md) for sensors, the camera, location, files, and settings.
-- [Coming from desktop JavaFX](from-desktop-javafx.md) for what differs on a phone.
-- [Troubleshooting](troubleshooting.md) when something does not start.
-- [Store publishing](store-publishing.md) for Google Play and TestFlight.
+- [Components](components.md) and the [controls reference](../mobilefx-controls/README.md#controls) list what screens can be built from. The sampler (`examples/example-sampler`) shows each control in motion.
+- [Theming](theming.md) covers the brand color and custom styles.
+- [Testing](testing.md) covers tests that tap and type on the desktop JVM.
+- [Services](services.md) covers sensors, the camera, location, files, and settings.
+- [Coming from desktop JavaFX](from-desktop-javafx.md) lists what is different on a phone.
+- [Troubleshooting](troubleshooting.md) helps when something does not start.
+- [Store publishing](store-publishing.md) covers Google Play and TestFlight.

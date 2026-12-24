@@ -11,10 +11,13 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * RangeSlider as Material 3's range slider. iOS has none, so there it is two UISlider thumbs on one track. It is a
- * range between a low and a high value, such as a filter from 20 to 80 %, with a thumb for each. Low stays between min
- * and high, and high between low and max. Low stops at high and high at low, so raise high before low when both move
- * up.
+ * Selects a range between a low and a high value, such as a filter from 20 to 80 %. There is a thumb for each value.
+ * <p>
+ * The low value stays between min and high, and the high value stays between low and max. To move both values up, set
+ * the high value first, because the low value stops at the old high value otherwise.
+ * <p>
+ * Similar to the range slider in Material 3. iOS does not have a range slider, so it looks like a UISlider with two
+ * thumbs there.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -31,7 +34,7 @@ public class RangeSlider extends Control {
         setAccessibleRole(AccessibleRole.PARENT);
         setMin(min);
         setMax(max);
-        // low out of the way first, so high can go anywhere from min
+        // sets low to min first, so that high can have any value
         setLow(getMin());
         setHigh(high);
         setLow(low);
@@ -62,7 +65,7 @@ public class RangeSlider extends Control {
     }
 
     /**
-     * The start of the range, between min and high
+     * The start of the range, limited to values between min and high
      */
     public final DoubleProperty lowProperty() {
         return low;
@@ -77,7 +80,7 @@ public class RangeSlider extends Control {
     }
 
     /**
-     * The end of the range, between low and max
+     * The end of the range, limited to values between low and max
      */
     public final DoubleProperty highProperty() {
         return high;
@@ -92,7 +95,8 @@ public class RangeSlider extends Control {
     }
 
     /**
-     * As Slider's: a released thumb goes to the nearest major tick, and a key moves it by one
+     * Whether the thumbs snap to the major ticks. A thumb moves to the nearest tick when it is released, and keys move
+     * it by one tick. Similar to Slider in JavaFX.
      */
     public final BooleanProperty snapToTicksProperty() {
         return snapToTicks;
@@ -107,7 +111,7 @@ public class RangeSlider extends Control {
     }
 
     /**
-     * The distance between two ticks, 25 by default as Slider's
+     * The distance between two ticks. The default is 25, the same as for Slider.
      */
     public final DoubleProperty majorTickUnitProperty() {
         return majorTickUnit;
@@ -122,7 +126,8 @@ public class RangeSlider extends Control {
     }
 
     /**
-     * How far a key or a screen reader moves a thumb without snapping, 10 by default as Slider's
+     * How far a key or a screen reader moves a thumb if the slider does not snap. The default is 10, the same as for
+     * Slider.
      */
     public final DoubleProperty blockIncrementProperty() {
         return blockIncrement;
@@ -137,7 +142,7 @@ public class RangeSlider extends Control {
     }
 
     /**
-     * The value at the nearest tick within min and max. The value itself without snapping.
+     * Returns the value of the nearest tick between min and max, or the unchanged value if the slider does not snap.
      */
     public double snap(double value) {
         if (!isSnapToTicks() || getMajorTickUnit() <= 0) {

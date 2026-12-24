@@ -4,9 +4,11 @@ import javafx.event.Event;
 import javafx.event.EventType;
 
 /**
- * WebDownloadEvent: a navigation that turned out to be a file, from android.webkit.DownloadListener and a
- * WKNavigationResponse that WebKit cannot show. Nothing is downloaded, the app answers with MobilePlatform.openUrl
- * to let the browser fetch it or with its own HTTP client, see WebView.onDownloadProperty()
+ * A navigation led to a file instead of a page. Nothing is downloaded, so the app can pass the url to
+ * MobilePlatform.openUrl, which lets the browser download the file, or use an HTTP client. See
+ * WebView.onDownloadProperty().
+ * <p>
+ * Similar to android.webkit.DownloadListener and to a WKNavigationResponse that WebKit cannot show.
  *
  * @author Florian Enner
  * @since 20 Nov 2026

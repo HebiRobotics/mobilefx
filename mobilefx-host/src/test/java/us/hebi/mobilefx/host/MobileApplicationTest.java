@@ -20,8 +20,8 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The desktop window's title defaults to the app class's name, and the default back closes a popup before the sheet
- * it opened from
+ * The title of the desktop window defaults to the name of the app class, and the default back closes a popup before the
+ * sheet that it was opened from
  *
  * @author Florian Enner
  * @since 26 Oct 2026

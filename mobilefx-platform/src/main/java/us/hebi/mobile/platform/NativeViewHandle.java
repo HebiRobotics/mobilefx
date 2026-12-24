@@ -11,11 +11,11 @@ import us.hebi.mobile.platform.internal.NativeHandles;
 import java.util.function.Consumer;
 
 /**
- * A view of the platform below the app's, placed in scene px
+ * A native view that is placed below the view of the app, in scene px. These are points on iOS and dp on Android.
  * <p>
- * Scene px are points on iOS and dp on Android. The id comes from the platform's add, which a
- * module's own natives call and pass the id back from. The handle's owner closes the handle once
- * the view is no longer needed, which frees the native view. An unclosed view stays.
+ * The native code of a module adds the view and returns the id for this handle (mobile_platform_native_view_add on iOS,
+ * MobileNativeViews.add on Android). The owner has to close the handle once the view is no longer needed. This frees
+ * the native view, which stays otherwise.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -23,28 +23,31 @@ import java.util.function.Consumer;
 public final class NativeViewHandle implements AutoCloseable {
 
     /**
-     * @return the one handle of the view with that id. For 0 (the desktop) a handle whose calls do
-     * nothing. A second handle of the same id would close the view under the first
+     * @return the handle of the view with that id. Create only one per id, since a second handle would close the view
+     * under the first. The calls of a handle for 0 (the desktop) do nothing.
      */
     public static NativeViewHandle of(int id) {
         return new NativeViewHandle(id);
     }
 
-    /** Places the view in scene px, from any thread */
+    /** Places the view in scene px. Can be called from any thread. */
     public void setFrame(double x, double y, double width, double height) {
         if (id != 0) {
             setFrame0(id, x, y, width, height);
         }
     }
 
-    /** Shows or hides the view, which keeps its frame and its contents */
+    /** Shows or hides the view. A hidden view keeps its frame and its contents. */
     public void setShown(boolean shown) {
         if (id != 0) {
             setShown0(id, shown ? 1 : 0);
         }
     }
 
-    /** Whether a touch on the view may go to it, true by default. False gives the app every touch there at once */
+    /**
+     * Whether the view can receive touches, true by default. If false, the app gets every touch on the view
+     * immediately.
+     */
     public void setInteractive(boolean interactive) {
         if (id != 0) {
             setInteractive0(id, interactive ? 1 : 0);
@@ -79,7 +82,7 @@ public final class NativeViewHandle implements AutoCloseable {
         onAppearance = handler;
     }
 
-    /** Removes the view. Every later call does nothing */
+    /** Removes the view. Later calls on this handle do nothing. */
     @Override
     public void close() {
         int closing;
@@ -99,7 +102,7 @@ public final class NativeViewHandle implements AutoCloseable {
         return closed;
     }
 
-    /** The id the view was added with, which the platform's natives use for it. 0 for none and once closed */
+    /** The id that the view was added with, which the natives use to find it. 0 without a view and once closed. */
     public int getId() {
         return id;
     }

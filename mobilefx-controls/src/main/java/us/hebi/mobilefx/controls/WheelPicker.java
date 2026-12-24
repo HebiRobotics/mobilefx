@@ -21,10 +21,13 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Collection;
 
 /**
- * One column of values on a wheel, UIPickerView's drum. A finger spins it and it comes to rest on a row. Android has
- * no wheel of its own, so it copies the iOS drum. The selection changes when the wheel comes to rest. Several side by
- * side make a time or date picker. A screen reader sees a spinner that reads out the selected row and turns it a row
- * at a time. The wheel ends at its first and last row unless it wraps around.
+ * A column of values on a wheel that users can spin with a finger. The selection changes when the wheel comes to rest
+ * on a row. The wheel ends at the first and the last row unless it wraps around. Several wheels side by side can be
+ * used as a picker for a time or a date.
+ * <p>
+ * Screen readers see a spinner that reads the selected row and turns the wheel by one row at a time.
+ * <p>
+ * Similar to UIPickerView in UIKit. On Android the wheel looks similar, but it moves like a NumberPicker.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -54,7 +57,7 @@ public class WheelPicker<T> extends Control {
     }
 
     /**
-     * The index of the row at rest in the middle, -1 without items
+     * The index of the row in the middle when the wheel is at rest, or -1 without items
      */
     public final IntegerProperty selectedIndexProperty() {
         return selectedIndex;
@@ -74,7 +77,7 @@ public class WheelPicker<T> extends Control {
     }
 
     /**
-     * The text of a row, toString by default
+     * Converts an item to the text of the row. The default is toString.
      */
     public final ObjectProperty<StringConverter<T>> converterProperty() {
         return converter;
@@ -89,8 +92,8 @@ public class WheelPicker<T> extends Control {
     }
 
     /**
-     * Whether the wheel is endless, with the first row following the last one, like the hours and minutes of
-     * UIDatePicker and a NumberPicker. False by default.
+     * Whether the wheel is endless, so that the first row follows the last one. The default is false. Similar to the
+     * hours and minutes of UIDatePicker, and to NumberPicker.
      */
     public final BooleanProperty wrapAroundProperty() {
         return wrapAround;

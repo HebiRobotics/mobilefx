@@ -1,16 +1,31 @@
 # example-sampler
 
-The sampler is an app that shows every control of mobilefx-controls, together with the stock JavaFX controls commonly used by a phone app, in both the iOS and the Android theme. It is the same app on the phones and in a phone-sized window on the desktop.
+The sampler is an app that shows every control of `mobilefx-controls` and the stock JavaFX controls that are common in phone apps. It supports the iOS and the Android theme, and it runs on the phones and in a phone-sized window on the desktop.
 
-The first tab, Showcase, switches between the iOS and the Material look and opens the demo apps. Live Charts, 3D Viewer, Robot Teleop, Native Maps, and Native Camera appear as cards, followed by App Screens (starting with Onboarding) and Platform & Navigation. The Components tab lists the pages by group (Controls, Lists and content, Navigation and overlays, and Styles) and has a search. On a wide screen the list sits beside the open page. On a narrow one the page is pushed over the list. The Settings tab is a phone-style settings screen. It sets the look and the motion and turns on the host's frame counter. Its About group shows the app's version, a short description of the sampler, and its open source licenses.
+The app has three tabs:
 
-The sampler's main class `us.hebi.mobilefx.sampler.Sampler` is a _MobileApplication_ of `mobilefx-host`. Like the other JavaFX example apps, it takes its build from `examples/pom.xml`. It is not installed into the local Maven repository. The HEBI photos, clip, model, and pictures it shows are in the `assets` module, under their own [LICENSE](assets/LICENSE).
+- **Showcase** switches between the iOS and the Material look and opens the demos. Live Charts, 3D Viewer, Robot Teleop, Native Maps, and Native Camera are shown as cards. Below them are the lists App Screens (starting with Onboarding) and Platform & Navigation.
+- **Components** lists the pages by group (Controls, Lists and content, Navigation and overlays, and Styles) and has a search. On a wide screen the list is next to the open page. On a narrow screen the page is pushed over the list.
+- **Settings** changes the look and the motion, and turns on the frame counter. The About group shows the version, a short description, and the open source licenses.
+
+The main class `us.hebi.mobilefx.sampler.Sampler` is a _MobileApplication_ of `mobilefx-host`. The build is configured in `examples/pom.xml`, and the sampler is not installed into the local Maven repository. The photos, clip, model, and pictures of HEBI are in the `assets` module, which has a separate [LICENSE](assets/LICENSE).
 
 ## On the desktop
 
-The main class runs from the IDE. It also runs from the repository's root with `mvn compile exec:java -pl examples/example-sampler`, once `mvn install -DskipTests -pl examples/example-sampler -am` has installed the libraries it uses. Since the sampler is not an _Application_, JavaFX logs "Unsupported JavaFX configuration: classes were loaded from 'unnamed module'" at launch. This is expected and harmless.
+The main class can be run from the IDE. It can also be run with Maven from the root of the repository. The first command installs the libraries, and the second one starts the sampler:
 
-The desktop gets the Android theme unless `-Dmobilefx.style=ios` asks for the iOS one. `-Dmobilefx.sampler.mode=dev` starts the sampler in dev mode. In dev mode, `-Dmobilefx.sampler.fonts` points at a directory with Apple's SF Pro fonts, which gives the iOS look on a desktop that does not have them, as [Modules](../../docs/modules.md) describes.
+```
+mvn install -DskipTests -pl examples/example-sampler -am
+mvn compile exec:java -pl examples/example-sampler
+```
+
+JavaFX logs the harmless warning "Unsupported JavaFX configuration" at launch (see [Troubleshooting](../../docs/troubleshooting.md#on-the-desktop)).
+
+The following system properties change how the sampler starts. PowerShell needs quotes around them, such as `"-Dmobilefx.style=ios"`:
+
+- `-Dmobilefx.style=ios` selects the iOS theme. The default on the desktop is the Android theme.
+- `-Dmobilefx.sampler.mode=dev` starts the sampler in dev mode, which is described below.
+- `-Dmobilefx.sampler.fonts` sets a directory with the SF Pro fonts from Apple. They give the iOS look on a desktop without these fonts, as described in [Modules](../../docs/modules.md#the-sampler-on-the-desktop). This requires dev mode.
 
 The `desktop` profile builds the sampler into an executable for the build host, `target/Sampler`, with JavaFX linked in by `jfx-static-feature`:
 
@@ -24,11 +39,13 @@ The tests take snapshots of every page in both themes, light and dark, into `tar
 mvn verify -pl mobilefx-styles,examples/example-sampler -am
 ```
 
-The stylesheets of the pages are written in Sass in `src/main/scss`. The desktop build compiles them into the CSS files next to their classes in `src/main/resources`, while the phone builds use the committed CSS. Edit the `.scss` file and commit it together with the generated CSS.
+The stylesheets of the pages are written in Sass in `src/main/scss`. The desktop build compiles them into CSS files next to the classes in `src/main/resources`, while the phone builds use the committed CSS. After changing a `.scss` file, commit it together with the generated CSS.
 
 ## On a phone
 
-The Android image builds on a Linux x86_64 host with the NDK, and the iOS framework builds on an Apple Silicon Mac with Xcode, as [Building](../../docs/building.md) describes. For Android, the library module `examples/example-sampler/target/android` is the only dependency of the Gradle project in `android/`. That project is also the only example with R8 in its release build:
+The Android image can only be built on a Linux x86_64 host with the NDK, and the iOS framework on an Apple Silicon Mac with Xcode, as described in [Building](../../docs/building.md).
+
+For Android, the Gradle project in `android/` only depends on the library module in `examples/example-sampler/target/android`. It is the only example that uses R8 in the release build:
 
 ```
 mvn package -Pandroid -pl examples/example-sampler -am
@@ -36,16 +53,36 @@ cd examples/example-sampler/android
 ./gradlew installDebug
 ```
 
-For iOS the build writes `target/iphoneos/Sampler.framework`, or `target/iphonesimulator/Sampler.framework` with `-Pios-simulator`, and `ios/Sampler.xcodeproj` embeds that framework. Open the project, select your team under Signing & Capabilities, and run it:
+For iOS the build writes `target/iphoneos/Sampler.framework`, or `target/iphonesimulator/Sampler.framework` with `-Pios-simulator`. The project `ios/Sampler.xcodeproj` embeds the framework. Open the project, select your team under Signing & Capabilities, and run it:
 
 ```
 mvn -Pios package -pl examples/example-sampler -am
 ```
 
-The Maps app shows MapKit's map on iOS. On Android it shows Google's map once the Gradle build has a Maps API key, restricted to the sampler's package and signing certificate. The key comes from `-PmapsApiKey=...`, from `mapsApiKey` in `~/.gradle/gradle.properties`, or from `GMAPS_API_KEY` in the environment. Without a key, or on a phone without Play services, the map is a plain surface. The map's my location button asks for the location the first time, using the usage description in `ios/Sampler/Info.plist` on iOS. The map then shows the platform's location dot and moves to where the phone is.
+### Maps
 
-`scripts/ci/android-release.sh` and `scripts/ci/ios-release.sh` build the store versions. These are a Play bundle signed with an upload key and an App Store archive. On every `v*` tag, `.github/workflows/publish-sampler.yml` uploads them to Play's internal track and to TestFlight, as [docs/store-publishing.md](../../docs/store-publishing.md) describes.
+The Native Maps demo shows the map of MapKit on iOS and of Google on Android. Android needs a Maps API key that is restricted to the package and signing certificate of the sampler. The Gradle build reads it from one of the following places:
 
-The sampler declares every language the controls are translated into in `app.languages`. The stock texts of JavaFX and of the controls follow the phone's language, while the sampler's own texts stay English. The phone image formats dates, times, and numbers for the locales in `sampler.locales` in the pom, which also includes those languages. The FXML page and the controls' FXML metadata are in the image only when the build passes `-Dmobilefx.sampler.fxml=true`.
+- `-PmapsApiKey=...`
+- `mapsApiKey` in `~/.gradle/gradle.properties`
+- `GMAPS_API_KEY` in the environment
 
-The store build is the default. A build with `-Dmobilefx.sampler.mode=dev` is for the tests and the device scripts, and it differs in two ways. The Settings tab has the test pages, and the app logs its state for the device scripts. `-Dmobilefx.sampler.autoExport` sets a zip file that the app exports its pages into at the start. An `ios.css` or `android.css` pushed into the `theme` directory inside the app's support directory replaces the theme's stylesheet while the app runs, so a change to the CSS shows up without a new image.
+Without a key, or on a phone without Play services, the map is a plain surface. The location button asks for the permission the first time it is used. On iOS the question shows the usage description in `ios/Sampler/Info.plist`. The map then shows the location dot of the platform and moves to the location of the phone.
+
+### Languages
+
+The sampler declares every language of the controls in `app.languages`. The texts of JavaFX and of the controls therefore follow the language of the phone, while the texts of the sampler are always English. The phone image formats dates, times, and numbers for the locales in `sampler.locales` in the pom, which also include those languages.
+
+### Store builds
+
+`scripts/ci/android-release.sh` builds a Play bundle that is signed with an upload key, and `scripts/ci/ios-release.sh` builds an App Store archive. The workflow `.github/workflows/publish-sampler.yml` is started by hand. By default it uploads the builds to the internal track of Play and to TestFlight, as described in [docs/store-publishing.md](../../docs/store-publishing.md).
+
+## Build options
+
+The default is the store build. The following properties change it:
+
+- `-Dmobilefx.sampler.mode=dev` enables dev mode, which is meant for the tests and the device scripts. The Settings tab then has the test pages, and the app logs its state.
+- `-Dmobilefx.sampler.autoExport` sets the name of a zip file. In dev mode the app exports the pages into this file at the start, unless the file already exists.
+- `-Dmobilefx.sampler.fxml=true` adds the FXML page and the FXML metadata of the controls to a phone image. The page is one of the test pages, so it only shows in dev mode.
+
+In dev mode the stylesheet can be changed without a new image. An `ios.css` or `android.css` in the `theme` directory inside the support directory of the app replaces the stylesheet of the theme while the app runs.

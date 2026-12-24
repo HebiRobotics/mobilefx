@@ -5,8 +5,8 @@
 @use "effects";
 @use "icons";
 
-// Material 3's primary tabs with the selected label in the accent on Android, a segmented control on
-// iOS (_tab-pane.scss). No hover, the indicator of IndicatorTabPaneSkin marks the selected tab.
+// The primary tabs of Material 3 with the selected label in the accent color on Android, and a segmented control on iOS
+// (_tab-pane.scss). There is no hover, and the indicator of IndicatorTabPaneSkin marks the selected tab.
 // the colors that differ by platform, iOS's by default
 $fg: -color-on-surface !default;
 $fg-selected: -color-on-surface !default;
@@ -138,9 +138,9 @@ $tab-float-width:           150px;
         &:disabled {
           -fx-background-color: $color-border, $color-bg;
 
-          // a single disabled segment's label on iOS (measured on the iPhone, iOS 27), Android's disabled
-          // look is in _tab-pane.scss. A wholly disabled TabPane grays every tab the same way instead of fading to 0.5
-          // as a disabled UISegmentedControl: CSS cannot tell a tab's own disable from its pane's
+          // The label of a single disabled segment on iOS (measured on the iPhone, iOS 27). Compose has no disabled
+          // look for tabs, see _tab-pane.scss. In a disabled TabPane every tab gets this gray, because CSS can't tell
+          // whether the tab or the whole pane is disabled. A disabled UISegmentedControl would fade to 0.5 instead.
           @if platform.$ios {
             -color-tab-fg-selected: -color-segment-fg-disabled;
 
@@ -217,7 +217,7 @@ $tab-float-width:           150px;
       >.tab-down-button {
         -fx-padding: 1em;
 
-        // a disabled UIButton's image (measured on the iPhone, iOS 27)
+        // the image of a disabled UIButton (measured on the iPhone, iOS 27)
         @if platform.$ios {
           &:disabled > .arrow {
             -fx-background-color: -color-content-disabled;

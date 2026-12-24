@@ -17,17 +17,23 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Settings as NSUserDefaults on iOS and SharedPreferences on Android: small typed values that
- * outlive the process, from any thread. A put shows in the next get at once. The system writes it to
- * disk soon after, and flush writes it now. On the desktop a properties file in MobilePlatform's support
- * directory.
+ * Stores small typed values, such as the preferences of the user, so that they are still there after a restart of the
+ * app. All methods can be called from any thread.
  * <p>
- * A get of a key that holds another type returns the default. Ints and longs are one integer type,
- * and getInt returns the default for a value outside an int's range. Android has no double, so on Android a
- * double is kept as its decimal text. getString reads that as well, and getDouble reads it from any key. On iOS
- * the gets see NSUserDefaults' search list, the global domain's AppleLanguages for example, while getKeys
- * lists only the app's own keys. Android's file is the app's default one, named after the package plus
- * "_preferences".
+ * A put is visible to the next get immediately. The system writes it to disk soon after, and flush writes it right
+ * away.
+ * <p>
+ * Reading a key that holds a value of another type returns the default. Ints and longs count as the same type, but
+ * getInt returns the default for a value that does not fit into an int. getDouble also reads strings that contain a
+ * number.
+ * <ul>
+ * <li>iOS: the values are in NSUserDefaults. The get methods and contains also see values of the system, e.g.,
+ * AppleLanguages of the global domain, but getKeys only lists the keys of the app.</li>
+ * <li>Android: the values are in the default SharedPreferences file of the app, which is named after the package plus
+ * "_preferences". Android has no type for doubles, so a double is stored as decimal text, and getString returns that
+ * text.</li>
+ * <li>Desktop: the values are in a properties file in the support directory of MobilePlatform.</li>
+ * </ul>
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -57,7 +63,7 @@ public final class MobileSettings {
     }
 
     /**
-     * @return the default also for an integer outside an int's range
+     * @return the value, or the default if there is no integer or if it does not fit into an int
      */
     public static int getInt(String key, int defaultValue) {
         long value = getLong(key, Long.MIN_VALUE);
@@ -75,7 +81,7 @@ public final class MobileSettings {
     }
 
     /**
-     * @return also a string that parses as a double, which is how Android keeps one
+     * @return the value, also from a string that contains a number, because Android stores doubles as strings
      */
     public static double getDouble(String key, double defaultValue) {
         Objects.requireNonNull(key, "key");
@@ -169,7 +175,7 @@ public final class MobileSettings {
     }
 
     /**
-     * Removes all of the app's settings
+     * Removes all settings of the app
      */
     public static void clear() {
         if (isDesktop()) {
@@ -180,7 +186,7 @@ public final class MobileSettings {
     }
 
     /**
-     * Writes the settings to disk before it returns, for a process that may end right after
+     * Writes the settings to disk before it returns. This is meant for a process that may end right after.
      */
     public static void flush() {
         if (isDesktop()) {
@@ -191,7 +197,7 @@ public final class MobileSettings {
     }
 
     /**
-     * @return the keys of the app's settings, a copy
+     * @return a copy of the keys of all settings
      */
     public static Set<String> getKeys() {
         if (isDesktop()) {
@@ -239,7 +245,7 @@ public final class MobileSettings {
 
     // ================== NATIVE SECTION ==================
 
-    // the values of kind0, as returned by the hosts' kind functions
+    // the values of kind0, which mobile_settings_kind returns on Android and iOS
     private static final int NONE = 0;
     private static final int STRING = 1;
     private static final int BOOLEAN = 2;

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# Fails when examples/example-hellofx/pom.xml, the pom that apps copy, drifted from the build: its versions from the
-# root pom and its target profiles from examples/pom.xml.
-# Versions and scopes in the profiles are left out, since examples/pom.xml takes them from the root pom's dependency
-# management.
+# Fails when examples/example-hellofx/pom.xml, the pom that apps copy, differs from the rest of the build. The versions
+# have to match the root pom, and the target profiles have to match examples/pom.xml.
+# Versions and scopes in the profiles are not compared, because examples/pom.xml takes them from the dependency
+# management of the root pom.
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -25,7 +25,7 @@ def plugin_versions(pom, path):
             for p in pom.findall(path, NS)}
 
 
-# A profile as text without comments, versions and scopes of dependencies, with the dependencies sorted
+# A profile as text with sorted dependencies, without comments and without the versions and scopes of the dependencies
 def canonical(profile):
     for dependencies in profile.iter('{%s}dependencies' % NS['m']):
         for dependency in dependencies:
@@ -33,11 +33,11 @@ def canonical(profile):
                 for child in dependency.findall('m:' + name, NS):
                     dependency.remove(child)
         dependencies[:] = sorted(dependencies, key=lambda d: d.findtext('m:artifactId', namespaces=NS))
-    # examples/pom.xml keeps its own build out with a file condition. An app's pom has src/ and drops it.
+    # In examples/pom.xml a file condition keeps the profile inactive in that pom. The pom of an app doesn't need it.
     for activation in profile.findall('m:activation', NS):
         for condition in activation.findall('m:file', NS):
             activation.remove(condition)
-    # examples/pom.xml skips the sass of mobilefx-styles in its reactor, and an app's build has no mobilefx-styles
+    # examples/pom.xml skips the sass build of mobilefx-styles, which is not part of the build of an app
     for properties in profile.findall('m:properties', NS):
         for skip in properties.findall('m:sass.skip', NS):
             properties.remove(skip)

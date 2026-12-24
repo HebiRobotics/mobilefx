@@ -21,11 +21,13 @@ import java.security.KeyStore;
 import java.util.Arrays;
 
 /**
- * The Android calls of MobileSecureStorage, called by the image through JNI (mobile_secure_storage.c)
- * from any thread. A value is encrypted with AES-GCM under a 256-bit key that the AndroidKeyStore
- * holds and never gives out, with its key as associated data so that values cannot swap keys. It is
- * kept in Base64 as the IV followed by the ciphertext in a private SharedPreferences file. The keys
- * are plain text. androidx's EncryptedSharedPreferences is deprecated, so this follows the Keystore docs.
+ * The Android calls of MobileSecureStorage. The image calls them through JNI (mobile_secure_storage.c) from any thread.
+ * <p>
+ * Each value is encrypted with AES-GCM and a 256-bit key that never leaves the AndroidKeyStore. The name of the value
+ * is the associated data, so an encrypted value can't be moved to another name. The IV and the ciphertext are stored
+ * together as Base64 in a private SharedPreferences file. The names of the values are not encrypted.
+ * <p>
+ * This follows the Keystore docs, because EncryptedSharedPreferences of androidx is deprecated.
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -117,7 +119,7 @@ public final class DalvikSecureStorage {
     private DalvikSecureStorage() {
     }
 
-    private static final String NAME = "mobile-secure-storage"; // the key's alias and the file's name
+    private static final String NAME = "mobile-secure-storage"; // the alias of the key and the name of the file
     private static final String KEY_STORE = "AndroidKeyStore";
     private static final String TRANSFORMATION = "AES/GCM/NoPadding";
     private static final int IV_BYTES = 12;

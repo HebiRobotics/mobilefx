@@ -10,8 +10,8 @@ import us.hebi.mobilefx.controls.SystemServices;
 import us.hebi.mobilefx.host.MobileFx;
 
 /**
- * The text size that the look menu previews in place of the system's. It is one of five steps of each platform's
- * settings, the same step on either platform, or the system's own.
+ * The text size that is picked in the sheet of {@link AppearanceButton}. SYSTEM uses the text size of the system, and
+ * the five other steps match a setting on both platforms.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -50,12 +50,12 @@ enum TextSize {
     }
 
     /**
-     * Passes the chosen step to the theme as the system's text size, once at the start
+     * Passes the selected step to the theme as the text size of the system. Needs to be called once at the start.
      */
     static void install() {
         binding = Bindings.createDoubleBinding(() -> selected.get().getScale(MobileTheme.getPlatform()),
                 selected, MobileTheme.platformProperty(), MobileFx.fontScaleProperty());
-        // replaces the launcher's, as a phone's settings would
+        // replaces the value of the launcher, like a change in the settings of a phone
         SystemServices.setSystemFontScale(binding);
     }
 

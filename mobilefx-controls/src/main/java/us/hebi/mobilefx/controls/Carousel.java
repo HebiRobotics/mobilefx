@@ -21,10 +21,12 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Collection;
 
 /**
- * Carousel as Material 3's carousel on both platforms: a row of items, such as image cards, that a finger scrolls
- * sideways. The contained layouts come to rest on an item, and uncontained scrolls freely. iOS has no carousel of its
- * own, so on iOS it is the same carousel with the iOS radius and the paging of an iOS scroll view. A screen reader sees
- * a list whose items it can reach and that scrolls one item at a time.
+ * Shows a row of items, such as image cards, that can be scrolled sideways. {@link Layout#MULTI_BROWSE} and
+ * {@link Layout#HERO} come to rest on an item, and {@link Layout#UNCONTAINED} scrolls freely. Screen readers see a list
+ * that scrolls one item at a time.
+ * <p>
+ * Similar to the carousel in Material 3. iOS does not have a carousel, so the control shows the same layouts with the
+ * corner radius of iOS and the paging of a UIScrollView.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -36,15 +38,15 @@ public class Carousel extends Control {
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Layout {
         /**
-         * Large items from the start, then a medium and a small one, which grow and shrink as they scroll
+         * Shows large items from the start, then a medium and a small item. The items grow and shrink as they scroll.
          */
         MULTI_BROWSE,
         /**
-         * One large item and a small one at the end
+         * Shows one large item and a small item at the end
          */
         HERO,
         /**
-         * Items of the same width that scroll past the edge and come to rest anywhere
+         * Shows items of the same width that scroll past the edge and can stop anywhere
          */
         UNCONTAINED
     }
@@ -61,7 +63,7 @@ public class Carousel extends Control {
     }
 
     /**
-     * The content of the items, each clipped to its item's shape
+     * The content of the items. Each node is clipped to the shape of the item.
      */
     public final ObservableList<Node> getItems() {
         return items;
@@ -80,8 +82,8 @@ public class Carousel extends Control {
     }
 
     /**
-     * The first large item, the one at the start, which changes when the carousel comes to rest. Setting the index
-     * scrolls the carousel to that item, as far as the end allows.
+     * The index of the first large item, which is the one at the start. The value changes when the carousel comes to
+     * rest. Setting a value scrolls the carousel to that item, or as far as the end allows.
      */
     public final IntegerProperty selectedIndexProperty() {
         return selectedIndex;
@@ -97,9 +99,9 @@ public class Carousel extends Control {
 
 
     /**
-     * How many indexes it comes to rest on, such as the dots of a {@link PageIndicator}. There are fewer than items
-     * where the last ones rest at the end together. The skin counts the indexes in its layout. Until the first layout
-     * the count is the item count.
+     * The number of positions where the carousel can come to rest, e.g., for the dots of a {@link PageIndicator}. This
+     * can be less than the number of items, because the last items are visible together at the end. Until the first
+     * layout it is the number of items.
      */
     public final ReadOnlyIntegerProperty pageCountProperty() {
         return pageCount.getReadOnlyProperty();

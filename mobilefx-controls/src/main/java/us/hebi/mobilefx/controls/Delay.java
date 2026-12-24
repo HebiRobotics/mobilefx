@@ -3,9 +3,9 @@ package us.hebi.mobilefx.controls;
 import javafx.util.Duration;
 
 /**
- * A pause while nothing moves, such as before a scroll bar fades or a caret blinks. It runs from the
- * {@link ControlClock}'s timer thread, since a running PauseTransition or Timeline pulses in every frame, 120 times a
- * second on the iPhone. FX thread only.
+ * Runs an action after a pause in which nothing moves, such as before a scroll bar fades or a caret blinks. It uses the
+ * timer thread of the {@link ControlClock}, because a running PauseTransition or Timeline would request a pulse for
+ * every frame, which is 120 times per second on the iPhone. FX thread only.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -17,7 +17,7 @@ final class Delay {
     }
 
     /**
-     * Runs the action on the FX thread after the duration, unless it is stopped or started again before
+     * Runs the action on the FX thread after the duration, unless the delay is stopped or restarted before that
      */
     void start(Duration duration) {
         stop();
@@ -44,7 +44,7 @@ final class Delay {
     }
 
     private final Runnable action;
-    // guards against a run that was already queued when it stopped
+    // ignores a run that was already queued when the delay was stopped
     private int generation;
     private Runnable cancel;
 

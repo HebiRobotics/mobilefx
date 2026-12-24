@@ -1,13 +1,13 @@
 #!/bin/sh
 # Builds the App Store archive of an example app and hands it to App Store Connect: the framework with Maven, then
-# xcodebuild archive and -exportArchive with the app's ios/ExportOptions.plist. Runs on an Apple Silicon Mac with
+# xcodebuild archive and -exportArchive with ios/ExportOptions.plist of the app. Runs on an Apple Silicon Mac with
 # Xcode from any directory, for example
 #   APPLE_TEAM_ID=ABCDE12345 scripts/ci/ios-release.sh examples/example-sampler
 # Needs JAVA_HOME, the GraalVM of the root pom. APPLE_TEAM_ID is the team that signs. ASC_KEY_PATH, ASC_KEY_ID, and
-# ASC_ISSUER_ID are an App Store Connect API key, without which Xcode uses the accounts it is signed in to.
-# IOS_UPLOAD_TOOL is xcodebuild (the default) to upload in the export, altool to export an .ipa and upload it with
-# xcrun altool, or none to only export the .ipa. IOS_BUNDLE_ID, when set, has to be the archive's bundle id.
-# The version comes from version.sh, MAVEN_ARGS adds Maven options. Results go to <app>/ios/build.
+# ASC_ISSUER_ID are an App Store Connect API key. Without the key, Xcode uses the accounts it is signed in to.
+# IOS_UPLOAD_TOOL has three values: xcodebuild (the default) uploads during the export, altool exports an .ipa and
+# uploads it with xcrun altool, and none only exports the .ipa. If IOS_BUNDLE_ID is set, the bundle id of the archive
+# has to match. The version comes from version.sh, and MAVEN_ARGS adds Maven options. The results go to <app>/ios/build.
 set -eu
 app=${1:?usage: ios-release.sh <app directory, such as examples/example-sampler>}
 here=$(cd "$(dirname "$0")" && pwd)

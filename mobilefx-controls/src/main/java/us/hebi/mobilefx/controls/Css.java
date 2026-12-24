@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * CSS metadata for the styleable properties of controls and skins. A skin's property is null once the control
- * has another skin.
+ * Creates the CSS metadata for the styleable properties of controls and skins. The property of a skin is null once the
+ * control has a different skin.
  *
  * @author Florian Enner
  * @since 27 Nov 2026
@@ -75,7 +75,7 @@ final class Css {
     }
 
     /**
-     * @return the base's metadata followed by its own, unmodifiable
+     * @return an unmodifiable list with the metadata of the base class followed by the additional metadata
      */
     @SafeVarargs
     static List<CssMetaData<? extends Styleable, ?>> merge(List<CssMetaData<? extends Styleable, ?>> base,

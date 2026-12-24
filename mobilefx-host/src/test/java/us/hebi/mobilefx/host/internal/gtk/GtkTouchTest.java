@@ -22,7 +22,8 @@ import static com.sun.glass.events.TouchEvent.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Every touch of a view goes to it with the others as still, and the first one also as a mouse
+ * A touch goes to its view together with the other touches of the view, which are still. The first touch is also the
+ * mouse.
  *
  * @author Florian Enner
  * @since 25 Nov 2026

@@ -26,10 +26,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Material's sizes and the ripple, over the bottom right of a shell's page clear of the tab bar and
- * the safe area with a snackbar above it on Android and hidden with the chrome, a button of the top
- * bar on iOS; the bottom app bar in place of the tab bar with the FAB inset, or a toolbar with the
- * FAB's action on iOS, its items on discs as UIToolbar's of iOS 27
+ * FloatingActionButton: the sizes in Material, the ripple, and the place above the tab bar and the safe area. On
+ * Android a snackbar shows above it, and the button hides with the chrome. On iOS it is a button in the top bar. A page
+ * with a bottom app bar shows that bar instead of the tab bar, with the FAB above it on Android and the action in the
+ * toolbar on iOS.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -80,7 +80,7 @@ public class FloatingActionButtonTest {
         });
     }
 
-    // a disabled FAB kept the enabled fill on Android, the fab's colors beat .button:disabled's
+    // the colors of .fab must not override the ones of .button:disabled, which happened on Android
     @FxTest
     public void aDisabledFabLooksDisabled() {
         FxTestToolkit.runAndWait(() -> {
@@ -169,7 +169,8 @@ public class FloatingActionButtonTest {
         });
     }
 
-    // Compose's sample, expanded while the list shows its first item, here while the page's ScrollPane is at its top
+    // In the Compose sample the button is expanded while the list shows its first item. Here it is expanded while the
+    // ScrollPane of the page is at the top.
     @FxTest
     public void collapsesOnScrollOnAndroid() {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -200,7 +201,7 @@ public class FloatingActionButtonTest {
                 scroll.setVvalue(0);
                 assertTrue(fab.isExpanded(), platform + " back at the top");
 
-                // the app's own again
+                // without collapsesOnScroll the app sets the state
                 scroll.setVvalue(0.5);
                 fab.setCollapsesOnScroll(false);
                 fab.setExpanded(true);
@@ -285,7 +286,7 @@ public class FloatingActionButtonTest {
         });
     }
 
-    // a camera's shutter over a full screen plot
+    // for example a record button above a full screen plot
     @FxTest
     public void keptWhileTheChromeHides() {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -305,8 +306,8 @@ public class FloatingActionButtonTest {
                 assertEquals(platform.isAndroid(), fab.isVisible(), platform + " back as before");
             });
         }
-        // on Android also over a bottom bar that exits, which keeps it only while the bar shows, whether the bar
-        // scrolled out before the chrome hid or after
+        // On Android also with a bottom bar that hides during scrolling. The FAB is above the bar while the chrome
+        // shows, and above the home indicator without it. The order of hiding the chrome and scrolling must not matter.
         for (boolean scrolledFirst : new boolean[]{true, false}) {
             FxTestToolkit.runAndWait(() -> {
                 var rows = new VBox();
@@ -364,7 +365,7 @@ public class FloatingActionButtonTest {
             assertEquals(393 - 16, inShell(fab).getMaxX());
             assertEquals(shell.lookup(".tab-bar").getLayoutY() - 16, inShell(fab).getMaxY());
 
-            // over the content above a bottom bar as Scaffold places it, the snackbar above it, and gone with it
+            // above a bottom bar and below the snackbar, like in a Scaffold in Compose
             var bar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
             }));
             page.setBottomAppBar(bar);
@@ -419,7 +420,7 @@ public class FloatingActionButtonTest {
             action.executeAccessibleAction(AccessibleAction.FIRE);
             assertEquals(1, taps.get());
 
-            // the page's own actions keep it
+            // the button stays when the page sets other actions
             page.getTopAppBar().getActions().setAll(new IconButton(Icons.REFRESH, () -> {
             }));
             assertSame(action, actions.getChildrenUnmodifiable().getLast());
@@ -486,7 +487,7 @@ public class FloatingActionButtonTest {
             var disc = (Region) bar.lookup(".icon-button");
             assertEquals(999, disc.getBackground().getFills().getFirst().getRadii().getTopLeftHorizontalRadius());
             assertEquals(0, bar.snappedTopInset(), "no hairline");
-            // the page ends where it does over UITabBar's capsule
+            // the page ends at the same place as over the capsule of a UITabBar
             assertEquals(852 - 83, inShell(bar).getMinY());
         });
     }
@@ -526,7 +527,7 @@ public class FloatingActionButtonTest {
         });
     }
 
-    // the icon alone in the top bar, next to the overflow's symbol, the text as what a screen reader says
+    // The top bar only shows the icon, next to the overflow icon. A screen reader reads the text.
     @FxTest
     public void iconAloneInTheTopBarOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -560,7 +561,7 @@ public class FloatingActionButtonTest {
     private static Shell shell(Page page, MobileOs platform, double height) {
         var shell = new Shell();
         shell.addTab("Page", Icons.CHECK, page);
-        // a second tab, whose bar shows
+        // a second tab, so the tab bar is visible
         shell.addTab("Other", Icons.REFRESH, new Page("Other", new StackPane()));
         var scene = new Scene(new MobileRoot(shell), 393, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));

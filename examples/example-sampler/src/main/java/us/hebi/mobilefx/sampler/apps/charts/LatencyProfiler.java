@@ -15,12 +15,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 
 /**
- * The samples of the wakeup latency profiler, written without locks or allocation.
+ * Collects the samples of the wakeup latency check without locks or allocations on the measurement thread.
  * <p>
- * A daemon thread measures {@link Thread#sleep(long, int)} (and optionally a tiered spin wait) against a target
- * interval and records into a front/back {@link PhasedBuffer} backed by {@code WriterReaderPhaser}. Once per frame the
- * FX thread swaps the buffers, merges the ready histograms and scope points into the charts, and resets the ready
- * buffer.
+ * A daemon thread measures {@link Thread#sleep(long, int)} and optionally a tiered spin wait against a target interval.
+ * It records the samples into a {@link PhasedBuffer}, which is a double buffer backed by {@code WriterReaderPhaser}.
+ * Once per frame the FX thread swaps the buffers and adds the new histograms and scope points to the charts.
  */
 final class LatencyProfiler {
 
@@ -86,7 +85,7 @@ final class LatencyProfiler {
             seed = seed * 6364136223846793005L + 1442695040888963407L;
             double u2 = ((seed >>> 33) & 0x7FFFFFFFL) / (double) 0x80000000L;
 
-            // sleep wakeups at 1.35 to 1.55 times the target with occasional scheduler spikes
+            // sleep wakeups at 1.38 to 1.52 times the target with occasional scheduler spikes
             double sleepJitter = 0.38 * targetMs + 0.14 * targetMs * u1;
             if (u2 > 0.985) {
                 sleepJitter += targetMs * (0.6 + 1.4 * u1);
@@ -114,7 +113,7 @@ final class LatencyProfiler {
         updateTargetLine();
     }
 
-    /** Clears all traces and cumulative histograms. Call on FX thread. */
+    /** Clears all traces and cumulative histograms. This has to be called on the FX thread. */
     void reset() {
         staging.swap().reset();
         sleepHistory.reset();
@@ -267,8 +266,9 @@ final class LatencyProfiler {
     }
 
     /**
-     * Tiered spin wait: parks when > 2 ms remain, yields when > 50 us remain, and uses {@link Thread#onSpinWait()}
-     * for the final stretch. Checks interruption so stopping is immediate.
+     * Waits in tiers. It parks while more than 2 ms remain, yields while more than 50 us remain, and calls
+     * {@link Thread#onSpinWait()} for the rest. It also returns when the thread is interrupted, so stopping is
+     * immediate.
      */
     private static void spinNanos(long nanos) {
         final long deadline = System.nanoTime() + nanos;
@@ -294,7 +294,10 @@ final class LatencyProfiler {
         return Math.min(Math.max(nanos, MIN_NANOS), MAX_NANOS);
     }
 
-    /** Per-frame staging buffer swapped via {@link PhasedBuffer}: accumulates every sample in HdrHistogram + scope batch. */
+    /**
+     * Collects the samples between two frames and is swapped with a {@link PhasedBuffer}. The histograms get every
+     * sample, and the scope gets the first {@code SCOPE_BATCH_CAPACITY} ones.
+     */
     private static final class Staging {
 
         void record(double elapsedSec, long sleepNanos, long spinNanos) {
@@ -333,7 +336,10 @@ final class LatencyProfiler {
 
     }
 
-    /** Circular buffer trace for the live scope, published once per frame, X in seconds before the newest sample. */
+    /**
+     * The points of the live scope in a circular buffer, published once per frame. X is in seconds before the newest
+     * sample.
+     */
     static final class RingTrace extends AbstractDataSet<RingTrace> {
 
         RingTrace(String name, int capacity) {
@@ -381,7 +387,7 @@ final class LatencyProfiler {
 
     }
 
-    /** Primitive array trace for the percentile curves, reused every frame. */
+    /** The points of a percentile curve in arrays that are reused on every frame. */
     static final class ArrayTrace extends AbstractDataSet<ArrayTrace> {
 
         ArrayTrace(String name, int initialCapacity) {
@@ -437,7 +443,7 @@ final class LatencyProfiler {
 
     }
 
-    /** Two-point horizontal reference line for the target wakeup latency. */
+    /** The horizontal line for the target wakeup latency. */
     static final class TargetLineTrace extends AbstractDataSet<TargetLineTrace> {
 
         TargetLineTrace(String name) {
@@ -478,8 +484,7 @@ final class LatencyProfiler {
     }
 
     /**
-     * Scatter renderer that fills each sample with {@code fillRect}, which avoids Marlin, and draws a dot in the
-     * legend.
+     * Scatter renderer that draws each sample with {@code fillRect}, which avoids Marlin. The legend shows a dot.
      */
     static final class FastPointsRenderer extends DotLegendRenderer {
 
@@ -504,8 +509,8 @@ final class LatencyProfiler {
     }
 
     /**
-     * Line renderer that draws with {@link BasicDataSetRenderer}'s individual {@code gc.strokeLine} calls and a dot in
-     * the legend.
+     * Line renderer that uses the individual {@code gc.strokeLine} calls of {@link BasicDataSetRenderer}. The legend
+     * shows a dot.
      */
     static final class FastLineRenderer extends DotLegendRenderer {
 

@@ -24,14 +24,14 @@ import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
 /**
- * MobileAudio: asks for the microphone and starts 48 kHz mono on a reader thread. It shows the frames, the peak level,
- * the dropped frames, and the format, and meanwhile records the capture into a WAV or an AAC file. The capture stops
- * when the page leaves the scene.
+ * Shows the calls of {@code MobileAudio} and {@code SoundClip}. Everything stops when the page leaves the scene.
  * <p>
- * SoundClip: loads a WAV and an MP3 from the class path and shows the load times. Each sound can be played once.
- * The WAV can also be played on the left or the right, or eight times at once at rising rates. The MP3 can be
- * played in a loop. The page shows the time taken by the play calls. It also shows 2 s later whether the clips are
- * still playing.
+ * {@code MobileAudio} asks for the microphone and captures 48 kHz mono. A reader thread shows the number of frames, the
+ * peak level, the dropped frames, and the format. The capture can also be recorded into a WAV or an AAC file.
+ * <p>
+ * {@code SoundClip} loads a WAV and an MP3 from the class path and shows the load times. Each sound can be played once.
+ * The WAV can also be played on the left or the right, or eight times at once at rising rates. The MP3 can be played in
+ * a loop. The page shows the time taken by the play calls, and 2 s later whether the clips are still playing.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -113,7 +113,7 @@ class AudioPage extends VBox {
         }
     }
 
-    // Each play is a little faster than the one before, to tell overlapping voices apart
+    // each play is a little faster than the one before, so overlapping sounds can be told apart
     private void play(String name, SoundClip clip, int times) {
         if (clip == null) {
             showResult("sounds not loaded");
@@ -201,14 +201,14 @@ class AudioPage extends VBox {
         updateRecordButtons();
     }
 
-    // Record needs a running capture
+    // recording needs a running capture
     private void updateRecordButtons() {
         boolean stopped = MobileAudio.getFormat() == null;
         wav.setDisable(stopped);
         aac.setDisable(stopped);
     }
 
-    // The reader thread, which shows about every second what came, until the capture stops
+    // Runs on the reader thread until the capture stops. It shows the received samples about once a second.
     private void read() {
         ShortBuffer samples = ShortBuffer.allocate(4800);
         long frames = 0;

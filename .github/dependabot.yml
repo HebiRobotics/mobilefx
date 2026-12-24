@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # The workflows pin actions by commit, this keeps the pins and their version comments current
+  # The workflows pin actions by commit. This updates the pins and their version comments.
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -9,8 +9,8 @@ updates:
       actions:
         patterns: ['*']
 
-  # GraalVM and JavaFX move by hand with each mobile release, together with jdk-mobile-libs and jfx-mobile-libs, which
-  # are built for them
+  # GraalVM and JavaFX are updated by hand with each mobile release, together with jdk-mobile-libs and jfx-mobile-libs,
+  # which are built for them
   - package-ecosystem: maven
     directory: /
     schedule:

@@ -10,8 +10,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
 /**
- * A RIFF WAVE file of 16-bit PCM. Its two sizes are written again about every second of sound, so the file of
- * a killed app keeps all but its last second
+ * Writes 16-bit PCM to a RIFF WAVE file. The two sizes in the header are updated about once per second of sound, so the
+ * file only loses the last second if the app gets killed.
  *
  * @author Florian Enner
  * @since 3 Dec 2026
@@ -61,7 +61,7 @@ final class WavSink implements AudioSink {
         }
     }
 
-    // The RIFF chunk's size after its first 8 bytes and the data chunk's, which wrap beyond 4 GB
+    // The size of the RIFF chunk without the first 8 bytes, and the size of the data chunk. Both wrap beyond 4 GB
     private void writeSizes() throws IOException {
         ByteBuffer size = ByteBuffer.allocate(Integer.BYTES).order(ByteOrder.LITTLE_ENDIAN);
         channel.write(size.putInt(0, (int) (HEADER_BYTES - 8 + dataBytes)).rewind(), 4);

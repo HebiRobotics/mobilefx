@@ -1,5 +1,5 @@
 // Android natives of MobileBrowser, linked into the image. The Custom Tab and the sign-in are handled in Dalvik
-// (DalvikBrowser in the dalvik directory), which reports the app's return and the redirect on Android's main thread.
+// (DalvikBrowser.java), which reports the return to the app and the redirect on Android's main thread.
 
 #include <jni.h>
 #include <stdlib.h>
@@ -17,7 +17,7 @@ static OnAuthenticated onAuthenticated;
 
 static jclass dalvikBrowserClass; // a global ref in Dalvik
 
-// Dalvik's JNIEnv for a call of DalvikBrowser.<method>, NULL if there is none
+// The JNIEnv of Dalvik for a call of DalvikBrowser.<method>, or NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
     return mobile_platform_find_dalvik(BROWSER_CLASS, &dalvikBrowserClass, method, signature, id, attached);
 }
@@ -27,7 +27,7 @@ int mobile_browser_is_available(void) {
     return mobile_platform_call_dalvik_boolean(BROWSER_CLASS, &dalvikBrowserClass, "isAvailable", "()Z");
 }
 
-// Called by MobileBrowser.open. Custom Tabs have no reader mode, controls color or dismiss label
+// Called by MobileBrowser.open. Custom Tabs have no reader mode, controls color, or dismiss label
 void mobile_browser_open(const char *url, int hasToolbarColor, int toolbarArgb, int showTitle, int readerMode,
         int barCollapsing, int hasControlsColor, int controlsArgb, int dismissButton, int showShareButton,
         OnClosed closedUpcall) {
@@ -42,7 +42,7 @@ void mobile_browser_close(void) {
     mobile_platform_call_dalvik(BROWSER_CLASS, &dalvikBrowserClass, "close", "()V");
 }
 
-// Called by Dalvik on Android's main thread, so env is Dalvik's
+// Called by Dalvik on Android's main thread, so env belongs to Dalvik
 JNIEXPORT void JNICALL Java_us_hebi_mobile_browser_android_DalvikBrowser_nativeClosed(JNIEnv *env, jclass type) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
@@ -71,12 +71,12 @@ int mobile_browser_authenticate(const char *url, const char *callbackScheme, lon
     return shown;
 }
 
-// Called by the cancelled future of MobileBrowser.authenticate. The sheet's end reports it closed
+// Called when the future of MobileBrowser.authenticate is canceled. The end of the sheet reports it as closed
 void mobile_browser_cancel_authentication(long long request) {
     mobile_platform_call_dalvik(BROWSER_CLASS, &dalvikBrowserClass, "cancelAuthentication", "(J)V", (jlong) request);
 }
 
-// Called by Dalvik on Android's main thread, so env is Dalvik's. Both NULL when the user closed the sheet
+// Called by Dalvik on Android's main thread, so env belongs to Dalvik. Both NULL when the user closed the sheet
 JNIEXPORT void JNICALL Java_us_hebi_mobile_browser_android_DalvikBrowser_nativeAuthenticated(
         JNIEnv *env, jclass type, jlong request, jstring redirect, jstring error) {
     void *thread = mobile_platform_thread();

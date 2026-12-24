@@ -13,10 +13,11 @@ import javafx.scene.shape.Shape;
 import javafx.scene.shape.StrokeLineJoin;
 
 /**
- * The bars of a {@link SystemBarsPreview} in the bands of its safe area. The status bar's group is placed from the
- * top, and the navigation bar's from its band's top left. Each is visible while its property is on and its band is at
- * least one output pixel. The navigation bar's band is the bottom unless a skin moves it to a side. The status bar
- * ignores the sides.
+ * Shows the bars of a {@link SystemBarsPreview} in the safe area. The nodes of the status bar are relative to the top,
+ * and the nodes of the navigation bar are relative to the top left of the area for the bar. This area is at the bottom,
+ * unless a skin moves it to a side. The status bar ignores the sides.
+ * <p>
+ * A bar is only visible if the property is on and the area is at least one output pixel high or wide.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -46,7 +47,7 @@ abstract class SystemBarsPreviewSkin extends SkinBase<SystemBarsPreview> {
     }
 
     /**
-     * [scene px] places the bars' nodes in the bands of a control of the size
+     * Places the nodes of the bars for the given size of the control. The band is the safe area in [scene px].
      */
     abstract void layoutBars(double width, double height, Insets band);
 

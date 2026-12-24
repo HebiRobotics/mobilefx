@@ -11,11 +11,15 @@ import java.text.DecimalFormatSymbols;
 import java.util.function.UnaryOperator;
 
 /**
- * Keeps the text typed or pasted into the editor of a Spinner of integers or doubles to the characters of its number,
- * as the DigitsKeyListener of an Android EditText for numbers does. Those are digits, for doubles one decimal
- * separator of the format locale, and for a negative minimum one minus in front. The rest of a pasted text stays out,
- * and a text with none of them changes nothing. An editor with the app's own formatter is left alone. Text composed by
- * an input method passes, since the editor's skin counts on having it. It goes when what it commits is not a number.
+ * Limits the text that is typed or pasted into the editor of a Spinner to the characters of a number. These are digits,
+ * one decimal separator of the format locale for doubles, and a leading minus if the minimum is negative. Other
+ * characters of a pasted text are dropped, and a text without any allowed characters changes nothing. An editor with a
+ * formatter from the app is left alone.
+ * <p>
+ * Text that is being composed by an input method always passes, because the skin of the editor relies on it. The
+ * composed text is removed if the committed text is not a number.
+ * <p>
+ * Similar to DigitsKeyListener on an Android EditText for numbers.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -49,7 +53,7 @@ final class NumberFilter<T> implements UnaryOperator<TextFormatter.Change> {
     @Override
     public TextFormatter.Change apply(TextFormatter.Change change) {
         String text = change.getText();
-        // the spinner writes its value with a converter that may be the app's
+        // the spinner writes its value with a converter that the app may have replaced
         if (text.isEmpty() || text.equals(composed) || !isNumeric(spinner.getValueFactory())
                 || change.getControlNewText().equals(getValueText())) {
             return change;
@@ -75,7 +79,8 @@ final class NumberFilter<T> implements UnaryOperator<TextFormatter.Change> {
         boolean decimal = factory instanceof SpinnerValueFactory.DoubleSpinnerValueFactory;
         boolean signed = factory instanceof SpinnerValueFactory.IntegerSpinnerValueFactory integers ? integers.getMin() < 0
                 : ((SpinnerValueFactory.DoubleSpinnerValueFactory) factory).getMin() < 0;
-        // the symbols of the DecimalFormat in the factory's converter. Integer.valueOf reads only the ASCII minus.
+        // The converter of the factory uses the symbols of its DecimalFormat. Integer.valueOf only reads the ASCII
+        // minus.
         var symbols = DecimalFormatSymbols.getInstance();
         char separator = symbols.getDecimalSeparator();
         char minus = decimal ? symbols.getMinusSign() : '-';
@@ -115,7 +120,7 @@ final class NumberFilter<T> implements UnaryOperator<TextFormatter.Change> {
 
     private final Spinner<T> spinner;
     private final TextFormatter<Object> formatter = new TextFormatter<>(this);
-    // what the input method composes now and did before its last event
+    // the text that the input method is composing, and the composed text before the last event
     private String composed = "";
     private String wasComposed = "";
     private final EventHandler<InputMethodEvent> onComposed = event -> {

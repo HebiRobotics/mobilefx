@@ -21,7 +21,7 @@ enum SizingStrategy {
     // as wide as the selected value and the arrow, so the width changes with the selection, as for a pop-up button in
     // UIKit
     SELECTED,
-    // the widest item and the arrow, as Android's Spinner, which keeps its width
+    // as wide as the widest item and the arrow, so the width stays the same, as for a Spinner on Android
     WIDEST;
 
     /**
@@ -35,7 +35,7 @@ enum SizingStrategy {
     }
 
     /**
-     * @param control measured again after a change
+     * @param control gets a new layout after a change
      */
     static StyleableObjectProperty<SizingStrategy> createProperty(Object skin, Control control, CssMetaData<? extends Styleable, SizingStrategy> metaData) {
         return new SimpleStyleableObjectProperty<>(metaData, skin, "sizingStrategy", DEFAULT) {

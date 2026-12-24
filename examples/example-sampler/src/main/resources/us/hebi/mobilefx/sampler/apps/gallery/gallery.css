@@ -1,6 +1,6 @@
-/* The Photos & Video demo (GalleryPage): a video's thumbnail with a play badge in its center, an opaque dark circle
-   with a white triangle in every theme, as Photos marks a video, and the same as a 56 px button over its poster in the
-   viewer, opaque so that it reads over any picture. */
+/* The Photos & Video demo (GalleryPage). The thumbnail of a video has a play badge in the center, similar to Photos. It
+   is a dark circle with a white triangle in every theme. The poster in the viewer has the same badge as a 56 px button.
+   Both are opaque, so they stay readable on top of any picture. */
 .gallery-play {
   -fx-min-width: 36px;
   -fx-min-height: 36px;

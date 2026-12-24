@@ -12,8 +12,8 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The web checks on the desktop, which has no web view: every row pushes its check with the view open and the
- * fixture's failed load shown, and going back closes the view
+ * The web checks on the desktop, which has no web view. Every row pushes its check with an open view, and most checks
+ * show the failed load. Going back closes the view.
  *
  * @author Florian Enner
  * @since 20 Nov 2026

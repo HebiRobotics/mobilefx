@@ -12,11 +12,12 @@ import org.graalvm.word.PointerBase;
 import java.util.HashMap;
 
 /**
- * JavaFX's system clipboard on Android, which Monocle kept inside the app. The text JavaFX copies goes to Android's
- * clipboard through DalvikClipboard in Dalvik, and while Android's clip is still that copy JavaFX reads back its own
- * content with all of its formats. After a copy elsewhere, in an EditText or another app, it reads Android's clip as
- * text only. Content without text leaves Android's clip as it was. There is no JVM test of this bridge, only the
- * device check.
+ * Connects the JavaFX clipboard to the clipboard of Android, because Monocle keeps copied content inside the app. Text
+ * that JavaFX copies goes to Android through DalvikClipboard. JavaFX reads back its content with all formats as long as
+ * the clip in Android is still that copy. After a copy in an EditText or another app, JavaFX only reads the text of the
+ * new clip. Copying content without text leaves the Android clip unchanged.
+ * <p>
+ * There is no JVM test of this bridge, only the device check.
  *
  * @author Florian Enner
  * @since 31 Oct 2026
@@ -24,7 +25,8 @@ import java.util.HashMap;
 @Platforms(Platform.ANDROID.class)
 final class AndroidClipboard {
 
-    // From glass's SystemClipboard on the FX thread, which keeps the content to read back while JavaFX owns the clip
+    // Called on the FX thread by SystemClipboard in Glass, which keeps the content to read back while JavaFX owns the
+    // clip
     static void push(HashMap<String, Object> content) {
         if (content.get(Clipboard.TEXT_TYPE) instanceof String text) {
             char[] chars = text.toCharArray();
@@ -85,7 +87,7 @@ final class AndroidClipboard {
     private AndroidClipboard() {
     }
 
-    // FX thread only: JavaFX set the content last, when Android's clip had this timestamp
+    // FX thread only: whether JavaFX set the content last, and the timestamp of the Android clip at that time
     private static boolean owner;
     private static long ownedStamp;
 

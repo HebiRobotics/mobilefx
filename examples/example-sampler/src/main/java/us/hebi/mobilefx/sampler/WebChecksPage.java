@@ -33,8 +33,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * The web view's device checks. Each row pushes a web view with one fixture (checks/web) or Java action. Every result
- * shows under the view and is logged as "sampler: web check result" for the device scripts.
+ * Device checks for the web view. Each row pushes a web view with one fixture (checks/web) or Java action. Every result
+ * is shown below the view, and is logged for the device scripts as "sampler: web", the name of the check, and the
+ * result.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -114,7 +115,7 @@ final class WebChecksPage {
                     } else {
                         event.cancel();
                     }
-                    check.log((index.intValue() == 1 ? "answered " : "cancelled ") + event.getHost() + " " + event.getRealm());
+                    check.log((index.intValue() == 1 ? "answered " : "canceled ") + event.getHost() + " " + event.getRealm());
                 })));
         check.buttons.getChildren().add(handler);
         check.addButton("Load", () -> webView.load(AUTH));
@@ -214,7 +215,7 @@ final class WebChecksPage {
         }
     }
 
-    // logs whether the view is still loading a second after a tap, which must not be the case
+    // The view should no longer be loading a second after a tap, so this logs whether it still is
     private static void setUpDownload(Check check) {
         var webView = check.webView;
         webView.setOnDownload(event -> check.log("download " + event.getUrl() + " " + event.getContentType() + " "
@@ -360,7 +361,8 @@ final class WebChecksPage {
         pause.play();
     }
 
-    // a pushed check: its buttons over the web view and the last result below, closed on leaving
+    // The pushed page of a check, with the buttons above the web view and the last result below. The web view is closed
+    // when leaving the page.
     static final class Check extends Page {
 
         Check(String name, String title) {

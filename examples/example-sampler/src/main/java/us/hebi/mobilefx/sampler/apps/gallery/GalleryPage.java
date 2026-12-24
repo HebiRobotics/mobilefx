@@ -38,11 +38,15 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 /**
- * The Photos &amp; Video pattern: the pictures and videos as square thumbnails, by album or all in one grid
- * (gallery.css). The grid has three columns on a phone and more on wider screens, and marks a video with a play badge.
- * A tapped one shows full screen in the PhotoViewer among the others of its grid. A video shows as its poster with a
- * play button that opens the VideoPage, and back returns from there to the poster. The grid runs under the status bar
- * and the home indicator, as in the Photos app. A menu in the bar switches between the albums and all.
+ * The Photos &amp; Video pattern: pictures and videos as square thumbnails, either by album or all in one grid
+ * (gallery.css).
+ * <ul>
+ * <li>The grid has three columns on a phone and more on wider screens. Videos have a play badge.
+ * <li>A tap opens the picture in a full-screen PhotoViewer, which pages through the other pictures of the same grid.
+ * <li>A video shows the poster with a play button that opens the VideoPage. Navigating back returns to the poster.
+ * <li>A menu in the app bar switches between the albums and all pictures.
+ * </ul>
+ * The grid also covers the area under the status bar and the home indicator, like in the Photos app.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -82,7 +86,7 @@ public final class GalleryPage extends Page {
         return viewer;
     }
 
-    // back from the video, which closed the viewer, on its poster again
+    // the video page closed the viewer, so this shows the poster again after navigating back
     @Override
     public void onShow() {
         if (playing) {
@@ -91,7 +95,7 @@ public final class GalleryPage extends Page {
         }
     }
 
-    // a header and a grid for each album, or one grid of all pictures
+    // fills the page with a header and a grid for each album, or with one grid of all pictures
     private void fill() {
         sections.getChildren().clear();
         if (all.isSelected()) {
@@ -126,7 +130,7 @@ public final class GalleryPage extends Page {
         return grid;
     }
 
-    // a video as its poster, the only size it has
+    // opens the viewer at this picture. Videos only have a poster image.
     private void open(List<Photo> photos, int index, Node from) {
         viewer = new PhotoViewer(photos.stream().map(Photo::getFullImage).toList());
         viewer.getStylesheets().add(STYLESHEET);
@@ -168,7 +172,7 @@ public final class GalleryPage extends Page {
         return bar;
     }
 
-    // the picture's or the video's file, copied to the cache where it is one of the app's resources
+    // shares the file of the picture or the video. Files inside the app resources are copied to the cache first.
     private void share(Photo photo) {
         try {
             var url = photo.getVideo() != null ? photo.getVideo() : photo.getFullImage().getUrl();
@@ -192,7 +196,7 @@ public final class GalleryPage extends Page {
     private final RadioMenuItem all = new RadioMenuItem("All");
     private final VBox sections = new VBox();
     private PhotoViewer viewer;
-    // the viewer's video plays, back returns to it
+    // whether a video from the viewer is playing, so navigating back opens the viewer again
     private boolean playing;
 
 }

@@ -33,10 +33,11 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The 3D viewer demo: the T8 loads with its materials, a finger turns it within the elevation's range, the wheel and
- * a pinch zoom within the distance's, a double tap goes back home, the presets turn it at its distance until a finger
- * does, the turntable spins it until anything else moves it, the summary opens the specs, a drag on the controls
- * leaves it alone, and nothing moves at rest
+ * The 3D viewer demo. The T8 loads with its materials. A finger turns the model within the range of the elevation, the
+ * wheel and a pinch zoom within the range of the distance, and a double tap goes back home. The presets turn the model
+ * without changing the distance and stay selected until a finger turns it. The turntable spins the model until anything
+ * else moves it. The summary opens the specs, a drag on the controls does not move the model, and nothing moves at
+ * rest.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -77,7 +78,7 @@ public class ViewerPageTest {
         }
     }
 
-    // UIToolbar's capsules 28 pt above the screen's bottom with the iPhone's 34 pt safe area
+    // the capsules of a UIToolbar are 28 pt above the bottom of the screen with the 34 pt safe area of an iPhone
     @Test
     public void toolbarAboveTheHomeIndicator() throws Exception {
         var page = show();
@@ -240,7 +241,8 @@ public class ViewerPageTest {
             assertFalse(orbit.isAnimating());
             assertEquals(-1, page.getPresets().getSelectedIndex(), "a tilt is no preset");
 
-            // upright it looks from the side, gliding there from where it was, and keeps the azimuth it was at
+            // Held upright, the view is from the side. It glides there from the previous elevation and keeps the
+            // azimuth
             double azimuth = orbit.getAzimuth();
             double elevation = orbit.getElevation();
             double[] maxStep = {0};
@@ -250,12 +252,12 @@ public class ViewerPageTest {
             var q = turn(page, UPRIGHT, 0, 0, 1, 0, false, maxStep);
             assertEquals(0, orbit.getElevation(), 0.05);
 
-            // 10 degrees to the left, about the phone's y while upright, looks from a lower azimuth
+            // 10 degrees to the left (around y of the upright phone) looks from a lower azimuth
             q = turn(page, q, 10, 0, 1, 0, false, maxStep);
             assertEquals(azimuth - 10, orbit.getAzimuth(), 0.05);
             assertEquals(0, orbit.getElevation(), 0.05);
 
-            // and 10 degrees flatter, the top away about the phone's x, looks from higher up
+            // 10 degrees flatter (the top tilts away around x of the phone) looks from higher up
             q = turn(page, q, -10, 1, 0, 0, false, maxStep);
             assertEquals(azimuth - 10, orbit.getAzimuth(), 0.05);
             assertEquals(10, orbit.getElevation(), 0.05);
@@ -288,7 +290,8 @@ public class ViewerPageTest {
         });
     }
 
-    // the phone as a window onto the model: the elevation from gravity, the azimuth from turns around the vertical
+    // the phone is a window onto the model, with the elevation from gravity and the azimuth from turns around the
+    // vertical
     @Test
     public void tiltLooksWhereThePhoneLooksInAnyPoseWithoutJumps() throws Exception {
         var page = show();
@@ -300,8 +303,7 @@ public class ViewerPageTest {
             var q = turn(page, UPRIGHT, 0, 0, 1, 0, false, maxStep);
             maxStep[0] = 0;
 
-            // 50 degrees flatter, where a roll within the screen's plane rolls the view with it, the model staying
-            // level
+            // 50 degrees flatter. A roll in the plane of the screen then also rolls the view, so the model stays level
             q = turn(page, q, -50, 1, 0, 0, false, maxStep);
             assertEquals(azimuth, orbit.getAzimuth(), 1e-9);
             assertEquals(50, orbit.getElevation(), 0.06);
@@ -310,14 +312,16 @@ public class ViewerPageTest {
             assertEquals(50, orbit.getElevation(), 0.06);
             assertEquals(-40, orbit.getRoll(), 0.06);
 
-            // turned to the right around the vertical, clockwise from above, it circles to a higher azimuth and back
+            // a turn to the right around the vertical (clockwise from above) circles to a higher azimuth, and the turn
+            // back returns
             q = turn(page, q, -30, 0, 0, 1, true, maxStep);
             assertEquals(azimuth + 30, orbit.getAzimuth(), 0.06);
             assertEquals(50, orbit.getElevation(), 0.06);
             q = turn(page, q, 30, 0, 0, 1, true, maxStep);
             assertEquals(azimuth, orbit.getAzimuth(), 0.06);
 
-            // flat on a table, the roll undone, it looks straight down, and spun to the right it circles there too
+            // Flat on a table and without the roll, it looks straight down. A turn to the right still circles to a
+            // higher azimuth
             q = turn(page, q, -40, 0, 0, 1, false, maxStep);
             q = turn(page, q, -40, 1, 0, 0, false, maxStep);
             assertHeading(azimuth, orbit);
@@ -326,13 +330,13 @@ public class ViewerPageTest {
             assertHeading(azimuth + 20, orbit);
             assertEquals(90, orbit.getElevation(), 0.06);
 
-            // on over the top it looks from the other side, and back
+            // further over the top it looks from the other side, and then it goes back
             q = turn(page, q, -60, 1, 0, 0, false, maxStep);
             assertHeading(azimuth + 200, orbit);
             assertEquals(30, orbit.getElevation(), 0.06);
             q = turn(page, q, 60, 1, 0, 0, false, maxStep);
 
-            // and back past upright, the screen facing down, it goes below the floor
+            // back past upright the screen faces down, and the view goes below the floor
             q = turn(page, q, 130, 1, 0, 0, false, maxStep);
             assertHeading(azimuth + 20, orbit);
             assertTrue(orbit.getElevation() < -5, "below the floor: " + orbit.getElevation());
@@ -340,7 +344,7 @@ public class ViewerPageTest {
         });
     }
 
-    // when tilt ends the view levels to the turntable's nearest, keeping where it looks from
+    // when tilt ends, the view loses the roll but still looks from the same place
     @Test
     public void theViewLevelsWhenTiltEnds() throws Exception {
         var page = show();
@@ -358,7 +362,8 @@ public class ViewerPageTest {
             assertEquals(azimuth, orbit.getAzimuth(), 0.06);
             assertEquals(30, orbit.getElevation(), 0.06);
 
-            // and from straight down into the turntable's elevation, where the screen's top pointed
+            // from straight down, the view goes to the maximum elevation of the turntable and faces where the top of
+            // the screen pointed
             tilt.fire();
             q = turn(page, q, -25, 0, 0, 1, false, new double[1]);
             q = turn(page, q, -60, 1, 0, 0, false, new double[1]);
@@ -370,7 +375,8 @@ public class ViewerPageTest {
         });
     }
 
-    // in landscape the interface turns against the phone, so the screen's top stays the view's as in portrait
+    // in landscape the interface turns against the phone, so the top of the view stays at the top of the screen like in
+    // portrait
     @Test
     public void tiltFollowsTheScreenInLandscape() throws Exception {
         var page = show();
@@ -381,8 +387,8 @@ public class ViewerPageTest {
                 tilt.fire();
                 double azimuth = orbit.getAzimuth();
 
-                // upright with the screen to the user, then turned a quarter about the screen's normal: to the left,
-                // the top edge at the left, for 90 and to the right for 270. It looks from the side, level
+                // Upright with the screen to the user, then a quarter turn in the plane of the screen: to the left
+                // for 90, with the top edge at the left, and to the right for 270. The view is level and from the side
                 var q = multiply(UPRIGHT, about(rotation, 0, 0, 1));
                 settle(page, rotation, q);
                 assertEquals(azimuth, orbit.getAzimuth(), 0.05);
@@ -395,8 +401,8 @@ public class ViewerPageTest {
                 assertEquals(azimuth - 10, orbit.getAzimuth(), 0.05);
                 assertEquals(0, orbit.getElevation(), 0.05);
 
-                // and 10 degrees flatter, the screen's top away about its horizontal axis, the phone's -y at 90 and
-                // its y at 270, looks from higher up
+                // 10 degrees flatter looks from higher up. The top of the screen tilts away around the horizontal axis
+                // of the screen, which is -y of the phone at 90 and y at 270
                 double radians = Math.toRadians(rotation);
                 q = multiply(q, about(-10, Math.cos(radians), -Math.sin(radians), 0));
                 settle(page, rotation, q);
@@ -422,8 +428,8 @@ public class ViewerPageTest {
             assertEquals(azimuth, orbit.getAzimuth());
             assertEquals(elevation, orbit.getElevation());
 
-            // and a turn of 10 degrees about the upright phone's y in steps of alternating sign turns it as one of a
-            // single sign
+            // a turn of 10 degrees around y of the upright phone works the same if the sign alternates between the
+            // steps
             for (int i = 1; i <= 60; i++) {
                 double half = Math.toRadians(Math.min(i, 2) * 5) / 2;
                 double sign = i % 2 == 0 ? 1 : -1;
@@ -466,8 +472,8 @@ public class ViewerPageTest {
         FxTestToolkit.waitForEvents();
     }
 
-    // From the middle of each control, not of the toolbar's row: on iOS its items sit in capsules of their own, and
-    // the gap between them leaves the model to the finger
+    // Drags from the middle of each control instead of the middle of the toolbar. On iOS the items are in separate
+    // capsules, and a finger in the gap between them turns the model
     @Test
     public void aDragOnTheControlsLeavesItAlone() throws Exception {
         var page = show();
@@ -537,7 +543,7 @@ public class ViewerPageTest {
         return FxTestToolkit.runAndWait(() -> (ViewerPage) shell.getCurrentPage());
     }
 
-    // a finger down on the view's middle, moved by the distance in two steps and lifted
+    // a finger down in the middle of the view, moved by the distance in two steps, and lifted
     private static void drag(ViewerPage page, double dx, double dy) {
         var view = page.getView();
         var center = view.localToScene(view.getWidth() / 2, view.getHeight() / 2);
@@ -547,15 +553,15 @@ public class ViewerPageTest {
         FakeTouch.release(view.getScene(), center.getX() + dx, center.getY() + dy);
     }
 
-    // on the view's middle, clear of the controls
+    // in the middle of the view, clear of the controls
     private static void doubleTap(ViewerPage page) {
         var view = page.getView();
         FakeTouch.doubleTap(view, view.getWidth() / 2, view.getHeight() / 2);
     }
 
-    // the phone turned about its own axis, or the vertical's where world, in steps of at most 5 degrees and held until
-    // the view comes to rest, w kept positive as in Android's rotation vector, with the view's largest move per sample
-    // [deg]
+    // Turns the phone in steps of about 5 degrees and holds it until the view comes to rest. The axis is one of the
+    // phone, or of the world if set. w stays positive like in the rotation vector of Android. maxStep gets the largest
+    // move of the view per sample [deg]
     private static double[] turn(ViewerPage page, double[] q, double degrees, double axisX, double axisY, double axisZ,
                                  boolean world, double[] maxStep) {
         var orbit = page.getOrbit();
@@ -616,7 +622,8 @@ public class ViewerPageTest {
                 0, 0, null));
     }
 
-    // two fingers apart by the first spread around the view's middle, then by the second around a point 20 px lower
+    // two fingers, first apart by the first distance around the middle of the view, then by the second distance around
+    // a point 20 px lower
     private static void pinch(ViewerPage page, double from, double to) {
         var view = page.getView();
         var center = view.localToScene(view.getWidth() / 2, view.getHeight() / 2);
@@ -642,7 +649,7 @@ public class ViewerPageTest {
     }
 
     private static MobileRoot root;
-    // upright in portrait, facing the user: the phone's y up, its z level
+    // upright in portrait and facing the user: the y axis of the phone points up, and the z axis is level
     private static final double[] UPRIGHT = {Math.sqrt(0.5), Math.sqrt(0.5), 0, 0};
     private static final double WIDTH = 390;
     private static final double HEIGHT = 844;

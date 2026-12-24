@@ -20,9 +20,9 @@ import java.util.Map;
 import java.util.StringJoiner;
 
 /**
- * Reports Prism slow paths per scene node, counted on the render thread and reported on the FX thread. A root
- * pass is one render of a tree from outside any node, i.e., once per dirty region, overlay or snapshot, so it is
- * not a frame.
+ * Reports the slow paths of Prism for each scene node. They are counted on the render thread and reported on the FX
+ * thread. A root pass is one render of a tree from outside any node, i.e., once per dirty region, overlay, or snapshot,
+ * so it is not a frame.
  * <p>
  * Experimental, may change or go away in any release.
  *
@@ -84,7 +84,7 @@ public final class RenderCounters {
     private record Line(Kind kind, double count, double kpx, String path, String flags) {
     }
 
-    // Called by jfx-static-feature's render hooks, which find them by name
+    // Called by the render hooks of jfx-static-feature, which find them by name
     private static void enter(NGNode node) {
         RenderCountCollector.enter(node);
     }

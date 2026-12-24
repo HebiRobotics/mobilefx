@@ -32,11 +32,9 @@ import static com.sun.glass.events.MouseEvent.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Fingers as the hosts' glass reports them, every finger a touch point and the first one also the mouse: the thumb
- * stays within the base, the dead zone and an axis lock shape the values, a lifted thumb springs back and then
- * rests, a dynamic stick appears under the finger, two fingers drive two sticks at once and the haptic ticks
- * come once per crossing. An axis lock's base is a pill the thumb stays inside, a held stick is :active, and the
- * size classes size it
+ * Fingers as the glass of the hosts reports them, so every finger is a touch point and the first one is also the mouse.
+ * The thumb stays inside the base, which is a pill for an axis lock. A lifted thumb springs back, a dynamic stick
+ * appears under the finger, and two fingers can drive two sticks at once.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -304,7 +302,7 @@ public class JoystickTest {
             assertEquals(0, right.getX(), 1e-9);
             assertEquals(-1, right.getY(), 1e-9);
         });
-        // and the first one comes back to the left stick while the second still holds the right
+        // the first finger comes back to the left stick with a new ID while the second one still holds the right stick
         fingers.down(3, leftMiddle);
         fingers.move(3, leftMiddle.add(-60, 0));
         FxTestToolkit.runAndWait(() -> {
@@ -347,7 +345,7 @@ public class JoystickTest {
         FxTestToolkit.runAndWait(() -> assertEquals(List.of(), haptics));
     }
 
-    // a drag on a stick in a scrolling page is the stick's either way
+    // a drag on a stick in a scrolling page stays with the stick in either direction
     @Test
     public void staysWithTheStickInAScrollingPage() throws Exception {
         var stick = FxTestToolkit.runAndWait(Joystick::new);
@@ -444,7 +442,7 @@ public class JoystickTest {
                 .filter(child -> child.getStyleClass().contains(styleClass)).findFirst().orElseThrow());
     }
 
-    // of the thumb's middle from the base's
+    // from the middle of the base to the middle of the thumb
     private static Point2D thumbOffset(Joystick stick) {
         return center(part(stick, "thumb")).subtract(center(part(stick, "base")));
     }
@@ -460,9 +458,9 @@ public class JoystickTest {
     }
 
     /**
-     * Fingers as the hosts' glass reports them (GlassViewDelegate.m, monocle's TouchInput): each change a touch event
-     * with every finger that is down, the changed one pressed, moved or released and the others still, and the
-     * first finger that went down while none was also the mouse, until it lifts
+     * Fingers as the glass of the hosts reports them (GlassViewDelegate.m, TouchInput in monocle). Each change is a
+     * touch event with every finger that is down. The changed finger is pressed, moved, or released, and the other ones
+     * are stationary. A finger that goes down while no other one is down is also the mouse until it lifts.
      */
     static final class Fingers {
 

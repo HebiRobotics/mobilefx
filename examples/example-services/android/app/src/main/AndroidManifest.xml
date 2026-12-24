@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The library :mobile brings the permissions and, for a JavaFX app, the launcher activity FxActivity: intent filters
-     in an <activity> of that name here join it, tools:replace on an attribute or tools:node="remove" changes or removes it -->
+<!-- The library :mobile adds the permissions, and for a JavaFX app also the launcher activity FxActivity. To add intent
+     filters to FxActivity, declare an <activity> with the same name here. tools:replace changes an attribute from the library,
+     and tools:node="remove" removes an element. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
@@ -16,8 +17,9 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="hebiservices" />
             </intent-filter>
-            <!-- Open with and Share of text files, which the Host page's file open listener gets as copies. They need
-                 the singleTask above, or a second FxActivity would start in the other app's task -->
+            <!-- "Open with" and "Share" for text files. The file open listener of the Host page gets them as copies.
+                 This needs the singleTask above, otherwise a second FxActivity would start in the task of the other
+                 app. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

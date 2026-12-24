@@ -15,9 +15,9 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A page under the system bars, as SwiftUI's ignoresSafeArea(), takes the whole window and gets the safe area to keep
- * its own controls out of, which follows a rotation; its bars and FAB keep out of the system's and its scroller starts
- * and ends clear of them. Other pages stay inside the safe area
+ * A page under the system bars takes the whole window, similar to ignoresSafeArea() in SwiftUI. It gets the safe area
+ * so it can keep its controls clear of the system bars, and the value follows a rotation. The bars and the FAB of the
+ * page stay clear of them, and its scroller starts and ends clear of them. Other pages stay inside the safe area.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -164,8 +164,9 @@ public class ShellExtendsUnderSystemBarsTest {
         });
     }
 
-    // UIScrollView's content on under the home indicator below a pushed page without the tab bar, its last row clear of
-    // it, where content that does not scroll and Material's end above it
+    // On iOS a scroller extends under the home indicator on a pushed page without the tab bar, as in UIScrollView, and
+    // its last row ends above the indicator. Content that does not scroll and pages in Material end above the
+    // indicator.
     @FxTest
     public void pushedScrollerRunsOnUnderTheHomeIndicator() {
         FxTestToolkit.runAndWait(() -> {
@@ -202,7 +203,7 @@ public class ShellExtendsUnderSystemBarsTest {
         });
     }
 
-    // UITableView's grouped background runs on under the home indicator with its scroller
+    // the grouped background extends under the home indicator together with its scroller, as in UITableView
     @FxTest
     public void groupedScrollerBackgroundUnderTheHomeIndicator() {
         FxTestToolkit.runAndWait(() -> {
@@ -220,7 +221,8 @@ public class ShellExtendsUnderSystemBarsTest {
         });
     }
 
-    // grouped content that does not scroll ends above the home indicator, which the frame pads in its background
+    // grouped content that does not scroll ends above the home indicator, and the frame has the same background below
+    // it
     @FxTest
     public void groupedPageBackgroundBelowItsEnd() {
         FxTestToolkit.runAndWait(() -> {
@@ -265,7 +267,7 @@ public class ShellExtendsUnderSystemBarsTest {
         FxTestToolkit.runLayoutPulse(shell.getScene());
     }
 
-    // a page without its top app bar and the tab bar, as a camera's picture
+    // a page without a top app bar and tab bar, e.g. for the picture of a camera
     private static Page barless(Node content) {
         var page = new Page("Page", content);
         page.setTopAppBarVisible(false);

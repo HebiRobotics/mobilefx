@@ -18,8 +18,8 @@ import us.hebi.mobilefx.testing.FakeTouch;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A page runs its content up under a transparent top app bar, as with UIKit's configureWithTransparentBackground,
- * while the bar keeps its place and the FAB and a docked sheet keep theirs
+ * The content of a page extends under a transparent top app bar, as with configureWithTransparentBackground in UIKit.
+ * The bar, the FAB, and a docked sheet keep their places.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -142,8 +142,8 @@ public class ShellTopAppBarTransparentTest {
         });
     }
 
-    // The area placed the content twice in each pass, below the bar and then up under it, which asked for the next
-    // layout, so the page pulsed at the display's rate with nothing changing
+    // The content must be placed only once in each pass. Placing it below the bar and then up under it requested the
+    // next layout, so the page pulsed at the display rate with nothing changing.
     @FxTest
     public void pushedPageRequestsNoPulses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -174,7 +174,8 @@ public class ShellTopAppBarTransparentTest {
         }
     }
 
-    // a tab with the page on a phone's screen with its safe area, under reduced motion, so nothing bounces or slides
+    // A tab with the page on the screen of a phone with its safe area. Reduced motion is on, so nothing bounces or
+    // slides.
     private static Shell phone(MobileOs platform, Page page) {
         var shell = new Shell();
         shell.addTab("One", Icons.CHECK, page);

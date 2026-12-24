@@ -17,8 +17,8 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * MobileSettings on the desktop: a properties file, read at the first call and written whole on
- * every change. The first letter of a value's text is its type, "l:42" for a long
+ * MobileSettings on the desktop: a properties file that is read at the first call and rewritten on every change. The
+ * text of a value starts with a letter for the type, e.g., "l:42" for a long.
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -133,7 +133,7 @@ final class DesktopSettings {
         }
     }
 
-    // null for text of another program, which the file then loses at the next write
+    // null for text from another program, which gets lost at the next write
     static Object decode(String text) {
         if (text.length() < 2 || text.charAt(1) != ':') {
             return null;

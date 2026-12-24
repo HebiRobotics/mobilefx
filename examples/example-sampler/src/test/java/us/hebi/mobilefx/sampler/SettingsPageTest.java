@@ -35,8 +35,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler's Settings tab: a row per setting under its section, a choice sets its property,
- * and every row follows the properties when they change elsewhere
+ * The Settings tab of the sampler has a row for each setting. A choice sets the property, and every row follows the
+ * properties when they change elsewhere.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -59,7 +59,7 @@ public class SettingsPageTest {
         for (MobileOs start : PLATFORMS) {
             MobileOs other = start.isIos() ? MobileOs.ANDROID : MobileOs.IOS;
             var root = startOnSettings(start, Animations.SYSTEM);
-            // the system's reduced motion, so a menu or a dialog is there and gone at once
+            // with the reduced motion of the system, so a menu or a dialog opens and closes at once
             FxTestToolkit.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
             FxTestToolkit.waitForEvents();
             var rows = rows(root);
@@ -103,7 +103,8 @@ public class SettingsPageTest {
         }
     }
 
-    // the navigation's row only while the sampler draws Android's bar, which the iPhone does in the Material look
+    // the navigation row only shows while the sampler draws the Android bar, which includes an iPhone in the Material
+    // look
     @Test
     public void showsTheNavigationWhereItsBarIsDrawn() throws Exception {
         var root = startOnSettings(MobileOs.IOS, Animations.OFF);
@@ -119,7 +120,7 @@ public class SettingsPageTest {
         });
     }
 
-    // the sampler's way out of kiosk mode, where no key leaves it
+    // the only way out of the sampler in kiosk mode, because no key closes it
     @Test
     public void offersQuitInKioskMode() throws Exception {
         var plain = startOnSettings(MobileOs.IOS, Animations.OFF);
@@ -141,7 +142,8 @@ public class SettingsPageTest {
         }
     }
 
-    // the developer rows under a line on what they are, and the app's version, what it is and its licenses
+    // The developer rows have a note about what they are for. The rows about the app are the version, the description,
+    // and the licenses.
     @Test
     public void saysWhatTheTestPagesAndTheAppAre() throws Exception {
         var root = startOnSettings(MobileOs.IOS, Animations.OFF);
@@ -183,7 +185,7 @@ public class SettingsPageTest {
         });
     }
 
-    // The switch restyles the scene while the tab's page, which came in with its motion, may still be moving
+    // The switch restyles the scene while the page of the tab may still be moving from its entrance
     @Test
     public void switchesThePlatformWithMotionOn() throws Exception {
         var errors = new CopyOnWriteArrayList<Throwable>();
@@ -209,7 +211,7 @@ public class SettingsPageTest {
         assertEquals(List.of(), errors);
     }
 
-    // the sampler as it starts, on its second tab after a tap on it
+    // the sampler after a tap on the Settings tab
     private static MobileRoot startOnSettings(MobileOs platform, Animations animations) throws Exception {
         FxTestToolkit.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
@@ -229,8 +231,8 @@ public class SettingsPageTest {
         return root;
     }
 
-    // A tap on the row opens the platform's choice with a check at the current value, the menu at the value on iOS
-    // and the dialog with its title on Android, and a tap on a choice sets the value and closes the menu or dialog
+    // A tap on the row opens the choices with a check at the current value. This is a menu on iOS, and a dialog with a
+    // title on Android. A tap on a choice sets the value and closes the menu or dialog.
     private static void choose(MobileRoot root, VBox rows, String title, List<String> choices, String checked, String choice) throws Exception {
         boolean ios = FxTestToolkit.runAndWait(() -> MobileTheme.getPlatform().isIos());
         String form = ios ? ".scene-menu" : ".scene-dialog";
@@ -272,7 +274,7 @@ public class SettingsPageTest {
                 .filter(ListItem.class::isInstance).map(ListItem.class::cast).toList();
     }
 
-    // a group's header after a #, a row's title
+    // the header of a group after a #, and the title of a row
     private static List<String> lines(VBox rows) {
         var lines = new ArrayList<String>();
         for (Node node : rows.getChildren()) {
@@ -288,7 +290,7 @@ public class SettingsPageTest {
         return lines;
     }
 
-    // the Platform row's value
+    // the value of the Platform row
     private static String text(MobileOs platform) {
         return platform.isIos() ? "iOS" : "Material";
     }

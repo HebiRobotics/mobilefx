@@ -21,9 +21,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A TitledPane opens and closes on a tap on its title or Space, its height and chevron move to the platform's open or
- * closed state and rest in that state, jump without motion and do not overshoot under reduced motion, and an Accordion
- * keeps one section open
+ * TitledPane: a tap on the title or the Space key opens and closes it, and the height and the chevron animate to the
+ * state of the platform. It jumps without motion and does not overshoot with reduced motion. An Accordion keeps one
+ * section open.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -178,7 +178,7 @@ public class TitledPaneTest {
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return created;
         }, 393, 700);
-        // after the show, where an installed MobileTheme sets the scene's own
+        // set after the scene is shown, because an installed MobileTheme sets the level when it shows
         FxTestToolkit.runAndWait(() -> MotionScenes.setAnimations(scene, level));
         FxTestToolkit.waitForEvents();
         return scene;
@@ -203,7 +203,7 @@ public class TitledPaneTest {
         return panes.stream().mapToDouble(Region::getHeight).sum();
     }
 
-    // a finger's tap through the scene, which picks the node under it
+    // a tap of a finger through the scene, which picks the node under it
     private static void tap(Scene scene, Node node) {
         var at = FxTestToolkit.runAndWait(() -> {
             var bounds = node.getLayoutBounds();

@@ -30,17 +30,20 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
- * Bluetooth LE as a central: the adapter's state, scans for the advertisements of devices nearby,
- * and connections to them, through CoreBluetooth on iOS and BluetoothLeScanner and BluetoothGatt on
- * Android. Foreground only: nothing keeps a scan or a connection going in the background, where iOS
- * and Android throttle or stop them.
+ * Finds nearby Bluetooth LE devices and connects to them. The phone always has the role of the central. This class also
+ * provides the state of the Bluetooth adapter. Scans and connections only work in the foreground, because iOS and
+ * Android throttle or stop them in the background.
  * <p>
- * The module adds Android's BLUETOOTH_SCAN, declared as never used for the location, and
- * BLUETOOTH_CONNECT from Android 12, ACCESS_FINE_LOCATION and the legacy BLUETOOTH and
- * BLUETOOTH_ADMIN before, and the Bluetooth usage description of iOS. Since BLUETOOTH_SCAN is never
- * used for the location, Android leaves out the advertisements of some beacons.
+ * The module declares the required permissions:
+ * <ul>
+ * <li>Android 12 and later: BLUETOOTH_SCAN and BLUETOOTH_CONNECT. The scan is declared as never used for the location,
+ * so Android leaves out the advertisements of some beacons.</li>
+ * <li>Android 11 and older: ACCESS_FINE_LOCATION and the legacy permissions BLUETOOTH and BLUETOOTH_ADMIN</li>
+ * <li>iOS: the usage description for Bluetooth</li>
+ * </ul>
+ * The threads of the callbacks are described at each method.
  * <p>
- * Each method says which thread it calls back on.
+ * This uses CoreBluetooth on iOS, and BluetoothLeScanner and BluetoothGatt on Android.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -48,13 +51,16 @@ import java.util.stream.Collectors;
 public final class MobileBluetooth {
 
     public enum AdapterState {
-        /** no Bluetooth LE on this device, or the desktop */
+        /** The device has no Bluetooth LE. This is always the case on the desktop. */
         UNSUPPORTED,
-        /** iOS only: the app may not use Bluetooth, which hides whether it is on */
+        /** iOS only: the app may not use Bluetooth, so iOS does not tell whether it is on */
         UNAUTHORIZED,
         OFF,
         ON,
-        /** iOS has not reported yet, or knows nothing without a listener or a scan, or Bluetooth restarts */
+        /**
+         * iOS only: the system has not reported the state yet, or Bluetooth is restarting. iOS only reports it while
+         * there is a listener, a scan, or a connection.
+         */
         UNKNOWN
     }
 
@@ -68,38 +74,40 @@ public final class MobileBluetooth {
 
         void onScanResult(ScanResult result);
 
-        /** The scan ended and reports no more. MobileBluetooth.scan lists the reasons */
+        /**
+         * Called once if the scan can't start or ends early. There are no more results after this. See
+         * MobileBluetooth.scan for the reasons.
+         */
         void onScanFailed(MobileServiceException failure);
 
     }
 
     /**
-     * @return whether the device has Bluetooth LE, regardless of the permission and of Bluetooth
-     * being switched off. False on the desktop and the iOS simulator
+     * @return whether the device has Bluetooth LE, even if the permission is missing or Bluetooth is switched off.
+     * False on the desktop and in the iOS simulator.
      */
     public static boolean isAvailable() {
         return isAvailable0() != 0;
     }
 
     /**
-     * The current state, from any thread. On iOS UNAUTHORIZED until the permission is granted, since iOS
-     * reports more only after the grant. Also UNKNOWN unless a listener watches or a scan runs, since only then the
-     * app has a central to ask. UNSUPPORTED on the desktop
+     * Returns the current state, from any thread. The desktop is always UNSUPPORTED. On iOS the state is UNAUTHORIZED
+     * until the permission is granted. After that it is UNKNOWN unless there is a listener, a scan, or a connection,
+     * because iOS only reports the state to an active central.
      */
     public static AdapterState getAdapterState() {
         return AdapterState.values()[state0()];
     }
 
     /**
-     * Starts watching the adapter with the first listener. A listener gets the current state
-     * once after it was added, then each state that differs from the one before. It ends on the
-     * newest state, which it may get twice when one arrives while it is added. Never called on the
-     * desktop
+     * Adds a listener for the state of the adapter. The listener gets the current state once, and then every change. If
+     * the state changes while the listener is being added, it may get the newest state twice. Never called on the
+     * desktop.
      *
      * @param listener called with the current state and each new one
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for
-     *                 the OS's thread (iOS: central's queue, Android: Bluetooth thread), so the
-     *                 listener must not block
+     *                 the thread of the system (iOS: queue of the central manager, Android: Bluetooth
+     *                 thread), so the listener must not block
      */
     public static void addAdapterStateListener(AdapterStateListener listener, Executor executor) {
         Objects.requireNonNull(executor, "executor");
@@ -110,10 +118,10 @@ public final class MobileBluetooth {
             if (first) {
                 watch0();
             }
-            // otherwise the first report reaches it with the others
+            // otherwise the listener gets the first report together with the others
             current = watched;
         }
-        // the state when it runs, so one that came in between is not overtaken by an older one
+        // reads the state when the call runs, so an older state can't overtake a newer one
         if (current) {
             executor.execute(() -> {
                 AdapterState state;
@@ -126,8 +134,8 @@ public final class MobileBluetooth {
     }
 
     /**
-     * Stops watching the adapter with the last listener. A state already on its way may still reach
-     * the remaining listeners. The listener has to be the same object that was added, also for a method reference
+     * Removes a listener. The class stops watching the adapter once the last listener is removed. The listener has to
+     * be the same object that was added, also for a method reference.
      */
     public static void removeAdapterStateListener(AdapterStateListener listener) {
         synchronized (lock) {
@@ -143,53 +151,53 @@ public final class MobileBluetooth {
     }
 
     /**
-     * Whether scans and connections may start, from any thread. Never asks. On Android 12 and
-     * later this is the nearby devices permission, BLUETOOTH_SCAN and BLUETOOTH_CONNECT. Before
-     * Android 12 it is the precise location, which only a scan needs.
-     * On iOS the Bluetooth permission, BLOCKED once the user denied it, since iOS asks only once.
-     * DENIED on the desktop
+     * Whether scans and connections are permitted, from any thread. This never asks the user.
+     * <ul>
+     * <li>Android 12 and later: the nearby devices permission (BLUETOOTH_SCAN and BLUETOOTH_CONNECT)</li>
+     * <li>Android 11 and older: the precise location, which is only needed for scans</li>
+     * <li>iOS: the Bluetooth permission. BLOCKED once the user has denied it, because iOS only asks once.</li>
+     * <li>Desktop: always DENIED</li>
+     * </ul>
      */
     public static PermissionStatus checkPermission() {
         return getPermission().check();
     }
 
     /**
-     * Asks the user for Bluetooth. iOS asks when the app starts its central, which this does, and
-     * only the first time.
+     * Asks the user for the Bluetooth permission. The system no longer asks once the permission is granted or blocked.
      *
-     * @return GRANTED, otherwise what checkPermission() returns after the question. Already
-     * completed when the user is not asked and on the desktop (DENIED), otherwise completed on the
-     * host's main thread on Android and the central's queue on iOS
+     * @return GRANTED, or the result of checkPermission() after the user answered. The future may already be completed,
+     * e.g., if the permission is granted or on the desktop (DENIED). Otherwise it completes on the main thread of the
+     * host on Android, and on the queue of the central on iOS.
      */
     public static CompletableFuture<PermissionStatus> requestPermission() {
         return getPermission().request();
     }
 
     /**
-     * Starts a scan for the advertisements that pass the filter, at most about ten a second per
-     * device, since the natives drop more. The system runs one scan for all sessions, so a session
-     * that adds services restarts it. Android allows five starts in 30 seconds and then delivers no
-     * results for the rest of them, so keep a scan open while it is needed instead of starting it
-     * again and again.
+     * Starts a scan for the advertisements that pass the filter. A device is reported at most about ten times a second.
      * <p>
-     * A scan that cannot start or ends on its own fails through the listener with a
+     * All sessions share one scan of the system, so a session that adds services restarts the scan. Android allows five
+     * starts in 30 seconds and then returns no results for the rest of that time. Keep a scan open while it is needed
+     * instead of starting it again and again.
+     * <p>
+     * This never asks for the permission. If a scan can't start or ends early, the listener gets a
      * MobileServiceException:
      * <ul>
-     * <li>UNAVAILABLE without Bluetooth LE and on the desktop</li>
-     * <li>NOT_PERMITTED without the permission</li>
-     * <li>DISABLED with Bluetooth switched off, and before Android 12 also with the location switched
-     * off, since such a scan would find nothing. getAdapterState() is ON then and
-     * MobileLocation.isEnabled() false</li>
-     * <li>FAILED when the system refused the scan</li>
+     * <li>UNAVAILABLE if there is no Bluetooth LE, and on the desktop</li>
+     * <li>NOT_PERMITTED if the permission is missing</li>
+     * <li>DISABLED if Bluetooth is switched off. Before Android 12 this also happens if the location is switched off,
+     * because the scan would find nothing. In that case getAdapterState() is ON and MobileLocation.isEnabled() is
+     * false.</li>
+     * <li>FAILED if the system refused the scan</li>
      * </ul>
-     * It never asks for the permission. The failure comes after scan returned, except on the desktop
-     * with Runnable::run
+     * The failure arrives after this method has returned, except on the desktop with Runnable::run.
      *
-     * @param listener gets the results until the session is closed or fails, then onScanFailed once
+     * @param listener gets the results until the session is closed or fails. Only a failure calls onScanFailed
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for
-     *                 the OS's thread (iOS: central's queue, Android: Bluetooth thread), so the
-     *                 listener must not block
-     * @return the session, which close() stops
+     *                 the thread of the system (iOS: queue of the central manager, Android: Bluetooth
+     *                 thread), so the listener must not block
+     * @return the session. Call close() to stop the scan.
      */
     public static ScanSession scan(ScanFilter filter, ScanListener listener, Executor executor) {
         ScanSession session = new ScanSession(filter, listener, executor);
@@ -202,22 +210,27 @@ public final class MobileBluetooth {
     }
 
     /**
-     * Connects to a device by the id that a scan reported. On iOS it has to be a device found by a
-     * scan or already connected to the system. Pairing and bonding are not supported yet, and the
-     * connection is for the foreground, as scans are.
+     * Connects to a device by the id that a scan reported. iOS only knows devices that were found by a scan or that are
+     * already connected to the system. Like scans, connections are meant for the foreground. Pairing and bonding are
+     * not supported yet.
      * <p>
-     * The future fails with a MobileServiceException: UNAVAILABLE without Bluetooth LE and on the
-     * desktop, NOT_PERMITTED without the permission, DISABLED with Bluetooth switched off, and
-     * FAILED when iOS does not know the device, or when Android gives up early, e.g., for a device
-     * out of range. It fails with a TimeoutException if the device does not connect within about 10
-     * seconds. In both cases, scan again and connect to the result. It never asks for the
-     * permission. cancel() ends the attempt.
+     * This never asks for the permission. Canceling the future ends the attempt. The future fails with a
+     * MobileServiceException, or with a TimeoutException:
+     * <ul>
+     * <li>UNAVAILABLE if there is no Bluetooth LE, and on the desktop</li>
+     * <li>NOT_PERMITTED if the permission is missing</li>
+     * <li>DISABLED if Bluetooth is switched off</li>
+     * <li>FAILED if iOS does not know the device, or if Android gives up early, e.g., because the device is out of
+     * range</li>
+     * <li>TimeoutException if the device does not connect within about 10 seconds</li>
+     * </ul>
+     * After FAILED or a TimeoutException, scan again and connect to the new result.
      *
-     * @return completes on the OS's thread (iOS: central's queue, Android: Bluetooth thread), or
-     * on a CompletableFuture.delayedExecutor thread after a timeout
-     * @throws IllegalArgumentException for a malformed device id (Android: Bluetooth address, iOS:
-     * UUID)
-     * @throws IllegalStateException while a connection to the device is open or under way
+     * @return completes on a thread of the system (iOS: the queue of the central, Android: the Bluetooth thread), or on
+     * a thread of CompletableFuture.delayedExecutor after a timeout
+     * @throws IllegalArgumentException if the device id is malformed. It has to be a Bluetooth address on Android and a
+     * UUID on iOS.
+     * @throws IllegalStateException if there already is a connection to the device, or if one is being opened
      */
     public static CompletableFuture<BleConnection> connect(String deviceId) {
         return connect(deviceId, BleConnection.CONNECT_TIMEOUT.toNanos(), TimeUnit.NANOSECONDS);
@@ -226,7 +239,7 @@ public final class MobileBluetooth {
     /**
      * Same as connect(deviceId) with a custom timeout
      *
-     * @param timeout capped at Long.MAX_VALUE ns, about 292 years, as TimeUnit.toNanos does
+     * @param timeout capped at Long.MAX_VALUE ns (about 292 years), like in TimeUnit.toNanos
      * @throws IllegalArgumentException if the timeout is not positive
      */
     public static CompletableFuture<BleConnection> connect(String deviceId, long timeout, TimeUnit unit) {
@@ -242,7 +255,7 @@ public final class MobileBluetooth {
         return BleConnection.open(deviceId, Duration.ofNanos(unit.toNanos(timeout)));
     }
 
-    // A Bluetooth address on Android, the system's UUID on iOS
+    // A Bluetooth address on Android, a UUID on iOS
     static void checkDeviceId(String id, boolean android) {
         if (android ? !isAddress(id) : !isIdentifier(id)) {
             throw new IllegalArgumentException("device id " + id);
@@ -282,7 +295,7 @@ public final class MobileBluetooth {
                 }
                 wanted.addAll(open.getFilter().getServices());
             }
-            // a closed session's services stay in the scan, since each restart counts against Android's five
+            // the services of a closed session stay in the scan, since each restart counts against the five of Android
             if (scanned == null || !scanned.isEmpty() && (wanted.isEmpty() || !scanned.containsAll(wanted))) {
                 scanned = wanted;
                 startScan0(wanted.stream().map(UUID::toString).collect(Collectors.joining(",")));
@@ -342,7 +355,7 @@ public final class MobileBluetooth {
         }
     }
 
-    // One of the natives' codes, with the system's text or null
+    // Takes a failure code of the native code and the text of the system, which may be null
     static void fail(int code, String reason) {
         MobileServiceException failure = createException(code,
                 "the system refused the scan" + (reason != null ? ": " + reason : ""));
@@ -398,7 +411,7 @@ public final class MobileBluetooth {
                 : MobilePermission.ofAndroid(FINE_LOCATION);
     }
 
-    // Upcalls on the OS's thread, which the natives attach to the image
+    // Upcalls on a thread of the system, which the natives attach to the image
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
@@ -434,7 +447,7 @@ public final class MobileBluetooth {
     private static final MobilePermission IOS_BLUETOOTH = MobilePermission.of(() -> permission0(),
             request -> request0(request));
 
-    // The natives' codes of a failed scan, and of a connection's, which has no LOCATION_OFF
+    // The codes of the native code for a failed scan or connection. A connection never fails with LOCATION_OFF
     static final int FAILURE_UNSUPPORTED = 0;
     static final int FAILURE_UNAUTHORIZED = 1;
     static final int FAILURE_BLUETOOTH_OFF = 2;

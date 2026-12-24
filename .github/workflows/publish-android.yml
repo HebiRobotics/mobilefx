@@ -51,7 +51,7 @@ jobs:
       contents: read
       id-token: write # workload identity federation with Google
     env:
-      NDK_VERSION: '29.0.14206865' # r29, which the README names
+      NDK_VERSION: '29.0.14206865' # r29, the version in the README
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,7 +60,7 @@ jobs:
       - uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
         with:
           distribution: graalvm
-          version: '25.6' # graalvm.version of the root pom, jdk-mobile-libs aborts the image build on another
+          version: '25.6' # graalvm.version of the root pom, jdk-mobile-libs aborts the image build on any other version
           cache: maven
           native-image-job-reports: 'true'
 
@@ -116,7 +116,7 @@ jobs:
           path: ${{ inputs.app-directory }}/android/app/build/outputs/mapping/release/mapping.txt
           retention-days: 90
 
-      # Workload identity when the variables are set, the service account's JSON key otherwise
+      # Workload identity if the variables are set, otherwise the JSON key of the service account
       - name: Google auth
         id: auth
         if: github.event_name != 'pull_request' && vars.GCP_WORKLOAD_IDENTITY_PROVIDER != ''

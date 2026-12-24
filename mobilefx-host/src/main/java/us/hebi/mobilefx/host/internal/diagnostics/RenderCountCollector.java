@@ -7,10 +7,13 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * Prism slow paths per peer, recorded on the render thread by jfx-static-feature's render hooks through the public
- * RenderCounters in images built with -Dstaticfx.renderCallback=us.hebi.mobilefx.host.diagnostics.RenderCounters, and
- * taken by its report. Events are charged to the innermost node that is rendering. A root pass is one render of a
- * tree from outside any node, i.e., once per dirty region, overlay or snapshot, so it is not a frame.
+ * Counts the slow paths of Prism per peer on the render thread. The render hooks of jfx-static-feature record them
+ * through the public RenderCounters in images built with
+ * -Dstaticfx.renderCallback=us.hebi.mobilefx.host.diagnostics.RenderCounters, and the report of RenderCounters takes
+ * them.
+ * <p>
+ * Events are counted for the innermost node that is rendering. A root pass is one render of a tree from outside any
+ * node, i.e., once per dirty region, overlay, or snapshot, so it is not a frame.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -34,7 +37,7 @@ public final class RenderCountCollector {
 
     }
 
-    /** Count and area per kind at 2 * ordinal and 2 * ordinal + 1, keyed by peer or null outside any node */
+    /** The count at 2 * ordinal of the kind and the area at 2 * ordinal + 1, keyed by peer or null outside any node */
     public record Snapshot(Map<NGNode, long[]> counts, int rootPasses, long zeroArea) {
     }
 

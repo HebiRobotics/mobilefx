@@ -28,14 +28,14 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 import static us.hebi.mobilefx.sampler.Samples.OPEN;
 
 /**
- * Menus and context menus, and the checks of menus that open upward or scroll
+ * Menus and context menus, and the checks for menus that open upward or scroll
  *
  * @author Florian Enner
  * @since 19 Nov 2026
  */
 final class MenusPage {
 
-    // of a page that ends near the bottom of either phone below the phone sampler's bar, without scrolling
+    // the height of a page that ends near the bottom of both phones without scrolling, below the top app bar
     private static final double LOW_PAGE_HEIGHT = 640;
 
     // a row with a menu at the end that has a submenu, with the destructive item last
@@ -55,7 +55,7 @@ final class MenusPage {
         return content;
     }
 
-    // The snapshots show the popup of the node with the id open, which the sampler leaves to a tap
+    // The snapshots open the popup of the node with the OPEN id. In the sampler it opens with a tap.
     static Region openMenuButton() {
         var disabled = new MenuItem("Disabled");
         disabled.setDisable(true);

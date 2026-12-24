@@ -32,8 +32,9 @@ import us.hebi.mobilefx.sampler.Samples;
 import java.util.List;
 
 /**
- * Lottie animations drawn on a Canvas by lottie4j's {@link LottiePlayer}. The shown scene of a pager loops, and a
- * success and an error mark play once when touched. Everything fits on one screen.
+ * Lottie animations that the {@link LottiePlayer} of lottie4j draws on a Canvas. A pager shows the scenes, and the
+ * selected scene plays in a loop. The marks for success and error play once when they are touched. Everything fits on
+ * one screen.
  *
  * @author Florian Enner
  * @since 08 Dec 2026
@@ -147,7 +148,7 @@ public final class LottiePage extends Page {
         var scenesPart = new VBox(new ListSection("Scenes"), sceneStage, caption, dots);
         var marksPart = new VBox(new ListSection("Marks"), markRow, hint);
         marksPart.setAlignment(Pos.CENTER_LEFT);
-        // in landscape the marks go beside the scenes, as there is too little height below them
+        // in landscape the marks go beside the scenes, because there is too little height below them
         var content = new Pane(scenesPart, marksPart) {
             @Override
             protected void layoutChildren() {
@@ -167,7 +168,7 @@ public final class LottiePage extends Page {
         content.getStyleClass().add(Styles.GROUPED);
         setContent(content);
 
-        // also stops on a closed window, which would keep the animation timer running
+        // also stops when the window closes, because the animation timer would keep running
         showing = content.sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
         showing.addListener(obs -> {
             if (showing.getValue()) {
@@ -178,7 +179,8 @@ public final class LottiePage extends Page {
         });
     }
 
-    // a page under a pushed page or another tab stays in the scene, so the window alone would keep it drawing
+    // A page in another tab or below a pushed page stays in the scene. Checking only the window would therefore keep it
+    // drawing.
     @Override
     public void onShow() {
         shown = true;
@@ -273,9 +275,9 @@ public final class LottiePage extends Page {
 
     private static final int MARK_SIZE = 120;
     private static final int MARK_SPACING = 24;
-    // about a mark's size
+    // about the size of a mark
     private static final int MIN_SCENE_SIZE = 140;
-    // the S20 draws every scene at its full 120 Hz up to this size, and at about 77 fps at full width
+    // the S20 draws every scene at the full 120 Hz up to this size, but only at about 77 fps at full width
     private static final int MAX_SCENE_SIZE = 200;
     private static final int SCENE_MARGIN = 16;
     private static final List<String> CAPTIONS = List.of(
@@ -288,7 +290,7 @@ public final class LottiePage extends Page {
             loadPlayer("earth-hour.json", MIN_SCENE_SIZE),
             loadPlayer("space-boy-developer.json", MIN_SCENE_SIZE));
     private final Pager pager = new Pager();
-    // sizes the scenes before the pager lays them out, as the pager only asks its pages for their pref height
+    // sizes the scenes before the pager lays them out, because the pager only asks its pages for the pref height
     private final StackPane sceneStage = new StackPane(pager) {
         @Override
         protected double computeMinHeight(double width) {

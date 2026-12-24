@@ -1,33 +1,44 @@
 # example-sampler-assets
 
-HEBI's files shown by the sampler: the pictures of HEBI's robots and actuators, the photos of the Gallery, the video clip, the T8 actuator model, the map previews, and the Shop's product pictures. They are in `src/main/resources/us/hebi/mobilefx/sampler`, at the paths the sampler's classes load them from. This is the only part of the sampler that is not under the Apache License. The files are copyright HEBI Robotics and under their own [LICENSE](LICENSE), which lets anyone build and run the sampler with them. The module is never published.
+This module contains the HEBI files shown by the sampler: pictures of robots and actuators, the photos of the Gallery, a video clip, a 3D model of the T8 actuator, previews of the map, and the product pictures of the Shop. They are in `src/main/resources/us/hebi/mobilefx/sampler`, at the paths where the sampler classes load them.
+
+This is the only part of the sampler that is not under the Apache License. The files are copyright HEBI Robotics and have a separate [LICENSE](LICENSE), which lets anyone build and run the sampler with them. The module is never published.
 
 ## Robots and actuators (`photos/`)
 
-HEBI's own robot and actuator pictures, scaled down for the sampler. Tready, Maggie and Rosie are from docs.hebi.us/hardware.html, Daisy from hebirobotics.com/robot-kits, Treadward from hebirobotics.com/news/hebi-on-the-nfl-draft-stage, Inchworm from hebirobotics.com/news/hebirbr502025, and the T-, R- and H-Series actuators from hebirobotics.com/news/hebi-robotics-awarded-new-nasa-sbir-phase-i-contract. The renders of Tready, Maggie, Rosie, and Daisy are PNGs on a transparent background, the photos of Treadward and Inchworm JPEGs. The chat's screenshots of the monitor app are cropped from docs.hebi.us.
+These are HEBI pictures of robots and actuators, scaled down for the sampler:
 
-The -small files are scaled down to the pixel size the sampler draws them at: the avatars at 192 x 192 px, the renders of Tready, Rosie, and Daisy 504 px high.
+| Picture | Source |
+|---|---|
+| Tready, Maggie, and Rosie | docs.hebi.us/hardware.html |
+| Daisy | hebirobotics.com/robot-kits |
+| Treadward | hebirobotics.com/news/hebi-on-the-nfl-draft-stage |
+| Inchworm | hebirobotics.com/news/hebirbr502025 |
+| T-, R-, and H-Series actuators | hebirobotics.com/news/hebi-robotics-awarded-new-nasa-sbir-phase-i-contract |
+| Screenshots of the monitor app in the chat | cropped from docs.hebi.us |
+
+The renders of Tready, Maggie, Rosie, and Daisy are PNGs on a transparent background. The photos of Treadward and Inchworm are JPEGs.
+
+The `-small` files have the pixel size at which the sampler draws them. The avatars are 192 x 192 px, and the renders of Tready, Rosie, and Daisy are 504 px high.
 
 ## Gallery photos (`apps/gallery/photos/`)
 
-These are photos from HEBI's public press kit, https://www.hebirobotics.com/s/HEBI-Press-Photos.zip, with the people
-left out. Each `name.jpg` is at most 1200 px on the long side and never scaled up, so the small product shots keep
-their size. Each has a `name-thumb.jpg` with 256 px on the short side for the grid. Transparent PNGs are flattened
-onto black. Each picture was made with ffmpeg from the original `in.png` (or `.jpg`):
+These are photos from the public HEBI press kit, https://www.hebirobotics.com/s/HEBI-Press-Photos.zip, without the ones that show people. `Albums.java` lists the pictures and their captions.
+
+Each `name.jpg` is at most 1200 px on the long side. Pictures are never scaled up, so the small product shots keep their size. The grid shows a `name-thumb.jpg` with 256 px on the short side. Transparent PNGs are flattened onto black.
+
+The pictures were made with ffmpeg from the original `in.png` (or `.jpg`):
 
     ffmpeg -i in.png -f lavfi -i color=black -filter_complex "[1:v][0:v]scale2ref[bg][fg];[bg][fg]overlay=shortest=1,format=yuvj420p,scale='if(gt(iw,ih),min(1200,iw),-2)':'if(gt(iw,ih),-2,min(1200,ih))'" -frames:v 1 -q:v 4 name.jpg
     ffmpeg -i name.jpg -vf "scale='if(lt(iw,ih),256,-2)':'if(lt(iw,ih),-2,256)'" -frames:v 1 -q:v 4 name-thumb.jpg
 
-`Albums.java` lists the pictures and their captions.
-
 ## Video clip (`apps/video/`)
 
-`clip.mp4` is the animation from hebirobotics.com for the video page, in which actuators become an arm on a tracked robot, and `clip-thumb.jpg` its poster frame.
+`clip.mp4` is the clip of the video page. It is an animation from hebirobotics.com in which actuators become an arm on a tracked robot. `clip-thumb.jpg` is the poster frame.
 
 ## 3D viewer model (`apps/viewer3d/`)
 
-`t8-actuator.mesh` is HEBI's low-poly model of the T8 actuator (A-2475), converted from its `.obj` and `.mtl` with
-`convert.py`, which also describes the layout. To make it again, from `apps/viewer3d/`:
+`t8-actuator.mesh` is the low-poly HEBI model of the T8 actuator (A-2475). It was converted from an `.obj` and `.mtl` with `convert.py`, which also describes the file layout. The following command in `apps/viewer3d/` creates it again:
 
 ```
 python convert.py A-2475_T8_Actuator.obj t8-actuator.mesh
@@ -35,19 +46,17 @@ python convert.py A-2475_T8_Actuator.obj t8-actuator.mesh
 
 ## Map previews (`previews/`)
 
-`maps-light.png` and `maps-dark.png` are the map page's previews, generated with Gemini for HEBI Robotics.
+`maps-light.png` and `maps-dark.png` are the previews of the map page. They were generated with Gemini for HEBI Robotics.
 
 ## Shop products (`apps/shop/products/`)
 
-Product pictures for the Shop demo, from HEBI Robotics' own shop at https://shophebi.com (the first or an
-isometric product picture of each product), fetched on 19 Nov 2026 and scaled to 600 px on the long side with
-Lanczos, or kept at their size where the shop's picture is smaller (gripper, tube and R25/R8 arm). All have alpha, so
-the cards can follow the theme, and all are palette PNGs.
+These are the product pictures of the Shop demo. They come from the HEBI Robotics shop at https://shophebi.com and were fetched on 19 Nov 2026. Each one is the first or an isometric picture of the product.
 
-The shop has the gripper, H-Series, I/O board and tube on white. They were cut out with a flood fill of the white
-from the image border (and of larger white areas enclosed by the part, such as the gripper's finger openings). Each
-edge pixel was then solved as a mix of the nearby part color and white, and the white was removed from it, so no
-white fringe remains. The H-Series is keyed from the border only, so its light metal and white ring
-stay. Before scaling to 600 px, the opaque colors were reduced by median cut with Floyd-Steinberg dithering and the
-edge colors by k-means. After scaling, the images were reduced to a palette the same way, 192 opaque colors by median
-cut with dithering and 63 edge colors by k-means (2.63 to 0.96 MB in total).
+The pictures were scaled to 600 px on the long side with Lanczos. The gripper, the tube, and the R25/R8 arm are smaller in the shop, so they kept their size. All pictures are palette PNGs with alpha, so the cards can follow the theme.
+
+The shop shows the gripper, the H-Series, the I/O board, and the tube on white, so they were cut out in these steps:
+
+1. A flood fill from the image border removed the white. It also removed larger white areas enclosed by the part, such as the finger openings of the gripper. The H-Series was only filled from the border, so the light metal and the white ring stay.
+2. Each edge pixel was solved as a mix of the nearby part color and white, and the white was removed from it. This leaves no white fringe.
+
+The colors were reduced twice, once before scaling to 600 px and once after it. The opaque colors were reduced by median cut with Floyd-Steinberg dithering, and the edge colors by k-means. The final palettes have 192 opaque colors and 63 edge colors. This reduced the pictures from 2.63 to 0.96 MB in total.

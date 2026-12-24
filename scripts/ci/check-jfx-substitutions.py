@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-# Fails when a JavaFX member that a GraalVM substitution replaces or aliases differs from the one the substitution was
-# written against. jfx-substitutions.txt has a hash of each such member's code at a JavaFX version. The check compares
-# it with the javafx-graphics sources of the root pom's openjfx.version. After a JavaFX bump it prints how each changed
-# member differs between the two versions. Once the substitutions are brought up to date, --update rewrites the file.
+# Fails when a JavaFX member that a GraalVM substitution replaces or aliases changed after the substitution was written.
+# jfx-substitutions.txt has a hash of the code of each such member, and the JavaFX version of the hashes. The check
+# compares the hashes with the javafx-graphics sources for openjfx.version in the root pom. After an update of JavaFX it
+# prints how each changed member differs between the two versions. Once the substitutions are up to date, --update
+# rewrites the file.
 import difflib
 import hashlib
 import re
@@ -15,12 +16,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LOCK = Path(__file__).resolve().parent / 'jfx-substitutions.txt'
-# Google's mirror second, since Central answers the hosted runners with 429 at times
+# The mirror of Google is the fallback, because Central sometimes returns 429 to the hosted runners
 CENTRAL = ('https://repo1.maven.org/maven2', 'https://maven-central.storage-download.googleapis.com/maven2')
 JAVAFX = re.compile(r'(javafx|com\.sun\.(javafx|glass|prism|scenario))\.')
 
 
-# Comments replaced by spaces, and a copy with the literals blanked too, both keep every offset
+# The source with spaces instead of comments, and a copy where the literals are blank as well. Both keep every offset.
 def strip(source):
     code, masked = list(source), list(source)
     i, n = 0, len(source)

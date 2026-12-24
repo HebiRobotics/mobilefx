@@ -14,8 +14,11 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * A color picked from a grid of swatches, like the grid of UIColorPickerViewController, on both platforms: a row of
- * grays from white to black over the hues from dark to light. Android has no color picker of its own.
+ * Shows a grid of swatches to pick a color from. The first row has the grays from white to black, and the rows below
+ * have the hues from dark to light.
+ * <p>
+ * Similar to the grid of UIColorPickerViewController in UIKit. Android has no built-in color picker, so the grid is the
+ * same on both platforms.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -28,7 +31,7 @@ public class ColorGridPicker extends Control {
     }
 
     /**
-     * The picked color, null for none. A color that is not a swatch shows no selection.
+     * The picked color, null for none. A color that is not in the grid shows no selection.
      */
     public final ObjectProperty<Color> valueProperty() {
         return value;
@@ -42,7 +45,7 @@ public class ColorGridPicker extends Control {
         value.set(color);
     }
 
-    // square cells, as tall as the width makes them
+    // the cells are square, so the height depends on the width
     @Override
     public Orientation getContentBias() {
         return Orientation.HORIZONTAL;
@@ -53,14 +56,14 @@ public class ColorGridPicker extends Control {
         return new ColorGridPickerSkin(this);
     }
 
-    /* The grid's swatch table after UIColorPickerViewController's, public for an app that shows or labels the same colors */
+    /* The swatch table, similar to UIColorPickerViewController, public for apps that show or label the same colors */
 
     /**
-     * The swatches row by row, {@link #COLUMNS} per row
+     * The swatches row by row, with {@link #COLUMNS} per row
      */
     public static final List<Color> SWATCHES;
     /**
-     * What a screen reader reads for each swatch, a hue or gray with its lightness, such as "blue 30 %" in English
+     * What screen readers read for each swatch, a hue or gray with the lightness, such as "blue 30 %" in English
      */
     public static final List<String> SWATCH_NAMES;
     public static final int COLUMNS = 12;

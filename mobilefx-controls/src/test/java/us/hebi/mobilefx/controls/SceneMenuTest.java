@@ -81,12 +81,12 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The menus of a MenuButton and a ChoiceBox under a {@link MobileRoot}: in the scene on the root's menu layer
- * with the stock menu's size, rows and place and no window, while the same controls without a root keep the
- * stock window ({@link PopupsTest}). Showing one, lighting a row and closing it lays out and restyles neither
- * the page nor another layer and leaves no listener on the control, the container with its shadow stays
- * cached while a row lights up, a press beside it only closes it except beside a ChoiceBox's in the Android
- * theme, and back, Escape and a navigation close it.
+ * The menus of buttons and boxes under a {@link MobileRoot} show in the scene, on the menu layer of the root. They have
+ * the size, rows, and place of the stock menus, but no window. Without a root the same controls keep the stock window
+ * ({@link PopupsTest}). Showing a menu, highlighting a row, and closing it does not lay out or restyle the page or
+ * another layer, and leaves no listener on the control. The container with its shadow stays cached while a row lights
+ * up. A press beside a menu only closes it, except for a ChoiceBox and a ComboBox in the Android theme. Back, Escape,
+ * and a navigation close it as well.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -114,7 +114,7 @@ public class SceneMenuTest {
         FxTestToolkit.resetTheme();
     }
 
-    // under a root a menu shows on the scene's menu layer, without one in the stock window
+    // With a root, a menu shows on the menu layer of the scene. Without a root, it shows in the stock window.
     @FxTest
     public void rootShowsTheMenuInTheSceneAndNoRootInAWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -145,7 +145,7 @@ public class SceneMenuTest {
                     assertEquals(page.root.getWidth(), menu.getWidth(), what + ": fills the layer");
                     assertEquals(page.root.getHeight(), menu.getHeight(), what);
                     if (control instanceof MenuButton button) {
-                        // the skin's stock menu, which shows without a root, keeps the button's items
+                        // the stock menu, which only shows without a root, keeps the items of the button
                         assertEquals(button.getItems(), button.getItems().get(0).getParentPopup().getItems(), what);
                         button.getItems().add(new MenuItem("Later"));
                         assertEquals(button.getItems(), button.getItems().get(0).getParentPopup().getItems(), what);
@@ -158,7 +158,7 @@ public class SceneMenuTest {
         }
     }
 
-    // the container as large as the stock menu's, with the same rows at the same places in it
+    // the container is as large as the one of the stock menu, with the same rows at the same places in it
     @FxTest
     public void sameSizeAndRowsAsTheStockMenu() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -214,8 +214,8 @@ public class SceneMenuTest {
         }
     }
 
-    // A ComboBox's list under a root is the list of its window, as large and with the same rows. The container's
-    // fill and shadow are the menu's, and the box keeps the focus, which it would hide its list without.
+    // Under a root, a ComboBox shows the same list as in a window, with the same size and rows. The container has the
+    // fill and shadow of the menu. The box keeps the focus because it would hide the list without it.
     @FxTest
     public void comboBoxListAsInItsWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -264,8 +264,8 @@ public class SceneMenuTest {
         }
     }
 
-    // A box that shows before it has a skin gets the theme's skin. That skin shows the list in the menu, as the stock
-    // constructor shows the stock one.
+    // A box that shows before it has a skin gets the skin of the theme. The skin then shows the list in the menu, like
+    // the constructor of the stock skin does with its window.
     @FxTest
     public void comboBoxSkinOnAShowingBox() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -322,8 +322,8 @@ public class SceneMenuTest {
         }
     }
 
-    // A list longer than its ten rows opens on the selected item, scrolls under a finger that picks nothing, and is
-    // as tall as the room that the keyboard leaves
+    // A list with more than ten rows opens at the selected item and is as tall as the room above the keyboard. A finger
+    // that scrolls it picks nothing.
     @FxTest
     public void comboBoxListScrollsInItsRoom() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -367,7 +367,7 @@ public class SceneMenuTest {
         }
     }
 
-    // A finger on a list that a fling took past its end catches it there and picks nothing, the next tap picks
+    // A fling took the list past its end. A finger catches it there and picks nothing, and the next tap picks.
     @FxTest
     public void comboBoxListCaughtPastItsEndPicksNothing() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -405,7 +405,7 @@ public class SceneMenuTest {
                 }
                 var bounce = scrolling.bounce;
                 assertEquals(Animation.Status.RUNNING, bounce.getStatus(), what + ": goes on past the end");
-                // to its turn, where the cells stand still past the end
+                // up to the turning point, where the cells stand still past the end
                 double cycle = bounce.getCycleDuration().toSeconds();
                 double s = 0.001;
                 SpringTransitions.interpolate(bounce, s / cycle);
@@ -435,13 +435,13 @@ public class SceneMenuTest {
         }
     }
 
-    // PopupsTest.comboBoxKeepsItsWidthWhenItOpens for a list in the scene, which the box does not measure itself by
+    // PopupsTest.comboBoxKeepsItsWidthWhenItOpens for a list in the scene, which must not change the width of the box
     @FxTest
     public void comboBoxKeepsItsWidthWhenItOpens() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             // a row much wider than the box, and rows about as wide as it
             for (var items : List.of(List.of("Buttons", "Navigation", "A page with a much longer name"), List.of("Apple", "Banana", "Cherry"), List.of("longest"))) {
-                // the last as wide as its longest item in either theme, where the list's rows count
+                // the last case makes the box as wide as its longest item in both themes, so the rows of the list count
                 boolean longest = items.size() == 1;
                 var combo = FxTestToolkit.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
@@ -462,7 +462,7 @@ public class SceneMenuTest {
                 FxTestToolkit.waitForEvents();
                 double open = FxTestToolkit.runAndWait(combo::getWidth);
                 assertNotNull(FxTestToolkit.runAndWait(() -> menu(MobileRoot.of(combo))), what + ": in the scene");
-                // UIMenu's 300 pt at most, under a box of a longer item
+                // UIMenu is at most 300 pt wide, so the list can be narrower than a box with a longer item
                 assertTrue(longest || FxTestToolkit.runAndWait(() -> list(combo).getWidth()) >= closed, what + " a list as wide as the box or wider");
                 FxTestToolkit.runAndWait(combo::hide);
                 FxTestToolkit.runAndWait(combo::requestLayout);
@@ -473,8 +473,8 @@ public class SceneMenuTest {
         }
     }
 
-    // A box that moves out from under its root shows the same list or calendar in the stock window, and in the
-    // scene again when it is back, whichever of the two showed it first
+    // A box that moves out of its root shows the same list or calendar in the stock window. Back under the root, it
+    // shows in the scene again. The order does not matter.
     @FxTest
     public void listAndCalendarMoveBetweenTheSceneAndTheirWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -524,9 +524,9 @@ public class SceneMenuTest {
         }
     }
 
-    // A DatePicker's calendar under a root is the calendar of its window, as large and at the same place from the
-    // field, with the menu's fill and shadow. A chevron keeps it open, a pick sets the date and closes it, and the
-    // focus stays where it was.
+    // Under a root, a DatePicker shows the same calendar as in a window, with the same size and place, but with the
+    // fill and shadow of the menu. A chevron keeps it open, and a pick sets the date and closes it. The focus stays
+    // where it was.
     @FxTest
     public void datePickerCalendarAsInItsWindow() throws Exception {
         for (MobileOs platform : CALENDAR_IN_MENU) {
@@ -594,9 +594,9 @@ public class SceneMenuTest {
         }
     }
 
-    // A calendar cannot shrink: without room on either side of its field it keeps its height and lies over the
-    // field, inside the root and above the keyboard. In a root narrower than it its days shrink to the root's width
-    // less the margins. A picker with a day cell factory keeps the stock calendar in its window.
+    // A calendar cannot shrink in height. Without room above or below its field, it keeps its height and covers the
+    // field, inside the root and above the keyboard. In a narrow root, its days shrink to the width of the root without
+    // the margins. A picker with a day cell factory keeps the stock calendar in a window.
     @FxTest
     public void datePickerCalendarKeepsItsHeight() throws Exception {
         for (MobileOs platform : CALENDAR_IN_MENU) {
@@ -653,7 +653,7 @@ public class SceneMenuTest {
         }
     }
 
-    // The keyboard stays and the calendar lies above it. Android's dialog takes it down (DatePickerDialogTest).
+    // The keyboard stays and the calendar is above it. The dialog on Android hides the keyboard (DatePickerDialogTest).
     @FxTest
     public void calendarStaysAboveTheKeyboard() throws Exception {
         for (MobileOs platform : CALENDAR_IN_MENU) {
@@ -662,7 +662,7 @@ public class SceneMenuTest {
             var page = page(date, 20, 200);
             var withoutKeyboard = new ArrayList<Node>();
             FxTestToolkit.runAndWait(() -> {
-                // as the phone's host, whose keyboard goes for the node
+                // same as the host on a phone, where the keyboard closes for the node
                 SystemServices.setOnHideKeyboard(node -> {
                     withoutKeyboard.add(node);
                     page.root.setKeyboardOverlap(0, Duration.ZERO, null);
@@ -696,9 +696,9 @@ public class SceneMenuTest {
         }
     }
 
-    // A finger that rests on a control with a ContextMenu opens it in the scene at the finger, once, also when the
-    // glass asks for it too, and its lift fires nothing. A tap fires the control and opens nothing, and a text
-    // field keeps the long press for its own menu.
+    // A long press on a control with a ContextMenu opens it once in the scene at the finger, even if glass requests it
+    // as well. The lift fires nothing. A tap fires the control and opens nothing. A text field uses the long press for
+    // its edit menu.
     @FxTest
     public void longPressOpensAControlsContextMenu() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -739,7 +739,7 @@ public class SceneMenuTest {
                     assertEquals(at.getY(), card.getMinY(), 1, what + ": down in the upper half");
                 }
                 assertFalse(button.isArmed(), what + ": the button lets go");
-                // the glass's own request for the same touch
+                // the request that glass sends for the same touch
                 request(button, at);
                 assertEquals(List.of("showing", "shown"), events, what + ": once");
                 FakeTouch.release(page.scene, at.getX(), at.getY());
@@ -765,9 +765,9 @@ public class SceneMenuTest {
         }
     }
 
-    // A long press lifts the control on iOS: a picture of it, or the app's preview, on a platter in its place, which
-    // stays empty, over the page blurred once in its cache, and the menu below it. Android's opens over the page as
-    // it is. A tap beside the menu and a chosen row both close it and leave the page as it was.
+    // On iOS a long press lifts a picture of the control, or a preview of the app, over the blurred page. The place of
+    // the control stays empty, and the menu opens below the preview. The blur is cached. On Android the menu opens over
+    // the unchanged page. A tap beside the menu and a chosen row both close it and restore the page.
     @FxTest
     public void longPressLiftsTheControlOnIos() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -841,8 +841,8 @@ public class SceneMenuTest {
         }
     }
 
-    // The app's preview wider than the root on a control at its edge stays inside the root, as wide as it, and the
-    // menu below it
+    // A preview of the app that is wider than the root, on a control near the edge. It is as wide as the root and stays
+    // inside, with the menu below it.
     @FxTest
     public void wideLiftedPreviewStaysInTheRoot() throws Exception {
         var own = FxTestToolkit.runAndWait(() -> {
@@ -873,9 +873,9 @@ public class SceneMenuTest {
         });
     }
 
-    // With motion the control shrinks while the finger rests on iOS, the page blurs as it dims, and the preview springs
-    // back into its place after the menu closes while the blur fades with the dim before the page drops it. Android's
-    // control stays as it is.
+    // With motion on iOS, the control shrinks while the finger rests, and the page blurs as it dims. After the menu
+    // closes, the preview springs back into place while the blur and the dim fade, and then the page drops the blur. On
+    // Android the control does not change.
     @FxTest
     public void liftedPreviewGoesBackBeforeThePageClears() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -894,7 +894,7 @@ public class SceneMenuTest {
                 assertEquals(platform.isIos() ? 1 : 0, button.getTransforms().size(), what + ": shrinks on iOS");
             });
             FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> menu(page.root) != null));
-            // lifted, past the start of its spring
+            // lifted, once the spring is past its start
             FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> preview(page.root) == null
                     || preview(page.root).getScaleX() > 1));
             FxTestToolkit.runAndWait(() -> {
@@ -925,9 +925,9 @@ public class SceneMenuTest {
         }
     }
 
-    // An app's ContextMenu on a control below a root: a request shows its items in the scene at the request's point
-    // and opens no window, the menu's own onShowing, onShown, onHiding and onHidden run in that order, back and a
-    // chosen row close it, and its control leaving the scene takes it along. Without a root the stock window shows.
+    // A request on a control with a ContextMenu shows the items in the scene, at the point of the request and without a
+    // window. The handlers onShowing, onShown, onHiding, and onHidden of the menu run in this order. Back, a chosen
+    // row, and removing the control from the scene close the menu. Without a root the stock window shows.
     @FxTest
     public void contextMenuOfAControlShowsInTheScene() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -1042,8 +1042,8 @@ public class SceneMenuTest {
         }
     }
 
-    // What an app calls in place of menu.show(node, x, y): any node below a root, at a point of the scene. An empty
-    // menu shows nothing, as the stock one, and without a root the stock window shows.
+    // The replacement for menu.show(node, x, y). It takes any node below a root and a point in the scene. An empty menu
+    // shows nothing, like the stock one. Without a root the stock window shows.
     @FxTest
     public void appShowsAContextMenuInTheScene() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -1096,9 +1096,9 @@ public class SceneMenuTest {
         }
     }
 
-    // An app's ContextMenu at a node lines up with it like the menu of a MenuButton. UIMenu ends at the trailing edge
-    // of a node in the trailing half. Material's menu starts at the leading edge of the node. Without a root the stock
-    // window shows below the node.
+    // A ContextMenu that an app shows at a node lines up with it like the menu of a MenuButton. For a node in the
+    // trailing half, UIMenu ends at the trailing edge of the node. The Material menu starts at the leading edge of the
+    // node. Without a root the stock window shows below the node.
     @FxTest
     public void appShowsAContextMenuAtANode() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -1147,7 +1147,7 @@ public class SceneMenuTest {
         }
     }
 
-    // an app's ContextMenu gives its style classes to the card, so one menu can look different
+    // a ContextMenu of an app gives its style classes to the card, so one menu can look different
     @FxTest
     public void contextMenuStyleClassesGoToTheCard() throws Exception {
         var menu = FxTestToolkit.runAndWait(() -> {
@@ -1194,8 +1194,8 @@ public class SceneMenuTest {
                 int otherLayouts = other.layouts;
                 int otherStyled = other.styled;
                 int rootLayouts = page.root.layouts;
-                // A DatePicker restyled for :showing lays out nothing, also the iOS theme's compact date without an
-                // arrow, whose padding the stock skin rounded after each CSS pass
+                // The :showing state restyles a DatePicker without a layout. This includes the compact date of the iOS
+                // theme without an arrow, where the stock skin rounded the padding after each CSS pass.
                 boolean restyleLaysOut = false;
                 if (kind.equals("DatePicker")) {
                     for (boolean state : new boolean[]{true, false}) {
@@ -1217,7 +1217,7 @@ public class SceneMenuTest {
                 FxTestToolkit.waitForEvents();
                 FxTestToolkit.runAndWait(() -> {
                     assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE), what + ": the row under the finger");
-                    // (e) the container and its shadow are a node of their own, cached, which a lit row is not part of
+                    // the container and its shadow are a separate cached node, and a lit row is not part of it
                     var surface = menu(page.root).lookup(".menu-surface");
                     assertTrue(surface.isCache(), what + ": the shadow stays cached");
                     assertEquals(CacheHint.SPEED, surface.getCacheHint(), what);
@@ -1249,7 +1249,7 @@ public class SceneMenuTest {
                 assertEquals(otherLayouts, other.layouts, what + ": the other layer was not laid out");
                 assertEquals(otherStyled, other.styled, what + ": no CSS pass over the other layer");
 
-                // At rest the menu listens to nothing: a control that moves asks a showing menu for a layout
+                // a closed menu has no listeners, but a control that moves asks a showing menu for a layout
                 FxTestToolkit.runAndWait(() -> {
                     assertNull(menu.getParent(), what);
                     menu.layout();
@@ -1266,16 +1266,17 @@ public class SceneMenuTest {
         }
     }
 
-    // UIMenu over the capsule that the iOS theme draws 5 pt inside the control, down from its top in the upper half
-    // of the root and up from its bottom in the lower half. Material's below the control, above it without room.
-    // 8 px from the root's sides, inside the safe area and above the keyboard, and it follows its control.
+    // UIMenu covers the capsule that the iOS theme draws 5 pt inside the control. It opens down from the top of the
+    // capsule in the upper half of the root and up from the bottom in the lower half. The Material menu opens below the
+    // control, or above it without room. Both follow the control and stay 8 px from the sides of the root, inside the
+    // safe area, and above the keyboard.
     @FxTest
     public void placedAtItsControlInsideTheRoot() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
                 boolean ios = coversItsControl(platform, kind);
                 var what = platform + " " + kind;
-                // [px] one that leaves a calendar its height, which it keeps
+                // [px] leaves enough room for a calendar, which keeps its height
                 double keyboard = kind.equals("DatePicker") ? 200 : 300;
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
@@ -1342,7 +1343,7 @@ public class SceneMenuTest {
                         assertEquals(59, card.getMinY(), 0.5, what + ": below the status bar");
                     }
                     hide(control);
-                    // above the keyboard as a page keeps it, without room for the menu on either side
+                    // above the keyboard, without room for the menu on either side of the control
                     control.relocate(100, 250);
                     page.root.setKeyboardOverlap(keyboard, Duration.ZERO, null);
                     show(control);
@@ -1394,7 +1395,7 @@ public class SceneMenuTest {
                         var selected = rows.get(20).localToScene(rows.get(20).getLayoutBounds());
                         assertTrue(selected.getMinY() >= card.getMinY() && selected.getMaxY() <= card.getMaxY(), what + ": opens on the selected item");
                     }
-                    // one that shows, in the middle of the menu
+                    // a visible row in the middle of the menu
                     return rows.stream().filter(candidate -> Math.abs(sceneCenter(candidate).getY() - (card.getMinY() + card.getHeight() / 2)) <= 24)
                             .findFirst().orElseThrow();
                 });
@@ -1415,7 +1416,7 @@ public class SceneMenuTest {
                 });
                 FxTestToolkit.waitForEvents();
                 FxTestToolkit.runAndWait(() -> {
-                    // from where the finger left the slop
+                    // measured from where the finger left the touch slop
                     assertEquals(-90, sceneCenter(row).getY() - (cardBounds(page.root).getMinY() + cardBounds(page.root).getHeight() / 2), 25, what + ": followed the finger");
                     hide(control);
                 });
@@ -1538,8 +1539,8 @@ public class SceneMenuTest {
         }
     }
 
-    // A flick goes on after the lift as far as the same flick takes a page of the theme, UIScrollView's decay or
-    // OverScroller's spline, also under reduced motion as a page's. A slow lift leaves the rows where they are.
+    // A flick goes on after the lift as far as on a page of the theme, with the decay of UIScrollView or the spline of
+    // OverScroller. Like on a page, this includes reduced motion. A slow lift leaves the rows where they are.
     @FxTest
     public void flickCoastsAsFarAsAPage() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -1586,7 +1587,7 @@ public class SceneMenuTest {
         }
     }
 
-    // A press on rows that are on their way stops them where they are and chooses nothing, the next tap chooses
+    // A press on moving rows stops them and chooses nothing. The next tap chooses.
     @FxTest
     public void pressCatchesAFlingAndChoosesNothing() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -1609,7 +1610,7 @@ public class SceneMenuTest {
                     double caught = rows.getScroll();
                     menu(page.root).layout();
                     var card = cardBounds(page.root);
-                    // not the ChoiceBox's selected one, whose choice changes no value
+                    // skips the selected row of the ChoiceBox, because choosing it changes no value
                     var row = rows(page.root).stream().filter(candidate -> rows(page.root).indexOf(candidate) != 20
                             && Math.abs(sceneCenter(candidate).getY() - (card.getMinY() + card.getHeight() / 2)) <= 48).findFirst().orElseThrow();
                     var onRow = sceneCenter(row);
@@ -1631,8 +1632,8 @@ public class SceneMenuTest {
         }
     }
 
-    // A fling that reaches an end carries its speed past it: UIScrollView's bounce on iOS, EdgeEffect's stretch on
-    // Android, and back to the end
+    // A fling that reaches an end continues past it with the remaining speed and comes back to the end. iOS bounces
+    // like UIScrollView, and Android stretches like EdgeEffect.
     @FxTest
     public void flingIntoAnEndBouncesOrStretches() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -1674,7 +1675,7 @@ public class SceneMenuTest {
                     for (double s = 0; s < cycle; s += 0.001) {
                         SpringTransitions.interpolate(bounce, s / cycle);
                         peak = Math.max(peak, pastTheEdge(rows.getContent()));
-                        // a texture of the rows as they show, the whole list's outgrows a 3x phone's
+                        // caches only the visible rows, the whole list would be too large for a 3x phone
                         for (Node node = rows.getContent(); node != rows; node = node.getParent()) {
                             if (node.isCache()) {
                                 cached = true;
@@ -1697,8 +1698,9 @@ public class SceneMenuTest {
         }
     }
 
-    // A tap beside the menu closes it and goes no further, nor does a drag from there scroll the page. A ChoiceBox's
-    // in the Android theme passes the tap on, as the exposed dropdown menu does (PopupsTest.outsideTapOnlyCloses).
+    // A tap beside the menu only closes it, and a drag from there does not scroll the page. The menus of a ChoiceBox
+    // and a ComboBox in the Android theme pass the touch on, like the exposed dropdown menu
+    // (see PopupsTest).
     @FxTest
     public void outsideTapOnlyCloses() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -1740,7 +1742,7 @@ public class SceneMenuTest {
                     });
                     FxTestToolkit.waitForEvents();
                     if (passesOn && drag) {
-                        // the page's fling takes the next press
+                        // the page is still flinging and would take the next press
                         continue;
                     }
                     var again = FxTestToolkit.runAndWait(() -> sceneCenter(toggle));
@@ -1755,8 +1757,8 @@ public class SceneMenuTest {
         }
     }
 
-    // 10 px beside the container, over a button of the page: the press acts on the button or closes the menu,
-    // never both and never neither (plan section 4 (d))
+    // A press 10 px beside the container, over a button of the page. It closes the menu and only reaches the button if
+    // the menu passes touches on.
     @FxTest
     public void pressTenPixelsBesideTheMenu() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -1793,7 +1795,8 @@ public class SceneMenuTest {
         }
     }
 
-    // The box under a menu without a scrim closes it with its own tap, and opens it with the next
+    // A tap on the control closes its open menu, and the next tap opens it again. This also works for menus without a
+    // scrim.
     @FxTest
     public void tapOnTheBoxOfAnOpenMenuCloses() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -1812,9 +1815,9 @@ public class SceneMenuTest {
         }
     }
 
-    // UIMenu opens at the press and takes that finger: the row it slides over is lit and the one it lifts on chosen,
-    // and a lift beside the menu leaves it open. Android's opens at the lift on the button. A SplitMenuButton's arrow
-    // is that button.
+    // UIMenu opens at the press and follows the same finger. The row under the finger is lit, the row under the lift is
+    // chosen, and a lift beside the menu leaves it open. The Android menu opens at the lift on the button. For a
+    // SplitMenuButton, the button is its arrow.
     @FxTest
     public void menuButtonTouchTakesTheFinger() throws Exception {
         for (String kind : List.of("MenuButton", "SplitMenuButton")) {
@@ -1887,8 +1890,8 @@ public class SceneMenuTest {
         });
     }
 
-    // A SplitMenuButton's label is a button: armed under the finger, it fires the action at the lift and opens no
-    // menu, and lets go of a finger that leaves it. The arrow opens the menu and fires nothing.
+    // The label of a SplitMenuButton is a button. It is armed under the finger, fires the action at the lift without
+    // opening the menu, and disarms if the finger leaves it. The arrow opens the menu and fires nothing.
     @FxTest
     public void splitMenuButtonLabelFiresItsAction() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -1984,7 +1987,8 @@ public class SceneMenuTest {
         }
     }
 
-    // a section's title is a lower row in smaller type that is a text to a screen reader, and a tap chooses nothing
+    // The title of a section is a lower row in smaller type. A screen reader reads it as text, and a tap on it chooses
+    // nothing.
     @FxTest
     public void titleIsACaptionAboveItsRows() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -2018,9 +2022,9 @@ public class SceneMenuTest {
         }
     }
 
-    // a checked item's mark: UIMenu's checkmark 23 pt into the row before the text, Material's radio button and check
-    // box ending 37 dp before the row's end after it; the text where the title's starts. A ChoiceBox's choice on
-    // Android has no mark.
+    // The mark of a checked item. UIMenu has a checkmark 23 pt into the row, before the text. Material has a radio
+    // button or check box after the text, and this mark ends 37 dp before the end of the row. In both, the text starts
+    // at the same place as the title. A ChoiceBox on Android has no mark.
     @FxTest
     public void marksBeforeTheTextOnIosAndAtTheEndOnAndroid() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -2068,9 +2072,9 @@ public class SceneMenuTest {
         }
     }
 
-    // a ChoiceBox's titled groups break as a menu's: the line, then the title as a menu's section title. Without
-    // titles (-mobile-group-titles false) only the line parts them, in Material's 4 + 1 + 4 dp band on Android and
-    // UIMenu's 10 + 1 + 10 pt on iOS.
+    // The titled groups of a ChoiceBox look like in a menu: a line, then the title as a section title. Without titles
+    // (-mobile-group-titles false) only a line separates them, in a band of 4 + 1 + 4 dp like in Material on Android
+    // and 10 + 1 + 10 pt like in UIMenu on iOS.
     @FxTest
     public void choiceBoxGroupsBreakAsAMenusOrByTheLineAlone() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -2122,8 +2126,8 @@ public class SceneMenuTest {
         }
     }
 
-    // a caption right after rows sits where a SeparatorMenuItem before it puts it on iOS, as UIMenu parts its inline
-    // sections by the line, and right under the rows on Android
+    // A caption right after rows, without a SeparatorMenuItem. On iOS it is at the same place as with one, because
+    // UIMenu separates inline sections with a line. On Android it follows right under the rows.
     @FxTest
     public void captionAfterRowsStartsASection() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -2154,8 +2158,8 @@ public class SceneMenuTest {
         }
     }
 
-    // [px] the last row's bottom to the line's top, the line's height, its bottom to the second title's text and
-    // to the second group's row
+    // [px] from the last row to the line, the height of the line, and from the line to the text of the second title and
+    // to the row of the second group
     private static List<Double> groupBreak(MobileRoot root, Set<Node> titles) {
         var rows = rows(root).stream().filter(row -> !row.getStyleClass().contains(SceneMenu.TITLE)).toList();
         var line = Nodes.getSceneBounds(root.lookup(".scene-menu .separator .line"));
@@ -2164,7 +2168,7 @@ public class SceneMenuTest {
                 title == null ? Double.NaN : title.getMinY() - line.getMaxY(), Nodes.getSceneBounds(rows.get(1)).getMinY() - line.getMaxY());
     }
 
-    // a ChoiceBox's item cannot be a MenuItem, a group's title is a label in a separator
+    // the items of a ChoiceBox can't be a MenuItem, so the title of a group is a label in a separator
     private static SeparatorMenuItem choiceTitle(String text) {
         var label = new Label(text);
         label.getStyleClass().add(SceneMenu.TITLE);
@@ -2233,7 +2237,7 @@ public class SceneMenuTest {
         }
     }
 
-    // a root that is in no scene has none to watch for a press beside an Android dropdown
+    // without a scene there are no presses to watch for beside an Android dropdown
     @FxTest
     public void showsOnARootWithoutAScene() {
         FxTestToolkit.runAndWait(() -> {
@@ -2250,8 +2254,8 @@ public class SceneMenuTest {
         });
     }
 
-    // UIMenu's spring from its control and back, Material's expansion from the control's edge and its fade out,
-    // none under reduced motion
+    // On iOS the menu springs from the control and back like UIMenu. The Material menu expands from the edge of the
+    // control and fades out. Neither moves under reduced motion.
     @FxTest
     public void opensAndClosesWithMotionUnlessReduced() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -2304,7 +2308,7 @@ public class SceneMenuTest {
                     assertFalse(menu.isMouseTransparent(), what);
                     hide(control);
                     if (!ios) {
-                        // Views' popup unfolds from half its height with the Views scheme
+                        // the popup of Views unfolds from half its height with the Views scheme
                         MotionScenes.setAndroidMotion(page.scene, MobileTheme.AndroidMotion.VIEWS);
                         page.root.applyCss();
                         show(control);
@@ -2320,7 +2324,7 @@ public class SceneMenuTest {
         }
     }
 
-    // a Menu's row shows its items in place, under a row that leads back
+    // the row of a Menu shows the submenu items in place, under a row that leads back
     @FxTest
     public void submenuShowsInPlace() throws Exception {
         var fired = new ArrayList<String>();
@@ -2360,8 +2364,8 @@ public class SceneMenuTest {
         });
     }
 
-    // the row that leads back is first, a button with the submenu's title after the theme's back glyph, and a Menu
-    // without items is dimmed and opens nothing, as UIMenu's
+    // The first row leads back. It is a button with the back glyph of the theme and the title of the submenu. A Menu
+    // without items is dimmed and opens nothing, like in UIMenu.
     @FxTest
     public void submenuUnderAHeaderThatLeadsBack() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -2413,7 +2417,8 @@ public class SceneMenuTest {
         }
     }
 
-    // UIMenu's spring takes the card from its height to the submenu's while the rows cross-fade
+    // the spring of UIMenu takes the card from the height of the menu to the height of the submenu while the rows
+    // cross-fade
     @FxTest
     public void submenuRowsCrossFadeAndTheCardFollows() throws Exception {
         var more = new Menu("More", null, IntStream.rangeClosed(1, 6).mapToObj(i -> new MenuItem("Inner " + i)).toArray(MenuItem[]::new));
@@ -2468,7 +2473,7 @@ public class SceneMenuTest {
         });
     }
 
-    // a screen reader's double tap (FIRE) on a row chooses it as a tap, on the scrim closes the menu
+    // the double tap of a screen reader (FIRE) chooses a row like a tap, and closes the menu on the scrim
     @FxTest
     public void readerChoosesARowAndDismissesThePopup() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -2515,7 +2520,7 @@ public class SceneMenuTest {
         }
     }
 
-    // a disabled item reads dimmed, a section's caption, which is a disabled item, does not
+    // A disabled item reads as dimmed. The caption of a section is also a disabled item, but does not read as dimmed.
     @FxTest
     public void disabledRowForAScreenReader() throws Exception {
         var button = (MenuButton) control(MobileOs.IOS, "MenuButton");
@@ -2602,10 +2607,10 @@ public class SceneMenuTest {
     }
 
     /**
-     * A finger that goes down on the node at the point, moves at a steady speed in drags that the screen reports
-     * every 8 ms on the scroller's clock, and lifts with the last one
+     * A finger that presses on the node, moves at a steady speed, and lifts with the last drag. The screen reports a
+     * drag every 8 ms on the clock of the scroller.
      *
-     * @param pixelsPerSecond of the content toward its end, so of a finger that moves up
+     * @param pixelsPerSecond of the content toward its end, positive for a finger that moves up
      */
     private static void flick(FingerScroller scrolling, Node target, Point2D from, double pixelsPerSecond, int drags) {
         long[] nanos = {0};
@@ -2642,10 +2647,10 @@ public class SceneMenuTest {
         return Scrolling.getVerticalOffset(scroll) - released;
     }
 
-    // [px] the rubber band shows the rows past an end, or the part the stretch makes them longer by, 0 at rest
+    // [px] how far the rubber band moves the rows past an end, or the scale that the stretch adds. 0 at rest.
     private static double pastTheEdge(Node content) {
         double past = 0;
-        // on a viewport up to the scroller
+        // checks every parent up to the scroller
         for (Node node = content; node != null && !(node.getProperties().get(Scrolling.class) instanceof FingerScroller); node = node.getParent()) {
             for (var transform : node.getTransforms()) {
                 if (transform instanceof Translate shift) {
@@ -2664,7 +2669,8 @@ public class SceneMenuTest {
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
-    // what a finger opens the menu on, the arrow of a SplitMenuButton and of a DatePicker, whose field types
+    // the node that opens the menu with a touch. It is the arrow of a SplitMenuButton and of a DatePicker, whose field
+    // is for typing.
     private static Node opener(Control control) {
         return control instanceof SplitMenuButton || control instanceof DatePicker ? control.lookup(".arrow-button") : control;
     }
@@ -2675,7 +2681,7 @@ public class SceneMenuTest {
         return platform.isIos() && !kind.equals("SplitMenuButton") && !kind.equals("DatePicker");
     }
 
-    // [px] where the container starts: at its control's left, 8 px inside the root's sides
+    // [px] where the container starts: at the left edge of the control, but at least 8 px inside the sides of the root
     private static double left(Bounds box, Bounds card, MobileRoot root) {
         return Math.max(8, Math.min(box.getMinX(), root.getWidth() - 8 - card.getWidth()));
     }
@@ -2773,7 +2779,7 @@ public class SceneMenuTest {
         return null;
     }
 
-    // a lifted control's
+    // the lifted preview of a control, or null
     private static Region preview(MobileRoot root) {
         var menu = menu(root);
         return menu == null ? null : (Region) menu.lookup(".scene-menu > .preview");
@@ -2784,13 +2790,13 @@ public class SceneMenuTest {
         return root.sceneToLocal(Nodes.getSceneBounds(card));
     }
 
-    // [px] of the lift's blur on a node under the menus
+    // [px] the radius of the blur that the lift puts on a node under the menus
     private static double blurRadius(Node node) {
         return ((GaussianBlur) node.getEffect()).getRadius();
     }
 
 
-    // a list's are its cells with an item, a calendar's the days of its month
+    // the rows of a menu, the filled cells of a list, or the days of the month in a calendar
     private static List<Node> rows(MobileRoot root) {
         var card = menu(root).getCard();
         if (card.lookup(".calendar-view") != null) {
@@ -2799,12 +2805,13 @@ public class SceneMenuTest {
         return List.copyOf(card.lookupAll(card.lookup(".list-view") == null ? ".menu-item" : ".list-cell:filled"));
     }
 
-    // Android's exposed dropdown menu passes a tap beside it on to what is under it
+    // the exposed dropdown menu on Android passes a tap beside it on to the node below
     private static boolean passesOn(MobileOs platform, String kind) {
         return platform.isAndroid() && (kind.equals("ChoiceBox") || kind.equals("ComboBox"));
     }
 
-    // three items and a separator, which write down what fires and what the menu is told as its window would tell it
+    // Three items and a separator. They log the fired actions, and the menu logs the same window events as in a stock
+    // window.
     private static ContextMenu contextMenu(List<String> events, List<String> fired) {
         var menu = new ContextMenu(new MenuItem("Copy"), new MenuItem("Share"), new SeparatorMenuItem(), new MenuItem("Delete"));
         menu.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText())));
@@ -2835,7 +2842,7 @@ public class SceneMenuTest {
         throw new AssertionError("no cell " + index);
     }
 
-    // the list and its rows relative to the box, on the screen for a window
+    // the list and the bounds of its rows relative to it, measured on the screen for a window
     private static List<String> listShape(ComboBox<?> combo, boolean onScreen) {
         var list = list(combo);
         var box = onScreen ? list.localToScreen(list.getLayoutBounds()) : Nodes.getSceneBounds(list);
@@ -2854,7 +2861,7 @@ public class SceneMenuTest {
         return ((javafx.scene.control.Label) row.lookup(".label")).getText();
     }
 
-    // relative to the box, without the sign of a zero that a window's place in the screen leaves
+    // Relative to the box. The rounding also removes the sign of a negative zero, which a window position can cause.
     private static String describe(Bounds bounds, Bounds box) {
         return String.format("%.1f,%.1f %.1fx%.1f", tenths(bounds.getMinX() - box.getMinX()), tenths(bounds.getMinY() - box.getMinY()),
                 bounds.getWidth(), bounds.getHeight());
@@ -2877,7 +2884,7 @@ public class SceneMenuTest {
         return frame.getTransforms().stream().filter(transform -> transform instanceof Scale).map(transform -> (Scale) transform).findFirst().orElseThrow();
     }
 
-    // the stock menu's or list's window of the control, null without one
+    // the stock window with the menu or list of the control, null without one
     private static PopupControl window(Node owner) {
         for (Window window : Window.getWindows()) {
             if (window instanceof ContextMenu menu && menu.getOwnerNode() == owner
@@ -2917,8 +2924,9 @@ public class SceneMenuTest {
         return node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
     }
 
-    // A finger through the scene in steps of 10 px, as the glass makes it: Android's moves the pointer to the press
-    // and leaves it at the lift, iOS's enters the window at the press and exits it after the lift
+    // A finger that moves through the scene in steps of 10 px, with the pointer events that Glass sends. On Android the
+    // pointer moves to the press and stays there after the lift. On iOS the pointer enters the window at the press and
+    // exits it after the lift.
     private static void touch(Scene scene, boolean ios, Point2D from, Point2D to) {
         FxTestToolkit.runAndWait(() -> {
             glass(scene, ios ? MouseEvent.MOUSE_ENTERED : MouseEvent.MOUSE_MOVED, from);
@@ -2961,7 +2969,7 @@ public class SceneMenuTest {
     private static final MobileOs[] CALENDAR_IN_MENU = {MobileOs.IOS};
     // the menus of rows
     private static final List<String> KINDS = List.of("MenuButton", "SplitMenuButton", "ChoiceBox");
-    // all that show on the menu layer, a ComboBox's list and a DatePicker's calendar among them
+    // all controls that show on the menu layer, including the list of a ComboBox and the calendar of a DatePicker
     private static final List<String> IN_SCENE = List.of("MenuButton", "SplitMenuButton", "ChoiceBox", "ComboBox", "DatePicker");
     private static final List<String> STATES = List.of("checked", "disabled");
     private static final double DRAG = 100;

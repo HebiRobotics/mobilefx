@@ -12,8 +12,8 @@ import java.util.concurrent.CompletableFuture;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A delivery runs inline on the FX thread and reports a throw to the thread's uncaught handler, from another thread
- * it is posted. The check throws off the FX thread.
+ * A delivery runs inline on the FX thread, and an exception goes to the uncaught exception handler of the thread. From
+ * another thread the delivery is posted. The check throws off the FX thread.
  *
  * @author Florian Enner
  * @since 28 Nov 2026

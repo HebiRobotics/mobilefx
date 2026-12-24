@@ -1,4 +1,5 @@
-// The bundled pages check's script: logs the origin, whether style.css applied, data.json and a missing file's status
+// script of the bundled pages check. It logs the origin, whether style.css was applied, data.json, and the status of a
+// missing file.
 console.log('origin ' + location.origin + ' secure ' + window.isSecureContext);
 window.addEventListener('load', () => {
     const weight = getComputedStyle(document.getElementById('styled')).fontWeight;

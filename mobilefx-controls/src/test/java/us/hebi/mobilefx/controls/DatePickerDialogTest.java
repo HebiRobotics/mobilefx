@@ -33,9 +33,9 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's DatePicker opens Compose's phone picker: a modal dialog over a scrim whose tap closes it and goes no
- * further, a day tap that only selects, OK that takes the date, Cancel and back that leave it, and an input mode
- * that parses the locale's pattern and rejects what does not fit. iOS keeps its compact calendar.
+ * The DatePicker on Android opens a modal dialog like the phone picker in Compose. A tap on a day only selects it, and
+ * OK takes the date. Cancel, back, and a tap on the scrim close the dialog and leave the date. The input mode parses
+ * the pattern of the locale and rejects invalid text. iOS keeps its compact calendar.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -123,7 +123,7 @@ public class DatePickerDialogTest {
             switch (way) {
                 case "Cancel" -> tap(page.scene, FxTestToolkit.runAndWait(() -> center(button(dialog, ButtonBar.ButtonData.CANCEL_CLOSE))));
                 case "back" -> FxTestToolkit.runAndWait(() -> assertTrue(page.root.back(), way));
-                // the button under the scrim at the page's top
+                // the button under the scrim at the top of the page
                 default -> tap(page.scene, FxTestToolkit.runAndWait(() -> center(page.under)));
             }
             FxTestToolkit.waitForEvents();
@@ -198,16 +198,16 @@ public class DatePickerDialogTest {
         });
     }
 
-    // No keyboard shows over the dialog: it takes the focus from the field, which gets it back without the keyboard,
-    // or while OK waits for a date the field keeps the focus and the keyboard goes through the app's hook. A day cell
-    // factory keeps the stock calendar in its window.
+    // No keyboard shows over the dialog. The dialog takes the focus from the field and gives it back without the
+    // keyboard. If there is no date yet, OK is disabled and the field keeps the focus, so the keyboard is hidden
+    // through the hook of the host. A picker with a day cell factory keeps the stock calendar in a window.
     @FxTest
     public void androidKeyboardGoesAndAFactoryKeepsTheWindow() throws Exception {
         var page = page(MobileOs.ANDROID);
         var shown = new ArrayList<Node>();
         var hidden = new ArrayList<Node>();
         FxTestToolkit.runAndWait(() -> {
-            // as the phone's host
+            // same as the host on a phone
             SystemServices.setOnShowKeyboard(node -> {
                 shown.add(node);
                 node.requestFocus();
@@ -297,7 +297,7 @@ public class DatePickerDialogTest {
         });
     }
 
-    // UIAlertController's 20 pt between its fields and its buttons, here below the field's hint
+    // UIAlertController has 20 pt between the fields and the buttons, and here the hint of the field is in between
     @FxTest
     public void iosInputKeepsClearOfTheButtons() throws Exception {
         var page = page(MobileOs.IOS);
@@ -316,7 +316,7 @@ public class DatePickerDialogTest {
         });
     }
 
-    // August 2026 has six weeks from Sunday, whose last circle touched the buttons
+    // August 2026 has six weeks if the week starts on Sunday, and the circle in the last row used to touch the buttons
     @FxTest
     public void iosSixWeeksStayClearOfTheButtons() throws Exception {
         var page = page(MobileOs.IOS);
@@ -344,7 +344,7 @@ public class DatePickerDialogTest {
     private static PickerPage page(MobileOs platform) throws Exception {
         var page = FxTestToolkit.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
-            // also the stock popup's first CSS pass, before it copies the scene's
+            // the stock popup uses this stylesheet in its first CSS pass, before it copies the one of the scene
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return new PickerPage();
         });
@@ -378,8 +378,8 @@ public class DatePickerDialogTest {
 
     }
 
-    // Android's DatePicker was 213 px wide in its first frame, then 249 (9c5e4e73), here added to a page that shows and
-    // not as a root's new content, which the root styles at once
+    // On Android the DatePicker was 213 px wide in its first frame and 249 px afterwards. It has to be added to a page
+    // that is already showing, because a root styles new content at once.
     @FxTest
     public void addedPickerIsSettledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
@@ -436,7 +436,7 @@ public class DatePickerDialogTest {
         return node.localToScene(bounds.getCenterX(), bounds.getCenterY());
     }
 
-    // a finger's tap through the scene, which picks the node under it
+    // a tap of a finger through the scene, which picks the node under it
     private static void tap(Scene scene, Point2D at) {
         FxTestToolkit.runAndWait(() -> {
             glass(scene, MouseEvent.MOUSE_MOVED, at);

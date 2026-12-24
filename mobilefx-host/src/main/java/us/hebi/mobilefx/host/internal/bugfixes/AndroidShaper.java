@@ -8,7 +8,7 @@ import org.graalvm.word.PointerBase;
 import org.graalvm.word.WordFactory;
 
 /**
- * Android's shaper through DalvikShaper in Dalvik, one call per run, two when a run has more glyphs than room for them.
+ * Calls the shaper of Android through DalvikShaper. A run needs one call, or two if it has more glyphs than expected.
  * There is no JVM test of this bridge, only the device check.
  *
  * @author Florian Enner

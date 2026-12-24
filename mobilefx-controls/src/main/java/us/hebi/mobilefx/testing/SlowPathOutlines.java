@@ -36,15 +36,15 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * Outlines each slow path ({@link SlowPaths}) on the screen and labels it with its rule. A debug aid for an app's
- * developer settings.
+ * Draws an outline around each slow path on the screen and labels it with the name of the rule ({@link SlowPaths}).
+ * This is a debugging aid, for example for the developer settings of an app.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
  */
 public final class SlowPathOutlines {
 
-    /** Creates the outlines for a root, hidden at first. */
+    /** Creates the outlines for a root. They are hidden until {@link #setShowing} turns them on. */
     public static SlowPathOutlines install(MobileRoot root) {
         return new SlowPathOutlines(root);
     }
@@ -55,8 +55,8 @@ public final class SlowPathOutlines {
     }
 
     /**
-     * Whether the outlines are shown. They are redrawn after a tap and after a page or overlay stops moving. While
-     * something moves they stay where they were. Nothing runs while the app is at rest.
+     * Whether the outlines are shown. They are redrawn after a tap, and after a page or an overlay stops moving. The
+     * outlines stay in place while something moves, and nothing runs while the app is at rest.
      */
     public BooleanProperty showingProperty() {
         return showing;

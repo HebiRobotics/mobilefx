@@ -27,8 +27,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A touch belongs to the native view whose hole JavaFX picks where it goes down: an interactive one that no node
- * covers there
+ * A touch goes to a native view if JavaFX picks the hole of the view where the touch goes down. The view has to be
+ * interactive, and no node may cover it there.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -48,7 +48,8 @@ public class NativeViewPickTest {
     @AfterEach
     public void removeHole() {
         FxTestToolkit.runAndWait(() -> {
-            // FxTestToolkit's shared stage would show the view and the field to later classes' screen readers
+            // the stage of FxTestToolkit is shared, so the screen reader tests of later classes would see the view and
+            // the field
             if (scene != null) {
                 TextInputTest.hide(scene.getRoot());
             }
@@ -126,7 +127,7 @@ public class NativeViewPickTest {
         });
     }
 
-    // UIKit's recognizer over the view, whose cancel lifts as its end
+    // The swipe comes from a UIKit recognizer over the view, which reports a cancel as a lift
     @Test
     public void edgeSwipeOverTheViewSwipesBack() throws Exception {
         var shell = showShell();
@@ -240,7 +241,7 @@ public class NativeViewPickTest {
     private NativeView view;
     private Scene scene;
 
-    // mobilefx_host.m's
+    // the phases in mobilefx_host.m
     private static final int TOUCH_PRESS = 0;
     private static final int TOUCH_MOVE = 1;
     private static final int TOUCH_LIFT = 2;

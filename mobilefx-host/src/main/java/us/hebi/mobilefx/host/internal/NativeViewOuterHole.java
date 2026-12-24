@@ -21,8 +21,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * NativeViewOuterHole: a hole's copy in the root above the content, which erases the frame where an ancestor of the hole
- * renders into a texture and the hole erases only the texture.
+ * A copy of a {@link NativeViewHole} in the root above the content. If an ancestor of the hole renders into a texture,
+ * the hole erases only the texture, so this copy erases the frame.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -57,7 +57,7 @@ public final class NativeViewOuterHole extends Rectangle {
         return node == null || !textured || opacity <= 0 ? 0 : opacity;
     }
 
-    // Prism's fast rectangle clip, short of its fill and transform checks (NGRectangle.isRectClip)
+    // The same as the fast rectangle clip of Prism, but without its fill and transform checks (NGRectangle.isRectClip)
     private static boolean isRectangle(NGNode clip) {
         return clip instanceof NGRectangle rectangle && rectangle.getShape() instanceof RoundRectangle2D shape
                 && shape.arcWidth == 0 && shape.arcHeight == 0 && clip.getClipNode() == null
@@ -80,7 +80,8 @@ public final class NativeViewOuterHole extends Rectangle {
 
     }
 
-    // Reads the hole's peers on the render thread after the sync, as NGNode's own render reads its children
+    // Reads the peers of the hole on the render thread after the sync, as the render method of NGNode reads its
+    // children
     private static final class Peer extends NGRectangle {
 
         Peer(NGNode hole, NGNode root) {
@@ -139,7 +140,7 @@ public final class NativeViewOuterHole extends Rectangle {
             return visible;
         }
 
-        // the outer hole would hide what the content draws below it from Prism's render root search
+        // false, otherwise the search of Prism for a render root would skip the content below the outer hole
         @Override
         protected boolean supportsOpaqueRegions() {
             return false;

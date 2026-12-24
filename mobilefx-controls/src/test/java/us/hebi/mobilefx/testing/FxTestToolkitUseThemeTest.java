@@ -14,7 +14,7 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Sets the platform's stylesheet and the appearance, and takes them off again
+ * Sets the stylesheet of the platform and the appearance, and removes them again
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -34,7 +34,7 @@ public class FxTestToolkitUseThemeTest {
         assertEquals("android-dark", FxTestToolkit.runAndWait(MobileTheme::getName));
     }
 
-    // after a test class took the stylesheet off, where the platform does not change
+    // an earlier test class removed the stylesheet, and the platform stays the same
     @FxTest
     public void putsTheStylesheetBackOnTheSamePlatform() throws Exception {
         FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.DARK);

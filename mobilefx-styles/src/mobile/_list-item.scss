@@ -1,8 +1,9 @@
-// ListItem: UITableViewCell on iOS, with a systemGray4 highlight that fades out after the release, the
-// separator inset to the text and the trailing chevron of a row that navigates. Material 3's list item
-// on Android, with the ripple, no chevron and no dividers unless an ancestor or the row has the style
-// class dividers. Heights by lines: one, two (a subtitle or an overline) or three (both, or a line below the
-// subtitle). The overline ("overline") is a small muted line above the title.
+// ListItem. On iOS it looks like UITableViewCell, with a systemGray4 highlight that fades out after the release, a
+// separator that starts at the text, and a trailing chevron on rows that navigate. On Android it looks like the list
+// item of Material 3, with the ripple and without a chevron. There the dividers are hidden unless the row or one of the
+// parents has the style class dividers. The height depends on the lines: one, two (with a subtitle or an overline), or
+// three (with both, or with a line below the subtitle). The overline ("overline") is a small muted line above the
+// title.
 @use "type" as *;
 @use "controls";
 @use "utils";
@@ -19,57 +20,59 @@ $spacing: 12px !default;
 // between the title and the subtitle, and between the trailing items
 $text-spacing: 1px !default;
 $trailing-spacing: 6px !default;
-// between the text and a content node that is not text, as a segmented control under its title
+// between the text and a content node that is not text, such as a segmented control under the title
 $content-gap: 8px !default;
 $title-font-weight: bold !default;
-// a row with a value label (pseudo-class value): both wrap and the value moves under the title where they do not
-// fit side by side or the title is AX3's Body or larger, else the value gets what the title leaves it
+// For a row with a value label (:value). If true, the title and the value wrap, and the value moves below the title if
+// they do not fit side by side or if the text size is AX3 or larger. If false, the value gets the width that the title
+// leaves.
 $value-stacks: false !default;
-// a tap anywhere on a toggle row (ListItem.toggle) flips its switch, else only a tap on the switch
+// whether a tap anywhere on a toggle row (ListItem.toggle) flips the switch, or only a tap on the switch
 $row-toggles: true !default;
-// the value label's fill, null for the foreground
+// the text color of the value label, null for the foreground
 $value-color: null !default;
-// the overline in Caption 2, in the medium weight where true. iOS has no overline cell, so the overline's size and
-// weight there are provisional, see native-gaps-to-measure.md
+// Whether the overline (Caption 2) has the medium weight. iOS has no cell with an overline, so the size and the weight
+// are provisional there.
 $overline-medium: false !default;
 $divider-width: 0.5px !default;
-// of the divider's fill, e.g. 0 16px 0 0 to end it before the trailing edge
+// the insets of the fill of the divider, e.g. 0 16px 0 0 to end it before the trailing edge
 $divider-insets: null !default;
 $accessory-stroke-width: 2.2px !default;
-// the chevron's tip at the margin
+// moves the tip of the chevron to the margin
 $disclosure-shift: 3px !default;
-// UITableView's deselect
+// the fade of the highlight when UITableView deselects a row
 $release: 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99) !default;
-// the band of a section's header, the style class list-header on a label, which a theme without it leaves alone
+// the height of a section header, a label with the style class list-header. Null leaves the style class without rules.
 $header-height: null !default;
 $header-role: body !default;
 // above a header that follows other content in its pane, null for none
 $header-spacing: null !default;
-// above a header that is the first node of its pane, as the first under a page's bar, null for none
+// above a header that is the first node of its pane, such as the first one below the bar of a page, null for none
 $header-first-spacing: null !default;
-// of a sticky header pinned at the top of a scrolled pane, over the rows
+// the background of a sticky header while it is pinned over the rows at the top of a scrolled pane
 $header-pinned-bg: -color-surface !default;
-// UITableViewCell's systemGray4 highlight by default, also for the press
+// the color of a selected row, and on iOS also of a pressed one. The default is the systemGray4 highlight of
+// UITableViewCell.
 $color-bg-selected: -color-list-cell-selected !default;
-// the title of a selected row, which a theme without it leaves alone
+// the color of the title of a selected row, null for no change
 $color-fg-selected: null !default;
-// ListGroup, rows inset from the sides with rounded outer corners: the inset, the corners at the group's top and
-// bottom and between rows, the gap between rows, the rows' fill and the air between one group and the next header,
-// also above the first
+// ListGroup, rows that are inset from the sides and have rounded outer corners. In this order: the inset, the radius of
+// the corners at the top and bottom of the group, the radius between rows, the gap between rows, the fill of the rows,
+// and the space between a group and the next header. The space is also above the first group.
 $group-inset: 16px !default;
 $group-radius: 26px !default;
 $group-inner-radius: 0 !default;
 $group-gap: 0 !default;
 $group-row-bg: -color-list-cell !default;
 $group-spacing: 24px !default;
-// the corners all round of a pressed or selected row, none to keep its corners by place
+// the radius of all corners of a pressed or selected row, null to keep the corners of its position in the group
 $group-pressed-radius: null !default;
-// the header's color and the air between it and its rows
+// the color of the header and the space between the header and the rows
 $group-header-color: -color-on-surface-variant !default;
 $group-header-gap: 10px !default;
-// the background of a page of groups, the style class grouped on its content, which a theme without it leaves alone
+// the background of a page with groups, whose content has the style class grouped, null for no change
 $grouped-bg: null !default;
-// SectionIndex: the strip's sides beyond its widest title and the air above and below each title
+// SectionIndex: the padding beside the widest title, and the padding above and below each title
 $index-padding-x: 4px !default;
 $index-padding-y: 1px !default;
 
@@ -83,7 +86,7 @@ $index-padding-y: 1px !default;
   -fx-background-color: -color-list-item-bg;
   -mobile-row-toggles: $row-toggles;
   -mobile-content-gap: $content-gap;
-  // of a row whose subtitle wraps
+  // for a row with a subtitle that wraps
   -mobile-three-line-height: $height-three;
 
   &:two-line {
@@ -128,7 +131,7 @@ $index-padding-y: 1px !default;
     -fx-spacing: $trailing-spacing;
   }
 
-  // a content row's title and its value
+  // the title and the value of a row with a content node
   .title-line {
     -fx-alignment: baseline-left;
     -fx-spacing: $trailing-spacing;
@@ -142,7 +145,7 @@ $index-padding-y: 1px !default;
       -fx-border-width: $accessory-stroke-width;
     }
 
-    // UITableViewCell's checkmark and detail button grow less than the text, measured on iOS 27
+    // the checkmark and the detail button of UITableViewCell grow less than the text, measured on iOS 27
     @if $ios {
       &.checkmark .icon {
         @include symbol(checkmark);
@@ -156,19 +159,19 @@ $index-padding-y: 1px !default;
         -fx-border-width: $accessory-stroke-width;
       }
 
-      // the target as wide as the symbol once that outgrows it
+      // as wide as the symbol once the symbol is wider than the target
       &.detail > .icon-button {
         -fx-max-width: -1;
       }
     }
 
-    // the target as tall as the row's content (-1 is USE_COMPUTED_SIZE), so it keeps the row's height
+    // as tall as the content of the row (-1 is USE_COMPUTED_SIZE), so the target does not change the height of the row
     > .icon-button {
       -fx-min-height: 0;
       -fx-max-height: -1;
     }
 
-    // the chevron, which grows with the row's text as UITableViewCell's disclosure indicator, measured on iOS 27
+    // the chevron grows with the text of the row, like the disclosure indicator of UITableViewCell, measured on iOS 27
     &.disclosure .icon {
       @if $ios {
         @include symbol(body);
@@ -186,7 +189,7 @@ $index-padding-y: 1px !default;
     }
   }
 
-  // UIListContentConfiguration's image, which grows less than the text, measured on iOS 27
+  // the image of UIListContentConfiguration grows less than the text, measured on iOS 27
   @if $ios {
     > .leading > .icon {
       @include symbol(list-image);
@@ -208,7 +211,7 @@ $index-padding-y: 1px !default;
     @if $ios {
       visibility: hidden;
     }
-    // Material 3's pressed state layer of 10 % in the text's color
+    // the state layer of Material 3 for a press, 10 % of the text color
     -fx-opacity: 0;
 
     &:showing {
@@ -236,7 +239,7 @@ $index-padding-y: 1px !default;
     }
   }
 
-  // a row checked in a selection mode, tinted as a selected row on both platforms, measured on iOS 27
+  // a checked row in a selection mode has the tint of a selected row on both platforms, measured on iOS 27
   &:checked {
     -fx-background-color: -color-list-item-bg-selected;
   }
@@ -247,10 +250,10 @@ $index-padding-y: 1px !default;
     }
   }
 
-  // The mark of a checkable row. Android uses the theme's check box, like Compose's leading Checkbox. iOS uses the
-  // 22 pt circle of the edit mode, 17 pt from the edge. Its ring is about systemGray3 and fills with the tint when
-  // checked, with a 10 pt check. The row's content starts 18 pt after the circle. Measured on iOS 27 in light mode,
-  // the dark ring and the motion of the mark are not measured.
+  // The mark of a checkable row. Android uses the check box of the theme, like the leading Checkbox in Compose. iOS
+  // uses the 22 pt circle of the edit mode, 17 pt from the edge. The ring is about systemGray3. When checked, the
+  // circle is filled with the tint and has a 10 pt check. The content of the row starts 18 pt after the circle. These
+  // values are measured on iOS 27 in light mode. The ring in dark mode and the motion of the mark are not measured.
   > .selection-mark {
     -fx-label-padding: 0;
 
@@ -289,9 +292,9 @@ $index-padding-y: 1px !default;
     }
   }
 
-  // a message (a row with a preview), as an iOS Mail and a Gmail inbox row from platform knowledge, not measured:
-  // the leading node and the accessory at the top beside the title line, the subject in the foreground over the
-  // muted preview, on iOS the sender in Headline's weight
+  // A message (a row with a preview), like an inbox row in iOS Mail and Gmail. The leading node and the accessory are
+  // at the top beside the title line. The subject is in the foreground color above the muted preview. On iOS the sender
+  // has the weight of Headline. This is from platform knowledge and not measured.
   &:preview {
     -fx-alignment: top-left;
 
@@ -315,8 +318,8 @@ $index-padding-y: 1px !default;
     @include type(subheadline);
   }
 
-  // an unread message: Mail's dot in the accent in the start padding on iOS, Gmail's bold sender, subject and time
-  // on Android
+  // An unread message. On iOS it has a dot in the accent color in the start padding, like Mail. On Android the sender,
+  // subject, and time are bold, like in Gmail.
   @if $ios {
     > .unread-dot {
       -fx-pref-width: 10px;
@@ -359,8 +362,9 @@ $index-padding-y: 1px !default;
   }
 }
 
-// the header of a section in a plain UITableView, Headline in the secondary label color at the rows' margin, and
-// Material's list subheader in Title Small, both growing past one line with a larger text size
+// The header of a section. On iOS it is the header of a plain UITableView, Headline in the secondary label color at the
+// margin of the rows. On Android it is the list subheader of Material in Title Small. Both grow if a larger text size
+// needs more than one line.
 @if $header-height {
   .list-header {
     -fx-min-height: $header-height;
@@ -382,7 +386,7 @@ $index-padding-y: 1px !default;
     }
   }
 
-  // before .list-group's header, which keeps its own padding
+  // before the header of .list-group, which keeps its padding
   @if $header-first-spacing {
     .list-header:first {
       -fx-min-height: $header-height + $header-first-spacing;
@@ -390,8 +394,8 @@ $index-padding-y: 1px !default;
     }
   }
 
-  // a ListSection that is an item of a ListView, the band in place of a row at the header's height, without the row's
-  // padding and line
+  // A cell of a ListView that shows a ListSection. The cell has the height of the header instead of a row, and no
+  // padding or line.
   .list-view .list-cell:header,
   .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:header {
     -fx-cell-size: 0;
@@ -401,8 +405,8 @@ $index-padding-y: 1px !default;
   }
 }
 
-// a cell that shows a ListItem takes the row's height and divider: a cell size up to 0 is JavaFX's default, which
-// measures the content, and the row's divider in place of the cell's line
+// A cell that shows a ListItem has the height and the divider of the row. A cell size of 0 or less is the default of
+// JavaFX, which measures the content. The cell has no line, because the row already has the divider.
 .list-view .list-cell:list-item,
 .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:list-item {
   -fx-cell-size: 0;
@@ -411,13 +415,14 @@ $index-padding-y: 1px !default;
   -fx-border-insets: 0;
 }
 
-// UITableView's inset-grouped section and Compose's segmented list items: the corners follow a row's place in the
-// group, the press and the selection fill the same shape, the divider only between rows
+// ListGroup looks like the inset-grouped section of UITableView and the segmented list items in Compose. The corners of
+// a row depend on its position in the group, and a press or a selection fills the same shape. Dividers are only between
+// rows.
 .list-group {
   -fx-padding: 0 $group-inset $group-spacing $group-inset;
 
-  // the air above its header that a group before would give it, also under a top bar, which has none below it
-  // (Compose's AppBarWithSearch ends 4 dp below its field)
+  // The space above the header, which otherwise comes from the group before it. It is also needed below a top bar,
+  // because the bar has no space there (AppBarWithSearch in Compose ends 4 dp below the field).
   &:first {
     -fx-padding: $group-spacing $group-inset $group-spacing $group-inset;
   }
@@ -428,7 +433,7 @@ $index-padding-y: 1px !default;
     -fx-text-fill: $group-header-color;
   }
 
-  // under the rows at the header's margin, the sampler's 6 px above it, not measured
+  // below the rows at the margin of the header. The 6 px above it are from the sampler and not measured.
   > .list-footer {
     -fx-padding: 6px $padding-x 0 $padding-x;
     -fx-text-fill: -color-on-surface-variant;
@@ -437,7 +442,7 @@ $index-padding-y: 1px !default;
   > .rows {
     -fx-spacing: $group-gap;
 
-    // a row, also one in a SwipeRow, which then has the row's :first and :last
+    // a row, also inside of a SwipeRow, which then gets :first and :last instead of the row
     > .list-item, > .swipe-row > .list-item {
       -fx-background-color: $group-row-bg;
       -fx-background-radius: $group-inner-radius;
@@ -488,8 +493,8 @@ $index-padding-y: 1px !default;
     }
   }
 
-  // rows that touch draw one card, and only a press or a selection fills a row. A row in a SwipeRow keeps its fill
-  // to cover the actions
+  // Without a gap and inner corners the rows look like one card, and a row only has a fill while it is pressed or
+  // selected. A row in a SwipeRow keeps the fill, because it has to cover the actions.
   @if $group-inner-radius == 0 and $group-gap == 0 {
     > .rows {
       -fx-background-color: $group-row-bg;
@@ -502,9 +507,10 @@ $index-padding-y: 1px !default;
   }
 }
 
-// A ListView with the style class grouped, a ListGroup for a long list: each cell is a row of the group and the skin
-// gives the first and the last cell the pseudo-classes first and last, which also take the group's air above and below.
-// The rows between two ListSections are a group each, and the first one after a header is also :following.
+// A ListView with the style class grouped is a ListGroup for long lists. Each cell is a row of the group. The skin sets
+// the pseudo-classes first and last on the first and last cell of a group, and these cells also contain the space above
+// and below the group. The rows between two ListSections are a separate group. The first cell after a header is also
+// :following.
 .list-view.grouped {
   -fx-background-color: if($grouped-bg, $grouped-bg, transparent);
   -color-cell-bg: transparent;
@@ -581,7 +587,7 @@ $index-padding-y: 1px !default;
   }
 }
 
-// a section's header in it as a ListGroup's, also its pinned copy
+// a section header in a grouped ListView, also the pinned copy, looks like the header of a ListGroup
 .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell > .list-header,
 .list-view.grouped > .list-header.pinned {
   -fx-min-height: -1;
@@ -595,7 +601,7 @@ $index-padding-y: 1px !default;
   }
 }
 
-// a press shows at once and fades after the release, so a quick tap stays visible
+// a press shows immediately and fades after the release, so a quick tap stays visible
 .list-item {
   transition: -fx-background-color if($ios, $release, controls.$motion-medium ease-out);
 }
@@ -605,8 +611,8 @@ $index-padding-y: 1px !default;
   transition: all 0ms;
 }
 
-// Compose's segmented list item morphs its corners on FastSpatial (InteractiveListItem in ListItem.kt, androidx-main
-// 97b0679, 2026-09-14), also with the Views scheme, which has no such item
+// The segmented list item in Compose animates the corners with FastSpatial (InteractiveListItem in ListItem.kt,
+// androidx-main 97b0679, 2026-09-14). This is also used with the Views scheme, because Views have no such item.
 @if $group-pressed-radius {
   .list-group > .rows > .list-item, .list-view.grouped .list-cell > .list-item {
     transition: -fx-background-color controls.$motion-medium ease-out, -fx-background-radius controls.$spatial-fast-standard;
@@ -626,18 +632,18 @@ $index-padding-y: 1px !default;
 }
 
 @if $ios {
-  // while a scroll takes the press (Gestures.CANCELED), whose highlight goes at once as UITableView's does
+  // when a scroll takes over the press (Gestures.CANCELED), the highlight disappears immediately, like in UITableView
   .list-item:canceled {
     transition: all 0ms;
   }
 }
 
 @if not $ios {
-  // Compose's disabled ListItem in place of AtlantaFX's faded labels (androidx-main 0fdef378,
-  // ListItemDefaults.kt:217-230, ListTokens.kt:63-83): headline, overline, supporting and trailing text and the icons
-  // in onSurface at 0.38. A tag in it as a disabled chip, onSurface at 0.12 under 0.38 (AssistChipTokens.kt:30-52). A
-  // selected or checked row drops its fill, as Compose gives a disabled one the plain or segmented container
-  // (ListItemDefaults.kt:215, 372).
+  // A disabled ListItem in Compose (androidx-main 0fdef378, ListItemDefaults.kt:217-230, ListTokens.kt:63-83) instead
+  // of the faded labels of AtlantaFX. The headline, the overline, the supporting text, the trailing text, and the icons
+  // are onSurface at 0.38. A tag looks like a disabled chip, a fill of onSurface at 0.12 with the text at 0.38
+  // (AssistChipTokens.kt:30-52). A selected or checked row has no selection fill, because Compose gives a disabled one
+  // the plain or segmented container (ListItemDefaults.kt:215, 372).
   .list-item:disabled {
     -color-list-item-bg-selected: -color-surface;
 
@@ -654,7 +660,8 @@ $index-padding-y: 1px !default;
       -fx-border-color: -color-content-disabled;
     }
 
-    // the accessories over their own rules' classes, and a progress bar in the content in the disabled slider's colors
+    // The accessories repeat the classes of the rules above to override them. A progress bar in the content has the
+    // colors of a disabled slider.
     > .accessory.checkmark .icon, > .accessory.detail .icon, > .accessory.disclosure .icon {
       -fx-border-color: -color-content-disabled;
     }
@@ -669,8 +676,8 @@ $index-padding-y: 1px !default;
     -color-list-item-bg-selected: $group-row-bg;
   }
 } @else {
-  // a disabled UITableViewCell, measured on the iPhone, iOS 27: the title and the image in tertiaryLabel, the secondary
-  // text in quaternaryLabel, the chevron and the background as they are. A tag in it as a disabled label.
+  // A disabled UITableViewCell, measured on the iPhone, iOS 27. The title and the image are tertiaryLabel, and the
+  // secondary text is quaternaryLabel. The chevron and the background do not change. A tag looks like a disabled label.
   .list-item:disabled {
     .title {
       -fx-text-fill: -color-content-disabled;
@@ -680,7 +687,7 @@ $index-padding-y: 1px !default;
       -fx-text-fill: -color-content-disabled-variant;
     }
 
-    // after the trailing labels, which have as many classes
+    // has to come after the trailing labels, because that selector has the same number of classes
     .tag, > .trailing > .tag {
       -fx-text-fill: -color-content-disabled;
     }
@@ -689,15 +696,16 @@ $index-padding-y: 1px !default;
       -fx-border-color: -color-content-disabled;
     }
 
-    // the detail button as a disabled button, over its own rule's classes
+    // the detail button looks like a disabled button, with the same classes as the rule above to override it
     > .accessory.detail .icon {
       -fx-border-color: -color-content-disabled;
     }
   }
 }
 
-// SectionIndex: UITableView's index, short titles in the tint color at the trailing edge, semibold Caption 2 from
-// memory (not measured). On Android, which has none, the same strip in Label Small and the primary color
+// SectionIndex, the index of UITableView. Short titles in the tint color are at the trailing edge, in semibold Caption
+// 2 from memory (not measured). Android has no such index, so it gets the same strip in Label Small and the primary
+// color.
 .section-index {
   -fx-alignment: center;
   -fx-padding: 0 $index-padding-x;
@@ -710,7 +718,7 @@ $index-padding-y: 1px !default;
   }
 }
 
-// the letters as a disabled list cell's text, tertiaryLabel on iOS (measured on the iPhone, iOS 27) and
+// the letters have the text color of a disabled list cell, tertiaryLabel on iOS (measured on the iPhone, iOS 27) and
 // onSurface at 0.38 on Android (ColorScheme.kt:1544)
 .section-index:disabled > .title {
   -fx-text-fill: -color-content-disabled;

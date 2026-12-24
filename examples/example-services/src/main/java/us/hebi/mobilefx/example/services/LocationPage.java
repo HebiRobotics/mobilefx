@@ -12,8 +12,9 @@ import us.hebi.mobile.location.MobileLocation.LocationListener;
 import java.util.Locale;
 
 /**
- * MobileLocation: asks for the permission, starts and stops the fixes, and shows the last one with the thread it came
- * on and the count. The fixes stop when the page leaves the scene.
+ * Shows the calls of {@code MobileLocation}. It asks for the permission, and starts and stops the location updates. The
+ * label shows the last fix, the number of fixes, and the thread of the callback. The updates stop when the page leaves
+ * the scene.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -62,7 +63,7 @@ class LocationPage extends VBox {
         MobileLocation.removeLocationListener(throwing);
     }
 
-    // The FX thread
+    // runs on the FX thread
     private void onLocation(Location fix) {
         String text = String.format(Locale.ROOT, "fix %.5f %.5f, altitude %.1f m, ellipsoidal %.1f m, accuracy %.1f m "
                         + "and %.1f m, %.2f m/s course %.0f deg, %.1f s old, utc %tT, thread %s",

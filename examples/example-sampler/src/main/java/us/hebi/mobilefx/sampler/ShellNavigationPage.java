@@ -31,17 +31,17 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createShell;
 import static us.hebi.mobilefx.sampler.SampleLayouts.createUndoSnackbar;
 
 /**
- * A shell's pushed pages, action sheets, tabs, bars and search, and the checks of its bars
+ * A shell with pushed pages, action sheets, tabs, bars, and search, and the checks for the bars
  *
  * @author Florian Enner
  * @since 19 Nov 2026
  */
 final class ShellNavigationPage {
 
-    // A shell with three tabs. On iOS the first page's FAB is the last action of the top bar. The page's first row
-    // opens an action sheet without a source, and the Actions button in its bar opens one from the button. The second
-    // row pushes a page, and on iOS a swipe from the left edge goes back from it. As in an app, the overlays show on
-    // the root of the window.
+    // A shell with three tabs. On iOS the FAB of the first page is the last action of the top bar. The first row opens
+    // an action sheet without a source, and the Actions button in the top bar opens one from the button. The second row
+    // pushes a page, and on iOS a swipe from the left edge goes back. The overlays show on the root of the window like
+    // in an app.
     static Shell create() {
         var shell = createSampleShell(true, createSectionedPage("Second"));
         var first = (RowsPage) shell.getCurrentPage();
@@ -106,13 +106,15 @@ final class ShellNavigationPage {
         return page;
     }
 
-    // The bars of a shell on a tab over its tab bar: UINavigationBar's large title on iOS and Material 3's large top
-    // app bar on Android. Its rows push
-    // - the bottom app bar's page, a toolbar on iOS with the FAB's action as its last button,
-    // - a page whose bar scrolls away on Android (enterAlways), as the bottom app bar does (exitAlways),
-    // - and the search's page.
-    // The tab has the extended FAB. On Android it sits over the tab bar and collapses to its icon as the rows scroll.
-    // On iOS it shows as its icon alone in the top bar after the overflow menu, with the text as its accessible text.
+    // Adds a tab with the bars of a shell above the tab bar. It has the large title of UINavigationBar on iOS, and the
+    // large top app bar of Material 3 on Android. The rows push
+    // - a page with a bottom app bar, which is a toolbar on iOS with the action of the FAB as the last button. The
+    // bottom app bar scrolls away on Android (exitAlways),
+    // - a page with a top bar that scrolls away on Android (enterAlways),
+    // - and a page with a search bar.
+    // The tab also has an extended FAB. On Android it is above the tab bar and collapses to the icon as the rows
+    // scroll. On iOS only the icon is shown in the top bar after the overflow menu, and the text becomes the accessible
+    // text.
     private static void addBarsTab(Shell shell) {
         // enough rows to scroll under the bar
         var toolbar = new RowsPage("Bottom app bar", 30);
@@ -162,7 +164,7 @@ final class ShellNavigationPage {
         return createShell(new Page("Rows", list));
     }
 
-    // the search active with a query, which the snapshots show
+    // the search is open with a query, so it is visible in the snapshots
     static Shell openSearchView() {
         var page = new SearchPage();
         page.search.setText("Module 1");
@@ -182,7 +184,7 @@ final class ShellNavigationPage {
                 row.setSubtitle("A row that scrolls under the title");
                 rows.getChildren().add(row);
             }
-            // under the keyboard until the shell lifts the page
+            // covered by the keyboard until the shell moves the page up
             var note = new TextField();
             note.setPromptText("Note");
             VBox.setMargin(note, new Insets(16));
@@ -196,9 +198,9 @@ final class ShellNavigationPage {
 
     }
 
-    // A page of modules with a search bar in its app bar, whose results are the modules that match. On Android the
-    // search is Compose's AppBarWithSearch and full screen search view. On iOS the search is UISearchController,
-    // stacked below the large title and over the lifted page once there is text
+    // A page of modules with a search bar in the top app bar. The results are the modules that match. On Android the
+    // search is AppBarWithSearch and the full screen search view of Compose. On iOS it is UISearchController, with the
+    // search bar below the large title and the results above the lifted page once there is text.
     private static class SearchPage extends Page {
 
         SearchPage() {

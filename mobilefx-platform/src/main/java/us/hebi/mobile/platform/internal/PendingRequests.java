@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Futures of calls answered later by the natives through an id, as for the permission questions
+ * Futures for calls that the natives answer later through an id, such as permission requests
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class PendingRequests<T> {
 
     /**
-     * @return a fresh id for the natives to answer with
+     * @return a new id that the natives answer with
      */
     public long add(CompletableFuture<T> future) {
         long id = lastId.incrementAndGet();
@@ -23,7 +23,7 @@ public final class PendingRequests<T> {
     }
 
     /**
-     * @return the future of the id, which is then forgotten, or null for an unknown one
+     * @return the future of the id, or null for an unknown id. Every id can only be removed once.
      */
     public CompletableFuture<T> remove(long id) {
         return futures.remove(id);

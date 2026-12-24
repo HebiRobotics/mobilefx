@@ -60,7 +60,7 @@ public final class DalvikSoundPool {
         return sound;
     }
 
-    // SoundPool's play takes milliseconds, so it runs on the sound thread. Plays start in the order of the calls
+    // SoundPool.play takes milliseconds, so it runs on the sound thread. Plays start in the order of the calls
     static void play(int sound, double left, double right, int priority, int loop, double rate) {
         SoundPool pool = getPool();
         int stopped;

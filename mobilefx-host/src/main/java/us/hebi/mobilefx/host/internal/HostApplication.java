@@ -23,8 +23,8 @@ import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.host.internal.gtk.GtkTouch;
 
 /**
- * The JavaFX application of a {@link MobileApplication}, passed by MobileFxLauncher before the launch.
- * Public with its constructor for Application.launch, not API.
+ * The JavaFX application that runs a {@link MobileApplication}, which MobileFxLauncher sets before the launch.
+ * The class and the constructor are only public for Application.launch and are not API.
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -49,7 +49,7 @@ public final class HostApplication extends Application {
             stage.setScene(createScreenScene(root, Screen.getPrimary().getBounds()));
         }
         if (phone) {
-            // NativeView clears the root above the platform views below the surface
+            // platform views below the surface show through where NativeView clears the root
             stage.initStyle(StageStyle.TRANSPARENT);
             stage.getScene().setFill(Color.TRANSPARENT);
         }
@@ -85,7 +85,7 @@ public final class HostApplication extends Application {
 
     // Monocle makes the focused window full screen only when the surface is redrawn
     // (MonocleWindowManager.repaintFromNative). On a first launch all redraws can come before the stage shows. The stage
-    // then stays at the scene's preferred size
+    // then stays at the preferred size of the scene
     static void coverScreen(Stage stage, MobileRoot root, Rectangle2D screen) {
         stage.setScene(createScreenScene(root, screen));
         stage.setX(screen.getMinX());
@@ -99,13 +99,13 @@ public final class HostApplication extends Application {
     }
 
     /**
-     * -Dmobilefx.kiosk=true, the desktop as a touch device such as a panel on a Pi
+     * Whether -Dmobilefx.kiosk=true is set, which runs the desktop as a touch device, such as a panel on a Pi
      */
     public static boolean isKiosk() {
         return Boolean.getBoolean("mobilefx.kiosk");
     }
 
-    // Full screen for good, Escape stays the system back
+    // Permanent full screen. Escape does not leave it and stays the back action
     static void enterKiosk(Stage stage) {
         stage.setFullScreenExitHint("");
         stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
@@ -113,8 +113,9 @@ public final class HostApplication extends Application {
         stage.getScene().setCursor(Cursor.NONE);
     }
 
-    // The desktop's system back, ahead of the Escape of the root and the shell, which go back without the app.
-    // Not one whose press a focused control took, e.g. a field that canceled its edit.
+    // The back action of the desktop. The root and the shell would go back without asking the app, so this handles
+    // Escape before them. An Escape press that a focused control consumed is ignored, e.g., in a field that canceled
+    // the edit.
     void goBackOnEscape(Stage stage, MobileRoot root) {
         stage.addEventFilter(KeyEvent.KEY_PRESSED, event -> escapePressed = false);
         stage.addEventHandler(KeyEvent.KEY_PRESSED, event -> escapePressed = event.getCode() == KeyCode.ESCAPE);
@@ -129,15 +130,15 @@ public final class HostApplication extends Application {
         });
     }
 
-    // [scene px] the preview of a phone's safe area from -Dmobilefx.safeArea, null for none
+    // [scene px] the safe area of a phone from -Dmobilefx.safeArea for a preview, null for none
     static Insets parseSafeArea(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
         return switch (value.trim()) {
-            // the iPhone 14 Pro's, measured in the device exports
+            // iPhone 14 Pro, measured in the device exports
             case "iphone" -> new Insets(59, 0, 34, 0);
-            // Android 16's with three-button navigation, 124 and 137 px at density 3.25 (adb dumpsys window)
+            // Android 16 with three-button navigation, 124 and 137 px at density 3.25 (adb dumpsys window)
             case "android-tall" -> new Insets(124 / 3.25, 0, 137 / 3.25, 0);
             default -> {
                 var edges = value.split(",");
@@ -158,7 +159,7 @@ public final class HostApplication extends Application {
         return new IllegalArgumentException("mobilefx.safeArea takes iphone, android-tall or top,right,bottom,left in scene px, not '" + value + "'");
     }
 
-    // the start passes BACKGROUND and INACTIVE on iOS, so the app is told of changes once it was active
+    // iOS passes through BACKGROUND and INACTIVE at the start, so the app is only notified after it was active once
     static void notifyApp(AppState old, AppState state) {
         if (!wasActive) {
             wasActive = state == AppState.ACTIVE;
@@ -179,7 +180,7 @@ public final class HostApplication extends Application {
     // see goBackOnEscape
     private boolean escapePressed;
 
-    // MobileFxLauncher's, before Application.launch makes this
+    // set by MobileFxLauncher before Application.launch creates this class
     public static MobileApplication app;
     static boolean wasActive;
     public static Runnable systemSettings;

@@ -1,10 +1,10 @@
-/* chart-fx in one look for both platforms, with the roles and tints of the mobilefx themes, so each platform gets its
-   own colors. Opt-in: an app adds it to the scene's stylesheets. The chart draws on its row or card: no frame, no axis
-   lines and no tick marks, horizontal grid lines only, the y labels trailing and the x labels below, the legend above
-   the plot, no title inside the chart (the row or list header names it) and no axis titles. The text follows the
-   system's text size: the themes give .chart Caption 1 and the labels here take it as em. A rule here wins over a
-   value set from code, so an app turns a part back on in its own stylesheet, e.g. .chart .axis-label { visibility:
-   visible; } */
+/* One look of chart-fx for both platforms. It uses the roles and tints of the mobilefx themes, so the colors still
+   differ per platform. This is opt-in, so an app adds it to the stylesheets of the scene. The chart draws directly on
+   its row or card. It has no frame, no axis lines, no tick marks, and only horizontal grid lines. The y labels are
+   trailing, the x labels are below, and the legend is above the plot. There is no title inside the chart, because the
+   row or list header already has it, and there are no axis titles. The text follows the text size of the system: the
+   themes give .chart Caption 1, and the labels here are relative to it in em. A rule here wins over a value set from
+   code, so an app turns a part back on in a separate stylesheet, e.g. .chart .axis-label { visibility: visible; } */
 .chart {
   -color-chart-background: -color-surface;
   -color-chart-text: -color-on-surface;
@@ -14,7 +14,8 @@
   -fx-padding: 2px 0 8px 0;
 }
 
-/* the accent first, then the theme's tints in their order. Tint 1 is the stock accent */
+/* The accent comes first, then the tints of the theme in their order. Tint 1 is left out because it is the stock
+   accent. */
 .chart, .renderer {
   -color-dataset-1: -color-primary;
   -color-dataset-2: -color-tint-2;
@@ -38,7 +39,7 @@
   -fx-line-width: 2px;
 }
 
-/* ChartFX fits as many ticks as the axis is long, up to this count: a short axis gets fewer, a long one no more */
+/* ChartFX fits as many ticks as the length of the axis allows, up to this count */
 .chart .axis {
   -fx-max-major-tick-label-count: 5;
   -fx-minor-tick-count: 0;
@@ -65,7 +66,8 @@
   -fx-font-size: 1em;
 }
 
-/* the Android theme's typeface, as on its root: JavaFX takes no inherit for a font's family */
+/* the typeface of the Android theme, same as on the root, because JavaFX does not support inherit for the family of a
+   font */
 .root:android .chart .axis .axis-tick-label,
 .root:android .chart .axis .axis-label {
   -fx-font-family: "Roboto";
@@ -79,8 +81,8 @@
   -fx-draw-grid-on-top: false;
 }
 
-/* chart-fx fills a 1 px line from a hatch that holds half of its stroke, so the outline draws at about the
-   outline-variant's strength (DashPatternStyle.createDefaultHatch) */
+/* chart-fx fills a 1 px line with a hatch that has half of the stroke, so the outline color looks about as strong as
+   outline-variant (DashPatternStyle.createDefaultHatch) */
 .chart .grid-renderer .chart-major-grid-lines {
   -fx-stroke: -color-outline;
   -fx-stroke-width: 1px;
@@ -92,20 +94,20 @@
   visibility: hidden;
 }
 
-/* chart.css derives it from Modena's -fx-background, which the themes do not define */
+/* chart.css derives this color from -fx-background of Modena. The themes do not define it */
 .chart .grid-renderer .chart-minor-grid-lines {
   -fx-stroke: -color-outline-variant;
 }
 
-/* the Zoomer's band in the accent, without chart.css's outline: opacity on a filled and stroked shape is an offscreen
-   pass, on a fill-only one it is free */
+/* The band of the Zoomer in the accent, without the outline of chart.css. Opacity on a shape with a fill and a stroke
+   is an offscreen pass, but it is free on a shape with only a fill. */
 .chart .chart-zoom-rect {
   -fx-fill: -color-primary;
   -fx-stroke: null;
 }
 
-/* in front of the plot, which chart-fx lays out over the legend's lower edge by the axis padding, so that a tap on an
-   entry toggles its series */
+/* In front of the plot, so that a tap on an entry toggles its series. chart-fx places the plot over the lower edge of
+   the legend by the axis padding. */
 .chart .chart-legend {
   -fx-side: top;
   -fx-alignment: center-left;
@@ -114,7 +116,7 @@
   -fx-view-order: -1;
 }
 
-/* 13 px at the default text size, the dot and the label with some room above and below as the tap target */
+/* 13 px at the default text size. The dot and the label have some space above and below for the tap target. */
 .chart .chart-legend-item {
   -fx-padding: 6px 0;
   -fx-text-fill: -color-on-surface-variant;
@@ -124,8 +126,9 @@
   -fx-symbol-height: 10px;
 }
 
-/* chart-fx marks the entry of a hidden series :disabled. The renderer draws the dot in the series color on a canvas,
-   so only opacity dims it, at the disabled text's alpha: a 10 px offscreen pass while the series is hidden */
+/* chart-fx marks the entry of a hidden series as :disabled. The renderer draws the dot in the color of the series on a
+   canvas, so only opacity can dim it. The value is the alpha of disabled text. This is a 10 px offscreen pass while the
+   series is hidden. */
 .chart .chart-legend-item:disabled {
   -fx-text-fill: -color-content-disabled;
 }

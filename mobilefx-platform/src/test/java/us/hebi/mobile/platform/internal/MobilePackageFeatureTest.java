@@ -21,8 +21,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * The manifest of the generated Android library with what modules add to the application, its build script and
- * keep rules
+ * Tests the generated Android library module (manifest, build script, and keep rules), the files of the app
+ * projects, and the Info.plist
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -395,9 +395,9 @@ public class MobilePackageFeatureTest {
         assertEquals("""
                 <?xml version="1.0" encoding="UTF-8"?>
                 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-                <!-- A sample for the app that hosts libhello.dylib: copy it into the Xcode project once as the target's Info.plist
-                     (INFOPLIST_FILE), from then on it is yours, the wording of the usage descriptions too. Xcode merges it
-                     with the keys the build settings generate. -->
+                <!-- A sample for the app that hosts libhello.dylib. Copy it into the Xcode project once as the
+                     Info.plist of the target (INFOPLIST_FILE). From then on you edit the copy, including the wording of
+                     the usage descriptions. Xcode merges it with the keys that the build settings generate. -->
                 <plist version="1.0">
                 <dict>
                     <key>NSCameraUsageDescription</key>
@@ -428,9 +428,9 @@ public class MobilePackageFeatureTest {
         assertEquals("""
                 <?xml version="1.0" encoding="UTF-8"?>
                 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-                <!-- A sample for the app that hosts libhello.dylib: copy it into the Xcode project once as the target's Info.plist
-                     (INFOPLIST_FILE), from then on it is yours, the wording of the usage descriptions too. Xcode merges it
-                     with the keys the build settings generate. -->
+                <!-- A sample for the app that hosts libhello.dylib. Copy it into the Xcode project once as the
+                     Info.plist of the target (INFOPLIST_FILE). From then on you edit the copy, including the wording of
+                     the usage descriptions. Xcode merges it with the keys that the build settings generate. -->
                 <plist version="1.0">
                 <dict>
                     <key>CFBundleLocalizations</key>
@@ -709,7 +709,7 @@ public class MobilePackageFeatureTest {
     @Test
     public void gradlePropertiesHaveTheIdentityAndTheSdkLevels() {
         assertEquals("""
-                # The application id, also the namespace of the app's own sources
+                # The application id, which is also the namespace of the app project
                 applicationId=us.hebi.mobilefx.example.hello
                 # The name under the launcher icon
                 label=Caf\\u00e9 \\\\ Bar
@@ -719,7 +719,7 @@ public class MobilePackageFeatureTest {
                 compileSdk=36
                 # The API level the app targets, which Google Play raises every year
                 targetSdk=36
-                # The app and :mobile compile at Java 8, as Gradle on GraalVM cannot build the JDK image of a higher level
+                # The app and :mobile compile at Java 8, because Gradle on GraalVM can't build the JDK image for a higher level
                 android.javaCompile.suppressSourceTargetDeprecationWarning=true
                 """, MobilePackageFeature.createGradleProperties("us.hebi.mobilefx.example.hello", "Café \\ Bar", "28", 36));
     }
@@ -800,8 +800,8 @@ public class MobilePackageFeatureTest {
         assertEquals("""
                 <?xml version="1.0" encoding="UTF-8"?>
                 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-                <!-- Written by the image build from what the modules ask for, from then on it is the app's, the wording of the
-                     usage descriptions too. target/mobile/ios/Info.plist.sample shows what a later build asks for. -->
+                <!-- The image build wrote this file once with the keys that the modules ask for. Now it belongs to the app, including
+                     the wording of the usage descriptions. target/mobile/ios/Info.plist.sample shows what a later build asks for. -->
                 <plist version="1.0">
                 <dict>
                     <key>NSCameraUsageDescription</key>

@@ -12,7 +12,8 @@ import java.util.jar.Manifest;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The desktop's app version from the manifest of the java launcher's -jar file or main class, empty without one
+ * The app version on the desktop. It comes from the manifest of the jar or the main class that the java launcher was
+ * started with, and is empty if there is no version.
  *
  * @author Florian Enner
  * @since 26 Oct 2026

@@ -13,7 +13,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A filled area of the map inside an outline, without its holes, Google's Polygon and MapKit's MKPolygon.
+ * A filled area of the map inside an outline, which can have holes.
+ * <p>
+ * Similar to Polygon in Google Maps and MKPolygon in MapKit.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -26,14 +28,17 @@ public class MapPolygon extends MapShape {
         holes.addListener((InvalidationListener) observable -> notifyGeometryChanged());
     }
 
-    /** The points of the outline in order, closed from the last to the first. Adding null throws NullPointerException */
+    /**
+     * The points of the outline in order. The last point connects to the first. Adding null throws a
+     * NullPointerException.
+     */
     public final ObservableList<LatLng> getPoints() {
         return points;
     }
 
     /**
-     * The outlines of the holes, read when the list changes: a changed hole is set again. Adding null or a hole with a
-     * null point throws NullPointerException
+     * The outlines of the holes. They are only read when this list changes, so a modified hole has to be set again.
+     * Adding null or a hole with a null point throws a NullPointerException.
      */
     public final ObservableList<List<LatLng>> getHoles() {
         return holes;
@@ -47,7 +52,7 @@ public class MapPolygon extends MapShape {
         fill.set(value);
     }
 
-    /** The color of the area, -map-fill, transparent without a stylesheet, null for none */
+    /** The fill color (-map-fill), or null for no fill. The default without a stylesheet is transparent. */
     public final ObjectProperty<Color> fillProperty() {
         return fill;
     }

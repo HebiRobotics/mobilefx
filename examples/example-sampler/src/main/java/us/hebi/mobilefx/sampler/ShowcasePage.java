@@ -12,9 +12,9 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * The sampler's first tab. It has the platform's segments, the highlight demos as cards, and the rows of the app
- * screens and of platform &amp; navigation below. A demo opens full screen, and a pattern beside the list or pushed
- * above it.
+ * The first tab of the sampler. It starts with the segments that switch the platform and with cards for the most
+ * important demos. The other demos are rows below the cards, in the sections App Screens and Platform &amp; Navigation.
+ * A demo opens full screen. A pattern opens beside the list, or is pushed on top.
  *
  * @author Florian Enner
  * @since 25 Nov 2026
@@ -51,7 +51,7 @@ final class ShowcasePage extends Page {
         setContent(Page.createGroupedScrollPane(top));
     }
 
-    // a card's or a row's demo full screen, its pattern beside the list or pushed
+    // opens a demo full screen, or a pattern beside the list or pushed on top
     private void open(SamplerPage page) {
         if (page.isDemo()) {
             page.openDemo(getContent());
@@ -60,13 +60,14 @@ final class ShowcasePage extends Page {
         }
     }
 
-    // the whole page for the export, which the scroll would cut to what shows
+    // the whole page for the export, because the scroll pane would cut it to the visible part
     VBox getTop() {
         return top;
     }
 
     /**
-     * What a tap on a pattern's row does. Set after the list-detail page that holds the Showcase is created.
+     * Sets the action for a tap on a pattern. The list-detail page that opens the patterns contains the Showcase, so
+     * the action can only be set after both have been created.
      */
     void setOnOpen(Consumer<SamplerPage> onOpen) {
         this.onOpen = onOpen;

@@ -16,10 +16,13 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * DesktopKeyboard's keys as an OnScreenKeyboard, one per MobileRoot, shown over the outermost root of the keyboard's
- * node. The keys span the root's width, Gboard's only the part between the safe area's sides. Their top is where the
- * root's keyboard overlap puts it, so the keys move with the lift. They go once the overlap is back at 0 after a hide.
- * Keys that the skin shows in a popover at the node get the whole root and no overlap, and go once they shrank away.
+ * Shows the keys of DesktopKeyboard as an OnScreenKeyboard. Each MobileRoot has one keyboard, which is shown on top of
+ * the outermost root of the node. The keys are as wide as the root on iOS. The keys of Gboard stay inside the safe area
+ * on both sides.
+ * <p>
+ * The keyboard overlap of the root sets the top of the keys, so the keys move together with the content. After a hide,
+ * the keys are removed once the overlap is back at 0. Keys in a popover next to the node get the whole root and have no
+ * overlap. They are removed once the popover has shrunk away.
  *
  * @author Florian Enner
  * @since 24 Nov 2026
@@ -85,7 +88,8 @@ final class OnScreenKeyboardView implements KeyboardView {
         return outer;
     }
 
-    // Shifted at the start of what the capitalization makes upper case: the text, a word or a sentence, also a line
+    // Whether shift is on because of the capitalization: at the start of the text, a word, or a sentence. For sentences
+    // also at the start of a line
     static boolean startsUpperCase(Capitalization capitalization, String before) {
         String trimmed = before.stripTrailing();
         boolean afterSpace = trimmed.length() < before.length();
@@ -134,14 +138,14 @@ final class OnScreenKeyboardView implements KeyboardView {
 
         void show(Node owner, KeyboardType keys, ReturnKey returnKey, Capitalization capitalization, boolean accessory) {
             this.capitalization = capitalization;
-            // a new field starts from its capitalization, with only the caps lock the skin keeps, a tap on the same one
-            // keeps the user's shift
+            // a new field starts with the shift from the capitalization, and only a caps lock is kept. A tap on the
+            // same field keeps the shift set by the user
             if (owner != keyboard.getOwnerNode()) {
                 keyboard.setOwnerNode(owner);
                 userShifted = keyboard.isShifted();
             }
             hiding = false;
-            // has to run before setKeys, which locks the shift for CHARACTERS
+            // setKeyboardType locks the shift for CHARACTERS, so this has to run before it
             updateAutoShift();
             keyboard.setKeyboardType(keys);
             keyboard.setReturnKey(returnKey);
@@ -196,8 +200,8 @@ final class OnScreenKeyboardView implements KeyboardView {
                 keyboard.resizeRelocate(0, 0, width, getHeight());
                 return;
             }
-            // Gboard's across the safe area, in landscape beside the S20's cutout and navigation bar, the iPhone's
-            // frame across the screen
+            // the keys of Gboard fill the safe area, in landscape next to the cutout and the navigation bar. The
+            // keyboard frame of the iPhone fills the screen
             Insets safeArea = MobileTheme.getSystemSafeArea();
             boolean across = safeArea == null || MobileTheme.getPlatform().isIos();
             double left = across ? 0 : safeArea.getLeft();
@@ -218,6 +222,6 @@ final class OnScreenKeyboardView implements KeyboardView {
     private static final String SENTENCE_ENDS = ".!?";
 
     // FX thread only
-    private Overlay shown; // the root's that has the keys up
+    private Overlay shown; // the overlay of the root that shows the keys
 
 }

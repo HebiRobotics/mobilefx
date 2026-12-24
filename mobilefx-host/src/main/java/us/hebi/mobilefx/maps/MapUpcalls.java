@@ -12,7 +12,8 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CDoublePointer;
 
 /**
- * Function pointers to MapView's upcalls for mobilefx_maps_create, so only an image that creates a map has them
+ * Function pointers to the upcalls of MapView for mobilefx_maps_create. They are in a separate class, so only an image
+ * that creates a map includes them.
  *
  * @author Florian Enner
  * @since 30 Nov 2026

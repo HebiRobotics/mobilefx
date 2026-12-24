@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the settings and the lifecycle of a clip with a fake player. Two tests play a wav and an mp3 through the
- * desktop's AudioClip
+ * AudioClip of the desktop
  *
  * @author Florian Enner
  * @since 9 Dec 2026

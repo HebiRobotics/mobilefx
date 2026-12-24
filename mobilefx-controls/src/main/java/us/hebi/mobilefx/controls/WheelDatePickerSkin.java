@@ -17,10 +17,11 @@ import java.util.Map;
 import java.util.stream.IntStream;
 
 /**
- * The month, day, and year wheels of a {@link WheelDatePicker} under one band, in the order of the format locale's
- * dates. The wheels list only the months and days of the range and of the month at rest. So a turn of the month or the
- * year shortens or extends the days. The months and the days wrap around while the range leaves them whole. The years
- * have ends. Each wheel is a {@link WheelPicker} ("wheel-picker").
+ * The month, day, and year wheels of a {@link WheelDatePicker} with a shared band. The order follows the date format of
+ * the locale. Each wheel is a {@link WheelPicker} ("wheel-picker").
+ * <p>
+ * The wheels only list the months and days that are in the range and in the selected month, so the days change with the
+ * month and the year. The months and the days wrap around unless the range cuts some of them off. The years have ends.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -60,7 +61,8 @@ class WheelDatePickerSkin extends WheelGroupSkin<WheelDatePicker> {
         registerChangeListener(years.selectedIndexProperty(), obs -> updateValue());
     }
 
-    // the wheels list the months and days of the date at rest that lie in the range
+    // The wheels only list the months of the selected year and the days of the selected month that are between min and
+    // max.
     private void updateWheels() {
         var first = getFirstDate();
         var last = getLastDate();
@@ -75,7 +77,8 @@ class WheelDatePickerSkin extends WheelGroupSkin<WheelDatePicker> {
         setItems(days, IntStream.rangeClosed(
                 month.equals(YearMonth.from(first)) ? first.getDayOfMonth() : 1,
                 month.equals(YearMonth.from(last)) ? last.getDayOfMonth() : month.lengthOfMonth()).boxed().toList());
-        // Endless like UIDatePicker's while they list the whole year and month. The years have ends.
+        // The month and day wheels are endless like in UIDatePicker while they list the whole year and month. The year
+        // wheel has ends.
         months.setWrapAround(months.getItems().size() == 12);
         days.setWrapAround(days.getItems().size() == month.lengthOfMonth());
         years.setSelectedIndex(years.getItems().indexOf(date.getYear()));
@@ -91,7 +94,7 @@ class WheelDatePickerSkin extends WheelGroupSkin<WheelDatePicker> {
         }
         var month = YearMonth.of(years.getSelectedItem(), months.getSelectedItem());
         getSkinnable().setValue(clamp(month.atDay(Math.min(days.getSelectedItem(), month.lengthOfMonth()))));
-        // The value may not have changed, and the wheels still turn back onto it.
+        // also if the value stays the same, because the wheels have to turn back to it
         updateWheels();
     }
 

@@ -75,17 +75,17 @@ public final class SoundClip implements AutoCloseable {
         return loaded;
     }
 
-    /** Starts a new voice with the clip's settings and returns at once */
+    /** Starts a new voice with the settings of the clip and returns immediately */
     public void play() {
         play(volume);
     }
 
-    /** Starts a new voice with this volume and the clip's other settings */
+    /** Starts a new voice with this volume and the other settings of the clip */
     public void play(double volume) {
         play(volume, balance, rate, pan, priority);
     }
 
-    /** Starts a new voice with these values and the clip's cycle count. Values outside their range are clamped */
+    /** Starts a new voice with these values and the cycle count of the clip. Values outside the range are clamped. */
     public synchronized void play(double volume, double balance, double rate, double pan, int priority) {
         if (closed) {
             return;
@@ -108,7 +108,7 @@ public final class SoundClip implements AutoCloseable {
         return !closed && isPlaying0(sound) != 0;
     }
 
-    /** Stops all voices and frees the sound. Further calls do nothing */
+    /** Stops all voices and frees the sound. Further calls do nothing. */
     @Override
     public synchronized void close() {
         if (!closed) {
@@ -140,7 +140,7 @@ public final class SoundClip implements AutoCloseable {
         return rate;
     }
 
-    /** 0.125..8, default 1. A higher rate plays faster and at a higher pitch */
+    /** 0.125..8, default 1. A higher rate plays faster and at a higher pitch. */
     public void setRate(double rate) {
         this.rate = rate;
     }
@@ -158,7 +158,7 @@ public final class SoundClip implements AutoCloseable {
         return priority;
     }
 
-    /** Default 0. When all voices are in use, voices with a higher priority keep playing */
+    /** Default 0. When all voices are in use, voices with a higher priority keep playing. */
     public void setPriority(int priority) {
         this.priority = priority;
     }
@@ -167,7 +167,7 @@ public final class SoundClip implements AutoCloseable {
         return cycleCount;
     }
 
-    /** Default 1. INDEFINITE loops until stop, and values below 1 play once */
+    /** Default 1. INDEFINITE loops until stop, and values below 1 play once. */
     public void setCycleCount(int cycleCount) {
         this.cycleCount = cycleCount;
     }
@@ -222,14 +222,14 @@ public final class SoundClip implements AutoCloseable {
     private volatile int cycleCount = 1;
 
     // ================== NATIVE SECTION ==================
-    // The plain Java methods are the desktop's
+    // The plain Java methods are for the desktop
 
     // Returns a handle of the loaded sound. IOException if the source cannot be opened or decoded
     private static long load0(URL source) throws IOException {
         return DesktopSoundClip.load(source);
     }
 
-    // The values are already clamped to AudioClip's ranges. cycleCount is INDEFINITE or at least 1
+    // The values are already clamped to the ranges of AudioClip. cycleCount is INDEFINITE or at least 1
     private static void play0(long sound, double volume, double balance, double rate, double pan, int cycleCount, int priority) {
         DesktopSoundClip.play(sound, volume, balance, rate, pan, cycleCount, priority);
     }

@@ -21,8 +21,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Each theme gives ProgressBar and ProgressIndicator its platform's skin, a known progress fills
- * the bar or the arc, and the indeterminate cycle runs while it is shown, also under reduced motion
+ * Each theme gives ProgressBar and ProgressIndicator the skin of the platform. A known progress fills the bar or the
+ * arc, and the indeterminate cycle runs while the control is shown, also under reduced motion.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -57,8 +57,8 @@ public class ProgressSkinsTest {
         });
     }
 
-    // the sampler's switch of the platform at runtime: each skin replaces the other's parts, a known progress and an
-    // indeterminate one, also when that one turns on and off
+    // The platform switches at runtime, like in the sampler. Each skin replaces the parts of the other one, for a known
+    // and for an indeterminate progress. The indeterminate one also turns off and on.
     @FxTest
     public void indicatorSkinsReplaceEachOthersParts() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -85,7 +85,7 @@ public class ProgressSkinsTest {
         });
     }
 
-    // the same for the bars, a known progress and an indeterminate one
+    // the same for progress bars, with a known and an indeterminate progress
     @FxTest
     public void barSkinsReplaceEachOthersParts() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -161,7 +161,8 @@ public class ProgressSkinsTest {
         });
     }
 
-    // UIButton.Configuration's showsActivityIndicator: the spinner beside the title with no gap, in the title's color
+    // a spinner beside the title and in the same color, on iOS without a gap like showsActivityIndicator of
+    // UIButton.Configuration
     @FxTest
     public void busyButton() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -173,7 +174,7 @@ public class ProgressSkinsTest {
                 busy.setGraphic(indicator);
                 for (var button : List.of(idle, busy)) {
                     button.getStyleClass().add(Styles.ACCENT);
-                    // 20.33 is on the phones' 3x grid, not on the whole pixels of a scene without a window
+                    // 20.33 is on the 3x grid of the phones, but a scene without a window snaps to whole pixels
                     button.setSnapToPixel(false);
                 }
                 layOut(platform, idle, busy);
@@ -197,8 +198,8 @@ public class ProgressSkinsTest {
         });
     }
 
-    // Compose's LinearProgressIndicator and CircularProgressIndicator with the standard and expressive schemes, Views'
-    // cycles of Material Components 1.13 with the Views scheme
+    // The standard and expressive schemes have the cycles of LinearProgressIndicator and CircularProgressIndicator in
+    // Compose. The Views scheme has the cycles of Material Components 1.13.
     @FxTest
     public void indeterminateCyclesByScheme() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
@@ -244,7 +245,7 @@ public class ProgressSkinsTest {
         }
     }
 
-    // the default scheme never changes, the loops start on its cycle
+    // the default scheme is never set, so no change updates the loops and they have to start with the right cycle
     @FxTest
     public void defaultSchemeLoopsOnComposeCycles() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -318,7 +319,7 @@ public class ProgressSkinsTest {
         }
     }
 
-    // a shell hides the pages it lets go
+    // a shell hides the pages that it navigates away from
     @FxTest
     public void aHiddenPageIsCollectable() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -463,7 +464,8 @@ public class ProgressSkinsTest {
         return (Arc) control.lookup(selector);
     }
 
-    // set the motion preference afterwards, an installed MobileTheme sets it when the window gets the scene
+    // sets the motion preference after the show, because an installed MobileTheme sets it when the window gets the
+    // scene
     private static Scene show(MobileOs platform, Region root) throws Exception {
         return FxTestToolkit.showScene(() -> {
             var scene = new Scene(root);

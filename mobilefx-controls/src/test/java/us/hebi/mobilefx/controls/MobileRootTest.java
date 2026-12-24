@@ -46,11 +46,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The root's content below its six layers, the sizes it takes from the content, and what the layers
- * promise, counted over the pulses of a showing scene: an overlay never lays out or restyles the content,
- * the content never lays out an overlay, an empty layer lets a press through and a scrim takes it, also
- * with a transparent fill. The keyboard and back reach the overlays only. A new content shows settled in its first frame
- * and takes no focus that the old one had.
+ * The content of the root and the layers above it. The size of the root comes from the content. Counted over the pulses
+ * of a showing scene, an overlay never lays out or restyles the content, and the content never lays out an overlay. An
+ * empty layer lets a press through, but a scrim takes it, even with a transparent fill. The keyboard and back only
+ * reach the overlays. New content is in its final state in the first frame and does not take over the focus of the old
+ * content.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -83,11 +83,11 @@ public class MobileRootTest {
             assertArrayEquals(new Layer[]{Layer.FULL_SCREEN, Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.TEXT_HANDLE,
                             Layer.MENU, Layer.TOOLTIP, Layer.MAGNIFIER, Layer.SYSTEM_OVERLAY},
                     Layer.values());
-            // the text handles, the lens over a text and the system's are no overlays
+            // full-screen content, text handles, the magnifier, and the system overlay do not count as overlays
             assertArrayEquals(new Layer[]{Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.MENU, Layer.TOOLTIP},
                     MobileRoot.OVERLAYS);
 
-            // an app's overlay goes above sheets and dialogs and below menus
+            // an overlay of the app goes above sheets and dialogs and below menus
             var overlay = new Region();
             root.showOverlay(overlay);
             root.showOverlay(overlay);
@@ -170,7 +170,8 @@ public class MobileRootTest {
         });
     }
 
-    // a native view's outer hole goes right above what holds its view, places itself and is no child a screen reader gets
+    // The outer hole of a native view goes right above the content or cover that holds the view. The root does not lay
+    // it out, and screen readers do not see it.
     @FxTest
     public void outerHoleRightAboveItsContent() {
         FxTestToolkit.runAndWait(() -> {
@@ -258,7 +259,7 @@ public class MobileRootTest {
             FxTestToolkit.waitForEvents();
             assertEquals(layouts + 1, overlay.layouts, layer + ": laid out when it asks");
 
-            // its card grows, e.g. a submenu's rows
+            // the card of the overlay grows, e.g., for the rows of a submenu
             FxTestToolkit.runAndWait(() -> overlay.card.setPrefSize(160, 240));
             FxTestToolkit.waitForEvents();
             assertEquals(layouts + 2, overlay.layouts, layer + ": laid out for its card");
@@ -299,7 +300,7 @@ public class MobileRootTest {
         int[] overlayLayouts = overlays.stream().mapToInt(overlay -> overlay.layouts).toArray();
         assertTrue(overlayLayouts[0] > 0);
 
-        // the page lays itself out, e.g. a label's text changed
+        // the page lays itself out, e.g. after the text of a label changed
         FxTestToolkit.runAndWait(() -> content.child.setPrefSize(120, 90));
         FxTestToolkit.waitForEvents();
         assertEquals(contentLayouts + 1, content.layouts, "the content was laid out");
@@ -307,7 +308,7 @@ public class MobileRootTest {
         FxTestToolkit.waitForEvents();
         assertEquals(contentLayouts + 2, content.layouts);
         assertArrayEquals(overlayLayouts, overlays.stream().mapToInt(overlay -> overlay.layouts).toArray(), "no overlay was laid out");
-        // the content is managed and asks its parent, whose layout finds every layer at its size
+        // the content is managed, so its layout request reaches the root, where every layer already has its size
         assertEquals(rootLayouts + 2, root.layouts);
 
         // a new size reaches the overlays, e.g. a rotation
@@ -337,7 +338,7 @@ public class MobileRootTest {
         FxTestToolkit.runAndWait(() -> root.getScene().getStylesheets().add(COUNTED));
         FxTestToolkit.waitForEvents();
 
-        // the count is one of CSS passes over the node
+        // styled counts the CSS passes over a node
         int before = label.styled;
         FxTestToolkit.runAndWait(() -> label.pseudoClassStateChanged(PseudoClass.getPseudoClass("test"), true));
         FxTestToolkit.waitForEvents();
@@ -355,7 +356,7 @@ public class MobileRootTest {
             FxTestToolkit.waitForEvents();
             assertTrue(text.styled > 0, layer + ": the overlay was styled");
 
-            // a row lights up
+            // a node of the overlay changes its state, e.g. a row that lights up
             int styled = text.styled;
             FxTestToolkit.runAndWait(() -> text.pseudoClassStateChanged(PseudoClass.getPseudoClass("test"), true));
             FxTestToolkit.waitForEvents();
@@ -374,11 +375,12 @@ public class MobileRootTest {
         var pressed = new ArrayList<Object>();
         FxTestToolkit.runAndWait(() -> root.getScene().addEventFilter(MouseEvent.MOUSE_PRESSED, event -> pressed.add(event.getTarget())));
 
-        // nine empty layers over the content
+        // all layers over the content are empty
         press(root, 60, 60);
         assertEquals(List.of(content), pressed);
 
-        // a card without a scrim, e.g. a snackbar or a dropdown on Android: beside it the press goes on
+        // For a card without a scrim, such as a snackbar or a dropdown on Android, a press beside the card goes
+        // through.
         var overlay = FxTestToolkit.runAndWait(CardOverlay::new);
         FxTestToolkit.runAndWait(() -> root.showOverlay(overlay));
         FxTestToolkit.waitForEvents();
@@ -389,7 +391,7 @@ public class MobileRootTest {
         press(root, CardOverlay.X - 10, CardOverlay.Y + 10);
         assertEquals(List.of(content), pressed, "10 px beside the card");
 
-        // a scrim takes it, also one that draws nothing
+        // a scrim takes the press, even if it draws nothing
         FxTestToolkit.runAndWait(() -> overlay.addScrim(Background.fill(Color.TRANSPARENT)));
         FxTestToolkit.waitForEvents();
         pressed.clear();
@@ -399,14 +401,15 @@ public class MobileRootTest {
         press(root, CardOverlay.X + 10, CardOverlay.Y + 10);
         assertEquals(List.of(overlay.card), pressed);
 
-        // without a fill it is as empty as a layer
+        // without a fill the scrim lets the press through, like an empty layer
         FxTestToolkit.runAndWait(() -> overlay.scrim.setBackground(null));
         FxTestToolkit.waitForEvents();
         pressed.clear();
         press(root, CardOverlay.X - 10, CardOverlay.Y + 10);
         assertEquals(List.of(content), pressed);
 
-        // a rich tooltip's card takes it above the app's overlay, as a plain tooltip takes none itself
+        // The card of a rich tooltip is above the overlay of the app and takes the press. A plain tooltip never takes
+        // one.
         var tooltip = FxTestToolkit.runAndWait(CardOverlay::new);
         FxTestToolkit.runAndWait(() -> root.show(Layer.TOOLTIP, tooltip));
         FxTestToolkit.waitForEvents();
@@ -416,7 +419,7 @@ public class MobileRootTest {
         FxTestToolkit.runAndWait(() -> root.hide(Layer.TOOLTIP, tooltip));
         FxTestToolkit.waitForEvents();
 
-        // a menu is above the app's overlay
+        // a menu is above the overlay of the app
         var menu = FxTestToolkit.runAndWait(CardOverlay::new);
         FxTestToolkit.runAndWait(() -> root.show(Layer.MENU, menu));
         FxTestToolkit.waitForEvents();
@@ -445,7 +448,7 @@ public class MobileRootTest {
         FxTestToolkit.waitForEvents();
         assertEquals(layouts + 1, overlay.layouts, "laid out again at the same size, to place its card by the keyboard");
 
-        // under reduced motion without the system's animation
+        // under reduced motion the change is immediate, even if the system animates
         FxTestToolkit.runAndWait(() -> {
             root.getScene().getPreferences().setReducedMotion(true);
             root.setKeyboardOverlap(0, Duration.millis(250), null);
@@ -484,7 +487,7 @@ public class MobileRootTest {
             for (Layer layer : MobileRoot.OVERLAYS) {
                 root.show(layer, new Closing(root, layer, closed));
             }
-            // an app's overlay closes by the app
+            // an overlay of the app is only closed by the app
             var own = new Region();
             root.showOverlay(own);
             var leaving = new Closing(root, Layer.MENU, closed);
@@ -502,9 +505,9 @@ public class MobileRootTest {
         });
     }
 
-    // A page set as the content drew what its fields' skins add a pulse late: Android's stock prompt under the label, the
-    // stock text fills and the box without :labeled, which then grew and moved its outline down in a transition
-    // (Android 16)
+    // The skins of text fields add some parts a pulse late. On Android 16 a new page was first drawn with the stock
+    // prompt under the label, the stock text fills, and a box without :labeled, which then grew and moved its outline
+    // down in a transition.
     @FxTest
     public void newContentIsSettledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
@@ -540,8 +543,8 @@ public class MobileRootTest {
         }
     }
 
-    // New content, such as the sign-in page at the end of a session, closes the app's sheets and dialogs, as a new
-    // rootViewController does. A snackbar and the app's own overlay stay
+    // New content, such as the sign-in page at the end of a session, closes the sheets and dialogs of the app, like a
+    // new rootViewController in UIKit. A snackbar and an overlay of the app stay.
     @FxTest
     public void newContentClosesTheOverlaysOfTheOldContent() {
         FxTestToolkit.runAndWait(() -> {
@@ -586,8 +589,8 @@ public class MobileRootTest {
         });
     }
 
-    // A focus that left with the old content goes to the root, not to the new content's first field, whose keyboard
-    // would come up (MatrixFX's sign-in)
+    // If the focused node leaves with the old content, the focus goes to the root. The first field of the new content
+    // must not get it, since that would open the keyboard.
     @FxTest
     public void newContentTakesNoFocusFromTheOld() throws Exception {
         var signIn = FxTestToolkit.runAndWait(() -> new TextField("Ada"));
@@ -606,8 +609,8 @@ public class MobileRootTest {
         });
     }
 
-    // The same for a page that a shell pushes: the S20's labeled field 56 px high in its first frame, then 64, with the
-    // stock black text
+    // The first frame of a page that is pushed by a shell. On the S20 a labeled field was 56 px high with the stock
+    // black text in its first frame, and 64 px after that.
     @FxTest
     public void pushedPageIsSettledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
@@ -648,8 +651,8 @@ public class MobileRootTest {
         return new Page(title, content);
     }
 
-    // An overlay shown over a page that shows is in its place from its first frame on: sized in the layout pass and
-    // placed in it or right after it, in the same pulse
+    // An overlay over a page that is already showing is in place from its first frame on. It gets its size in the
+    // layout pass and its position in the same pulse.
     @FxTest
     public void overlaysAreInPlaceInTheirFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
@@ -712,7 +715,8 @@ public class MobileRootTest {
         return drawn.toString();
     }
 
-    // The root as the scene's, or in a frame smaller than the scene as a sampler page's, after the first pulses
+    // The root after the first pulses, either as the root of the scene or in a smaller frame, like a page of the
+    // sampler
     private static CountingRoot show(Counting content, boolean nested) throws Exception {
         var root = FxTestToolkit.runAndWait(() -> new CountingRoot(content));
         FxTestToolkit.showScene(() -> {
@@ -811,7 +815,7 @@ public class MobileRootTest {
         }
 
         void addScrim(Background background) {
-            // picked where it is filled, as a layer
+            // only picked where it has a fill, like a layer
             scrim.setPickOnBounds(false);
             scrim.setBackground(background);
             getChildren().add(0, scrim);

@@ -1,10 +1,10 @@
-// The corner radii as a scale by the size of a part, set per platform: small for chips and small
-// fields, medium for cards, grouped rows and segmented controls, large for sheets and dialogs, full for
-// capsules. A component picks the step that fits its size.
+// The corner radii as a scale by the size of a part, set per platform: small for chips and small fields, medium for
+// cards, grouped rows, and segmented controls, large for sheets and dialogs, and full for capsules. A component picks
+// the step that fits its size.
 $radius-small: 6px !default;
 $radius-medium: 10px !default;
 $radius-large: 18px !default;
-// the step Material 3 Expressive added around ours: 20 dp between medium and large.
-// A platform without it repeats its nearest step.
+// The step that Material 3 Expressive added between medium and large, 20 dp on Android. A platform without it repeats
+// the medium step.
 $radius-medium-increased: $radius-medium !default;
 $radius-full: 999px !default;

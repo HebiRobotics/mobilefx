@@ -6,15 +6,15 @@ import android.content.ClipboardManager;
 import android.content.Context;
 
 /**
- * Android's clipboard as plain text for AndroidClipboard in the image, JavaFX's system clipboard. Called with the
- * application Context from the FX thread, when JavaFX copies, pastes or asks what it could paste.
+ * The plain text on the Android clipboard, used by AndroidClipboard in the image as the JavaFX system clipboard. Called
+ * from the FX thread with the application context when JavaFX copies, pastes, or asks what it could paste.
  *
  * @author Florian Enner
  * @since 31 Oct 2026
  */
 final class DalvikClipboard {
 
-    // The new clip's timestamp, as TextView copies
+    // Copies the text the same way as TextView and returns the timestamp of the new clip
     static long setText(Context context, String text) {
         getClipboard(context).setPrimaryClip(ClipData.newPlainText(null, text));
         return getTimestamp(context);

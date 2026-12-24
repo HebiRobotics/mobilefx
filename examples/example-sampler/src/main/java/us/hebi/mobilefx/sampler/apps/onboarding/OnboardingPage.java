@@ -36,9 +36,12 @@ import us.hebi.mobilefx.controls.TextRole;
 import java.util.List;
 
 /**
- * The Onboarding / Welcome Flow pattern: slides in a {@link Pager} with a {@link PageIndicator}, a Skip button and
- * Continue that becomes Get Started on the last slide. Either one ends it. Pushed from a list, it goes back to the
- * list. Beside a list, it points to the list with Replay. The illustrations are vectors that take their colors from the
+ * The Onboarding pattern with slides in a {@link Pager}, a {@link PageIndicator}, and two buttons. Skip
+ * ends the flow before the last slide. Continue goes to the next slide. On the last slide it turns into Get Started
+ * and ends the flow.
+ * <p>
+ * If the page was pushed from a list, ending the flow goes back to that list. If the list is beside the page, a
+ * placeholder points to the list and offers a replay. The illustrations are vector graphics that use the colors of the
  * theme.
  *
  * @author Florian Enner
@@ -126,7 +129,7 @@ public final class OnboardingPage extends Page {
         finish(Haptic.SUCCESS, "Welcome to MobileFX");
     }
 
-    // back to the list it was pushed from, or beside the list a pointer to it, else a snackbar
+    // goes back if the page was pushed, points to the list if it is beside the page, or shows a snackbar otherwise
     private void finish(Haptic haptic, String message) {
         completed = true;
         MobilePlatform.playHaptic(haptic);

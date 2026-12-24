@@ -12,7 +12,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A server's login request reaches the handler as one event, which is answered once, now or later
+ * A login request of a server reaches the handler as one event, which is answered once, either immediately or later
  *
  * @author Florian Enner
  * @since 20 Nov 2026

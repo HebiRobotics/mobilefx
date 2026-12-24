@@ -37,7 +37,7 @@ public class FontScaleTablesTest {
         assertEquals(android(TextRole.BUTTON, 2.0), android(TextRole.BAR_BUTTON, 2.0), 1e-9);
     }
 
-    // the title over a subtitle and the subtitle stop at their XXL sizes as the bar's title
+    // a title above a subtitle and the subtitle stop growing at their XXL sizes, like the title of the bar
     @Test
     public void iosBarSubtitleCapsAsTheBarTitle() {
         assertEquals(15, ios(TextRole.BAR_SUBTITLED_TITLE, 1.0), 1e-9);

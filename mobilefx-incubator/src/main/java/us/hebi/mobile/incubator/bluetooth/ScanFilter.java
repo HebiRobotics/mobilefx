@@ -7,20 +7,21 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Which advertisements a scan reports: those with any of the services, or all without services.
- * With a prefix, only those whose name starts with it.
+ * Selects the advertisements that a scan reports. An advertisement passes if it contains one of the services and if the
+ * name starts with the prefix. A filter without services accepts all services, and a filter without a prefix accepts
+ * all names.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
  */
 public final class ScanFilter {
 
-    /** Every advertisement */
+    /** Lets every advertisement pass */
     public static final ScanFilter ALL = new ScanFilter(Set.of(), null);
 
     /**
-     * @param services the advertised services that pass, any of them. 16 bit ones as their full
-     *                 UUID on Bluetooth's base UUID, 0000180d-0000-1000-8000-00805f9b34fb for 180D
+     * @param services the services to look for. One of them is enough for an advertisement to pass. 16 bit services
+     *                 need the full UUID, e.g., 0000180d-0000-1000-8000-00805f9b34fb for 180D.
      */
     public ScanFilter withServices(UUID... services) {
         Set<UUID> set = new LinkedHashSet<>();
@@ -31,21 +32,21 @@ public final class ScanFilter {
     }
 
     /**
-     * @param prefix the start of the names that pass, case sensitive, null for any name or none
+     * @param prefix the start of the name, case sensitive. Null also lets advertisements without a name pass.
      */
     public ScanFilter withNamePrefix(String prefix) {
         return new ScanFilter(services, prefix);
     }
 
     /**
-     * @return the services of which an advertisement has to have one, empty for any
+     * @return the services to look for, empty for any
      */
     public Set<UUID> getServices() {
         return services;
     }
 
     /**
-     * @return the start of the names that pass, null for any name or none
+     * @return the start of the name, null for any name or none
      */
     public String getNamePrefix() {
         return namePrefix;

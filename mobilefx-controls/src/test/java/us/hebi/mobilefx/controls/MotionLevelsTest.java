@@ -23,9 +23,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The levels of {@link MobileTheme#animationsProperty()} on the iOS theme as measured on iOS 27: FULL and REDUCED
- * slide a pushed page and a sheet in, CROSS_FADE fades them in place as UIKit under Prefer Cross-Fade Transitions,
- * REDUCED and CROSS_FADE keep the fades but not the knob's stretch or the alert's zoom, OFF shows everything at once
+ * The levels of {@link MobileTheme#animationsProperty()} on the iOS theme, as measured on iOS 27. FULL and REDUCED
+ * slide in a pushed page and a sheet. CROSS_FADE fades them in place, like UIKit under Prefer Cross-Fade Transitions.
+ * REDUCED and CROSS_FADE keep the fades, but not the stretch of the knob or the zoom of the alert. OFF shows everything
+ * at once.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -171,9 +172,8 @@ public class MotionLevelsTest {
         }
     }
 
-    // UIButton's dim fades back with reduced motion too, the knob neither stretches nor moves its stretch, and without
-    // motion nothing fades. JavaFX 27 asks only a simple selector for an @media, so the levels are pseudo-classes of
-    // the root.
+    // The dim of a UIButton also fades back with reduced motion, but the knob does not stretch. Without motion nothing
+    // fades. JavaFX 27 only checks an @media for a simple selector, so the levels are pseudo-classes of the root.
     @FxTest
     public void stylesheetsKeepTheFadesWithReducedMotion() throws Exception {
         for (Animations level : LEVELS) {
@@ -233,7 +233,7 @@ public class MotionLevelsTest {
         return scene;
     }
 
-    // the page's view in the shell, its top bar over its content
+    // the view of the page in the shell, with the top bar over the content
     private static Node view(Page page) {
         return page.getTopAppBar().getParent();
     }

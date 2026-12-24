@@ -74,15 +74,16 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * The WebViews of the image's web views, called by the image through JNI (mobilefx_web.c) on any thread and calling
- * back on the main thread. What arrives before the app has an activity is kept and applied when the view is created.
+ * The Android WebViews behind the web views of the image. The image calls this class through JNI (mobilefx_web.c) on
+ * any thread. The events go back on the main thread, and requests for asset files come from threads of the WebView. The
+ * settings and the last load are kept until the app has an activity, and are applied once the view is created.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
  */
 public final class DalvikWebView {
 
-    // A new web view, the id of its NativeViewHandle in the image, whose upcalls pass the image's handle
+    // Returns the id of a new web view for the NativeViewHandle in the image. All upcalls pass the handle of the image
     static int create(long handle) {
         final State state = new State();
         state.handle = handle;
@@ -126,7 +127,7 @@ public final class DalvikWebView {
         });
     }
 
-    // A form post, which a reload without history, as after the render process died, does not repeat
+    // A form post. A reload without history, such as after the render process died, does not repeat it
     static void post(int id, String url, byte[] body) {
         runWithState(id, state -> {
             state.lastUrl = null;
@@ -142,7 +143,7 @@ public final class DalvikWebView {
         });
     }
 
-    // The content as UTF-8, relative URLs against baseUrl, which may be null
+    // Loads the content as UTF-8. Relative URLs are resolved against baseUrl, which may be null
     static void loadContent(int id, String content, String mimeType, String baseUrl) {
         runWithState(id, state -> {
             state.lastUrl = null;
@@ -156,8 +157,8 @@ public final class DalvikWebView {
         });
     }
 
-    // Before the view exists the pending load is the reload. A view with no history, as after its render process
-    // died, loads the last url with its headers or a blank page
+    // Does nothing before the view exists, since the pending load still follows. A view without history, such as after
+    // its render process died, loads the last url with its headers or a blank page
     static void reload(int id) {
         runWithState(id, state -> {
             if (state.view == null) {
@@ -208,7 +209,7 @@ public final class DalvikWebView {
         runWithState(id, state -> state.assets = on);
     }
 
-    // Null for the WebView's own
+    // Null for the default of the WebView
     static void setUserAgent(int id, String userAgent) {
         runWithState(id, state -> {
             state.userAgent = userAgent;
@@ -250,7 +251,8 @@ public final class DalvikWebView {
         });
     }
 
-    // Answers with nativeScriptResult: the JSON text of the result, an error without a view, nothing once closed
+    // Answers with nativeScriptResult: the JSON text of the result, or an error without a view. A closed view does not
+    // answer
     static void executeScript(int id, long call, String script) {
         runWithState(id, state -> {
             if (state.view == null) {
@@ -269,7 +271,7 @@ public final class DalvikWebView {
         });
     }
 
-    // The document-start script defining the page's functions for pages loaded afterwards, null to remove them
+    // The script that defines the functions at the start of pages loaded afterwards, null to remove them
     static void setFunctions(int id, String script) {
         runWithState(id, state -> {
             state.functions = script;
@@ -289,7 +291,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Whether the image answers the page's dialogs, nonzero for all three, read when the page raises one
+    // Whether the image answers the dialogs of the page, nonzero for all three. Read when the page opens one
     static void setDialogHandlers(int id, int on) {
         runWithState(id, state -> state.dialogOn = on);
     }
@@ -314,7 +316,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Whether the image decides the page's main-frame navigations, read when the page starts one
+    // Whether the image decides the main-frame navigations of the page, read when the page starts one
     static void setNavigationHandler(int id, boolean on) {
         runWithState(id, state -> state.navigationHandler = on);
     }
@@ -336,7 +338,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Whether the image answers the page's camera, microphone and location requests, read when the page asks
+    // Whether the image answers the camera, microphone, and location requests of the page, read when the page asks
     static void setPermissionHandler(int id, boolean on) {
         runWithState(id, state -> state.permissionHandler = on);
     }
@@ -351,7 +353,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Whether the image answers the servers' logins, read when a server asks
+    // Whether the image answers the login requests of servers, read when a server asks
     static void setHttpAuthHandler(int id, boolean on) {
         runWithState(id, state -> state.httpAuthHandler = on);
     }
@@ -371,7 +373,8 @@ public final class DalvikWebView {
         });
     }
 
-    // Answers with nativeCookies: the url's cookies as JSON, name and value only since CookieManager returns no more
+    // Answers with nativeCookies: the cookies of the url as JSON, only name and value since CookieManager returns no
+    // more
     static void getCookies(long call, String url) {
         MAIN.post(() -> {
             String header = CookieManager.getInstance().getCookie(url);
@@ -407,7 +410,8 @@ public final class DalvikWebView {
         });
     }
 
-    // Answers with nativeDataDone once every part of types finished, not ok when the cache had no WebView to clear it
+    // Answers with nativeDataDone once everything in types is cleared. Not ok if there was no WebView to clear the
+    // cache
     static void clearData(long call, int types) {
         MAIN.post(() -> {
             final boolean ok = (types & CACHE) == 0 || clearCache();
@@ -429,17 +433,18 @@ public final class DalvikWebView {
         });
     }
 
-    // Whether chrome://inspect may attach, a switch of the whole process that WebView wants on the UI thread
+    // Whether chrome://inspect may attach. This applies to the whole process, and WebView wants the call on the UI
+    // thread
     static void setInspectable(boolean on) {
         MAIN.post(() -> WebView.setWebContentsDebuggingEnabled(on));
     }
 
-    // Whether the image receives the page's console, read when the page logs
+    // Whether the image receives the console of the page, read when the page logs
     static void setConsoleHandler(int id, boolean on) {
         runWithState(id, state -> state.consoleHandler = on);
     }
 
-    // Whether the image receives the page's scrolls, through a listener on the view only while on
+    // Whether the image receives the scrolls of the page. The view only has a listener while this is on
     static void setScrollHandler(int id, boolean on) {
         runWithState(id, state -> {
             state.scrollHandler = on;
@@ -453,8 +458,8 @@ public final class DalvikWebView {
         });
     }
 
-    // The page's prefers-color-scheme, 1 dark, 0 light, -1 as the system, which WebView reads from its context's
-    // theme when the view is created and on a configuration change
+    // The prefers-color-scheme of the page: 1 dark, 0 light, -1 same as the system. WebView reads it from the theme of
+    // its context when the view is created and when the configuration changes
     static void setAppearance(int id, int appearance) {
         runWithState(id, state -> {
             if (state.appearance == appearance) {
@@ -468,7 +473,7 @@ public final class DalvikWebView {
         });
     }
 
-    // On the UI thread later: the action with the view's state, skipped once the view closed
+    // Runs the action later on the UI thread with the state of the view. Skipped if the view is closed by then
     private static void runWithState(int id, Consumer<State> action) {
         MAIN.post(() -> {
             State state = states.get(id);
@@ -487,7 +492,7 @@ public final class DalvikWebView {
         return dark ? android.R.style.Theme_DeviceDefault : android.R.style.Theme_DeviceDefault_Light;
     }
 
-    // The image's level: 0 log, 1 debug, 3 warning, 4 error. Chromium reports console.debug as a tip and
+    // The console levels of the image: 0 log, 1 debug, 3 warning, 4 error. Chromium reports console.debug as a tip and
     // console.info as a log, so info never arrives
     private static int getConsoleLevel(ConsoleMessage.MessageLevel level) {
         switch (level) {
@@ -503,8 +508,8 @@ public final class DalvikWebView {
         }
     }
 
-    // On the UI thread: the cache is the app's, so any live view clears it, else a temporary one. False without
-    // activity
+    // On the UI thread: clears the cache, which all views of the app share. Uses any live view or creates a temporary
+    // one. False if there is no activity for a temporary view
     private static boolean clearCache() {
         for (State state : states.values()) {
             if (state.view != null) {
@@ -522,7 +527,7 @@ public final class DalvikWebView {
         return true;
     }
 
-    // On the UI thread: replaces the document-start script and listens for its calls, or stops both without one
+    // On the UI thread: replaces the document-start script and listens for its calls, or removes both without a script
     private static void applyFunctions(final State state, WebView view) {
         if (state.functionsHandler != null) {
             state.functionsHandler.remove();
@@ -562,7 +567,8 @@ public final class DalvikWebView {
         }
     }
 
-    // On the UI thread: whether the view can go back and forward to the image, unless it equals the last one sent
+    // On the UI thread: tells the image whether the view can go back and forward, unless nothing changed since the last
+    // time
     private static void sendBackForward(State state, WebView view) {
         int backForward = (view.canGoBack() ? 1 : 0) | (view.canGoForward() ? 2 : 0);
         if (backForward != state.backForward) {
@@ -571,10 +577,10 @@ public final class DalvikWebView {
         }
     }
 
-    // The close hook on the UI thread: answers the open calls, removes the view and destroys it, then releases the
-    // image's handle
+    // Called on the UI thread when the image closes the view: answers the open calls, removes and destroys the view,
+    // and then releases the handle of the image
     private static void close(State state) {
-        // after the image's answers to the requests in progress, as the handle goes at the end
+        // waits for asset requests in progress, because the handle is released at the end
         synchronized (state) {
             state.closed = true;
         }
@@ -588,7 +594,8 @@ public final class DalvikWebView {
         nativeUnregister(state.handle);
     }
 
-    // The lost hook on the UI thread: answers the open calls, keeps the history for the next view and destroys this one
+    // Called on the UI thread when the activity of the view is lost: answers the open calls, saves the history for the
+    // next view, and destroys this one
     private static void saveAndDestroy(State state) {
         cancelCalls(state);
         WebView view = state.view;
@@ -603,14 +610,14 @@ public final class DalvikWebView {
         state.functionsHandler = null;
         state.listening = false;
         state.backForward = -1;
-        // the next view starts with no load of its own
+        // the next view starts without a running load
         state.requested = false;
         state.pageLoading = false;
         state.staleFinishes = 0;
     }
 
-    // On the UI thread after the render process died: answers the open calls and puts a new WebView with the same
-    // settings in the dead one's place, whose history starts over
+    // On the UI thread after the render process died: answers the open calls and replaces the dead WebView with a new
+    // one. It has the same settings, but the history starts over
     private static void recreate(State state) {
         cancelCalls(state);
         destroy(state, state.view);
@@ -628,7 +635,8 @@ public final class DalvikWebView {
         }
     }
 
-    // On the UI thread: ends the fullscreen and destroys the view, which no longer calls back and is out of its parent
+    // On the UI thread: ends fullscreen, removes the view from its parent, and destroys it. The view does not call back
+    // after this
     private static void destroy(State state, WebView view) {
         endFullscreen(state);
         view.setWebViewClient(new WebViewClient());
@@ -640,8 +648,9 @@ public final class DalvikWebView {
         view.destroy();
     }
 
-    // On the UI thread: a page's fullscreen element in a window of its own, as the activity's surface draws over
-    // everything in the activity's window, with the system bars hidden in that window only. Back cancels it
+    // On the UI thread: shows the fullscreen element of a page. This needs a separate window, because the surface of
+    // the activity draws over everything in the activity window. The system bars are only hidden in the new window.
+    // Back cancels fullscreen
     private static void showFullscreen(final State state, View view, WebChromeClient.CustomViewCallback callback) {
         hideFullscreen(state);
         final android.app.Dialog dialog = new android.app.Dialog(state.view.getContext(), android.R.style.Theme_Black_NoTitleBar_Fullscreen);
@@ -675,7 +684,7 @@ public final class DalvikWebView {
         }
     }
 
-    // On the UI thread: ends the page's fullscreen as its own exit does, then closes the window if the view did not
+    // On the UI thread: tells the page to leave fullscreen, and closes the window in case the page did not do it
     private static void endFullscreen(State state) {
         WebChromeClient.CustomViewCallback callback = state.fullscreenCallback;
         if (callback != null) {
@@ -685,7 +694,8 @@ public final class DalvikWebView {
         hideFullscreen(state);
     }
 
-    // On the UI thread: closes the fullscreen window, whose hidden bars go with it, and passes the element back
+    // On the UI thread: closes the fullscreen window and takes the element out of it. The system bars were only hidden
+    // for that window
     private static void hideFullscreen(State state) {
         android.app.Dialog dialog = state.fullscreen;
         if (dialog == null) {
@@ -744,7 +754,7 @@ public final class DalvikWebView {
     }
 
     // On the UI thread: answers the open scripts, cancels the open dialogs and logins, denies the open permission
-    // requests, drops the open calls and navigations
+    // requests, and drops the open function calls and navigations
     private static void cancelCalls(State state) {
         for (long call : state.calls) {
             nativeScriptResult(state.handle, call, null, "closed");
@@ -770,11 +780,13 @@ public final class DalvikWebView {
         state.navigations.clear();
     }
 
-    // One web view's settings and its latest load until the view exists, then the view and its open scripts and calls
+    // The settings of one web view and its latest load. Once the view exists, also the view with its open scripts and
+    // calls
     private static final class State {
 
-        // On the UI thread: the container that holds the WebView, again in the next activity after a lost one, with its
-        // history, else its last url, else the image is told that the page is gone
+        // On the UI thread: creates the container with the WebView and starts the pending load. Without a pending load,
+        // a view that replaces a lost one gets the old history, or loads the last url if there is no history. If there
+        // is no url either, the image is told that the page is gone
         View create(Activity activity) {
             FrameLayout container = new FrameLayout(activity);
             WebView view = createWebView(activity);
@@ -871,7 +883,8 @@ public final class DalvikWebView {
                     }
                 }
 
-                // Always cancelled, there is no way to proceed. Without isForMainFrame the origin tells the main frame
+                // Always canceled, since there is no way to proceed. The error has no isForMainFrame, so the origin has
+                // to match the main frame
                 @Override
                 public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
                     handler.cancel();
@@ -917,7 +930,7 @@ public final class DalvikWebView {
                     resend.sendToTarget();
                 }
 
-                // On a thread of the WebView: the asset origin's files from the image while the view has assets
+                // On a thread of the WebView: serves the asset origin with files from the image if the view has assets
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                     Uri url = request.getUrl();
@@ -938,7 +951,7 @@ public final class DalvikWebView {
                 @Override
                 public void onScaleChanged(WebView view, float oldScale, float newScale) {
                     scale = newScale;
-                    // the offset in CSS pixels changes with the scale, also where the view's own offset stays
+                    // the scale changes the offset in CSS pixels, even if the offset of the view stays the same
                     if (scrollHandler) {
                         nativeScroll(handle, view.getScrollX() / newScale, view.getScrollY() / newScale);
                     }
@@ -1066,8 +1079,9 @@ public final class DalvikWebView {
             return view;
         }
 
-        // On the UI thread: the image receives the view's scrolls in CSS pixels while scrollHandler, by the page scale
-        // from onScaleChanged, which includes the density, or by the density until the view reported one
+        // On the UI thread: passes the scrolls of the view to the image in CSS pixels. The offset is divided by the
+        // page scale from onScaleChanged, which includes the density. Until the view reports a scale, it is divided by
+        // the density
         void addScrollListener(WebView view) {
             view.setOnScrollChangeListener(new View.OnScrollChangeListener() {
                 @Override
@@ -1083,7 +1097,7 @@ public final class DalvikWebView {
             view.setOnScrollChangeListener(null);
         }
 
-        // On the UI thread: passes the dialog to the image while it answers all three, else shows ours
+        // On the UI thread: passes the dialog to the image if the image answers dialogs, otherwise shows an AlertDialog
         boolean raiseDialog(int kind, String url, String message, String defaultValue, JsResult result) {
             if (dialogOn == 0) {
                 showDialog(kind, url, message, defaultValue, result);
@@ -1095,11 +1109,13 @@ public final class DalvikWebView {
             return true;
         }
 
-        // On the UI thread: an AlertDialog in the page's light or dark and titled as Chrome titles it, as WebView's own
-        // takes the activity's theme and leaves a prompt's field without the dialog's padding
+        // On the UI thread: shows an AlertDialog in the light or dark mode of the page, with a title like in Chrome.
+        // The built-in dialog of WebView uses the theme of the activity, and the field of a prompt is missing the
+        // dialog padding
         void showDialog(int kind, String url, String message, String defaultValue, JsResult result) {
             Context activity = container.getContext();
-            // a script's dialog between the activity's onDestroy and the container's detach has no window to show in
+            // a script can open a dialog after onDestroy of the activity and before the container is detached, when
+            // there is no window to show it in
             if (activity instanceof Activity && (((Activity) activity).isFinishing() || ((Activity) activity).isDestroyed())) {
                 result.cancel();
                 return;
@@ -1167,7 +1183,8 @@ public final class DalvikWebView {
             }
         }
 
-        // On the UI thread: confirms the shown dialog's result, with the prompt's text if not null, or cancels it, once
+        // On the UI thread: answers the shown dialog once. ok confirms with the text of a prompt, which is null for
+        // others
         void answerDialog(boolean ok, String text) {
             JsResult result = pageDialogResult;
             pageDialog = null;
@@ -1184,8 +1201,8 @@ public final class DalvikWebView {
             }
         }
 
-        // On the UI thread: denies a request without camera or microphone or without a handler, else keeps it and
-        // passes its camera and microphone part to the image
+        // On the UI thread: keeps a request for the camera or microphone and passes only these two kinds to the image.
+        // Other requests are denied, and so are all requests without a handler
         void passPermissionRequest(PermissionRequest request) {
             List<String> resources = new ArrayList<>();
             int kinds = 0;
@@ -1215,21 +1232,21 @@ public final class DalvikWebView {
             this.body = null;
         }
 
-        // On the UI thread, before the image's own load on the view: Chromium finishes a running page load or an own
-        // load not yet started that it replaces
+        // On the UI thread, before the image starts a load on the view. If this replaces a running page load, or an
+        // earlier load of the image that has not started yet, Chromium still reports a finish for the replaced load
         void beginOwnLoad() {
             staleFinishes = pageLoading || requested ? 1 : 0;
             requested = true;
         }
 
         int id;
-        long handle; // the image's, passed by every upcall
+        long handle; // the handle of the image, passed by every upcall
         boolean closed;
         FrameLayout container; // what the handle places, holding the view
         WebView view;
         boolean javaScript = true;
         boolean autoplay;
-        volatile boolean assets; // read on the WebView's request threads
+        volatile boolean assets; // read on the request threads of the WebView
         String userAgent;
         Integer background;
         double fontScale = 1;
@@ -1241,7 +1258,7 @@ public final class DalvikWebView {
         String lastUrl; // of the last load, null after a loadContent or post
         Map<String, String> lastHeaders = Collections.emptyMap(); // of the last load
         boolean lost; // the view went with its activity and is not created again yet
-        Bundle saved; // the lost view's history, null when it had none
+        Bundle saved; // the history of the lost view, null when it had none
         final Set<Long> calls = new HashSet<>();
         String functions;
         ScriptHandler functionsHandler;
@@ -1252,7 +1269,7 @@ public final class DalvikWebView {
         int dialogOn; // nonzero while the image answers all three
         long lastDialog;
         final Map<Long, PendingDialog> dialogs = new HashMap<>();
-        AlertDialog pageDialog; // our dialog of the page while it shows, without a handler
+        AlertDialog pageDialog; // the dialog that is shown for the page without a handler
         JsResult pageDialogResult;
         boolean navigationHandler;
         long lastNavigation;
@@ -1266,17 +1283,18 @@ public final class DalvikWebView {
         boolean consoleHandler;
         boolean scrollHandler;
         float scale; // the page scale with the density from onScaleChanged, 0 until the view reports one
-        int appearance = -1; // the page's prefers-color-scheme, as setAppearance takes it
-        android.app.Dialog fullscreen; // the window of the page's fullscreen element while it shows
+        int appearance = -1; // the prefers-color-scheme of the page, with the values of setAppearance
+        android.app.Dialog fullscreen; // the window of the fullscreen element of the page while it shows
         View fullscreenView;
         WebChromeClient.CustomViewCallback fullscreenCallback; // null once the view was told to leave fullscreen
-        // From a load of the image until a page commits, so a denied redirect of it ends the load
+        // True from the start of a load by the image until a page commits. Denying a redirect of such a load ends the
+        // load
         boolean requested;
-        // From a page's start until its finish or main-frame error
+        // From the start of a page until its finish or main-frame error
         boolean pageLoading;
-        // Finishes still to come of the page load a load of the image replaced, which are not this one's
+        // How many finishes are still to come for a page load that was replaced by a load of the image
         int staleFinishes;
-        // The url the main frame loads last, of a load of the image, a main-frame navigation or a page start
+        // The url that the main frame loaded last, by a load of the image, a main-frame navigation, or a page start
         String mainFrameUrl;
 
     }
@@ -1296,7 +1314,8 @@ public final class DalvikWebView {
         return new WebResourceResponse(mimeType[0], "utf-8", 200, "OK", headers, new ByteArrayInputStream(body));
     }
 
-    // Stopped, not paused: RequestActivity pauses the app's activity while a page's own question or chooser shows
+    // Uses stopped instead of paused, because RequestActivity pauses the activity of the app while it shows a
+    // permission question or a file chooser for the page
     private static final class LifecycleCallbacks implements Application.ActivityLifecycleCallbacks {
 
         @Override
@@ -1347,7 +1366,7 @@ public final class DalvikWebView {
 
     }
 
-    // An open dialog's result and its kind
+    // The result of an open dialog and its kind
     private static final class PendingDialog {
 
         PendingDialog(int kind, JsResult result) {
@@ -1360,7 +1379,8 @@ public final class DalvikWebView {
 
     }
 
-    // An open permission request: the page's camera and microphone request, or a location prompt's callback
+    // An open permission request, either the camera and microphone request of the page or the callback of a location
+    // prompt
     private static final class PendingPermission {
 
         PendingPermission(PermissionRequest request, String[] resources, String origin,
@@ -1388,7 +1408,7 @@ public final class DalvikWebView {
 
     }
 
-    // scheme://host[:port] from the WebView's origin, which ends in a slash
+    // scheme://host[:port] from an origin of the WebView, which ends in a slash
     private static String trimOrigin(String origin) {
         return origin.endsWith("/") ? origin.substring(0, origin.length() - 1) : origin;
     }
@@ -1430,7 +1450,7 @@ public final class DalvikWebView {
 
     private static native void nativeLoadFinished(long handle, String url);
 
-    // The code from the domain 0 for a WebResourceError, 1 for an SslError
+    // The code is a WebResourceError in domain 0 and an SslError in domain 1
     private static native void nativeLoadFailed(long handle, boolean cancelled, String url, String message, int domain,
             int code);
 
@@ -1469,7 +1489,8 @@ public final class DalvikWebView {
 
     private static native void nativeUnregister(long handle);
 
-    // The file at the path with its MIME type in mimeType[0], null without one
+    // Returns the file at the path and puts the MIME type into mimeType[0], null if there is no file. Called on a
+    // thread of the WebView
     private static native byte[] nativeAsset(long handle, String path, String[] mimeType);
 
     private DalvikWebView() {
@@ -1478,12 +1499,12 @@ public final class DalvikWebView {
     private static final Map<Integer, State> states = new HashMap<>(); // UI thread only
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final String ASSET_HOST = "appassets.androidplatform.net"; // of WebView.getAssetOrigin()
-    private static final String CHANNEL = "__mobilefx"; // window.__mobilefx, the page's end of the message channel
+    private static final String CHANNEL = "__mobilefx"; // window.__mobilefx, the end of the message channel in the page
     private static final Set<String> ALL_ORIGINS = Collections.singleton("*");
     private static boolean functionsWarned; // UI thread only
     private static final LifecycleCallbacks ACTIVITIES = new LifecycleCallbacks();
     private static Application watched; // UI thread only, from the first view on
-    private static boolean stopped; // UI thread only, the app's activity since watched
+    private static boolean stopped; // UI thread only, whether the activity of the app is stopped, once watched is set
     private static final int ALERT = 0, CONFIRM = 1, PROMPT = 2; // the dialog kinds of nativeDialog
     private static final int CAMERA = 1, MICROPHONE = 2, LOCATION = 4; // the kinds of nativePermission
     private static final int COOKIES = 1, CACHE = 2, STORAGE = 4; // the types of clearData

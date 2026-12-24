@@ -12,8 +12,8 @@ import java.util.concurrent.CountDownLatch;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Cameras posted off the FX thread arrive on it in order, a burst of moves as its last frame, a move applied and the
- * start and idle always, the corners intact, and a full mailbox drops its oldest move or grows
+ * Cameras posted off the FX thread arrive there in order. Of a burst of moves only the last frame arrives, but a start,
+ * an idle, and an applied move always do. The corners stay intact, and a full queue drops its oldest move or grows.
  *
  * @author Florian Enner
  * @since 23 Nov 2026

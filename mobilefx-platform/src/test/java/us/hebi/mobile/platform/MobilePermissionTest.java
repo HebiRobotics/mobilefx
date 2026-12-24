@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Requests through a service's callbacks, and Android's permissions off Android
+ * Requests through the callbacks of a service, and Android permissions on other platforms
  *
  * @author Florian Enner
  * @since 17 Oct 2026

@@ -36,10 +36,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A rich tooltip shows on the same long press as a plain one, as a card on the root's tooltip layer, and stays
- * after the release until a tap outside or on its node, its action or Escape. An outside tap reaches the page on
- * Android and not on iOS, back leaves it. Compose's card sits above or below its node. TipKit's is as wide as the root
- * less its margins.
+ * A rich tooltip opens with the same long press as a plain one, as a card on the tooltip layer of the root. It stays
+ * after the release until the action, Escape, or a tap outside or on its node. Back does not close it. A tap outside
+ * also reaches the page on Android, but not on iOS. The Compose card is above or below its node, and the TipKit card is
+ * as wide as the root without its margins.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -83,7 +83,7 @@ public class RichTooltipTest {
         Event.fireEvent(scene, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ESCAPE, false, false, false, false));
         assertNull(inScene(root), "Escape");
 
-        // the app's own, and a tap on the node
+        // opened and closed by the app, then closed by a tap on the node
         tooltip.showInScene(button);
         FxTestToolkit.waitForEvents();
         assertNotNull(inScene(root));
@@ -218,7 +218,7 @@ public class RichTooltipTest {
 
     @FxTest
     public void placement() throws Exception {
-        // Compose's: centered above the node with its gap, the caret in the gap, else below
+        // Compose: centered above the node with a gap that holds the caret, or below without room
         var button = button();
         var root = page(MobileOs.ANDROID, 150, button);
         var tooltip = (RichTooltip) button.getTooltip();
@@ -240,7 +240,7 @@ public class RichTooltipTest {
         assertEquals(-1, inScene(root).getCard().getChildren().get(3).getScaleY(), "the caret turned over, at once");
         ((RichTooltip) top.getTooltip()).hideInScene();
 
-        // TipKit's: as wide as the root less 10 on each side, 14 from the node with its arrow at the node
+        // TipKit: 10 px less than the root on each side, 14 px above the node, with the arrow pointing at the node
         button = button();
         root = page(MobileOs.IOS, 150, button);
         ((RichTooltip) button.getTooltip()).showInScene(button);
@@ -259,7 +259,7 @@ public class RichTooltipTest {
 
     @FxTest
     public void belowWithoutRoomUnderTheStatusBar() throws Exception {
-        // the card's height, then the button where it fits above only over the status bar
+        // the card fits above the button only if it covers the status bar, so it goes below
         MobileTheme.setPlatform(MobileOs.ANDROID);
         var button = button();
         var content = new VBox(button);
@@ -306,7 +306,7 @@ public class RichTooltipTest {
         }
     }
 
-    // Compose's grows from 0.8 with the caret's tip as the pivot. TipKit's grows out of its arrow's tip.
+    // The Compose card grows from 0.8 around the tip of the caret. The TipKit card grows out of the tip of the arrow.
     @FxTest
     public void growsIn() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
@@ -323,7 +323,8 @@ public class RichTooltipTest {
         }
     }
 
-    // the card's scheme once it is styled, the expressive spring overshoots Compose's 1.0 by about 2 %, the standard one not visibly
+    // The card uses the motion scheme of the theme once it is styled. The expressive spring overshoots the scale of 1.0
+    // by about 2 %, the standard one not visibly.
     @FxTest
     public void growsOnTheSchemeOfItsTheme() throws Exception {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
@@ -417,7 +418,7 @@ public class RichTooltipTest {
         return shown.isEmpty() ? null : (SceneRichTooltip) shown.get(0);
     }
 
-    // the node's bounds from the button's top left corner
+    // the bounds of the node relative to the top left corner of the button
     private static Bounds fromButton(Button button, Region node) {
         var corner = button.localToScene(0, 0);
         var bounds = Nodes.getSceneBounds(node);

@@ -26,9 +26,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Lines of text and images under fills while loading and the content as it was after, the shimmer only on Android's
- * theme, not under reduced motion, a skeleton at rest once it is hidden, removed or loaded, and taps that go through
- * to the content
+ * Skeleton: fills cover the text lines and images while loading, and the content comes back unchanged. Only the Android
+ * theme shimmers, and not with reduced motion. A hidden, removed, or loaded skeleton stops its animation, and taps go
+ * through to the content.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -102,7 +102,8 @@ public class SkeletonTest {
                 placeholders(skeleton, "line").get(0).getWidth(), 0.5));
     }
 
-    // the text a label's skin creates in the CSS pass of the frame its label arrives in
+    // a label creates its text in the first CSS pass after it was added, and that text has to be hidden in the same
+    // frame
     @FxTest
     public void lateTextHiddenInItsFirstFrame() throws Exception {
         var skeleton = FxTestToolkit.runAndWait(() -> new Skeleton(new Content().box));
@@ -194,7 +195,7 @@ public class SkeletonTest {
         }
     }
 
-    // a canvas over the viewport and not the whole list, which keeps its size while it scrolls
+    // the canvas covers only the viewport of a long list, and its size does not change during scrolling
     @FxTest
     public void canvasCoversTheViewportOnly() throws Exception {
         var skeleton = FxTestToolkit.runAndWait(() -> new Skeleton(rows(40)));
@@ -224,7 +225,7 @@ public class SkeletonTest {
         FxTestToolkit.runAndWait(() -> assertEquals(0, canvas(skeleton).getWidth() * canvas(skeleton).getHeight(), "released"));
     }
 
-    // what the canvas shows after a scroll, which moves the skeleton without laying it out
+    // scrolling moves the skeleton without a layout, so the canvas has to draw the new area
     @FxTest
     public void fillsFollowAScroll() throws Exception {
         var skeleton = FxTestToolkit.runAndWait(() -> new Skeleton(rows(40)));
@@ -265,7 +266,7 @@ public class SkeletonTest {
                 canvas + " covers " + viewport);
     }
 
-    // the scroll pane's viewport in the skeleton's coordinates
+    // the viewport of the scroll pane in the coordinates of the skeleton
     private static Bounds viewport(ScrollPane scroll, Skeleton skeleton) {
         var viewport = scroll.lookup(".viewport");
         return skeleton.sceneToLocal(Nodes.getSceneBounds(viewport));
@@ -316,7 +317,7 @@ public class SkeletonTest {
         return skeleton.sceneToLocal(Nodes.getSceneBounds(node));
     }
 
-    // a row of a list as an app fills it with placeholder data while it loads
+    // a typical row with placeholder data
     private static final class Content {
 
         Content() {

@@ -24,9 +24,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * ListGroup's rows know their place, first and last, also after rows come and go, the outer corners and the gaps
- * of the platform follow it, also for rows in a SwipeRow, a press anywhere on a row reaches it, on Android also the morph of a pressed or selected row's corners, its header shows
- * only with a text, and the first group in a list has the air above its header that a group before gives the next
+ * ListGroup: the rows know if they are first or last, also after changes and inside a SwipeRow. The outer corners and
+ * the gaps of the platform depend on it. A press anywhere on a row reaches the row, and on Android its corners morph
+ * while it is pressed or selected. The header only shows with a text, and the first group in a list has the same space
+ * above its header as the next ones.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -87,7 +88,7 @@ public class ListGroupTest {
         assertTrue(new ListGroup("Motion").lookup(".list-header").isVisible());
     }
 
-    // a footer under the rows only with a text, which wraps at the header's margin
+    // The footer under the rows only shows if it has a text. The text wraps at the margin of the header.
     @FxTest
     public void footer() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -111,8 +112,8 @@ public class ListGroupTest {
         }
     }
 
-    // as much air above the first header as a group gives the next one's, also under a bar (Android 16), and
-    // only where no group is before it
+    // The first header has the same space above it as a header after another group. Android 16 also has that space
+    // below a bar. A group after a different node counts as a first one.
     @FxTest
     public void firstHeaderHasTheSameSpaceAsTheOthers() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -162,7 +163,8 @@ public class ListGroupTest {
         }
     }
 
-    // alerts-inbox's rows in SwipeRows kept the surface's fill and square corners, and an iOS row has to cover its actions
+    // Rows inside a SwipeRow also need the corners of the group. They keep an opaque fill, because the row has to cover
+    // the swipe actions.
     @FxTest
     public void cornersOfRowsInSwipeRows() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -188,8 +190,8 @@ public class ListGroupTest {
         }
     }
 
-    // the actions of an open first or last row painted square over the card's corner, while a row at rest keeps the
-    // rectangle that costs no mask
+    // The actions of an open first or last row must not paint over the rounded corner. A closed row clips with a plain
+    // rectangle, which does not need a mask.
     @FxTest
     public void swipeActionsTakeTheCardsCornersOnlyWhileTheyShow() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -207,7 +209,7 @@ public class ListGroupTest {
         }
     }
 
-    // an open row that becomes the first once the one above goes takes the card's corners without moving
+    // an open row that becomes the first one after the row above is removed gets the corners of the card without moving
     @FxTest
     public void openSwipeRowTakesTheCornersOfItsNewPlace() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -244,8 +246,8 @@ public class ListGroupTest {
         assertEquals(1, actions[0]);
     }
 
-    // Compose's segmented list item turns CornerLarge all round while pressed or selected and back, on FastSpatial, the
-    // ripple's clip with it
+    // Like the segmented list item in Compose: all corners change to CornerLarge while the row is pressed or selected,
+    // animated with FastSpatial. The clip of the ripple follows.
     @FxTest
     public void androidPressedAndSelectedCornersMorph() throws Exception {
         var first = row("First");
@@ -293,7 +295,7 @@ public class ListGroupTest {
         return row.getBackground().getFills().getFirst().getRadii().getBottomLeftHorizontalRadius();
     }
 
-    // a plain rectangle's arc for even corners, the fill of a region for corners that differ
+    // the arc of a plain rectangle if the corners are even, or the fill of a region if the corners differ
     private static double rippleBottomRadius(Region row) {
         var clip = row.lookup(".ripple").getClip();
         return clip instanceof Rectangle rectangle ? rectangle.getArcWidth() / 2 : bottomRadius((Region) clip);

@@ -33,7 +33,7 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 import static us.hebi.mobilefx.sampler.SampleLayouts.createStickyHeader;
 
 /**
- * Rows with tags, disclosure and switch, checkmarks, swipe and reorder, and a section index
+ * Rows with tags, disclosure and switch, checkmarks, messages, swipe and reorder, and a section index
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -65,8 +65,7 @@ final class ListsPage {
         return content;
     }
 
-    // the phone sampler's own scroll refreshes it when pulled at its top, the way an app's list page does on both
-    // platforms
+    // Marks the page, so Sampler adds a pull to refresh around the scroll pane
     private static Region enablePullToRefresh(Region page) {
         page.getProperties().put(PullToRefresh.class, Boolean.TRUE);
         return page;
@@ -77,7 +76,7 @@ final class ListsPage {
     // the rest.
     private static Region createSwipeAndReorder() {
         var swipeContent = new ListItem("SwipeRow", "Drag it either way");
-        // a stock button that a swipe from it must not fire
+        // a stock button that must not fire when a swipe starts on it
         var open = new Button("Open");
         open.getStyleClass().add(Styles.FLAT);
         open.setOnAction(event -> Sampler.log("sampler: swipe row button"));
@@ -92,7 +91,7 @@ final class ListsPage {
         var list = new ListView<>(FXCollections.observableArrayList("Item 1", "Item 2", "Item 3", "Item 4",
                 "Item 5", "Item 6", "Item 7", "Item 8"));
         Scrolling.setVisibleRowCount(list, 5);
-        // rows of ListItems, which start where the page's other rows do
+        // cells with ListItems, which start at the same position as the other rows of the page
         list.setCellFactory(view -> new ListItemCell<>(ListItem::setTitle));
         ListReorder.setReorderable(list, true);
         var reorder = new ToggleButton("Reorder");
@@ -178,7 +177,7 @@ final class ListsPage {
         return new VBox(checkmark, new ListItem("No checkmark"));
     }
 
-    // the Lists page's rows: title, subtitle, status
+    // the rows of the Lists page: title, subtitle, status
     private static final String[][] STATUS_ROWS = {
             {"Primary server", "Healthy, 12 ms", "OK"},
             {"Backup job", "Storage 85 % full", "Warning"},
@@ -187,7 +186,7 @@ final class ListsPage {
     private ListsPage() {
     }
 
-    // the Lists page's messages: sender, time, subject, preview
+    // the messages of the Lists page: sender, time, subject, preview
     private static final String[][] MESSAGES = {
             {"Alex Rivera", "9:41", "Weekly notes", "Here is the summary from this morning's review, with the open"
                     + " items and next week's schedule attached."},

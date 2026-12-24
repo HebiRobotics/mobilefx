@@ -6,7 +6,8 @@ import us.hebi.mobile.platform.MobilePlatform.DeviceKind;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The host's names for the device, and an Android tablet by Compose's 600 dp of smallest width
+ * The kind of device comes from the name that the host reports. On Android a tablet has a smallest width of at least
+ * 600 dp, like in Compose.
  *
  * @author Florian Enner
  * @since 24 Oct 2026

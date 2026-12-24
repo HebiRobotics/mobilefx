@@ -15,7 +15,7 @@ import android.util.Log;
 
 /**
  * The Android API calls of MobileConnectivity, called by the image through JNI (mobile_connectivity.c):
- * ConnectivityManager's default network and its callback, and the Data Saver switch.
+ * the default network of ConnectivityManager with its callback, and the Data Saver switch.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -136,8 +136,8 @@ public final class DalvikConnectivity {
 
     private static final Handler main = new Handler(Looper.getMainLooper());
 
-    // The main thread, through the handler. Since Android 8 every onAvailable is followed by onCapabilitiesChanged, and
-    // since Android 10 then by onBlockedStatusChanged, so there the report waits for the latter
+    // Called on the main thread through the handler. Since Android 8 every onAvailable is followed by
+    // onCapabilitiesChanged. Since Android 10 onBlockedStatusChanged comes after that, so the report waits for it
     private static final ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
 
         @Override
@@ -172,8 +172,8 @@ public final class DalvikConnectivity {
 
     };
 
-    // The main thread, only while registered. The network's capabilities stay the same when the switch changes, so
-    // the callback's last ones are read again
+    // The main thread, only while registered. The capabilities of the network stay the same when the switch changes, so
+    // the last ones are evaluated again
     private static final BroadcastReceiver dataSaver = new BroadcastReceiver() {
 
         @Override
@@ -191,10 +191,10 @@ public final class DalvikConnectivity {
     private DalvikConnectivity() {
     }
 
-    private static volatile ConnectivityManager manager; // the callback's
+    private static volatile ConnectivityManager manager; // the one with the registered callback
     private static boolean registered;
-    private static volatile NetworkCapabilities capabilities; // the callback's last, null without a network
-    private static volatile boolean blocked; // the callback's last for the default network
+    private static volatile NetworkCapabilities capabilities; // last value from the callback, null without a network
+    private static volatile boolean blocked; // last value from the callback for the default network
     private static volatile boolean reported; // since the start
     private static volatile boolean pending; // from onAvailable to onBlockedStatusChanged
 

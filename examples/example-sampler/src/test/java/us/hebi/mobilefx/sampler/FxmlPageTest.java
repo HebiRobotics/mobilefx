@@ -11,7 +11,7 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The FXML page has the library's controls from its file, and its button calls the controller, which changes the label
+ * The FXML page creates the library controls from the file. The button calls the controller, which changes the label.
  *
  * @author Florian Enner
  * @since 15 Oct 2026

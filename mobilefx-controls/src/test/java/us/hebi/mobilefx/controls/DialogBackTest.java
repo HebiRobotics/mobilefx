@@ -26,9 +26,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Back closes the window of a stock Dialog or Alert with its cancel button, also one that was shown
- * before, after what is open inside it and the topmost first, stays in the app with one that has no
- * cancel button, and leaves the popups of the window and its other stages as they were
+ * Back closes the window of a stock Dialog or Alert with its cancel button. The topmost dialog closes first, and a
+ * popup that is open inside of a dialog closes before the dialog. A dialog without a cancel button stays open, and the
+ * app stays in front. Without a dialog the popups of the app window still close, and its other stages stay open.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -38,7 +38,7 @@ public class DialogBackTest {
     @BeforeAll
     public static void startFx() throws Exception {
         FxTestToolkit.ensureStarted();
-        // also the first CSS pass of a ComboBox's popup, before it copies the scene's
+        // needed before the first CSS pass of a ComboBox popup, which runs before it copies the stylesheet of the scene
         FxTestToolkit.runAndWait(() -> Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID)));
     }
 
@@ -74,7 +74,7 @@ public class DialogBackTest {
     public void closesADialogShownAgainWithItsCancelButton() throws Exception {
         var window = show(new StackPane());
         FxTestToolkit.runAndWait(() -> {
-            // its close button would close it with the result that it still has from before
+            // the close button of the window would return the result that is still set from the first show
             var dialog = dialog(ButtonType.YES, ButtonType.NO, ButtonType.CANCEL);
             dialog.initOwner(window);
             dialog.show();
@@ -89,7 +89,7 @@ public class DialogBackTest {
             assertFalse(dialog.isShowing(), "after a Cancel");
             assertEquals(ButtonType.CANCEL, dialog.getResult());
 
-            // the result of its converter
+            // the result comes from the converter of the dialog
             var renamed = new Dialog<String>();
             renamed.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
             renamed.setResultConverter(type -> type == ButtonType.OK ? "renamed" : null);
@@ -102,7 +102,7 @@ public class DialogBackTest {
             assertFalse(renamed.isShowing());
             assertNull(renamed.getResult());
 
-            // one without a cancel button stays as before, also with a result
+            // a dialog without a cancel button still stays open, even if it already has a result
             var applied = dialog(ButtonType.YES, ButtonType.APPLY);
             applied.initOwner(window);
             applied.show();
@@ -112,7 +112,7 @@ public class DialogBackTest {
             assertTrue(applied.isShowing());
             assertEquals(ButtonType.APPLY, applied.getResult());
 
-            // and one whose close request the app refuses
+            // a dialog also stays open if the app refuses its close request
             var refused = dialog(ButtonType.OK, ButtonType.CANCEL);
             refused.initOwner(applied.getDialogPane().getScene().getWindow());
             refused.setOnCloseRequest(Event::consume);
@@ -220,14 +220,14 @@ public class DialogBackTest {
             assertFalse(combo.isShowing());
             assertFalse(MobileTheme.hidePopup(window));
 
-            // a window of the app's own that blocks nothing
+            // another window of the app that is not modal
             var tool = new Stage();
             tool.initOwner(window);
             tool.setScene(new Scene(new StackPane(), 100, 100));
             tool.show();
             assertFalse(MobileTheme.hidePopup(window));
             assertTrue(tool.isShowing());
-            // and none for a window that is not there
+            // nothing closes without a window
             var alert = new Alert(Alert.AlertType.CONFIRMATION, "Alert");
             alert.show();
             assertFalse(MobileTheme.hidePopup(null));

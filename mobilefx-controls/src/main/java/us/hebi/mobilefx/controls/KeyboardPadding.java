@@ -18,9 +18,9 @@ import javafx.util.Duration;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * The keyboard of a page that is not in a {@link Shell}, such as a form in the app's own ScrollPane. The root pads
- * the scroll pane's bottom up to the keyboard, so its end scrolls above it. It also scrolls the focused text field
- * into view, as a shell does for its pages.
+ * Makes room for the software keyboard on a page that is not in a {@link Shell}, such as a form in a ScrollPane. The
+ * bottom padding of the scroll pane grows up to the top of the keyboard, so the end of the content can scroll above it.
+ * The focused text field also scrolls into view, as on the pages of a shell.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -35,7 +35,7 @@ final class KeyboardPadding {
         return scroll;
     }
 
-    // plays the keyboard's move to the height. The duration only counts on Android
+    // Animates the keyboard to the height. The duration only counts on Android.
     static Animation animate(DoubleProperty keyboard, double height, Duration duration, Interpolator curve) {
         if (Motion.ANDROID) {
             var motion = new Timeline(new KeyFrame(duration, new KeyValue(keyboard, height, curve)));
@@ -48,8 +48,8 @@ final class KeyboardPadding {
         return spring;
     }
 
-    // The keyboard covers the scene below the scroll pane first, such as the safe area the app pads its root by.
-    // False when there is no keyboard and nothing of it to undo.
+    // The keyboard first covers the part of the scene below the scroll pane, such as a safe area in the padding of the
+    // root. Returns false if there is no keyboard and no earlier padding to undo.
     boolean pad(double height) {
         var scene = scroll.getScene();
         if (lift == 0 && (height <= 0 || scene == null)) {
@@ -78,9 +78,10 @@ final class KeyboardPadding {
         return scroll.getContent() == null ? 0 : Math.max(0, scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
     }
 
-    // Scrolls the ScrollPane around the focused text field inside the root so the field shows with a gap below it,
-    // and a FormField's with the line under it. For a field taller than the room, such as a TextArea, it shows the
-    // caret, else the top. Returns the field when nothing around it scrolls, so a shell can pan for it, else null.
+    // Scrolls the ScrollPane around the focused text field, so that the field is visible with a gap below it. This
+    // includes the line below the field of a FormField. If the field is taller than the room, such as a TextArea, the
+    // caret is visible, or the top of the field if there is no caret. Returns the field if nothing around it scrolls,
+    // so that a shell can move the page instead, and null otherwise.
     static Node revealFocusOwner(Parent root) {
         var focused = root.getScene() == null ? null : root.getScene().getFocusOwner();
         if (!takesText(focused)) {
@@ -147,7 +148,7 @@ final class KeyboardPadding {
     private final ScrollPane scroll;
     // [px] what pad added to the bottom padding
     private double lift;
-    // [px] the content's scroll position before pad
+    // [px] the scroll position of the content before pad
     private double offset;
 
     private static final double KEYBOARD_PRECISION = 0.5;

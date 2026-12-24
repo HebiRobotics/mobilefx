@@ -10,7 +10,7 @@ import java.util.concurrent.CompletableFuture;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Page requests get the function's value or its error as the reply, and the shim names the functions
+ * A page request gets the value or the error of the function as the reply, and the shim contains the function names
  *
  * @author Florian Enner
  * @since 20 Nov 2026

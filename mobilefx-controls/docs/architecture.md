@@ -1,38 +1,38 @@
 # Architecture
 
-Notes for maintainers on where in a JavaFX pulse the controls do their work. Users of the library rarely need them. An app that changes its nodes in event handlers and lays them out in `layoutChildren` already follows them.
+The controls change nodes, styles, and positions in fixed phases of a JavaFX pulse. This page describes the phases for maintainers, and users of the library rarely need it. An app that changes nodes in event handlers and lays them out in `layoutChildren` already follows these rules.
 
 ## Where work happens in a pulse
 
-JavaFX draws in pulses, at most one per frame and only when something changed. A pulse first runs the animations (Timelines, transitions and AnimationTimers) and the `Platform.runLater` actions queued since the last pulse. Then each scene goes through its phases in a fixed order (`Scene.ScenePulseListener`):
+JavaFX draws in pulses, at most one per frame and only when something changed. A pulse first runs the animations (Timelines, transitions, and AnimationTimers) and the `Platform.runLater` actions queued since the last pulse. Then each scene goes through its phases in a fixed order (`Scene.ScenePulseListener`):
 
 1. The pre-layout listeners.
-2. The CSS pass, which styles every node marked dirty. If a control gets its skin here, from `-fx-skin` or `createDefaultSkin()`, the skin's parts are styled in the same pass, since a parent styles itself before its children.
+2. The CSS pass, which styles every node marked dirty. If a control gets its skin here, from `-fx-skin` or `createDefaultSkin()`, the parts of the skin are styled in the same pass, because a parent is styled before its children.
 3. The layout pass, which runs `layoutChildren` down from every node that asked for a layout.
 4. The post-layout listeners.
 5. The bounds are updated and the changes go to the render thread.
 
 The controls keep to this order, so that every frame is consistent and no phase runs twice:
 
-- **Nodes and state change before the CSS pass.** Nodes are added and removed, and pseudo-classes, style classes and values are set, in event handlers, `runLater` actions, animations or pre-layout hooks. The pulse's own CSS pass then styles all of it. Nothing calls `applyCss()` on a node styled by the next CSS pass anyway. It would run the pass out of order and style an already clean node a second time.
-- **Sizes and the positions of managed children are set in `layoutChildren`.** Sizes are read in the same method, and so are the start values of a motion. A layout never adds or removes nodes and never sets a pseudo-class. A node added during the layout pass missed the CSS pass and shows unstyled for a frame.
-- **Unmanaged nodes are placed in the layout where their position is known, otherwise in a post-layout hook.** Overlays, menus, popovers, selection handles and the magnifier sit over nodes laid out by other parents, and those positions are only final after the layout pass. Moving an unmanaged node in a post-layout hook causes no new layout and shows in the same frame. An overlay with its own children gets its size in the layout pass, so the hook only moves it. A leaf such as the caret may also change its size in the hook.
-- **Post-layout hooks also draw and observe.** A `Canvas` is drawn there from the final geometry, as `Skeleton` draws its placeholders and the shimmer. The screen reader's tree and the frame counter only read.
-- **Hooks are cheap when nothing changed.** A hook checks a flag and returns. It never requests a pulse itself. Whatever made it dirty already did, by calling `requestLayout()` or changing a property.
+- **Nodes and state change before the CSS pass.** Event handlers, `runLater` actions, animations, and pre-layout hooks add and remove nodes, and set pseudo-classes, style classes, and values. The CSS pass of the same pulse then styles all of it. Calling `applyCss()` on a node that the next CSS pass styles anyway should be avoided, because it runs the pass out of order and styles an already clean node a second time.
+- **Sizes and the positions of managed children are set in `layoutChildren`.** Sizes are read in the same method, and so are the start values of a motion. A layout never adds or removes nodes and never sets a pseudo-class. A node that is added during the layout pass has missed the CSS pass and shows unstyled for a frame.
+- **Unmanaged nodes are placed in the layout if their position is known there, otherwise in a post-layout hook.** Overlays, menus, popovers, selection handles, and the magnifier are on top of nodes that other parents lay out, and those positions are only final after the layout pass. Moving an unmanaged node in a post-layout hook causes no new layout and shows in the same frame. An overlay with children gets its size in the layout pass, so the hook only moves it. A leaf such as the caret may also change its size in the hook.
+- **Post-layout hooks also draw and observe.** A `Canvas` is drawn there from the final geometry. For example, `Skeleton` draws the placeholders and the shimmer in a post-layout hook. The listeners of the screen reader and the frame counter do not change any nodes.
+- **Hooks are cheap when nothing changed.** A hook checks a flag and returns. It does not need to request a pulse, because the change that set the flag already did that by calling `requestLayout()` or by changing a property.
 
-chart-fx splits its charts' work the same way (its [Architecture](https://github.com/fair-acc/chart-fx/blob/main/docs/Architecture.md)), to keep the drawn data consistent with the axes in every frame. The controls also place overlays in post-layout.
+chart-fx splits the work of its charts the same way to keep the drawn data consistent with the axes in every frame (see the [Architecture](https://github.com/fair-acc/chart-fx/blob/main/docs/Architecture.md) of chart-fx). The controls also place overlays in the post-layout phase.
 
-## MobileRoot's hooks
+## The hooks of MobileRoot
 
-`MobileRoot` registers one pre-layout and one post-layout listener with its scene and calls its own hooks from them, in the order they were added (`addPreLayoutHook`, `addPostLayoutHook` and their `remove` methods). A hook may add or remove hooks while they run. Adding or removing a listener on the scene copies the scene's whole list. The root's own lists avoid that for the overlays and skins that come and go.
+`MobileRoot` registers one pre-layout and one post-layout listener with the scene. These listeners call the hooks of the root in the order in which they were added (`addPreLayoutHook`, `addPostLayoutHook`, and the matching `remove` methods). A hook may add or remove hooks while they run. The root keeps separate lists because overlays and skins come and go, and adding or removing a listener on the scene copies the whole list of the scene.
 
-A node gets its scene as soon as it is added to a parent in a scene. That can happen after the pulse's pre-layout listeners ran, for example for a skin part created in the CSS pass or a node added during the layout. The root therefore runs its pre-layout hooks once when it gets its scene. That needs the root's own list, since a scene has no public way to list or run its listeners.
+A node gets its scene as soon as it is added to a parent in a scene. This can happen after the pre-layout listeners of the pulse ran, for example for a skin part created in the CSS pass or for a node added during the layout. The root therefore runs its pre-layout hooks once when it gets a scene. This is only possible with a separate list, because a scene has no public way to list or run its listeners.
 
-Controls register through `LayoutHooks`. It follows a node from scene to scene and uses the hooks of the root above it. Where there is no root, as in a `Popup` or a plain desktop scene, it uses the scene's own listeners. It runs a control's pre-layout hook when the control joins a scene, unless the control's root joins with it and runs the hook.
+Controls register through `LayoutHooks`, which follows a node from scene to scene and uses the hooks of the root above it. If there is no root, such as in a `Popup` or a plain desktop scene, it uses the listeners of the scene. `LayoutHooks` also runs the pre-layout hook when the control joins a scene. If the root joins the scene together with the control, the root runs the hook instead.
 
 ## The exceptions
 
-These sites force CSS or layout, run late, or defer to a later pulse. Each is listed with the phase it runs in and what it costs. Unless the Impact column says otherwise, none of them shows anything a frame late. Plain `requestLayout()` calls from setters and events are normal and not listed (about 55 of them over 30 classes, most in `SceneMenu`, `MenuRows` and `CarouselSkin`).
+These places force CSS or layout, run late, or defer to a later pulse. The table lists the phase in which each one runs and what it costs. Unless the Impact column says otherwise, none of them shows anything a frame late. Plain `requestLayout()` calls from setters and events are normal and not listed (more than 100 of them in about 50 classes).
 
 | Site | Phase | Why it is needed | Impact |
 |---|---|---|---|
@@ -55,20 +55,22 @@ These sites force CSS or layout, run late, or defer to a later pulse. Each is li
 | `CalendarDatePickerSkin`, `SearchView.moveCaretToEnd`, `TextTouch.scheduleEditCheck`: `Platform.runLater` | next pulse | The action must run after the behavior or focus change that is still running in this event. The cases are hiding the keyboard after the touch that opened the picker, the select-all of `TextFieldBehavior`, and a text check after all edits of the event | Delays the effect by one pulse on purpose. `TextTouch.scheduleEditCheck` runs once per event |
 | `ControlClock`: `Platform.runLater` | timer thread to FX thread | Scheduled actions come from a timer thread | None |
 
-- State derived from a property set by CSS is a pulse late, or lost, if it is set while the node's own CSS is being applied. The controls avoid this. Where they cannot, one `applyCss()` on that node is the only correct forced pass.
-- A listener on a node's `width`, `height` or `layoutBounds` runs during the layout pass. It may request a layout, but it may not add nodes or set pseudo-classes. A decision based on the screen size listens to the scene's `width` and `height` instead, which change before the pulse. `TimePickerDialog` switches to its horizontal layout that way. It checks both values each time, since a rotation sets one after the other.
-- A `Popup` has its own scene, and the order in which scenes pulse is not defined. Placing a popup from another scene's post-layout hook can therefore be a frame late. This is one reason the library's overlays live on the root's layers inside the app's scene.
+Three more rules follow from the order of the phases:
 
-## What used to break the order
+- State derived from a property set by CSS is a pulse late, or lost, if it is set while the CSS of the node is being applied. The controls avoid this. Where they cannot, one `applyCss()` on that node is the only correct forced pass.
+- A listener on the `width`, `height`, or `layoutBounds` of a node runs during the layout pass. It may request a layout, but it may not add nodes or set pseudo-classes. A decision based on the screen size should listen to the `width` and `height` of the scene instead, because they change before the pulse. For example, `TimePickerDialog` switches to the horizontal layout that way. It checks both values each time, because a rotation sets one after the other.
+- A `Popup` has a separate scene, and the order in which scenes pulse is not defined. Placing a popup from a post-layout hook of another scene can therefore be a frame late. This is one reason why the overlays of the library are on the layers of the root inside the scene of the app.
 
-Some code used `applyCss()` to read a style back. Those cases now work differently:
+## Avoiding a forced CSS pass
 
-- `Chrome` padded a bar for the safe area with an inline `-fx-padding` set to the larger of the stylesheet's padding and the inset. To read the stylesheet's padding it removed the inline style and forced a CSS pass on every call. Now the safe area is kept as a separate value and applied over the stylesheet's padding each time CSS sets it, with an inline style's origin. The next pass that styles the bar sets the stylesheet's padding again.
-- `Gestures` skipped the release fade of a canceled press by setting `:canceled`, forcing a pass, and removing it again in the same event. Now the pulse's own pass sees `:canceled`, and the root removes it after that pass.
-- `Skeleton` created a region per placeholder inside its layout and forced a pass to read their corner radii back. Now it draws them on a canvas after the layout.
+Some controls depend on a value or a transition that only the CSS pass knows. They work without calling `applyCss()`:
+
+- `Chrome` pads the bars for the safe area. The safe area is a separate value and not an inline `-fx-padding`, because the padding of the stylesheet could then only be read after another CSS pass. Each time CSS sets the padding, `Chrome` applies the safe area over it with the origin of an inline style.
+- `Gestures` sets `:canceled` to skip the release fade of a canceled press. The regular CSS pass of the pulse sees the state, and the root removes it after that pass.
+- `Skeleton` draws the placeholders on a canvas after the layout. A region for each placeholder would need a CSS pass inside the layout to get the corner radii.
 
 ## Pulses in the tests
 
-A test marked `@FxTest` runs on the FX thread and steps the pulses itself, frame by frame. Each step advances the controls' `ControlClock` (the timers of `Delay`, the caret blink, the touch handlers' time) and the animations by 1/60 s. It then runs what `runLater` queued and the requested pulse, in the same order as above.
+A test marked `@FxTest` runs on the FX thread and steps the pulses frame by frame. Each step advances `ControlClock` by 1/60 s, which drives the timers of the controls, the caret blink, and the time of the touch handlers. The step then runs what `runLater` queued, and finally the requested pulse. The pulse advances the animations by 1/60 s and goes through the phases in the same order as in an app.
 
-The animations step with `com.sun.scenario.animation.fixed.pulse.length`. `FxTestToolkit` sets it before the toolkit starts, and the module's pom sets it as well. The toolkit's own pulses are held while the test runs. A drag steps a frame between its events, so a fling's velocity also comes from stepped time. A test that counts pulses against the wall clock stays a plain `@Test` on real time.
+The animations use fixed steps because of the system property `com.sun.scenario.animation.fixed.pulse.length`. `FxTestToolkit` sets it before the toolkit starts, and the pom of the module sets it as well. The regular pulses of the toolkit are paused while the test runs. A drag steps a frame between its events, so the velocity of a fling also comes from stepped time. A test that counts pulses against the wall clock stays a plain `@Test` on real time.

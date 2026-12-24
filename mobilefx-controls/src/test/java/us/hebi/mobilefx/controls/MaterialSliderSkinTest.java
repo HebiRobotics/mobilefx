@@ -25,9 +25,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's sliders get Material 3's tracks with a gap around the handle and the stop dot, over the
- * handle a bubble with the value while a snapping one is pressed with the Views scheme as Views' Slider, none with
- * Compose's schemes, and keep a scrolling page still under a drag
+ * The sliders on Android get the tracks of Material 3 with a gap around the handle and the stop dot. With the Views
+ * scheme, a pressed slider that snaps shows the value in a bubble above the handle, like the Slider of Views. The
+ * schemes of Compose have no bubble. Dragging the handle does not scroll the page.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -51,8 +51,8 @@ public class MaterialSliderSkinTest {
         });
     }
 
-    // the sampler's switch of the platform at runtime, where the new skin comes before the old one goes: the slider
-    // still follows a finger itself, so the edge swipe back leaves it alone
+    // The platform switches at runtime, like in the sampler, and the new skin comes before the old one goes. The slider
+    // still follows a finger itself, so the edge swipe back leaves it alone.
     @FxTest
     public void swappedSkinsKeepTheDragMark() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -86,7 +86,7 @@ public class MaterialSliderSkinTest {
             double handle = thumb.getLayoutX() + 2;
             assertEquals(handle - 8, active.getLayoutX() + active.getWidth(), 1);
             assertEquals(handle + 8, inactive.getLayoutX(), 1);
-            // the dot in the middle of the track's rounded end
+            // the dot in the middle of the rounded track end
             double end = inactive.getLayoutX() + inactive.getWidth();
             assertEquals(end - 8, stop.getLayoutX() + 2, 1);
             assertEquals(active.getLayoutY() + 8, stop.getLayoutY() + 2, 1);
@@ -221,7 +221,7 @@ public class MaterialSliderSkinTest {
                 slider.press(true);
                 slider.applyCss();
                 assertFalse(part(slider, "value-indicator").isVisible(), scheme.name());
-                // as RangeSliderSkin marks a grabbed thumb's
+                // the same state that RangeSliderSkin sets for a grabbed thumb
                 for (var bubble : range.lookupAll(".value-indicator")) {
                     bubble.pseudoClassStateChanged(PseudoClass.getPseudoClass("showing"), true);
                     range.applyCss();
@@ -250,7 +250,7 @@ public class MaterialSliderSkinTest {
             assertEquals(25, slider.getValue(), 1, "stays at the release");
             assertFalse(slider.isValueChanging());
 
-            // a drag up from the handle is still the page's
+            // a drag up from the handle scrolls the page
             thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, xOf(slider, 25)));
             for (double dy = -10; dy >= -60; dy -= 10) {
                 thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 25), dy));
@@ -280,7 +280,8 @@ public class MaterialSliderSkinTest {
         });
     }
 
-    // Material's handle is a bar of 4 x 44 dp across the 16 dp track, which a finger takes by its top beside the bar
+    // The handle of Material is a bar of 4 x 44 dp across the 16 dp track. A finger can also grab it at the top, beside
+    // the bar.
     @FxTest
     public void pressAtTheHandlesTopTakesIt() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -365,7 +366,7 @@ public class MaterialSliderSkinTest {
             super(min, max, value);
         }
 
-        // pressed comes from the scene's mouse handling, which a fired event skips
+        // the scene sets pressed in the mouse handling, which a fired event skips
         void press(boolean pressed) {
             setPressed(pressed);
         }
@@ -381,7 +382,7 @@ public class MaterialSliderSkinTest {
         root.layout();
     }
 
-    // under a gap in a page of the theme's scroller that is longer than the screen
+    // in a page that is longer than the screen and scrolls with the scroller of the theme, below a gap
     private static ScrollPane inAPage(Slider slider, MobileOs platform) {
         var above = new Region();
         above.setMinHeight(250);
@@ -400,7 +401,7 @@ public class MaterialSliderSkinTest {
         return scroll;
     }
 
-    // where the thumb's middle is at the value, half a thumb inside either end
+    // the x of the thumb center at the value, which is half a thumb inside at either end
     private static double xOf(Slider slider, double value) {
         double reach = part(slider, "thumb").getWidth() / 2;
         double left = slider.snappedLeftInset() + reach;
@@ -418,7 +419,7 @@ public class MaterialSliderSkinTest {
         return mouse(node, type, x, 0);
     }
 
-    // below the node's middle by dy
+    // dy below the middle of the node
     private static MouseEvent mouse(Node node, EventType<MouseEvent> type, double x, double dy) {
         var scene = node.localToScene(x, node.getLayoutBounds().getHeight() / 2 + dy);
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,

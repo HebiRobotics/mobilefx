@@ -40,16 +40,26 @@ import java.util.function.Consumer;
 import static us.hebi.mobilefx.host.internal.FxThread.checkThread;
 
 /**
- * Plays audio or video from a source, with AVPlayer on iOS and media3 ExoPlayer on Android. The source is a URI with
- * a scheme: file: (Path.toUri()), http: or https: for progressive files and HLS, or a classpath resource's URL from
- * getClass().getResource("clip.mp4").toExternalForm(). Android recognizes HLS by an .m3u8 path, and both systems block
- * cleartext http by default. Use it from the FX thread only. Other threads get an IllegalStateException. The
- * constructor prepares the media at once, paused, and first copies a classpath source into the cache directory. A
- * play() before the media is ready starts it once ready. Ready, playing, and buffering follow the platform's player
- * rather than the calls, so a pause by the system (audio focus, a call, headphones unplugged) ends playing.
- * The player pauses when the app goes to the background, and at the end unless looping, where play() starts over. A
- * player stays open until close(). On the desktop it plays nothing and fails with OPERATION_UNSUPPORTED right after
- * construction.
+ * Plays audio or video from a source, with AVPlayer on iOS and media3 ExoPlayer on Android. The constructor starts to
+ * prepare the media without playing it. If play() is called before the media is ready, it starts to play once it is
+ * ready.
+ * <p>
+ * The source is a URI with a scheme:
+ * <ul>
+ * <li>file: for local files, such as from Path.toUri()
+ * <li>http: or https: for progressive files and HLS. Android recognizes HLS by a path that ends in .m3u8, and both
+ * systems block cleartext http by default
+ * <li>the URL of a classpath resource from getClass().getResource("clip.mp4").toExternalForm(). The constructor
+ * copies the resource into the cache directory first
+ * </ul>
+ * <p>
+ * The properties ready, playing, and buffering show the state of the native player. For example, playing turns false if
+ * the system pauses the player because of the audio focus, a call, or unplugged headphones. The player also pauses when
+ * the app goes to the background, and at the end of the media unless it is looping. Calling play() at the end starts
+ * over.
+ * <p>
+ * Use the player only on the FX thread, because other threads get an IllegalStateException. A player stays open until
+ * close(). On the desktop it plays nothing and fails with OPERATION_UNSUPPORTED right after it was created.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -57,21 +67,21 @@ import static us.hebi.mobilefx.host.internal.FxThread.checkThread;
 public final class MediaPlayer implements AutoCloseable {
 
     /**
-     * @throws IllegalArgumentException for null, a malformed URI or one without a scheme, such as a plain file path
-     * @throws MediaException MEDIA_INACCESSIBLE when a classpath source cannot be copied
+     * @throws IllegalArgumentException for null, a malformed URI, or a URI without a scheme, such as a plain file path
+     * @throws MediaException MEDIA_INACCESSIBLE if a classpath source cannot be copied
      */
     public MediaPlayer(String source) {
         this(source, Map.of());
     }
 
     /**
-     * With HTTP request headers, such as a token for a protected stream, sent with every http and https request of the
-     * media, HLS playlists and segments included. File and classpath sources ignore them
+     * Creates a player that sends HTTP headers with every http and https request of the media, such as a token for a
+     * protected stream. This includes the playlists and segments of HLS. File and classpath sources ignore the headers.
      *
-     * @throws IllegalArgumentException for a source as above, null names or values, names that are not HTTP tokens, or
-     *                                  values with a CR, LF or NUL
+     * @throws IllegalArgumentException for null, a malformed URI, or a URI without a scheme, and for headers with null
+     *                                  names or values, names that are not HTTP tokens, or values with a CR, LF, or NUL
      * @throws NullPointerException for null headers
-     * @throws MediaException MEDIA_INACCESSIBLE when a classpath source cannot be copied
+     * @throws MediaException MEDIA_INACCESSIBLE if a classpath source cannot be copied
      */
     public MediaPlayer(String source, Map<String, String> headers) {
         checkThread();
@@ -99,7 +109,7 @@ public final class MediaPlayer implements AutoCloseable {
         return headers;
     }
 
-    /** Plays from the current time, or from the start once the media ended without looping */
+    /** Plays from the current time, or from the start if the media has ended */
     public void play() {
         checkThread();
         if (!isUsable()) {
@@ -121,8 +131,8 @@ public final class MediaPlayer implements AutoCloseable {
     }
 
     /**
-     * Seeks exactly to the time clamped to the media's duration, which currentTime shows at once. Nothing for null,
-     * UNKNOWN or a live stream
+     * Seeks to the exact time, clamped to the duration of the media. currentTime shows the new time right away. Does
+     * nothing for null, UNKNOWN, or a live stream.
      */
     public void seek(Duration time) {
         checkThread();
@@ -140,7 +150,7 @@ public final class MediaPlayer implements AutoCloseable {
         seekTo(Math.max(0, millis));
     }
 
-    /** Stops and frees the native player. Later calls and events do nothing. Idempotent */
+    /** Stops and frees the native player. Later calls and events do nothing, including more calls to close(). */
     @Override
     public void close() {
         checkThread();
@@ -155,7 +165,7 @@ public final class MediaPlayer implements AutoCloseable {
         updateState();
     }
 
-    /** Whether close() ran */
+    /** Whether the player has been closed */
     public boolean isClosed() {
         return closed;
     }
@@ -168,7 +178,7 @@ public final class MediaPlayer implements AutoCloseable {
         rate.set(value);
     }
 
-    /** The playback speed, at most 8. NaN and values of zero or less are ignored */
+    /** The playback speed. The player uses at most 8, and it ignores NaN and values of zero or less. */
     public DoubleProperty rateProperty() {
         return rate;
     }
@@ -181,7 +191,7 @@ public final class MediaPlayer implements AutoCloseable {
         volume.set(value);
     }
 
-    /** The volume from 0 to 1, clamped, relative to the system's */
+    /** The volume from 0 to 1, relative to the volume of the system. The player clamps other values. */
     public DoubleProperty volumeProperty() {
         return volume;
     }
@@ -194,7 +204,7 @@ public final class MediaPlayer implements AutoCloseable {
         muted.set(value);
     }
 
-    /** Silent without changing the volume */
+    /** Whether the player is silent. This does not change the volume. */
     public BooleanProperty mutedProperty() {
         return muted;
     }
@@ -207,7 +217,7 @@ public final class MediaPlayer implements AutoCloseable {
         looping.set(value);
     }
 
-    /** Starts over at the end instead of pausing */
+    /** Whether the media starts over at the end instead of pausing */
     public BooleanProperty loopingProperty() {
         return looping;
     }
@@ -220,7 +230,7 @@ public final class MediaPlayer implements AutoCloseable {
         mixWithOthers.set(value);
     }
 
-    /** Plays without taking the audio from other apps */
+    /** Whether other apps can keep playing audio at the same time */
     public BooleanProperty mixWithOthersProperty() {
         return mixWithOthers;
     }
@@ -229,7 +239,7 @@ public final class MediaPlayer implements AutoCloseable {
         return ready.get();
     }
 
-    /** The duration and size are known and seek works, false again after an error or close() */
+    /** Whether the duration and size are known and seeking works. The value turns false after an error or close(). */
     public ReadOnlyBooleanProperty readyProperty() {
         return ready.getReadOnlyProperty();
     }
@@ -238,7 +248,9 @@ public final class MediaPlayer implements AutoCloseable {
         return playing.get();
     }
 
-    /** The time advances, which a pause by the system ends as well */
+    /**
+     * Whether the media is playing and the time advances. The value also turns false if the system pauses the player.
+     */
     public ReadOnlyBooleanProperty playingProperty() {
         return playing.getReadOnlyProperty();
     }
@@ -247,7 +259,7 @@ public final class MediaPlayer implements AutoCloseable {
         return buffering.get();
     }
 
-    /** Wants to play and waits for data, also before ready */
+    /** Whether the player should play but is waiting for data, which can also be the case before it is ready */
     public ReadOnlyBooleanProperty bufferingProperty() {
         return buffering.getReadOnlyProperty();
     }
@@ -256,7 +268,7 @@ public final class MediaPlayer implements AutoCloseable {
         return duration.get();
     }
 
-    /** UNKNOWN until ready, INDEFINITE for a live stream */
+    /** The duration of the media. The value is UNKNOWN until the player is ready, and INDEFINITE for a live stream. */
     public ReadOnlyObjectProperty<Duration> durationProperty() {
         return duration.getReadOnlyProperty();
     }
@@ -265,7 +277,9 @@ public final class MediaPlayer implements AutoCloseable {
         return videoWidth.get();
     }
 
-    /** The display width in pixels with rotation and pixel aspect applied, 0 until known and for audio */
+    /**
+     * The display width of the video in pixels, including rotation and pixel aspect ratio. 0 for audio or until known.
+     */
     public ReadOnlyIntegerProperty videoWidthProperty() {
         return videoWidth.getReadOnlyProperty();
     }
@@ -274,7 +288,9 @@ public final class MediaPlayer implements AutoCloseable {
         return videoHeight.get();
     }
 
-    /** The display height in pixels with rotation and pixel aspect applied, 0 until known and for audio */
+    /**
+     * The display height of the video in pixels, including rotation and pixel aspect ratio. 0 for audio or until known.
+     */
     public ReadOnlyIntegerProperty videoHeightProperty() {
         return videoHeight.getReadOnlyProperty();
     }
@@ -283,7 +299,7 @@ public final class MediaPlayer implements AutoCloseable {
         return currentTime.get();
     }
 
-    /** The position the platform's player last reported, every 100 ms while playing and after a seek */
+    /** The last position that the native player reported. It reports every 100 ms while playing, and after a seek. */
     public ReadOnlyObjectProperty<Duration> currentTimeProperty() {
         return currentTime.getReadOnlyProperty();
     }
@@ -292,7 +308,7 @@ public final class MediaPlayer implements AutoCloseable {
         return bufferedTime.get();
     }
 
-    /** How far the media is buffered */
+    /** The position up to which the media is buffered */
     public ReadOnlyObjectProperty<Duration> bufferedTimeProperty() {
         return bufferedTime.getReadOnlyProperty();
     }
@@ -301,7 +317,7 @@ public final class MediaPlayer implements AutoCloseable {
         return error.get();
     }
 
-    /** The error that stopped the player for good, null for none */
+    /** The error that stopped the player for good, or null for no error */
     public ReadOnlyObjectProperty<MediaException> errorProperty() {
         return error.getReadOnlyProperty();
     }
@@ -314,7 +330,7 @@ public final class MediaPlayer implements AutoCloseable {
         onEndOfMedia.set(value);
     }
 
-    /** At every end, also while looping */
+    /** Called whenever the media reaches the end, also while looping */
     public ObjectProperty<Runnable> onEndOfMediaProperty() {
         return onEndOfMedia;
     }
@@ -451,11 +467,11 @@ public final class MediaPlayer implements AutoCloseable {
     // whether the native reported ready
     private boolean prepared;
     private boolean ended;
-    // the native's 0 resting, 1 playing, 2 waiting
+    // the state of the native player: 0 resting, 1 playing, 2 waiting
     private int state;
-    // whether it listens to the app state, from leaving rest until it rests again
+    // whether it listens to the app state. It does so while the player is not resting
     private boolean active;
-    // the one MediaView that shows it, as ExoPlayer has one video surface
+    // The MediaView that shows the player. There can only be one, because ExoPlayer has one video surface.
     MediaView view;
     private final ChangeListener<AppState> background = (obs, old, appState) -> {
         if (appState == AppState.BACKGROUND) {
@@ -572,7 +588,7 @@ public final class MediaPlayer implements AutoCloseable {
         runOnFx(handle, player -> player.handleFailed(type, message0));
     }
 
-    // the native close's last step
+    // the last step of the native close
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onUnregister(IsolateThread thread, ObjectHandle handle) {

@@ -20,8 +20,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The phone's host in a test. It records what the controls ask of the system from {@link #install()} on, and fakes
- * the system state set by each setter. {@link #close()} removes every hook it set. FX thread.
+ * Replaces the phone in a test. From {@link #install()} on it records what the controls request from the system, such
+ * as haptic feedback or the software keyboard. The setters fake the state of the system. {@link #close()} removes
+ * everything again. FX thread only.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -47,7 +48,7 @@ public final class FakeHost implements AutoCloseable {
     }
 
     /**
-     * The finger behind the release being handled, as the system sampled it
+     * Sets the touch samples that the system reports for the current release
      */
     public void setTouchSamples(TouchSamples samples) {
         if (!touchSet) {
@@ -58,7 +59,7 @@ public final class FakeHost implements AutoCloseable {
     }
 
     /**
-     * [scene px] the edges the system bars and a cutout cover
+     * Sets the insets in scene pixels that are covered by the system bars and a display cutout
      */
     public void setSafeArea(Insets insets) {
         if (safeArea == null) {
@@ -69,8 +70,9 @@ public final class FakeHost implements AutoCloseable {
     }
 
     /**
-     * The node the software keyboard is up for, null while it is down. Read when a text control's skin is created, so
-     * the first call goes before the scene. Until then a focused text control takes keys as on the desktop
+     * Sets the node that the software keyboard is open for, or null if it is closed. Text controls look this up when
+     * their skin is created, so the first call has to happen before the scene is created. Without a call, a focused
+     * text control accepts keys like on the desktop.
      */
     public void setKeyboardOwner(Node owner) {
         if (keyboardOwner == null) {
@@ -105,7 +107,7 @@ public final class FakeHost implements AutoCloseable {
     }
 
     /**
-     * Of the platform's default text size, reset to 1.0 on close
+     * Sets the text size relative to the default size of the platform. Closing this host resets it to 1.0.
      */
     public void setFontScale(double scale) {
         if (!(scale > 0) || Double.isInfinite(scale)) {
@@ -123,7 +125,8 @@ public final class FakeHost implements AutoCloseable {
     }
 
     /**
-     * The nodes the controls asked to show the keyboard for, each given the focus as on the phones
+     * The nodes for which the controls requested the software keyboard. Each node also gets the focus, like on the
+     * phones.
      */
     public List<Node> getShowKeyboardRequests() {
         return showKeyboardRequests;
@@ -134,42 +137,45 @@ public final class FakeHost implements AutoCloseable {
     }
 
     /**
-     * The locks applied to the phone, starting with the one at install
+     * The orientation locks that were applied to the phone. The first entry is the lock at the time of the install.
      */
     public List<OrientationLock> getOrientationLocks() {
         return orientationLocks;
     }
 
     /**
-     * True to keep the screen on and false to let it dim, starting with the state at install
+     * The requests to keep the screen on (true) or to let it turn off (false). The first entry is the state at the time
+     * of the install.
      */
     public List<Boolean> getKeepScreenOnStates() {
         return keepScreenOnStates;
     }
 
     /**
-     * The appearances for the system bars, starting with the one at install
+     * The appearances that were requested for the system bars. The first entry is the appearance at the time of the
+     * install.
      */
     public List<Appearance> getSystemAppearances() {
         return systemAppearances;
     }
 
     /**
-     * True to hide iOS's status bar and false to show it again, starting with the state at install
+     * The requests to hide (true) or show (false) the status bar on iOS. The first entry is the state at the time of
+     * the install.
      */
     public List<Boolean> getStatusBarHiddenStates() {
         return statusBarHiddenStates;
     }
 
     /**
-     * The holes made for native views, plain transparent rectangles
+     * The holes that were created for native views. Here they are plain transparent rectangles.
      */
     public List<Rectangle> getHoles() {
         return holes;
     }
 
     /**
-     * The outer holes made for the holes, plain transparent rectangles
+     * The outer holes that were created around the holes. Here they are plain transparent rectangles.
      */
     public List<Rectangle> getOuterHoles() {
         return outerHoles;
@@ -208,14 +214,15 @@ public final class FakeHost implements AutoCloseable {
         }
     }
 
-    // transparent as the desktop's placeholder, since a Rectangle's default black covered the page in a snapshot
+    // transparent like the placeholder on the desktop, because the default black of a Rectangle covered the page in
+    // snapshots
     private static Rectangle add(List<Rectangle> made, Rectangle rectangle) {
         rectangle.setFill(Color.TRANSPARENT);
         made.add(rectangle);
         return rectangle;
     }
 
-    // the recorded lists stay mutable, so a test can clear one to start over
+    // the lists are mutable, so a test can clear them to start over
     private final List<Haptic> haptics = new ArrayList<>();
     private final List<Node> showKeyboardRequests = new ArrayList<>();
     private final List<Node> hideKeyboardRequests = new ArrayList<>();

@@ -26,7 +26,7 @@ import java.util.function.BooleanSupplier;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Recordings of the desktop's capture from a fake line, and the WAV writer
+ * Recordings of the desktop capture from a fake line, and the WAV writer
  *
  * @author Florian Enner
  * @since 3 Dec 2026
@@ -122,7 +122,7 @@ public class AudioRecordingTest {
         await(() -> recording.getDurationNanos() > 0);
 
         recording.pause();
-        // the resume comes between the take's read of the line and its check of the pause
+        // resumes after the recording has read the line, but before it checks the pause
         line.afterNextRead(() -> {
             Thread resuming = new Thread(recording::resume);
             resuming.start();
@@ -289,7 +289,7 @@ public class AudioRecordingTest {
         DesktopAudioLine.interrupted = false;
     }
 
-    // A recording that a failed test leaves open for stopCapture to close, so the next ones can start
+    // Starts a recording that is also closed after a failed test, so the next ones can start
     private AudioRecording record(Path file) {
         open = MobileAudio.record(file, Encoding.WAV);
         return open;
@@ -301,7 +301,7 @@ public class AudioRecordingTest {
         assertEquals(sampleRate, MobileAudio.start(new AudioFormat(48_000, 1)).getSampleRate());
     }
 
-    // As after a disconnect, on a new line of the rate
+    // Reopens on a new line with that rate, like after a disconnect
     private void restart(int sampleRate) {
         line = new FakeLine(sampleRate);
         DesktopAudioLine.lines = line.lines();

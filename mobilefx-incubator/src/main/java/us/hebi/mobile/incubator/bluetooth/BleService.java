@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A service of a device with its characteristics, as found by BleConnection.discoverServices
+ * A service of a Bluetooth LE device with its characteristics, found by BleConnection.discoverServices
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -19,7 +19,7 @@ public final class BleService {
     }
 
     /**
-     * @return the characteristics in the device's order, 16 and 32 bit ones as their full UUID
+     * @return the characteristics in the order of the device. 16 and 32 bit UUIDs are expanded to the full UUID.
      */
     public List<BleCharacteristic> getCharacteristics() {
         return characteristics;

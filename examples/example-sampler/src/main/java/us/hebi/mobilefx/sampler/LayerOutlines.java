@@ -29,10 +29,12 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * The layers of an open demo or pattern while showing. An overlay over the shell has a dashed outline around each
- * native view, and a solid one around each JavaFX surface over them that hugs its visible background or border. A tag
- * marks the first of each kind. The outlines are made in events and placed after each layout (catalog-apps.css).
- * Nothing of it exists while off.
+ * Shows the layers of an open demo or pattern in an overlay above the shell (catalog-apps.css). Each native view gets a
+ * dashed outline with a tag. Each JavaFX surface above the native views gets a solid outline around the visible
+ * background or border, and the first one also gets a tag.
+ * <p>
+ * The outlines are created in events and positioned after each layout. The overlay only exists while the layers are
+ * showing.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -43,8 +45,8 @@ final class LayerOutlines {
         this(() -> shell, null, surfaces);
     }
 
-    // a pattern's, in what its shell shows while the page is on it and its tab selected, beside a list or pushed, also
-    // under a page it pushed
+    // For a pattern. Outlines what the shell around the page shows. The layers stay on while the page is in the shell
+    // and the tab is selected, also if the page is beside a list or has pushed another page.
     LayerOutlines(Page page, List<String> surfaces) {
         this(page::getShell, page, surfaces);
     }
@@ -93,8 +95,8 @@ final class LayerOutlines {
         shell = null;
     }
 
-    // an outline for each native view and surface shown, made outside the layout that places them, the surfaces' under
-    // the tags
+    // Adds the missing outlines for the native views and surfaces that are shown. This happens outside of the layout
+    // that positions them. The outlines of the surfaces are below the tags.
     private void addMissingOutlines() {
         growing = false;
         var list = findListPane();
@@ -124,8 +126,8 @@ final class LayerOutlines {
         var views = findNativeViews(list);
         var shownSurfaces = findSurfaces(list);
         if ((views.size() > outlines.size() || shownSurfaces.size() > surfaceOutlines.size()) && !growing) {
-            // e.g. the Native Camera's preview or the video's controls, shown while the layers are, outlined from the
-            // next pulse
+            // views that appear later, such as the preview of the Native Camera or the controls of the video, get an
+            // outline in the next pulse
             growing = true;
             Platform.runLater(() -> {
                 if (scene != null) {
@@ -146,7 +148,7 @@ final class LayerOutlines {
             var outline = surfaceOutlines.get(i);
             outline.setVisible(i < shownSurfaces.size() && fitOutline(outline, shownSurfaces.get(i)));
         }
-        // one tag for all the JavaFX surfaces, on the first one inside its top-left as on a native view
+        // a single tag for all JavaFX surfaces, inside the top left corner of the first one like on a native view
         tag.setVisible(!shownSurfaces.isEmpty());
         if (!shownSurfaces.isEmpty()) {
             var bounds = computeBounds(shownSurfaces.getFirst());
@@ -155,8 +157,9 @@ final class LayerOutlines {
         }
     }
 
-    // Just outside what the surface shows: the largest visible background or border in it, which a skin may draw on a
-    // part, else its bounds. It turns with the node, e.g. the camera's horizon. False where nothing of it can be shown.
+    // Places the outline just outside of what the surface shows. This is the largest visible background or border
+    // inside the node, because a skin may draw it on a child, or the bounds if there is none. The outline rotates with
+    // the node, e.g., the horizon of the camera. Returns false if nothing can be shown.
     private boolean fitOutline(Rectangle outline, Node surface) {
         var shape = new double[5];
         var bounds = surface.getLayoutBounds();
@@ -172,21 +175,21 @@ final class LayerOutlines {
         } catch (NonInvertibleTransformException e) {
             return false;
         }
-        // changed only when it moved, else every pulse would ask for another
+        // only changed if it has moved, because every change requests another pulse
         var affine = (Affine) outline.getTransforms().getFirst();
         if (!isSameIn2d(affine, turn)) {
             affine.setToTransform(turn);
         }
         double width = shape[2];
         double height = shape[3];
-        // around it, or along a hairline such as a grid's as one solid line
+        // around the shape, or directly on a hairline such as in a grid, so it becomes a single solid line
         double outX = width < 2 * OUTLINE_WIDTH ? 0 : OUTLINE_WIDTH / 2;
         double outY = height < 2 * OUTLINE_WIDTH ? 0 : OUTLINE_WIDTH / 2;
         outline.setX(shape[0] - outX);
         outline.setY(shape[1] - outY);
         outline.setWidth(width + 2 * outX);
         outline.setHeight(height + 2 * outY);
-        // a pill's radius beyond half its height would make the rectangle an ellipse
+        // a radius of more than half the height, e.g., of a pill, would turn the rectangle into an ellipse
         double arc = Math.min(2 * (shape[4] + OUTLINE_WIDTH / 2), Math.min(outline.getWidth(), outline.getHeight()));
         outline.setArcWidth(arc);
         outline.setArcHeight(arc);
@@ -260,7 +263,7 @@ final class LayerOutlines {
         return overlay.sceneToLocal(Nodes.getSceneBounds(node));
     }
 
-    // visible up to the shell, not on a page behind the current one nor in the list beside a pattern
+    // visible up to the shell, but neither on a page behind the current one nor in the list beside a pattern
     private boolean isShown(Node node, Node list) {
         for (; node != null && node != shell; node = node.getParent()) {
             if (!node.isVisible() || node == list) {
@@ -277,7 +280,7 @@ final class LayerOutlines {
     }
 
     private final Supplier<Shell> shellOf;
-    // a pattern's, null for a demo's shell
+    // null for the shell of a demo
     private final Page page;
     private final List<String> surfaces;
     private final BooleanProperty showing = new SimpleBooleanProperty();
@@ -287,15 +290,15 @@ final class LayerOutlines {
     private final List<Rectangle> surfaceOutlines = new ArrayList<>();
     private final Runnable place = this::placeOutlines;
     private final InvalidationListener left = obs -> showing.set(false);
-    // while showing: the shell that gets the overlay and whose native views and surfaces it outlines
+    // only set while showing. The shell gets the overlay and contains the outlined views and surfaces.
     private Shell shell;
     private Shell.Tab tab;
     private Scene scene;
     private boolean growing;
 
-    // [px] the tag's inset into a surface or view
+    // [px] the distance of the tag from the corner of a surface or view
     private static final double TAG_INSET = 6;
-    // [px] a surface's outline, as layers-surface's stroke
+    // [px] the width of the outline of a surface, same as the stroke of layers-surface
     private static final double OUTLINE_WIDTH = 2;
 
 }

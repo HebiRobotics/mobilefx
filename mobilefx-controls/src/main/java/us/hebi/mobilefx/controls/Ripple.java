@@ -23,10 +23,11 @@ import javafx.util.Duration;
 import java.util.List;
 
 /**
- * Android's touch ripple (style class "ripple", the circle "wave") as Android 16 plays AOSP's
- * RippleAnimationSession, solid without the sparkle of AOSP's shader. Clipped to the outer shape of the control's
- * background. It is "showing" while a wave plays. The stylesheet hides it otherwise, so that an idle ripple costs no
- * render pass.
+ * The touch ripple of Android (style class "ripple" with the circle "wave"). It follows RippleAnimationSession in AOSP
+ * the way Android 16 plays it, which is in a solid color and without the sparkle of the AOSP shader.
+ * <p>
+ * The ripple is clipped to the outer shape of the control background. It has the pseudo-class "showing" while a wave
+ * plays. Otherwise the stylesheet hides it, so an idle ripple costs no render pass.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -51,12 +52,13 @@ final class Ripple extends Region {
     }
 
     /**
-     * Plays while the button is armed, from the touch point for a finger and from the middle for a key. For the
-     * button's skin, which places it with {@link #layoutIn} and stops it with {@link #uninstall}.
+     * Plays the ripple while the button is armed. It starts at the touch point for a finger and in the center for a
+     * key. This is meant for the skin of the button, which places the ripple with {@link #layoutIn} and removes the
+     * listeners with {@link #uninstall}.
      */
     void install(ButtonBase button) {
         this.button = button;
-        // a filter, so the point is there before the behavior arms the button
+        // a filter, so the touch point is known before the behavior arms the button
         button.addEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
         button.armedProperty().addListener(onArmed);
         button.addEventHandler(Gestures.CANCELED, onCanceled);
@@ -69,8 +71,8 @@ final class Ripple extends Region {
     }
 
     /**
-     * First among the skin's children, which LabeledSkinBase replaces when the graphic or the content display changes.
-     * Over the whole button.
+     * Makes the ripple the first child of the skin and covers the whole button. This has to happen on every layout,
+     * because LabeledSkinBase replaces the children when the graphic or the content display changes.
      */
     void layoutIn(List<Node> children) {
         if (children.isEmpty() || children.get(0) != this) {
@@ -81,7 +83,7 @@ final class Ripple extends Region {
     }
 
     /**
-     * Covers a control of this size, clipped to its background's first fill
+     * Covers a control of this size and clips the ripple to the first fill of the background
      */
     void cover(double width, double height, Background background) {
         resizeRelocate(0, 0, width, height);
@@ -93,14 +95,14 @@ final class Ripple extends Region {
             radii = fill.getRadii();
         }
         if (!radii.isUniform()) {
-            // corners that differ, such as a grouped row's, drawn as the control draws its fill
+            // different corners, such as in a grouped row, are drawn the same way as the fill of the control
             var outline = new Background(new BackgroundFill(Color.BLACK, radii, insets));
             if (!outline.equals(shapedClip.getBackground())) {
                 shapedClip.setBackground(outline);
             }
             shapedClip.resize(width, height);
             setClip(shapedClip);
-            // not a plain rectangle, cached for the opacity as below
+            // The clip is not a plain rectangle, so the ripple has to be cached for the correct opacity (JDK-8089024).
             setCache(true);
             return;
         }
@@ -116,13 +118,13 @@ final class Ripple extends Region {
         double arc = 2 * Math.min(radius, Math.min(clip.getWidth(), clip.getHeight()) / 2);
         clip.setArcWidth(arc);
         clip.setArcHeight(arc);
-        // NGNode.renderClip applies the node's opacity twice under a clip that is not a plain rectangle
-        // (see JDK-8089024), so the 10 % of a pill showed as 1 %. A cached node renders its clip at full opacity.
+        // NGNode.renderClip applies the opacity of the node twice under a clip that is not a plain rectangle (see
+        // JDK-8089024), so the 10 % of a pill showed as 1 %. A cached node renders its clip at full opacity.
         setCache(arc > 0);
     }
 
     /**
-     * Starts the wave at a point in the control. Without motion it just covers the control.
+     * Starts the wave at a point in the control. Without animations it immediately covers the control.
      */
     void press(double x, double y, boolean animated) {
         released = false;
@@ -153,7 +155,8 @@ final class Ripple extends Region {
     }
 
     /**
-     * Gone at once when another gesture takes the touch, such as a scroll, instead of finishing the enter first
+     * Hides the ripple immediately without finishing the enter animation. This is used when another gesture takes over
+     * the touch, such as a scroll.
      */
     void cancel() {
         release(false);
@@ -202,11 +205,11 @@ final class Ripple extends Region {
     private final Transition exit = Motion.createTransition(FADE_OUT, Interpolator.LINEAR,
             fraction -> wave.setOpacity(fadeFrom * (1 - fraction)));
 
-    // fitted to the Android 16 phone's frames, max deviation 0.03
+    // fitted to the frames of the Android 16 phone with a maximum deviation of 0.03
     private static final Interpolator SPREADING = Interpolator.SPLINE(0.3, 0, 0.4, 0.8);
     private static final Duration SPREAD = Duration.millis(240);
     private static final Duration FADE_IN = Duration.millis(90);
-    // RippleAnimationSession's enter and exit. The fade out waits for the enter.
+    // The enter and exit durations of RippleAnimationSession. The fade out waits for the enter animation.
     private static final Duration ENTER = Duration.millis(450);
     private static final Duration FADE_OUT = Duration.millis(375);
     private static final PseudoClass SHOWING = PseudoClass.getPseudoClass("showing");

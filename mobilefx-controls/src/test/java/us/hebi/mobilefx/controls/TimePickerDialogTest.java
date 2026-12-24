@@ -39,10 +39,10 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's TimePicker is a field that opens Compose's TimePickerDialog: the clock dial picks an hour by a tap and
- * turns to the minutes, a drag picks any minute in the step, a 24 hour clock has its afternoon on the inner ring, the
- * AM/PM toggle and the text fields of input mode change the time, OK takes it and Cancel, back and the scrim leave
- * it. iOS keeps the wheels.
+ * The TimePicker on Android is a field that opens a dialog like TimePickerDialog in Compose. A tap on the dial picks an
+ * hour and turns to the minutes, and a drag picks any minute in the step. The afternoon hours of a 24 hour clock are on
+ * the inner ring. The AM/PM toggle and the text fields of the input mode change the time as well. OK takes the time.
+ * Cancel, back, and the scrim leave it. iOS keeps the wheels.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -58,7 +58,7 @@ public class TimePickerDialogTest {
     public void useEnglishLocale() {
         format = Locale.getDefault(Locale.Category.FORMAT);
         Locale.setDefault(Locale.Category.FORMAT, Locale.US);
-        // also where a test class before this one installed the theme, which then sets the scenes' reduced motion
+        // an earlier test class may have installed the theme, which then sets the reduced motion of the scenes
         FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
     }
 
@@ -77,7 +77,7 @@ public class TimePickerDialogTest {
         var page = page(MobileOs.ANDROID, false);
         FxTestToolkit.runAndWait(() -> {
             assertInstanceOf(DialTimePickerSkin.class, page.time.getSkin());
-            // CLDR's narrow space before AM
+            // CLDR has a narrow space before AM
             assertEquals("9:41 AM", fieldText(page));
             assertEquals(fieldText(page), field(page).getAccessibleText(), "a button for a screen reader");
             assertEquals(280, field(page).getLayoutBounds().getWidth(), 0.5, "Compose's TextFieldDefaults.MinWidth");
@@ -186,7 +186,7 @@ public class TimePickerDialogTest {
         });
     }
 
-    // as the sampler's row shows it, without a TimePicker
+    // as the row in the sampler shows it, without a TimePicker
     @FxTest
     public void shownByItself() throws Exception {
         var page = page(MobileOs.ANDROID, false);
@@ -207,7 +207,7 @@ public class TimePickerDialogTest {
         });
     }
 
-    // on iOS a pressed hour, minute or period takes a pressed button's fill and label, selected or not
+    // on iOS a pressed hour, minute, or period gets the fill and label color of a pressed button, selected or not
     @FxTest
     public void iosSelectorsAndPeriodShowAPress() throws Exception {
         var page = page(MobileOs.IOS, false);
@@ -235,7 +235,8 @@ public class TimePickerDialogTest {
         });
     }
 
-    // a long period, as German's "Nachmittags", shrinks into its half inside the padding, a short one keeps its size
+    // a long period like the German "Nachmittags" shrinks to fit inside the padding of its half, a short one keeps its
+    // size
     @FxTest
     public void longPeriodShrinksIntoItsHalf() throws Exception {
         var page = page(MobileOs.ANDROID, false);
@@ -253,8 +254,9 @@ public class TimePickerDialogTest {
         });
     }
 
-    // at twice the text size the label steps down 2 px at a time to 12 px, where Compose's first line shows from the
-    // start: the graphemes of one long word, the words that fit, the right end of a right-to-left word
+    // At twice the text size, the label shrinks in steps of 2 px down to 12 px. If it still does not fit, the start
+    // shows like in the first line of Compose: the graphemes of one long word, the words that fit, or the right end of
+    // a right-to-left word.
     @FxTest
     public void longPeriodShowsItsStartAtTwiceTheTextSize() throws Exception {
         var host = FxTestToolkit.runAndWait(FakeHost::install);
@@ -296,7 +298,7 @@ public class TimePickerDialogTest {
         }
     }
 
-    // with the clip
+    // bounds after the clip
     private static Bounds shown(ToggleButton half) {
         var graphic = half.getGraphic();
         return graphic.localToScene(graphic.getBoundsInLocal());
@@ -534,7 +536,7 @@ public class TimePickerDialogTest {
         return new Point2D(middle.getX() + radius * Math.sin(angle), middle.getY() - radius * Math.cos(angle));
     }
 
-    // the texts of the shown face's numbers at these places, the inner ring's from 12 on
+    // the texts of the numbers on the visible face at these indices, where the inner ring starts at 12
     private static List<String> numbers(TimePickerDialog dialog, int... indices) {
         var face = dialog.dial.lookupAll(".numbers").stream()
                 .filter(Node::isVisible)
@@ -567,9 +569,9 @@ public class TimePickerDialogTest {
         return place + " " + Math.round(dial.getWidth());
     }
 
-    // The window resized while the dialog shows, and the arrangement in the first frame at the size it settles in,
-    // which must be the one it settles in. The headless window resizes when it gets to it, under load past a couple
-    // of pulses.
+    // Resizes the window while the dialog shows and returns the arrangement in the first frame at the final size, which
+    // must already be the final arrangement. The headless window resizes late, under load after more than a couple of
+    // pulses.
     private static String rotate(Page page, TimePickerDialog dialog, double width, double height, boolean widthFirst) throws Exception {
         var firsts = new HashMap<Dimension2D, String>();
         Runnable pulsed = () -> firsts.putIfAbsent(new Dimension2D(page.scene.getWidth(), page.scene.getHeight()), arrangement(dialog));
@@ -604,7 +606,7 @@ public class TimePickerDialogTest {
         return node.localToScene(bounds.getCenterX(), bounds.getCenterY());
     }
 
-    // a finger's tap through the scene, which picks the node under it
+    // a tap of a finger through the scene, which picks the node under it
     private static void tap(Scene scene, Point2D at) {
         FxTestToolkit.runAndWait(() -> {
             glass(scene, MouseEvent.MOUSE_MOVED, at);

@@ -1,4 +1,4 @@
 /**
- * The host's internals, not API, which may change in any release.
+ * Internals of the host. These classes are not API and may change in any release.
  */
 package us.hebi.mobilefx.host.internal;

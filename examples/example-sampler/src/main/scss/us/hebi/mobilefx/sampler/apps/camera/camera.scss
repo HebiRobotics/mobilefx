@@ -1,15 +1,15 @@
-/* The Native Camera demo (CameraPage): the preview is dark whatever the app's theme, so the surfaces over it have
-   fixed colors, a translucent near black with white text, and the page takes the dark scheme for everything else. */
+/* The Native Camera demo (CameraPage). The preview is dark in every theme, so the surfaces above it have fixed colors:
+   a translucent dark gray with white text. Everything else on the page uses the dark scheme. */
 
 @use "helpers";
 
-// iOS's system colors, gray2 and gray6 in their dark variant, gray4 and red in their light one
+// the system colors of iOS: gray2 and gray6 in the dark variant, and gray4 and red in the light variant
 $system-gray2: #636366;
 $system-gray4: #d1d1d6;
 $system-red: #ff3b30;
 $system-gray6: #1c1c1e;
 
-// the dark edge that keeps the level's lines readable over a bright preview
+// a dark edge that keeps the lines of the level readable over a bright preview
 @mixin level-line($color) {
   -fx-background-color: rgba(0, 0, 0, 0.35), $color;
   -fx-background-insets: -0.5px, 0;
@@ -35,12 +35,12 @@ $system-gray6: #1c1c1e;
   -fx-text-fill: white;
 }
 
-/* round buttons 40 px across, in the platform's touch target: 48 dp on Android, 44 pt on iOS */
+/* round buttons that are 40 px across, inside the touch target of the platform (48 dp on Android, 44 pt on iOS) */
 .camera .icon-button.camera-surface {
   @include helpers.round-icon-button(helpers.$scrim, -color-icon-button-pressed);
 }
 
-/* the toggles white while on, as the Camera app's */
+/* the toggles are white while they are on, like in the Camera app */
 .camera .icon-button.camera-surface:toggle .icon {
   -fx-border-color: rgba(255, 255, 255, 0.6);
 }
@@ -53,7 +53,7 @@ $system-gray6: #1c1c1e;
   -fx-text-fill: white;
 }
 
-/* Photo | Video on the surfaces' color */
+/* Photo | Video in the same color as the other surfaces */
 .camera .segmented-control {
   -color-segment-bg: helpers.$scrim;
 }
@@ -75,8 +75,8 @@ $system-gray6: #1c1c1e;
   -fx-background-color: rgba(255, 255, 255, 0.22);
 }
 
-/* the shutter: a white ring around a white disc for a photo, a red one for a video that turns a square while
-   recording */
+/* The shutter has a white ring. The disc is white for a photo and red for a video, and it turns into a square while
+   recording. */
 .camera .button.camera-shutter {
   @include helpers.reset-transparent;
   @include helpers.fixed-size(72px);
@@ -119,7 +119,8 @@ $system-gray6: #1c1c1e;
   -fx-border-color: white;
 }
 
-/* the level: fixed ticks, the horizon between them, white and yellow when level as the Camera app's */
+/* The level has fixed ticks with the horizon between them. It is white, and yellow when level, like in the Camera
+   app. */
 .camera .camera-level-tick {
   @include level-line(rgba(255, 255, 255, 0.55));
   @include helpers.fixed-size(16px, 1.5px);

@@ -8,8 +8,8 @@ import org.graalvm.word.PointerBase;
 import org.graalvm.word.WordFactory;
 
 /**
- * Android's fonts through DalvikGlyphs in Dalvik, one call each. There is no JVM test of this bridge, only the
- * device check with the render log.
+ * Measures and draws glyphs with the fonts of Android through DalvikGlyphs. Each method is a single call. There is no
+ * JVM test of this bridge, only the device check with the render log.
  *
  * @author Florian Enner
  * @since 25 Oct 2026

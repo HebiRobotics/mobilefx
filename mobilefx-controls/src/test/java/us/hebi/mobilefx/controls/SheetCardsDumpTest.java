@@ -29,9 +29,10 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Pictures of an iPhone's sheet cards to look at, not a reference: at medium, half way to large, at large, with a row
- * pressed at the card's bottom, and one as tall as its content, and of an iPad's form and page sheets, light and dark, in
- * target/sheet-cards. It runs only on request, with -Dmobilefx.sheetCards=true.
+ * Pictures of the sheet cards on an iPhone, to look at and not as a reference. They show a card at medium, half way to
+ * large, at large, with a pressed row at the bottom of the card, and as tall as its content. The form and page sheets on
+ * an iPad are included as well, and everything is in light and dark. The files are in target/sheet-cards. The test only
+ * runs on request, with -Dmobilefx.sheetCards=true.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -142,7 +143,8 @@ public class SheetCardsDumpTest {
         return sheet.setFooter(done);
     }
 
-    // an iPhone 14 Pro's screen with its status bar and home indicator, over a page in a color to see the inset by
+    // The screen of an iPhone 14 Pro with the safe area for its status bar and home indicator. The page has a color, so
+    // the inset of the card is visible.
     private static Shell shell(ColorScheme scheme) {
         return shell(scheme, 393, 852);
     }

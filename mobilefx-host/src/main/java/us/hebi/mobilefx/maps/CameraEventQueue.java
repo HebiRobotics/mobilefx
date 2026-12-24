@@ -6,7 +6,8 @@ import us.hebi.mobilefx.host.internal.FxThread;
 import java.util.Arrays;
 
 /**
- * CameraEventQueue carries a map's camera callbacks to the FX thread in order, a burst of moves as its last frame.
+ * Passes the camera callbacks of a map to the FX thread in order. Several moves in a row are combined into the last
+ * one.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -25,9 +26,9 @@ final class CameraEventQueue {
     }
 
     /**
-     * Queues the camera while holding this lock, then the camera's corners by corner() and the slots by send(). A move
-     * after a queued move takes that move's slot, and a full mailbox drops its oldest queued move, or grows when it
-     * holds none
+     * Queues a camera event. The caller has to hold the lock of this object while it calls this method and then
+     * corner() for each value of the corners. After that it calls send() without the lock. A move directly after a
+     * queued move replaces it. A full queue drops the oldest queued move, or grows if it contains no moves.
      */
     void post(int type, double latitude, double longitude, double zoom, double bearing, double tilt,
             boolean gesture, long sequence, int count) {
@@ -55,7 +56,7 @@ final class CameraEventQueue {
         filling.corners[index] = value;
     }
 
-    /** Delivers the posted slots inline on the FX thread, or schedules one drain */
+    /** Delivers the queued events immediately on the FX thread. Any other thread schedules a single delivery. */
     void send() {
         if (Platform.isFxApplicationThread()) {
             drain();
@@ -90,7 +91,7 @@ final class CameraEventQueue {
         }
     }
 
-    // drops the delivered slots, else the oldest queued move, else grows
+    // drops the delivered slots, otherwise the oldest queued move, otherwise grows
     private void makeRoom() {
         if (next > 0) {
             shift(next, 0);
@@ -109,7 +110,7 @@ final class CameraEventQueue {
         }
     }
 
-    // moves the slots [from, size) to [to, ...) and rotates the dropped ones behind them for reuse
+    // moves the slots [from, size) to [to, ...) and rotates the dropped slots behind them for reuse
     private void shift(int from, int to) {
         reverse(to, from);
         reverse(from, size);
@@ -158,9 +159,9 @@ final class CameraEventQueue {
     private static final int CORNERS = 16;
     private final Receiver receiver;
     private final Runnable drainer = this::drain;
-    private final Slot delivered = new Slot(); // on the FX thread, its corners passed to the receiver
-    private boolean pending; // a drain scheduled
-    private int next, size; // the slots [next, size) queued
+    private final Slot delivered = new Slot(); // on the FX thread, the receiver gets its corners
+    private boolean pending; // whether a delivery is scheduled
+    private int next, size; // the slots [next, size) are queued
     private Slot filling; // the last posted slot
     private Slot[] slots = new Slot[8];
 

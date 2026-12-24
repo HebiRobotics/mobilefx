@@ -1,10 +1,10 @@
 #!/bin/sh
 # Prints the version of a store build as KEY=value lines, for $GITHUB_OUTPUT or eval:
-#   VERSION_NAME       the tag without its v on a v* tag, the root pom's version otherwise (versionName)
+#   VERSION_NAME       the tag without its v on a v* tag, otherwise the version of the root pom (versionName)
 #   VERSION_CODE       GITHUB_RUN_NUMBER plus VERSION_CODE_OFFSET, 1 outside of GitHub (versionCode)
 #   MARKETING_VERSION  VERSION_NAME up to its first -, at most three numbers (CFBundleShortVersionString)
 #   BUILD_NUMBER       VERSION_CODE (CFBundleVersion)
-# A v* tag has to be the root pom's version. VERSION_NAME and VERSION_CODE that are already set are kept.
+# A v* tag has to match the version of the root pom. VERSION_NAME and VERSION_CODE that are already set are kept.
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
 

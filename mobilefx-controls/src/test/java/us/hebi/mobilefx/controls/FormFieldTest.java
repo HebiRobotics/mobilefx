@@ -34,9 +34,9 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * FormField's slots inside the field's outline, which the box around the slots draws. Compose's 24 dp icon sits in its
- * 48 dp target with the text 4 dp after it, and a prefix and suffix 2 dp from the text. UITextField's views sit inside
- * its rect.
+ * The slots of a FormField are inside the outline, which is drawn by the box around them. As in Compose, a 24 dp icon
+ * sits in a 48 dp target with the text 4 dp after it, and a prefix or suffix is 2 dp from the text. The views of a
+ * UITextField sit inside its rect.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -93,7 +93,7 @@ public class FormFieldTest {
         });
     }
 
-    // Compose's text 16 dp from the outline, 4 dp after an icon's target, 2 dp after a prefix
+    // in Compose the text starts 16 dp from the outline, 4 dp after the target of an icon, and 2 dp after a prefix
     @FxTest
     public void androidTextFromTheSlots() {
         FxTestToolkit.runAndWait(() -> {
@@ -231,7 +231,8 @@ public class FormFieldTest {
         });
     }
 
-    // Compose's supporting text and counter on one line 16 dp from the outline's ends, the error text in its place
+    // Compose shows the supporting text and the counter on one line, 16 dp from the ends of the outline. An error text
+    // replaces the supporting text.
     @FxTest
     public void supportingTextGivesWayToTheProblem() {
         FxTestToolkit.runAndWait(() -> {
@@ -299,8 +300,9 @@ public class FormFieldTest {
         });
     }
 
-    // Compose's OutlinedTextField keeps the half of its label above the outline inside its bounds
-    // (topPaddingForLabelCutout), so the next field's label clears a supporting line as it clears a plain outline
+    // The label of an OutlinedTextField in Compose overhangs the outline by half, and this half is inside the bounds of
+    // the field (topPaddingForLabelCutout). The label of the next field therefore has the same distance to a supporting
+    // line as to a plain outline.
     @FxTest
     public void androidLabelOnTheOutlineInsideTheField() {
         FxTestToolkit.runAndWait(() -> {
@@ -326,7 +328,7 @@ public class FormFieldTest {
         });
     }
 
-    // the box that draws the outline keeps the overhang, its field none
+    // the overhang belongs to the box that draws the outline, not to the field inside
     @FxTest
     public void androidLabelOverhangInsideTheBox() {
         FxTestToolkit.runAndWait(() -> {
@@ -344,7 +346,7 @@ public class FormFieldTest {
         });
     }
 
-    // Compose's multi-line field: one row as tall as a field, the text its padding below the outline
+    // as in Compose, one row is as tall as a single-line field and the text starts 16 dp below the outline
     @FxTest
     public void androidMultilineOneRowAsTallAsAField() {
         FxTestToolkit.runAndWait(() -> {
@@ -364,7 +366,7 @@ public class FormFieldTest {
         });
     }
 
-    // a multi-line field without slots in UITextField's rounded rect with its text inset, as one with slots
+    // without slots, the area has the rounded rect and the text inset of a UITextField
     @FxTest
     public void iosMultilineInTheFieldsBox() {
         FxTestToolkit.runAndWait(() -> {
@@ -417,7 +419,7 @@ public class FormFieldTest {
         });
     }
 
-    // Compose's visibility toggle of a password field, which Material's content descriptions name
+    // like the visibility toggle of a password field in Compose, with the content descriptions of Material
     @FxTest
     public void eyeButtonRevealsThePassword() {
         FxTestToolkit.runAndWait(() -> {
@@ -443,7 +445,7 @@ public class FormFieldTest {
         });
     }
 
-    // Compose's TextField(label, placeholder) shows the placeholder under the floated label, UITextField's under the name
+    // Compose shows the placeholder of a TextField under the floated label, UITextField shows it under the name
     @FxTest
     public void placeholderUnderTheName() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -524,7 +526,7 @@ public class FormFieldTest {
         });
     }
 
-    // ComboBox fires its own ActionEvent for its editor's Enter
+    // the form fires the event instead of its field, like a ComboBox does for Enter in its editor
     @FxTest
     public void actionComesFromTheForm() {
         FxTestToolkit.runAndWait(() -> {
@@ -606,7 +608,7 @@ public class FormFieldTest {
         Event.fireEvent(form.getEditor(), new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ENTER, shift, false, false, false));
     }
 
-    // Compose's TextField without singleLine, the label its prompt that the Android skin floats
+    // like a TextField without singleLine in Compose. The label is the prompt text, which the Android skin floats.
     @FxTest
     public void multilineIsATextArea() {
         FxTestToolkit.runAndWait(() -> {
@@ -625,7 +627,8 @@ public class FormFieldTest {
         });
     }
 
-    // Compose's OutlinedTextField with several lines floats its label as the single-line one, a plain TextArea keeps its look
+    // An OutlinedTextField with several lines floats its label like a single-line one in Compose. A plain TextArea
+    // keeps its look.
     @FxTest
     public void androidMultilineFloatingLabel() {
         FxTestToolkit.runAndWait(() -> {
@@ -646,7 +649,7 @@ public class FormFieldTest {
         });
     }
 
-    // Compose places the label of a field without singleLine at the text's top padding, not in its middle
+    // Compose places the label of a field without singleLine at the top padding of the text, not in the middle
     @FxTest
     public void androidMultilineLabelRestsOnTheFirstLine() {
         FxTestToolkit.runAndWait(() -> {
@@ -698,7 +701,7 @@ public class FormFieldTest {
         });
     }
 
-    // the area's own outline in the error color, as a single-line field's
+    // an area without slots draws the outline itself, in the same error color as a single-line field
     @FxTest
     public void multilineCounterAndProblem() {
         FxTestToolkit.runAndWait(() -> {
@@ -743,8 +746,8 @@ public class FormFieldTest {
         });
     }
 
-    // Compose's calculateVerticalPosition puts the prefix and suffix of a field without singleLine on the text's top,
-    // its icons stay in the middle
+    // In Compose, calculateVerticalPosition puts the prefix and suffix of a field without singleLine at the top of the
+    // text. The icons stay in the middle.
     @FxTest
     public void multilineAffixesOnTheFirstLine() {
         FxTestToolkit.runAndWait(() -> {
@@ -854,7 +857,7 @@ public class FormFieldTest {
         }
     }
 
-    // Compose's minLines, which also wins over a lower maxLines here, as a TextArea's pref row count
+    // like minLines in Compose, but here it also wins over a lower maximum, like the pref row count of a TextArea
     @FxTest
     public void multilineMinRowsWhenEmpty() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -893,7 +896,7 @@ public class FormFieldTest {
         }
     }
 
-    // Compose's require in validateMinMaxLines, where 0 rows used to remove the area's max rows
+    // like the require in validateMinMaxLines in Compose. A maximum of 0 rows would remove the limit of the area.
     @FxTest
     public void rowsBelowOneAreRejected() throws Exception {
         var form = FxTestToolkit.runAndWait(FormField::multiline);
@@ -966,7 +969,7 @@ public class FormFieldTest {
                 .findFirst().orElseThrow();
     }
 
-    // from the leading icon's target to the text
+    // from the target of the leading icon to the text
     private static double textStart(FormField form) {
         return Nodes.getSceneBounds(line(form.getEditor(), form.getEditor().getText())).getMinX() - Nodes.getSceneBounds(box(form).lookup(".leading")).getMaxX();
     }
@@ -980,8 +983,8 @@ public class FormFieldTest {
                 .allMatch(fill -> Color.TRANSPARENT.equals(fill.getFill()));
     }
 
-    // At the largest text size a prefix and a suffix keep their text and the text shrinks, as in Compose's
-    // OutlinedTextField, which measures them first, where the sampler's "kg" showed as "..." on Android
+    // At the largest text size, the prefix and suffix keep their full text and the text of the field shrinks.
+    // OutlinedTextField in Compose also measures them first. Otherwise "kg" shows as "..." on Android.
     @FxTest
     public void affixesKeepTheirTextAtTheLargestTextSize() {
         for (MobileOs platform : PLATFORMS) {

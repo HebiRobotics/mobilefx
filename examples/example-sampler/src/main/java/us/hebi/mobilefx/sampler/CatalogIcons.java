@@ -12,8 +12,9 @@ import us.hebi.mobilefx.sampler.apps.web.HybridPage;
 import java.util.Locale;
 
 /**
- * The leading tile of a page's row in the catalog. It is a glyph in the stroke of {@link Icons}, on a colored rounded
- * square as in the rows of iOS Settings, or on a secondaryContainer circle as in Material's list items (catalog.css).
+ * The leading tile in the row of a page in the catalog. The glyph has the same stroke as the {@link Icons}. It is on a
+ * colored rounded square like in iOS Settings, or on a secondaryContainer circle like in the list items of Material
+ * (catalog.css).
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -26,7 +27,7 @@ final class CatalogIcons {
     }
 
     /**
-     * A new tile for the page's row, of its group's glyph where the page has none of its own
+     * Creates a new tile for the row of the page. Pages without a specific glyph get the glyph of the group.
      */
     static Node createTile(SamplerPage page) {
         return switch (page.getName()) {
@@ -112,7 +113,7 @@ final class CatalogIcons {
     private static final Icon PALETTE = Icon.ofPath("palette", "Color",
             "M12 21a9 9 0 1 1 9-9c0 2-1.5 3.5-3.5 3.5h-2a1.75 1.75 0 0 0 -1.3 2.9c.3 .4 .5 .8 .5 1.2 0 .8-.7 1.4-2.7 1.4z"
                     + "M7.5 12.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM10 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM14.5 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z");
-    // a circle, a square, a triangle and a plus, as the glyphs of a set
+    // a circle, a square, a triangle, and a plus, as the glyphs of a set
     private static final Icon SHAPES = Icon.ofPath("shapes", "Icons",
             "M7 10.5a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM14 4.5h6v6h-6zM7 13.5l3.5 6h-7zM17 13.5v6M14 16.5h6");
     // a step response over its axes
@@ -130,7 +131,7 @@ final class CatalogIcons {
     // two sliders
     private static final Icon VALUES = Icon.ofPath("values", "Values",
             "M4 8h6M14 8h6M12 10a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM4 16h1.5M9.5 16H20M7.5 18a2 2 0 1 1 0-4 2 2 0 0 1 0 4z");
-    // a wheel's selection band between the rows above and below it
+    // the selection band of a wheel between the rows above and below it
     private static final Icon PICKERS = Icon.ofPath("pickers", "Pickers",
             "M5 9h14a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-2a2 2 0 0 1 2 -2zM7 5h10M7 19h10");
     // Material's arrow_drop_down_circle, and the one that opens upward
@@ -164,7 +165,7 @@ final class CatalogIcons {
     private static final Icon DRAWER = Icon.ofPath("drawer", "Navigation drawer",
             "M5.5 4h13a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-11a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M9 4v16");
-    // a narrow alert, its message over its two buttons
+    // a narrow alert with the message over two buttons
     private static final Icon DIALOG = Icon.ofPath("dialog", "Dialogs",
             "M7.5 5h9a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1 -2.5 2.5h-9a2.5 2.5 0 0 1 -2.5 -2.5v-9a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M8.5 9h7M5 14h14M12 14v5");
@@ -182,7 +183,7 @@ final class CatalogIcons {
     private static final Icon CHAT = Icon.ofPath("chat", "Chat",
             "M7 4h10a3 3 0 0 1 3 3v7a3 3 0 0 1 -3 3h-7l-4 3.5v-3.6a3 3 0 0 1 -2 -2.9v-7a3 3 0 0 1 3 -3z");
     private static final Icon TEXT = Icon.ofPath("text", "Text", "M6 7V5h12v2M12 5v14M9.5 19h5");
-    // SF Symbols' accessibility, a figure with its arms out
+    // accessibility of SF Symbols, a figure with the arms stretched out
     private static final Icon SCREEN_READER = Icon.ofPath("screen_reader", "Screen reader",
             "M12 6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 8.5l7 1.5 7-1.5M12 10v4.5M12 14.5l-3 6M12 14.5l3 6");
     private static final Icon FXML = Icon.ofPath("fxml", "FXML", "M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14");

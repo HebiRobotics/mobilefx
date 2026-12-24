@@ -1,24 +1,27 @@
 import UIKit
 
-/// Runs a JavaFX application of a native-image built framework as the whole app. The app's main.swift is
+/// Runs a JavaFX application as the whole app. The application is in a framework built by native-image. The main.swift
+/// of the app is
 ///
 ///     import MobileFxHost
 ///     MobileFxHost.run(application: "com.example.MyApp")
 ///
-/// The app's Info.plist needs the scene manifest of Info.plist.sample, with one scene and the delegate
-/// MobileFxHost.SceneDelegate. Leave out INFOPLIST_KEY_UIApplicationSceneManifest_Generation, which would
-/// replace it. UIKit restores a scene from that entry, not from the app delegate. The host refuses a second
-/// window.
+/// The Info.plist of the app needs the scene manifest from Info.plist.sample, with one scene and the delegate
+/// MobileFxHost.SceneDelegate. UIKit restores a scene from this manifest, not from the app delegate. Don't set
+/// INFOPLIST_KEY_UIApplicationSceneManifest_Generation, because it would replace the manifest. The host refuses
+/// a second window.
 ///
-/// Files of the document types listed in the Info.plist go to the file open listeners of MobilePlatform.
-/// URLs of its custom schemes and universal links of its associated domains go to the URL open listeners,
-/// and the app delegate's remote notifications go to MobilePush.
+/// The host forwards what the app receives from the system:
+/// - files of the document types in the Info.plist, to the file open listeners of MobilePlatform
+/// - URLs with the custom schemes of the app and universal links of its associated domains, to the URL open
+///   listeners of MobilePlatform
+/// - remote notifications, to MobilePush
 ///
 /// The host finds the entry points by name in the embedded frameworks, so it works with every image that
 /// contains mobilefx-host.
 public enum MobileFxHost {
 
-    /// - Parameter application: dotted name of the app's main class in the image
+    /// - Parameter application: dotted name of the main class in the image
     public static func run(application: String) -> Never {
         applicationClass = application
         let delegate: AnyClass = handlesRemoteNotifications() ? RemoteNotificationAppDelegate.self : AppDelegate.self
@@ -27,9 +30,9 @@ public enum MobileFxHost {
 
     fileprivate static var applicationClass = ""
     fileprivate static var launched = false
-    fileprivate static weak var scene: UIScene? // the one JavaFX runs in
+    fileprivate static weak var scene: UIScene? // the scene that JavaFX runs in
 
-    // The image starts with the app, also in a launch to the background, which connects no scene or a background one
+    // The image starts with the app. A launch into the background also starts it, even if no scene connects.
     fileprivate static func start() {
         let startPlatform: IsolateThread = symbol("mobile_platform_start")
         if startPlatform() == nil {
@@ -46,7 +49,7 @@ public enum MobileFxHost {
         scene = connecting
     }
 
-    // JavaFX draws from its launch on, and iOS allows that only in the foreground
+    // JavaFX starts to draw when it launches, and iOS only allows that in the foreground
     fileprivate static func launch() {
         if launched {
             return
@@ -90,7 +93,7 @@ public enum MobileFxHost {
         openUrl(url as NSURL, false)
     }
 
-    // The app delegate's remote notifications, which go to MobilePush
+    // The next three methods pass the remote notifications of the app delegate to MobilePush
     fileprivate static func registeredForRemoteNotifications(_ deviceToken: Data) {
         let registered: RemoteToken = symbol("mobile_platform_did_register_for_remote_notifications")
         registered(deviceToken as NSData)
@@ -106,7 +109,8 @@ public enum MobileFxHost {
         received(userInfo as NSDictionary)
     }
 
-    // Only an image with MobilePush takes them. This is known at link time, so it is queried before UIApplicationMain
+    // Only an image with MobilePush handles remote notifications. This is fixed when the image is linked, so it can be
+    // queried before UIApplicationMain.
     private static func handlesRemoteNotifications() -> Bool {
         let handles: RemoteHandled = symbol("mobile_platform_handles_remote_notifications")
         return handles()
@@ -142,7 +146,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 }
 
-// UIKit warns at every launch about a missing remote-notification background mode in a delegate with these methods
+// Only for apps with MobilePush. If a delegate has these methods, UIKit warns at every launch about a missing
+// remote-notification background mode.
 final class RemoteNotificationAppDelegate: AppDelegate {
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
@@ -167,8 +172,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
-        // Glass puts its window into the scene of the first window it finds. Without one it makes a window that no
-        // scene shows
+        // Glass puts its window into the scene of the first window that it finds. Without any window, the Glass window
+        // is not part of a scene and stays invisible.
         if MobileFxHost.scene == nil, let windowScene = scene as? UIWindowScene {
             let window = UIWindow(windowScene: windowScene)
             window.rootViewController = UIViewController()

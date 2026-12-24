@@ -30,8 +30,9 @@ import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
 
 /**
- * Top app bars, each over a row that shows what its buttons did: title and actions, a subtitle and status, the select
- * mode of a list, a pushed page under a transparent bar, and overlays from a dark area
+ * Top app bars with a title and actions, a subtitle and a status, the select mode of a list, a transparent bar on a
+ * pushed page, and overlays from a dark area. A row below each of the first three bars shows what the buttons
+ * did.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -62,7 +63,7 @@ final class TopAppBarsPage {
         var last = createLastActionRow();
         var bar = new TopAppBar("Title");
         bar.setSubtitle("Subtitle");
-        // iOS's systemGreen
+        // systemGreen of iOS
         bar.setTitleGraphic(new Circle(4, Color.web("#34C759")));
         bar.setNavigationIcon(createBackButton(last));
         return createSection("Subtitle and status", new VBox(bar, last));

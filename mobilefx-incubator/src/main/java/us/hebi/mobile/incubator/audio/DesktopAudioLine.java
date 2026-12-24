@@ -15,9 +15,11 @@ import java.nio.ByteOrder;
 import java.nio.ShortBuffer;
 
 /**
- * MobileAudio's microphone on the desktop, a TargetDataLine of javax.sound. Called with MobileAudio's lock.
- * While a recording runs, only its reads read the line, and they keep a copy of their frames. read drains
- * that copy instead of the line, as the phones' audio thread fills two rings.
+ * The microphone of MobileAudio on the desktop, a TargetDataLine of javax.sound. All calls except isAvailable
+ * need the lock of MobileAudio.
+ * <p>
+ * While a recording runs, only recordRead reads from the line. It also keeps a copy of the frames, and read returns the
+ * frames of that copy. This matches the phones, where the audio thread fills two rings.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -33,7 +35,7 @@ final class DesktopAudioLine {
     }
 
     /**
-     * @return [Hz] the line's sample rate, 0 when none opened
+     * @return [Hz] the sample rate of the line, 0 if no line could be opened
      */
     static int start(int sampleRate, int channels) {
         stop();
@@ -86,7 +88,7 @@ final class DesktopAudioLine {
         return read;
     }
 
-    // The recording's: from now on only recordRead reads the line
+    // Starts a recording. From now on only recordRead reads the line
     static void recordBegin() {
         recording = true;
         if (teed == null) {
@@ -94,12 +96,12 @@ final class DesktopAudioLine {
         }
     }
 
-    // read reads the line again once it drained the copy
+    // read uses the line again once it returned all frames of the copy
     static void recordEnd() {
         recording = false;
     }
 
-    // The recording's read of the line. read gets its frames as well, as far as the copy has room
+    // Reads the line for the recording and copies the frames for read, as far as the copy has room
     static int recordRead(ShortBuffer into, int frames, int channels) {
         if (line == null) {
             return 0;
@@ -127,7 +129,7 @@ final class DesktopAudioLine {
         return readNanos;
     }
 
-    // The whole frames the line has, up to frames, at the buffer's position without moving it
+    // Reads the available whole frames of the line, up to this number, without moving the position of the buffer
     static int read(TargetDataLine line, byte[] bytes, ShortBuffer into, int frames, int channels) {
         int frameBytes = channels * Short.BYTES;
         int count = Math.min(frames, Math.min(line.available(), bytes.length) / frameBytes);
@@ -142,7 +144,7 @@ final class DesktopAudioLine {
     private DesktopAudioLine() {
     }
 
-    // AudioSystem's lines, a fake's in tests
+    // The lines of AudioSystem. Tests use a fake
     interface LineFactory {
 
         TargetDataLine get(javax.sound.sampled.AudioFormat format) throws LineUnavailableException;
@@ -151,10 +153,10 @@ final class DesktopAudioLine {
 
     static LineFactory lines = AudioSystem::getTargetDataLine;
 
-    // Never set by the desktop's line, which does not report when it ends. Set by a test's restart until the next start
+    // Never set by the line of the desktop, which does not report when it ends. Tests set it to trigger a restart
     static volatile boolean interrupted;
 
-    // Samples, as in the phones' rings
+    // Number of samples, the same as in the rings of the phones
     private static final int TEED_SAMPLES = 65536;
     private static TargetDataLine line;
     private static byte[] bytes;

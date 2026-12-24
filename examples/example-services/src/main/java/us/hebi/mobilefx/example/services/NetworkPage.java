@@ -15,8 +15,9 @@ import java.nio.channels.DatagramChannel;
 import java.util.function.Consumer;
 
 /**
- * MobileNetwork: takes and releases the multicast lock, and asks for a receive buffer on a
- * socket and on a channel's socket. MobileConnectivity: shows the network's state and watches it.
+ * Shows the calls of {@code MobileNetwork} and {@code MobileConnectivity}. It takes and releases the multicast lock,
+ * and sets the size of the receive buffer of a socket and of the socket of a channel. It also shows the state of the
+ * network and can watch it for changes.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -84,7 +85,7 @@ class NetworkPage extends VBox {
         }
     }
 
-    // The JDK's own call first, which is what the module is measured against
+    // calls the method of the JDK first, to compare the result with MobileNetwork
     private static String enlargeReceiveBuffer(DatagramSocket socket) throws IOException {
         int before = socket.getReceiveBufferSize();
         socket.setReceiveBufferSize(BUFFER_BYTES);

@@ -41,7 +41,7 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createStickyHeader;
 import static us.hebi.mobilefx.sampler.SampleLayouts.createShell;
 
 /**
- * The list checks: ListView with selection and sections, list items, a chat list, a long list and scroll panes
+ * The checks for lists: a ListView with selection and sections, list items, a chat list, a long list, and scroll panes
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -92,8 +92,7 @@ final class ListVariantsPage {
 
     private static Region createListView() {
         var list = new ListView<>(FXCollections.observableArrayList("First", "Second", "Third", "Fourth", "Fifth"));
-        // short enough that the strip below fits a phone below the sampler's bar, so a finger on the list or the lines
-        // does not scroll the page
+        // shorter than the rows, so the list can scroll
         list.setPrefHeight(152);
         list.getSelectionModel().select(1);
         return createColumn(list);
@@ -103,7 +102,7 @@ final class ListVariantsPage {
         var lines = new VBox();
         for (int i = 1; i <= 20; i++) {
             if (i % 10 == 1) {
-                // pinned at the top while its lines scroll under it
+                // stays at the top while the lines scroll below it
                 var header = new ListSection("Lines " + i + " to " + (i + 9));
                 header.setSticky(true);
                 lines.getChildren().add(header);
@@ -115,13 +114,13 @@ final class ListVariantsPage {
         var fullPage = TextRole.CAPTION_1.createLabel("The Adaptive Navigation demo shows sticky headers on a full page, under Pushed pages.");
         fullPage.getStyleClass().add(Styles.TEXT_MUTED);
         fullPage.setWrapText(true);
-        // wider than a phone, for the bar of a sideways scroll
+        // wider than a phone, so there is a horizontal scroll bar
         var strip = new HBox(8);
         for (int i = 1; i <= 12; i++) {
             strip.getChildren().add(new Button("Column " + i));
         }
         var sideways = new ScrollPane(strip);
-        // with room for the desktop's bar below the buttons, which would scroll them up and down
+        // Without room for the scroll bar of the desktop, the buttons would also scroll up and down
         sideways.setPrefHeight(64);
         return createColumn(createSectionTitle("ScrollPane"), scroll, fullPage, createSectionTitle("ScrollPane, sideways"), sideways);
     }
@@ -162,7 +161,7 @@ final class ListVariantsPage {
         return list;
     }
 
-    // a refresh that prepends rows to a list that opens at its end, on a fixed page with no outer scroller
+    // a pull to refresh that adds rows above a list that opens at the end, on a fixed page without an outer scroll pane
     static Shell pullStackFromEnd() {
         var list = new ListView<String>();
         list.setSelectionModel(null);
@@ -280,7 +279,7 @@ final class ListVariantsPage {
                 setGraphic(row);
             }
         });
-        // four rows and a half
+        // four and a half rows
         list.setPrefHeight(280);
         var content = new VBox(list);
         return content;

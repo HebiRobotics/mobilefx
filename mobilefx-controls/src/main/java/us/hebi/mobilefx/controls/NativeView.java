@@ -19,10 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * NativeView: a view of the platform shown in the scene, after Compose's UIKitView and AndroidView, with the style
- * class native-view. The view sits below the scene and shows through a hole at the node's place. It follows the node
- * every frame in scene px snapped to device pixels. It shows while the node is in a showing window, visible, and not
- * empty. On the desktop it is a transparent placeholder.
+ * Shows a view of the platform in the scene, such as a map or a video. The view is below the scene and is visible
+ * through a hole at the position of the node. The style class is native-view.
  * <p>
  * The view follows the node in every frame, snapped to device pixels. It shows while the node is visible, not empty,
  * and in a window that is showing. On the desktop the node is a transparent placeholder.
@@ -52,7 +50,7 @@ public class NativeView extends Region implements AutoCloseable {
 
         void setInteractive(boolean interactive);
 
-        /** The platform's id of the view, 0 for none */
+        /** The ID of the platform view, 0 for none */
         int getId();
 
         void close();
@@ -76,7 +74,8 @@ public class NativeView extends Region implements AutoCloseable {
     }
 
     /**
-     * Whether the platform's view gets the touches on it, true by default. False gives JavaFX every touch on the view.
+     * Whether the platform view gets the touches on it. If false, all touches on the view go to JavaFX. True by
+     * default.
      */
     public final BooleanProperty interactiveProperty() {
         return interactive;
@@ -91,8 +90,9 @@ public class NativeView extends Region implements AutoCloseable {
     }
 
     /**
-     * True if screen readers enter the platform view's own content (a web page, a map). False by default, for one
-     * element read with the node's accessibleText (a video, a camera preview).
+     * Whether screen readers can enter the content of the platform view, e.g., for a web page or a map. If false, the
+     * view is a single element that is read with the accessibleText of the node, e.g., for a video or a camera preview.
+     * False by default.
      */
     public final BooleanProperty nativeAccessibilityProperty() {
         return nativeAccessibility;
@@ -106,7 +106,7 @@ public class NativeView extends Region implements AutoCloseable {
         nativeAccessibility.set(value);
     }
 
-    /** The platform's id of the view, 0 for none and once closed */
+    /** The ID of the platform view, 0 if there is none or if the node is closed */
     public final int getNativeId() {
         return closed ? 0 : view.getId();
     }
@@ -115,7 +115,10 @@ public class NativeView extends Region implements AutoCloseable {
         return closed;
     }
 
-    /** Takes the view out of the scene and closes the handle once, on the FX thread. A closed node shows nothing. */
+    /**
+     * Removes the platform view and closes the handle. The node stays in the scene but no longer shows anything. This
+     * has to be called on the FX thread, and calling it again has no effect.
+     */
     @Override
     public void close() {
         if (closed) {
@@ -129,7 +132,7 @@ public class NativeView extends Region implements AutoCloseable {
         view.close();
     }
 
-    /** Hides the holes and outer holes of the views in the node for a snapshot, shown again by the returned restore */
+    /** Hides the holes of all native views in the node for a snapshot. The returned action shows them again. */
     static Runnable hideHoles(Node node) {
         var hidden = new ArrayList<Node>();
         hideHoles(node, hidden);
@@ -152,7 +155,7 @@ public class NativeView extends Region implements AutoCloseable {
         }
     }
 
-    // the hole is placed per pulse
+    // the hole is placed in every pulse and not during layout
     @Override
     protected void layoutChildren() {
     }
@@ -204,8 +207,8 @@ public class NativeView extends Region implements AutoCloseable {
         Window window = getScene().getWindow();
         boolean show = window != null && window.isShowing() && isTreeVisible() && getWidth() > 0 && getHeight() > 0;
         if (show) {
-            // Origin and size snapped separately, the size from the scale and not the moving edges. So a scroll never
-            // resizes the view (MKMapView refits on a resize).
+            // The origin and the size are snapped separately. The size only depends on the scale and not on the moving
+            // edges, so scrolling never resizes the view (MKMapView fits the map again on a resize).
             Bounds bounds = localToScene(new BoundingBox(0, 0, getWidth(), getHeight()));
             Transform toScene = getLocalToSceneTransform();
             double scaleX = window.getRenderScaleX();
@@ -248,7 +251,7 @@ public class NativeView extends Region implements AutoCloseable {
         return Math.round(value * scale) / scale;
     }
 
-    // the first fill's corners if all are the same
+    // uses the corner radius of the first fill if all corners are the same
     private void updateArcs() {
         double radius = 0;
         Background background = getBackground();
@@ -262,7 +265,7 @@ public class NativeView extends Region implements AutoCloseable {
         hole.setArcHeight(2 * radius);
     }
 
-    // the outer hole's copy of the hole in the root's coordinates
+    // copies the hole to the outer hole in the coordinates of the root
     private void updateOuterHole() {
         Bounds bounds = root.sceneToLocal(Nodes.getSceneBounds(hole));
         Transform transform = hole.getLocalToSceneTransform();

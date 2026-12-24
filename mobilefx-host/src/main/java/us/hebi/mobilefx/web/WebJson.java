@@ -6,8 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The JSON of executeScript's results and of the page's function calls: a strict reader to plain values and writers
- * of them and of the script's string literal
+ * Reads and writes the JSON of script results and function calls. The reader is strict and returns plain values.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -15,7 +14,8 @@ import java.util.Map;
 final class WebJson {
 
     /**
-     * @return null, Boolean, Integer when whole and in int range else Double, String, List or Map in the text's order
+     * @return null, Boolean, Integer if whole and in the int range, otherwise Double, String, List, or Map in the order
+     * of the text
      * @throws IllegalArgumentException with the offset of bad input
      */
     static Object parse(String json) {
@@ -28,7 +28,7 @@ final class WebJson {
         return value;
     }
 
-    /** The string as a JSON string literal, which JavaScript reads too */
+    /** Returns the string as a JSON string literal, which is also valid JavaScript */
     static String quote(String string) {
         var builder = new StringBuilder(string.length() + 2).append('"');
         for (int i = 0; i < string.length(); i++) {
@@ -54,9 +54,10 @@ final class WebJson {
     }
 
     /**
-     * The JSON of a plain value as parse gives them, with NaN and infinities null as in JSON.stringify
+     * Returns the JSON of a value like the ones that parse returns. NaN and infinities are null, the same as in
+     * JSON.stringify.
      *
-     * @throws IllegalArgumentException for anything but null, Boolean, Number, String, List or Map
+     * @throws IllegalArgumentException for anything but null, Boolean, Number, String, List, or Map
      */
     static String write(Object value) {
         var builder = new StringBuilder();
@@ -206,7 +207,7 @@ final class WebJson {
         return value;
     }
 
-    // Integer when whole and in int range, else Double
+    // Integer if whole and in the int range, otherwise Double
     private Object readNumber() {
         int start = pos;
         accept('-');

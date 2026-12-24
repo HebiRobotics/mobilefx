@@ -27,10 +27,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A BottomSheet's detents: as tall as its content alone by default, opening at the smallest at the platform's medium height, a
- * drag or fling between them and away from the smallest, a drag up that moves the sheet before its content scrolls and
- * the content that scrolls back before the sheet follows a drag down, back with Compose's schemes, the app's selection
- * and the handle for a screen reader, and the footer at the bottom of the screen at each
+ * The detents of a BottomSheet. By default a sheet is as tall as its content, and with several detents it opens at the
+ * smallest one. A drag or fling moves it between the detents, and closes it from the smallest. A drag up moves the
+ * sheet before its content scrolls, and a drag down scrolls the content back before the sheet follows. Also covers back
+ * with the Compose schemes, a detent that is selected by the app, the handle for screen readers, and the footer, which
+ * stays at the bottom of the screen at each detent.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -106,8 +107,8 @@ public class SheetDetentsTest {
         }
     }
 
-    // a custom detent of UIKit's that returns the content's height, and with MEDIUM alone the sheet is as tall as well,
-    // also above the keyboard
+    // CONTENT returns the height of the content, which is a custom detent in UIKit. With MEDIUM alone the sheet is as
+    // tall as its content too. The footer also stays above the keyboard.
     @FxTest
     public void shortSheetStaysAsTallAsItsContent() {
         for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -139,7 +140,7 @@ public class SheetDetentsTest {
         }
     }
 
-    // UIKit's medium() of a sheet with large() that fills the screen whatever its content
+    // in UIKit medium() and large() use their full heights if a sheet has both, whatever its content is
     @FxTest
     public void shortSheetAtMediumAndLargeOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -159,7 +160,7 @@ public class SheetDetentsTest {
         });
     }
 
-    // below large() on iOS the content's height, on Android as large
+    // At CONTENT the sheet is as tall as its content. LARGE fills the screen on iOS, and changes nothing on Android.
     @FxTest
     public void contentBelowLarge() {
         for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -181,8 +182,8 @@ public class SheetDetentsTest {
         }
     }
 
-    // new detents while the sheet shows size the sheet anew, at the largest where its detent went, and none once the
-    // sheet closed
+    // New detents resize the sheet while it shows. It moves to the largest one if its detent is gone. Nothing is
+    // selected once the sheet has closed.
     @FxTest
     public void detentsChangedWhileItShows() {
         FxTestToolkit.runAndWait(() -> {
@@ -213,7 +214,7 @@ public class SheetDetentsTest {
         });
     }
 
-    // not as a column on an iPad, but as a card in the middle
+    // a card in the middle of an iPad, and not a column
     @FxTest
     public void wideSheetStaysAsTallAsItsContentOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -264,20 +265,20 @@ public class SheetDetentsTest {
                 double rest = scroll.getTranslateY();
                 var nanos = clock(scroll);
 
-                // up by less than the way to the largest moves only the sheet
+                // a drag that is shorter than the way to the largest detent only moves the sheet
                 double y = drag(scroll, nanos, 700, -100, 10);
                 assertEquals(rest - 100, scroll.getTranslateY(), 0.5, kind + " the sheet follows the finger");
                 assertEquals(0, scroll.getVvalue(), kind + " the content stays");
 
-                // on up past the largest detent, from where the content scrolls, laid out each frame as an iPhone's card
-                // follows the sheet in its viewport
+                // Further up past the largest detent, so the content starts to scroll. Each step gets a layout, since
+                // the card of an iPhone follows the sheet in its viewport.
                 y = moveInFrames(root, scroll, nanos, y, -(rest - 100 + 50), 7);
                 assertEquals(0, scroll.getTranslateY(), kind + " at its largest");
                 double scrolled = scroll.getVvalue() * (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
                 assertEquals(50, scrolled, 0.5, kind + " the content scrolls with the rest of the finger");
                 assertEquals(Detent.LARGE, bottomSheet.getSelectedDetent(), kind.name());
 
-                // down, the content back to its top first, then the sheet
+                // on the way down, the content scrolls back to its top before the sheet moves
                 y = moveInFrames(root, scroll, nanos, y, 90, 10);
                 assertEquals(0, scroll.getVvalue(), kind + " the content at its top");
                 assertEquals(40, scroll.getTranslateY(), 0.5, kind + " the sheet follows");
@@ -303,7 +304,7 @@ public class SheetDetentsTest {
                 double rest = scroll.getTranslateY();
                 var nanos = clock(scroll);
 
-                // a drag up most of the way, let go at rest
+                // dragged up most of the way and released at rest
                 double y = drag(scroll, nanos, 700, -(rest - 20), 10);
                 release(scroll, nanos, y, 400);
                 assertEquals(Detent.LARGE, bottomSheet.getSelectedDetent(), kind.name());
@@ -317,7 +318,7 @@ public class SheetDetentsTest {
                 assertTrue(sheet.isShowing(), kind.name());
                 assertEquals(0, dismissed.get(), kind.name());
 
-                // and one from there takes it away
+                // another fling from there closes it
                 y = drag(scroll, nanos, 600, 150, 30);
                 release(scroll, nanos, y, 0);
                 assertFalse(sheet.isShowing(), kind + " gone from its smallest detent");
@@ -398,7 +399,7 @@ public class SheetDetentsTest {
                 bottomSheet.setSelectedDetent(Detent.MEDIUM);
                 assertEquals(kind.rest(), scroll.getTranslateY(), 0.5, kind.name());
 
-                // UIKit's grabber says the detent, Compose's handle what a double tap does
+                // the grabber in UIKit says the current detent, and the handle in Compose says what a double tap does
                 var platform = MobileTheme.getPlatform();
                 MobileTheme.setPlatform(kind.platform);
                 try {
@@ -441,7 +442,7 @@ public class SheetDetentsTest {
         }
     }
 
-    // the finger keeps the sheet, and the release takes it to the app's detent rather than the nearest
+    // the sheet stays at the finger, and the release moves it to the detent of the app instead of the nearest one
     @FxTest
     public void appsDetentWhileAFingerHoldsItWinsOnRelease() {
         for (var kind : Kind.values()) {
@@ -466,7 +467,7 @@ public class SheetDetentsTest {
         }
     }
 
-    // a finger that catches the sheet while it comes up takes the sheet from that point, up to its largest detent
+    // a finger that catches the sheet while it comes up can drag it from that point up to the largest detent
     @FxTest
     public void caughtOnItsWay() {
         for (var kind : Kind.values()) {
@@ -513,7 +514,8 @@ public class SheetDetentsTest {
         }
     }
 
-    // UIKit's sheet that fades in with Prefer Cross-Fade Transitions and is moved while it does shows whole
+    // a sheet that fades in with Prefer Cross-Fade Transitions in UIKit is fully visible once it is moved during the
+    // fade
     @FxTest
     public void crossFadeMovedWhileItFadesInShowsWhole() {
         FxTestToolkit.runAndWait(() -> {
@@ -533,7 +535,8 @@ public class SheetDetentsTest {
         });
     }
 
-    // UIKit's custom detents and Compose's peek height, ordered with the others by the height each has here
+    // fixed heights, as in the custom detents of UIKit and the peek height of Compose, sorted with the other detents by
+    // their height on the screen
     @FxTest
     public void stopsAtAFixedHeightDetent() {
         for (var kind : Kind.values()) {
@@ -544,7 +547,8 @@ public class SheetDetentsTest {
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 var scroll = scroll(sheet);
-                // an iPhone's card scaled to its width 8 pt in from the sides, 8 above the bottom, without a safe area here
+                // The card of an iPhone is scaled to its width, which is 8 pt in from the sides, and is 8 pt above the
+                // bottom. There is no safe area here.
                 double scale = kind == Kind.IOS ? (WIDTH - 16) / WIDTH : 1;
                 double below = kind == Kind.IOS ? 8 : 0;
                 assertEquals(Detent.height(200), bottomSheet.getSelectedDetent(), kind + " opens at the smallest");
@@ -553,8 +557,8 @@ public class SheetDetentsTest {
                 assertEquals(600 * scale + below, HEIGHT - Nodes.getSceneBounds(scroll).getMinY(), 0.5, kind.name());
                 assertEquals(Detent.LARGE, sheet.getLargestDetent(), kind.name());
 
-                // a fling down from there goes to the next one down, the medium one below it, and BottomSheetBehavior's
-                // to its collapsed state, the smallest
+                // A fling down goes to the next lower detent, which is the medium one. BottomSheetBehavior goes to its
+                // collapsed state, which is the smallest detent.
                 var nanos = clock(scroll);
                 double y = drag(scroll, nanos, 300, 60, 30);
                 release(scroll, nanos, y, 0);
@@ -565,7 +569,8 @@ public class SheetDetentsTest {
         }
     }
 
-    // one taller than the sheet shows all of it, where the whole sheet is the one that rests
+    // A fixed height that is taller than the sheet shows the whole sheet. If there is also a LARGE, LARGE is the
+    // largest detent.
     @FxTest
     public void fixedHeightAtMostTheWholeSheet() {
         FxTestToolkit.runAndWait(() -> {
@@ -615,7 +620,7 @@ public class SheetDetentsTest {
                 ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 double bottom = HEIGHT - bottomSheet.snappedBottomInset() - ((Region) add.getParent()).snappedBottomInset();
-                // at the bottom of an iPhone's card
+                // the card of an iPhone ends above the bottom
                 double card = kind == Kind.IOS ? 8 : 0;
                 assertEquals(bottom - card, Nodes.getSceneBounds(add).getMaxY(), 0.5, kind + " at the medium detent");
                 bottomSheet.setSelectedDetent(Detent.LARGE);
@@ -625,8 +630,9 @@ public class SheetDetentsTest {
         }
     }
 
-    // UIKit's sheet below large() on an iPhone floats as a card 8 pt in from the sides and the bottom, at medium() with
-    // its top where the iPhone 14 Pro's is, and fills the width at large(); Compose's sheet fills it at both
+    // Below large() on an iPhone the sheet of UIKit floats as a card, 8 pt in from the sides and the bottom. At
+    // medium() its top is where it is on the iPhone 14 Pro, and at large() it fills the width. The sheet in Compose
+    // always fills the width.
     @FxTest
     public void floatsAsACardBelowLargeOnIos() {
         for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -685,7 +691,7 @@ public class SheetDetentsTest {
         });
     }
 
-    // UIKit's custom detents float as the medium one does: a fixed height, and one of the content's height
+    // custom detents in UIKit float like the medium one, both with a fixed height and with the height of the content
     @FxTest
     public void customDetentsFloatAsCardsOnIos() {
         for (var detent : List.of(Detent.height(300), Detent.CONTENT)) {
@@ -729,8 +735,8 @@ public class SheetDetentsTest {
         }
     }
 
-    // the sheet's new height takes the card to its inset in the pulse that lays it out, e.g. back from landscape, where
-    // it filled the width
+    // the card gets its inset in the same pulse that lays out the new height of the sheet, e.g. back from landscape,
+    // where it filled the width
     @FxTest
     public void cardFitsANewHeightInOnePulse() {
         FxTestToolkit.runAndWait(() -> {
@@ -752,7 +758,7 @@ public class SheetDetentsTest {
         });
     }
 
-    // UIKit's sheet at its content's height follows that content while it shows, as with invalidateDetents
+    // a sheet at the height of its content follows the content while it shows, as with invalidateDetents in UIKit
     @FxTest
     public void contentFollowsItsHeight() {
         FxTestToolkit.runAndWait(() -> {
@@ -787,7 +793,8 @@ public class SheetDetentsTest {
         });
     }
 
-    // a sheet that went leaves the BottomSheet that the app keeps as it was, also when the screen changes after
+    // the app may keep the BottomSheet of a closed sheet, which must not change it anymore, even if the size of the
+    // screen changes
     @FxTest
     public void hiddenSheetIgnoresTheScreen() {
         FxTestToolkit.runAndWait(() -> {
@@ -812,12 +819,13 @@ public class SheetDetentsTest {
         assertEquals(List.of(Detent.MEDIUM), FxTestToolkit.runAndWait(() -> new BottomSheet().setDetents(Detent.MEDIUM).getDetents()));
     }
 
-    // the medium height on a screen of 400 x 800, where the sheet is all of it on iOS and 736 px (92 %) on Android
+    // The medium height on a screen of 400 x 800. The whole sheet has the height of the screen on iOS and 736 px (92 %)
+    // on Android.
     private enum Kind {
         IOS(MobileOs.IOS, null, HEIGHT * MEDIUM),
         // half the sheet, at most half the screen
         COMPOSE(MobileOs.ANDROID, MobileTheme.AndroidMotion.STANDARD, 368),
-        // BottomSheetBehavior's peek height, 800 - 400 * 9 / 16
+        // the peek height of BottomSheetBehavior, 800 - 400 * 9 / 16
         VIEWS(MobileOs.ANDROID, MobileTheme.AndroidMotion.VIEWS, 575);
 
         Kind(MobileOs platform, MobileTheme.AndroidMotion scheme, double medium) {
@@ -850,7 +858,7 @@ public class SheetDetentsTest {
         return sheet;
     }
 
-    // a phone's with its status bar and home indicator
+    // a phone screen with a status bar and a home indicator
     private static Shell shell(MobileOs platform) {
         return shell(platform, WIDTH, HEIGHT);
     }
@@ -897,7 +905,7 @@ public class SheetDetentsTest {
     }
 
     /**
-     * Presses at the scene's y and drags by the pixels, past the touch slop first
+     * Presses at y in the scene and drags by the pixels, past the touch slop first
      *
      * @param step [px] every 16 ms
      * @return where the finger is
@@ -909,7 +917,7 @@ public class SheetDetentsTest {
         return move(scroll, nanos, y, pixels, step);
     }
 
-    // on with the finger that is down
+    // continues the drag
     private static double move(ScrollPane scroll, long[] nanos, double y, double pixels, double step) {
         for (double left = Math.abs(pixels); left > 0; left -= step) {
             nanos[0] += 16_000_000;
@@ -919,7 +927,7 @@ public class SheetDetentsTest {
         return y;
     }
 
-    // on with the finger that is down, a layout after each step
+    // continues the drag, with a layout after each step
     private static double moveInFrames(MobileRoot root, ScrollPane scroll, long[] nanos, double y, double pixels, double step) {
         for (double left = Math.abs(pixels); left > 0; left -= step) {
             y = move(scroll, nanos, y, Math.signum(pixels) * Math.min(step, left), step);
@@ -929,7 +937,7 @@ public class SheetDetentsTest {
     }
 
     /**
-     * Lets go after the pause, 0 for a fling with the drag's speed
+     * Releases the finger after the pause. Without a pause (0) it is a fling with the speed of the drag.
      */
     private static void release(ScrollPane scroll, long[] nanos, double y, long pauseMillis) {
         nanos[0] += pauseMillis * 1_000_000;

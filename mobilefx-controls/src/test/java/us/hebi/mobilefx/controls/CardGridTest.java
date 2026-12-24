@@ -13,8 +13,8 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * CardGrid's columns from its width as GridCells.Adaptive, rows as tall as their tallest card, fixed-aspect tiles,
- * the theme's gaps and the order right to left
+ * CardGrid computes the columns from the width like GridCells.Adaptive, and each row is as tall as the tallest card in
+ * it. This also covers tiles with a fixed aspect ratio, the gaps from the theme, and the order from right to left.
  *
  * @author Florian Enner
  * @since 17 Nov 2026

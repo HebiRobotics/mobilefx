@@ -16,12 +16,16 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Joystick after the thumbstick of Apple's GCVirtualController, which has no counterpart on Android. A translucent
- * base ("base") and a thumb disc ("thumb") of about half its size, which follows a finger and springs back to the
- * middle when the finger lifts. Each stick follows its own finger, so two of them drive a robot with both thumbs. The
- * behavior options are nipplejs's and flutter_joystick's: a fixed stick or a dynamic one that appears under the
- * finger anywhere in its area, an axis lock, and a dead zone. The style classes "small" and "large" size it, and
- * "on-media" ({@link Styles#ON_MEDIA}) makes it white over a camera view.
+ * Shows a translucent base ("base") with a thumb ("thumb") of half the size that follows a finger. The thumb springs
+ * back to the middle when the finger lifts. Each joystick follows a separate finger, so a robot can be driven with two
+ * joysticks and both thumbs.
+ * <p>
+ * The stick can be fixed, or it can appear where the finger goes down ({@link #dynamicProperty()}). It can also be
+ * locked to an axis, and the area around the middle can be a dead zone. These options are based on nipplejs and
+ * flutter_joystick. The style classes "small" and "large" change the size, and "on-media" ({@link Styles#ON_MEDIA})
+ * makes the joystick white for use on top of a camera view.
+ * <p>
+ * Similar to the thumbstick of GCVirtualController on iOS. Android does not have a counterpart.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -37,7 +41,8 @@ public class Joystick extends Control {
     }
 
     /**
-     * From -1 at the left to 1 at the right, 0 in the dead zone and as soon as the finger lifts
+     * The horizontal position from -1 at the left to 1 at the right. It is 0 in the dead zone and as soon as the finger
+     * lifts.
      */
     public final ReadOnlyDoubleProperty xProperty() {
         return x.getReadOnlyProperty();
@@ -48,8 +53,8 @@ public class Joystick extends Control {
     }
 
     /**
-     * From -1 at the bottom to 1 at the top, up as GCController's thumbstick, 0 in the dead zone and as soon
-     * as the finger lifts
+     * The vertical position from -1 at the bottom to 1 at the top, the same direction as the thumbsticks of a
+     * GCController. It is 0 in the dead zone and as soon as the finger lifts.
      */
     public final ReadOnlyDoubleProperty yProperty() {
         return y.getReadOnlyProperty();
@@ -60,7 +65,7 @@ public class Joystick extends Control {
     }
 
     /**
-     * True while a finger holds the stick
+     * Whether a finger holds the stick
      */
     public final ReadOnlyBooleanProperty activeProperty() {
         return active.getReadOnlyProperty();
@@ -71,7 +76,7 @@ public class Joystick extends Control {
     }
 
     /**
-     * The directions the thumb moves in. The other value stays 0
+     * The directions in which the thumb can move. The value of the other axis stays 0. The default is BOTH.
      */
     public final ObjectProperty<Axis> axisProperty() {
         return axis;
@@ -86,8 +91,9 @@ public class Joystick extends Control {
     }
 
     /**
-     * Whether the stick appears where a finger goes down anywhere in the control and is gone when it lifts,
-     * nipplejs's dynamic mode. False keeps it in the middle of the control.
+     * Whether the stick appears where a finger goes down anywhere in the control, and disappears when the finger lifts.
+     * Similar to the dynamic mode of nipplejs. The default is false, which keeps the stick in the middle of the
+     * control.
      */
     public final BooleanProperty dynamicProperty() {
         return dynamic;
@@ -102,8 +108,8 @@ public class Joystick extends Control {
     }
 
     /**
-     * The fraction of the reach around the middle that gives 0. Beyond it the values grow from 0 to 1 at the rim.
-     * 0.1 by default.
+     * The size of the area around the middle that results in 0, as a fraction of the distance to the rim. Outside of it
+     * the values grow from 0 to 1 at the rim. The default is 0.1.
      */
     public final DoubleProperty deadZoneProperty() {
         return deadZone;
@@ -118,7 +124,8 @@ public class Joystick extends Control {
     }
 
     /**
-     * Whether a finger feels a tick where it leaves the dead zone and where it reaches the rim, true by default
+     * Whether there is a haptic tick when the thumb leaves the dead zone and when it reaches the rim. The default is
+     * true.
      */
     public final BooleanProperty hapticFeedbackProperty() {
         return hapticFeedback;
@@ -132,7 +139,7 @@ public class Joystick extends Control {
         hapticFeedback.set(value);
     }
 
-    // the skin's
+    // called by the skin
     void setValues(double x, double y, boolean active) {
         this.x.set(x);
         this.y.set(y);

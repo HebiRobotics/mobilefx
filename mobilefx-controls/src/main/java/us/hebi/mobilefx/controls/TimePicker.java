@@ -20,10 +20,14 @@ import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 
 /**
- * TimePicker as UIDatePicker's time wheels on iOS. On Android it is a field that opens Compose Material 3's
- * TimePickerDialog. The iOS theme shows wheels for the hour, the minute, and, on a 12 hour clock, AM or PM, under one
- * band ({@link WheelTimePickerSkin}). Its value changes when a wheel comes to rest. The Android theme shows the time in
- * a field. A tap on it opens the clock dial, and OK takes the time ({@link DialTimePickerSkin}). No seconds.
+ * Shows a time that users can change. It has no seconds. The look depends on the platform:
+ * <ul>
+ * <li>iOS: wheels for the hour, the minute, and, on a 12 hour clock, AM or PM ({@link WheelTimePickerSkin}). The value
+ * changes when a wheel comes to rest.</li>
+ * <li>Android: a field that shows the time. A tap on the field opens a {@link TimePickerDialog} with a clock dial, and
+ * OK sets the value ({@link DialTimePickerSkin}).</li>
+ * </ul>
+ * Similar to UIDatePicker with time wheels in UIKit, and to TimePickerDialog in Compose Material 3.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -32,7 +36,7 @@ import java.util.Locale;
 public class TimePicker extends Control {
 
     /**
-     * Now to the minute
+     * Creates a picker with the current time, without the seconds
      */
     public TimePicker() {
         this(LocalTime.now().truncatedTo(ChronoUnit.MINUTES));
@@ -59,8 +63,8 @@ public class TimePicker extends Control {
     }
 
     /**
-     * Hours 0 to 23 without an AM/PM wheel. By default the hour cycle of the format locale ("-u-hc-h23"), or how the
-     * locale writes times when it has none.
+     * Whether the hours go from 0 to 23, without AM and PM. The default is the hour cycle of the format locale, such as
+     * "-u-hc-h23". If the locale does not have one, the default is the way in which the locale writes times.
      */
     public final BooleanProperty use24HourProperty() {
         return use24Hour;
@@ -75,9 +79,11 @@ public class TimePicker extends Control {
     }
 
     /**
-     * The minutes between two rows of the minute wheel, 1 by default. As UIDatePicker's minuteInterval it must divide
-     * 60 and be at most 30. Other values count as 1. A minute between two steps shows on the step below. On Android's
-     * dial it sets the steps of a drag ({@link TimePickerDialog#minuteStepProperty}).
+     * The minutes between two rows of the minute wheel. The default is 1. The step has to divide 60 and can be at most
+     * 30, like minuteInterval of UIDatePicker. Any other value counts as 1. A time between two steps shows the step
+     * below.
+     * <p>
+     * On Android the dial has no rows, so this sets the steps of a drag ({@link TimePickerDialog#minuteStepProperty}).
      */
     public final IntegerProperty minuteStepProperty() {
         return minuteStep;
@@ -97,9 +103,9 @@ public class TimePicker extends Control {
     }
 
     /**
-     * The pattern of a date or a time, the system's where java.time reads it
-     * ({@link SystemServices#setSystemDateTimePatterns}),
-     * otherwise the format locale's, such as "h:mm a" or "MMM d, y"
+     * Returns the pattern of a date or a time, such as "h:mm a" or "MMM d, y". This is the pattern of the system
+     * ({@link SystemServices#setSystemDateTimePatterns}) if there is one that java.time can read, or otherwise the
+     * pattern of the format locale.
      */
     static String getDateTimePattern(FormatStyle dateStyle, FormatStyle timeStyle) {
         var locale = Locale.getDefault(Locale.Category.FORMAT);
@@ -112,7 +118,7 @@ public class TimePicker extends Control {
                 if (!rejectedLogged) {
                     rejectedLogged = true;
                     System.getLogger("mobilefx-controls").log(System.Logger.Level.WARNING,
-                            "the JDK's date and time patterns in place of the system's \"" + system + "\": " + e.getMessage());
+                            "using the date and time patterns of the JDK, because java.time can't read the pattern of the system \"" + system + "\": " + e.getMessage());
                 }
             }
         }
@@ -125,7 +131,7 @@ public class TimePicker extends Control {
         return getDateTimePattern(dateStyle, timeStyle).replaceAll("'[^']*'", "");
     }
 
-    // the hc extension is the 24 hour setting of the phone, which the JDK patterns do not follow
+    // The hc extension is the 24 hour setting of the phone. The patterns of the JDK do not follow it
     static boolean is24HourLocale() {
         var hourCycle = Locale.getDefault(Locale.Category.FORMAT).getUnicodeLocaleType("hc");
         if ("h23".equals(hourCycle) || "h24".equals(hourCycle)) {

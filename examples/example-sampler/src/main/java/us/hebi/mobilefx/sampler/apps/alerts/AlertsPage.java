@@ -23,9 +23,14 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The Swipe Lists pattern, a robot fleet's alerts under a large title with a search and the filters All and Unread
- * (alerts.css). A pull brings in the next of two new alerts, Done takes one away until Undo, the leading swipe marks
- * one read or unread, and a tap opens it on a page of its own and marks it read.
+ * The Alerts Inbox pattern: the alerts of a robot fleet under a large title, with a search and the filters All and
+ * Unread (alerts.css).
+ * <ul>
+ * <li>Pulling down adds the next one of two new alerts.
+ * <li>The Done action removes an alert, and Undo brings it back.
+ * <li>The leading swipe marks an alert as read or unread.
+ * <li>A tap marks an alert as read and opens it on a separate page.
+ * </ul>
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -36,7 +41,8 @@ public final class AlertsPage extends Page {
     enum Filter {ALL, UNREAD}
 
     /**
-     * An alert of a robot at a time of the last week, with a short and a full text, and whether it starts unread
+     * An alert of a robot. The time is a label within the last week, such as "Monday". The detail is the short text in
+     * the list, and unread is the initial state.
      */
     record Alert(String robot, String time, String subject, String detail, String text, boolean unread) {
     }
@@ -68,7 +74,7 @@ public final class AlertsPage extends Page {
     }
 
     /**
-     * The rows that show, empty while the empty state does
+     * The visible rows. The list is empty while the empty state shows.
      */
     List<AlertRow> getShown() {
         return group.getRows().stream().map(AlertRow.class::cast).toList();
@@ -115,7 +121,7 @@ public final class AlertsPage extends Page {
         });
     }
 
-    // a row read under Unread leaves the list as a done one does
+    // removes a read row from the Unread filter, with the same animation as Done
     private void removeIfNoLongerShown(AlertRow row) {
         if (!row.matches(Filter.values()[filters.getSelectedIndex()], "")) {
             row.dismiss(this::filter);

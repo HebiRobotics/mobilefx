@@ -1,7 +1,8 @@
 package us.hebi.mobilefx.media;
 
 /**
- * Players with a made up native id, which follow only the events handed in, for pages that show one
+ * Creates players with a made up native id for tests of pages that show a player. The players only follow the events
+ * that a test passes in.
  *
  * @author Florian Enner
  * @since 7 Dec 2026

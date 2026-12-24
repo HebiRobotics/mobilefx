@@ -15,8 +15,8 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The field at the theme's height with the editor in the caret skin, the clear button only with
- * text, and the cancel button closed until a tap starts the search
+ * The field has the height of the theme and an editor with the caret skin. The clear button only shows with text, and
+ * the cancel button stays closed until a tap starts the search.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -41,9 +41,10 @@ public class SearchBarTest {
                 assertEquals(0, cancel(control).getWidth(), platform.name() + " before a tap");
                 assertEquals(control.getWidth(), field(control).getWidth(), platform.name());
                 assertEquals(field(control).getHeight(), control.getHeight(), platform.name());
-                // UISearchBarTextField's medium weight, the bold of JavaFX's System (_type's medium)
+                // the medium weight of UISearchBarTextField is the bold style of the JavaFX System font (medium in
+                // _type)
                 assertEquals(platform.isIos(), control.getEditor().getFont().getStyle().toLowerCase().contains("bold"), platform.name());
-                // UISearchTextField's clear button is an x in a filled 17 pt circle, Compose's an icon
+                // the clear button of UISearchTextField is an x in a filled 17 pt circle, and in Compose it is an icon
                 var clear = (Region) control.lookup(".clear");
                 boolean filled = clear.getBackground() != null && clear.getBackground().getFills().stream()
                         .anyMatch(fill -> fill.getFill() instanceof Color color && color.getOpacity() > 0);
@@ -72,7 +73,8 @@ public class SearchBarTest {
                 assertEquals(glyph, icon.getWidth() * icon.getScaleX(), 0.01, platform.name());
                 assertTrue(clear.getBoundsInParent().getMaxX() <= field(control).getWidth(), platform.name());
                 assertEquals(platform.isIos() ? 44 : 56, field(control).getHeight(), platform.name());
-                // without the app's trailing nodes only the field's end padding follows, Compose's glyph 16 from the end
+                // Without trailing nodes of the app, only the end padding of the field follows. The glyph in Compose is
+                // 16 from the end.
                 double fromEnd = field(control).getWidth() - clear.getBoundsInParent().getMaxX();
                 assertEquals(platform.isIos() ? 8 : 4, fromEnd, 0.5, platform.name());
             });
@@ -176,7 +178,7 @@ public class SearchBarTest {
                 assertNull(control.lookup(".search-icon"), platform.name());
                 assertSame(control.lookup(".leading"), back.getParent(), platform.name());
                 assertTrue(back.isVisible(), platform.name());
-                // the app's button does its own, as the back arrow
+                // the button only runs its action, like the back arrow, and does not start the search
                 SearchViewTest.tap(back);
                 assertFalse(control.isExpanded(), platform.name());
                 control.setLeading(null);

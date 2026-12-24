@@ -39,10 +39,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
- * Back and Escape hide an open popup of a stock control before they pop the page, the innermost
- * first, leave a ComboBox or DatePicker that opens on the next tap, close an action sheet before the page, and leave a snackbar alone.
- * A page whose onHide throws still leaves.
- * iOS's swipe from the left edge goes back by the speed of the finger's samples, with the shell's clock the test's.
+ * Back and Escape first hide an open popup of a stock control, the innermost one first, and only then pop the page. A
+ * ComboBox or DatePicker opens again on the next tap. An action sheet also closes before the page, and a snackbar is
+ * left alone. A page still leaves if its onHide throws. The swipe from the left edge on iOS goes back depending on the
+ * speed of the finger samples, with a test clock in the shell.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -54,7 +54,8 @@ public class ShellBackTest {
         FxTestToolkit.ensureStarted();
     }
 
-    // a throw from onHide left the stack popped under the page that still showed, and the next back left the app
+    // An exception in onHide must not leave the stack popped while the page still shows. The next back would then leave
+    // the app.
     @FxTest
     public void pageThatThrowsStillLeaves() throws Exception {
         var first = FxTestToolkit.runAndWait(() -> page(new StackPane()));
@@ -138,7 +139,7 @@ public class ShellBackTest {
             menu.show(target, 10, 10);
         });
         FxTestToolkit.waitForEvents();
-        // owned by the menu's popup, as a submenu is
+        // owned by the popup of the menu, like a submenu
         FxTestToolkit.runAndWait(() -> inner.show(menu.getScene().getRoot(), 20, 20));
         FxTestToolkit.waitForEvents();
         FxTestToolkit.runAndWait(() -> {
@@ -171,7 +172,7 @@ public class ShellBackTest {
         });
     }
 
-    // the app's windows kept the shell of every scene the stage let go, with all its pages
+    // the windows of the app must not keep the shell of a replaced scene, because the shell holds all of its pages
     @FxTest
     public void shellOfAReplacedSceneIsCollectable() throws Exception {
         var shell = new WeakReference<>(createShell());
@@ -225,7 +226,8 @@ public class ShellBackTest {
         });
     }
 
-    // UIKit's edge swipe goes back when the page would coast past half: where it is plus 0.15 s at the finger's speed
+    // The edge swipe in UIKit goes back if the page would coast past half of the width. This is its position plus 0.15
+    // s at the speed of the finger.
     @FxTest
     public void edgeSwipeDecidesByTheSpeedOfTheRelease() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
@@ -236,7 +238,7 @@ public class ShellBackTest {
         });
     }
 
-    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    // JavaFX delivers several touch samples of the screen in one frame, so their handlers run back to back
     @FxTest
     public void queuedDragsSwipeBackAsOneAFrame() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
@@ -250,7 +252,7 @@ public class ShellBackTest {
         });
     }
 
-    // without motion the page still follows the finger, as a scroller does, and lands at once where it goes
+    // without motion the page still follows the finger, like a scroller, and jumps to its end position at the release
     @FxTest
     public void edgeSwipeWithoutMotion() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
@@ -284,7 +286,7 @@ public class ShellBackTest {
                 touch[0] = sampled(fast, 50_000_000);
                 assertFalse(swipesBack(fast, 1, 0), "after a rest");
 
-                // a finger that went down since is not the one of this release, which leaves the handlers' times
+                // the only sample is from a new touch, so the speed comes from the times of the handlers
                 touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
                 assertTrue(swipesBack(fast, 1, 0), "with another finger down");
             } finally {
@@ -293,8 +295,9 @@ public class ShellBackTest {
         });
     }
 
-    // A row of chips with the bar policies a ScrollPane comes with, as tall as its chips: the desktop's horizontal bar
-    // takes its height from the viewport, the row still scrolls sideways and both bars show only while it moves
+    // A row of chips in a ScrollPane with the default bar policies, as tall as its chips. The horizontal bar of the
+    // desktop takes its height from the viewport. The row still scrolls sideways, and both bars show only while it
+    // moves.
     @FxTest
     public void edgeSwipeOverAChipRowLeavesItsBarsHidden() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
@@ -309,7 +312,7 @@ public class ShellBackTest {
                     }
                     var row = new ScrollPane(chips);
                     if (explicit) {
-                        // without bars and installed before its skin, as an app's row of chips does
+                        // without bars, and installed before the skin exists, like a row of chips in an app
                         row.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
                         row.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
                         FingerScroller.installHorizontal(row);
@@ -376,7 +379,7 @@ public class ShellBackTest {
         throw new AssertionError("no horizontal bar in " + scroll);
     }
 
-    // the shell takes the release, which ends the stock ScrollPane skin's bar animation with touch input
+    // the shell consumes the release, which would end the bar animation of the stock ScrollPane skin with touch input
     @FxTest
     public void pageRestsAfterASwipeBackThatStays() throws Exception {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
@@ -400,7 +403,7 @@ public class ShellBackTest {
         assertSame(pushed, shell.getCurrentPage(), "stays");
     }
 
-    // the host's finger on a native view, whose swipe arrives as the mouse's
+    // a swipe that starts on a native view, which the host sends on as mouse events
     @FxTest
     public void nativeViewStartsTheSwipeBackAtTheEdge() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
@@ -421,7 +424,7 @@ public class ShellBackTest {
             assertFalse(SystemServices.canStartSwipe(view, 60, EDGE_Y), "away from the edge");
             assertFalse(SystemServices.canStartSwipe(nativeView(), 5, EDGE_Y), "outside of a shell");
 
-            // on Android the Views scheme's alone has the drawer's
+            // on Android only the Views scheme opens the drawer by a swipe
             for (var scheme : MobileTheme.AndroidMotion.values()) {
                 var androidView = nativeView();
                 var android = drawerShell(androidView, MobileOs.ANDROID);
@@ -502,7 +505,8 @@ public class ShellBackTest {
         });
     }
 
-    // each takes the drawer from a swipe over a native view, whose other drags and release do nothing
+    // Each of these cases ends a drawer swipe over a native view. The remaining drags and the release of that swipe
+    // then do nothing.
     @FxTest
     public void edgeSwipeOverANativeViewLosesTheDrawer() {
         FxTestToolkit.runAndWait(() -> {
@@ -513,7 +517,7 @@ public class ShellBackTest {
             drawer.nanoTime = () -> nanos[0];
             layOut(shell);
 
-            // a press, whose release never came
+            // a new press, because the release never arrived
             swipeDrawer(shell, view, 0.6);
             nanos[0] += 1_000_000_000L;
             fire(view, MouseEvent.MOUSE_PRESSED, 100);
@@ -601,7 +605,7 @@ public class ShellBackTest {
         return shell;
     }
 
-    // the mouse's, part of the drawer's width
+    // drags the drawer open with mouse events, to a part of its width
     private static void swipeDrawer(Shell shell, Node view, double part) {
         fire(view, MouseEvent.MOUSE_PRESSED, 5);
         fire(view, MouseEvent.MOUSE_DRAGGED, 30);
@@ -654,7 +658,7 @@ public class ShellBackTest {
         return swipesBack(release, batch, gapNanos, false);
     }
 
-    // without motion: a reduced motion that the scene has without MobileTheme's level, as under its OFF
+    // without motion: only the scene has reduced motion and MobileTheme sets no level, which counts as Animations.OFF
     private static boolean swipesBack(double[] release, int batch, long gapNanos, boolean withoutMotion) {
         var shell = new Shell();
         shell.addTab("Root", Icons.CHECK, page(new StackPane()));
@@ -698,7 +702,7 @@ public class ShellBackTest {
     }
 
     /**
-     * The system's samples of the finger of {@link #swipesBack}, on a clock of their own
+     * The samples that the system reports for the finger of {@link #swipesBack}, on a separate clock
      *
      * @param restNanos between its last move and its lift
      */
@@ -798,12 +802,12 @@ public class ShellBackTest {
 
     // between two drags of a 120 Hz screen
     private static final long TOUCH_NANOS = 8_000_000;
-    // the system's clock for touches when the finger went down, which is not the shell's
+    // the time on the touch clock of the system when the finger went down, which is not the clock of the shell
     private static final long UPTIME_NANOS = 123_456_789_000_000L;
     // [scene px] of an edge swipe
     private static final double EDGE_Y = 300;
-    // [px/s, drags of 8 ms, 1 when it goes back] of fingers that lift 98 and 116 px, a quarter and 0.3 of the 393 px,
-    // from where they left the touch slop: 0.15 s on take them 45 and 156 px farther
+    // [px/s, drags of 8 ms, 1 when it goes back] of fingers that lift 98 and 116 px from where they left the touch
+    // slop, which is a quarter and 0.3 of the 393 px. In 0.15 s they would move another 45 and 156 px.
     private static final double[][] EDGE_RELEASES = {{300, 45, 0}, {1040, 15, 1}};
 
 }

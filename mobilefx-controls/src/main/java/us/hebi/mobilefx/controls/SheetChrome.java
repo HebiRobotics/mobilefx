@@ -15,9 +15,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What stays in place in a {@link BottomSheet}'s scroll pane while its content scrolls or is pulled past the end, as in
- * UIKit and Compose. The surface is under the viewport, the handle over its top, and the footer over its bottom. The pane's
- * {@link ScrollingScrollPaneSkin} shows it.
+ * Shows the parts of a {@link BottomSheet} that stay in place while the content scrolls or is pulled past the end. The
+ * surface is behind the viewport. The handle is in front of the top of the viewport, and the footer in front of the
+ * bottom. The {@link ScrollingScrollPaneSkin} of the scroll pane around the sheet adds these parts to its children.
+ * <p>
+ * This matches the sheets in UIKit and Compose.
  *
  * @author Florian Enner
  * @since 23 Dec 2026
@@ -28,7 +30,7 @@ final class SheetChrome {
         this.sheet = sheet;
         this.pane = pane;
         surface.getStyleClass().add("surface");
-        // the content's clip has the corners of the stylesheet
+        // the clip of the content uses the corners from the stylesheet
         surface.backgroundProperty().addListener(obs -> pane.requestLayout());
         headerSurface.getStyleClass().add("header-surface");
         headerSurface.setManaged(false);
@@ -37,7 +39,7 @@ final class SheetChrome {
         headerLine.getStyleClass().add("header-line");
         headerLine.setManaged(false);
         headerLine.setMouseTransparent(true);
-        // over the content, and read before it
+        // in front of the content, while screen readers still read the handle first
         sheet.getHandle().setViewOrder(-1);
         sheet.getStyleClass().addListener(styled);
         sheet.getStylesheets().addListener(styled);
@@ -45,12 +47,12 @@ final class SheetChrome {
     }
 
     /**
-     * Once the pane no longer shows the sheet, which the app may keep
+     * Removes the parts and the listeners once the pane no longer shows the sheet. The app may keep the sheet.
      */
     void uninstall() {
         sheet.getStyleClass().removeListener(styled);
         sheet.getStylesheets().removeListener(styled);
-        // a skin that comes later leaves the sheet alone
+        // a skin that is created later does not show the parts
         pane.getProperties().remove(SheetChrome.class);
         if (children != null) {
             removeFrom(children);
@@ -58,8 +60,8 @@ final class SheetChrome {
         }
     }
 
-    // The sheet's style classes, stylesheets, and accent on the pane as well, for the parts beside the sheet and the
-    // overlays that their buttons show
+    // Copies the style classes, stylesheets, and accent of the sheet to the pane. They also have to apply to the parts
+    // outside of the sheet, and to the overlays that the buttons in these parts show.
     private void updateStyle() {
         var classes = new ArrayList<>(sheet.getStyleClass());
         classes.removeIf("bottom-sheet"::equals);
@@ -70,7 +72,7 @@ final class SheetChrome {
         MobileTheme.copyAccent(sheet, pane);
     }
 
-    // in place of those taken before, without what the pane has itself
+    // replaces the entries that were copied before, and skips entries that the pane already has
     private static List<String> replaceStyles(List<String> list, List<String> taken, List<String> wanted) {
         wanted.removeIf(each -> list.contains(each) && !taken.contains(each));
         if (!wanted.equals(taken)) {
@@ -92,12 +94,13 @@ final class SheetChrome {
         children.removeAll(surface, sheet.getHandle(), headerSurface, headerLine, sheet.getFooter());
         sheet.placeRows();
         setPulled(false);
-        // the round one is free for the next skin's viewport
+        // the next skin needs roundClip for a different viewport
         viewport.setClip(viewportClip);
     }
 
     /**
-     * While the viewport is moved or stretched past an end, with its clip. The corners stay in place, as the pane's clip.
+     * Sets whether the viewport is moved or stretched past an end. The clip of the viewport moves as well, so the pane
+     * gets a clip that keeps the corners in place.
      */
     void setPulled(boolean pulled) {
         if (pulled != this.pulled) {
@@ -111,7 +114,7 @@ final class SheetChrome {
 
     void layOut(Region viewport) {
         if (children == null || sheet.getHandle().getParent() != surface.getParent()) {
-            // released, or another pane shows the sheet by now
+            // uninstalled, or another pane already shows the sheet
             return;
         }
         double x = viewport.getLayoutX();
@@ -124,14 +127,16 @@ final class SheetChrome {
         handle.resizeRelocate(x, y + sheet.snappedTopInset(), width, sheet.snapSizeY(handle.prefHeight(width)));
         var footer = sheet.getFooter();
         if (footer.isManaged()) {
-            // its surface down through the sheet's padding for the safe area, or the content would show below it
+            // The footer background extends down through the padding of the sheet for the safe area. Otherwise the
+            // content would show below the footer.
             double height = sheet.snapSizeY(footer.prefHeight(width)) + sheet.snappedBottomInset();
             footer.resizeRelocate(x, y + viewport.getHeight() - height, width, height);
         }
     }
 
-    // The content ends at the round corners of the surface. A Region, as a card's top and bottom ones differ. The skin's own
-    // clip where there are none, since a round one costs an offscreen pass per frame.
+    // Clips the content at the round corners of the surface. The clip is a Region, because the top and the bottom
+    // corners of a card differ. Without round corners this uses the clip of the skin, since a round clip costs an
+    // offscreen pass per frame.
     private void clipContent() {
         var radii = getSurfaceRadii();
         boolean round = !radii.equals(CornerRadii.EMPTY);
@@ -142,7 +147,7 @@ final class SheetChrome {
             roundClip.setBackground(new Background(new BackgroundFill(Color.BLACK, radii, null)));
         }
         roundClip.resizeRelocate(x, y, viewport.getWidth(), viewport.getHeight());
-        // it can be the clip of only one of them
+        // a node can only be the clip of one other node
         viewport.setClip(round && !pulled ? roundClip : viewportClip);
         if (pulled) {
             pane.setClip(round ? roundClip : new Rectangle(x, y, viewport.getWidth(), viewport.getHeight()));
@@ -154,21 +159,21 @@ final class SheetChrome {
         return background == null || background.getFills().isEmpty() ? CornerRadii.EMPTY : background.getFills().getFirst().getRadii();
     }
 
-    // [viewport px] where a sticky header pins: below the handle, as Compose's content ends there, or at the sheet's top
-    // under the grabber, as in UIKit
+    // [viewport px] The top of a pinned list header. On Android this is below the handle, because the content in
+    // Compose ends there. On iOS it is the top of the sheet behind the grabber, as in UIKit.
     double computeHeaderTop(Region viewport, boolean android) {
         var handle = sheet.getHandle();
         return !android || handle.getParent() != surface.getParent() ? 0
                 : handle.getLayoutY() + handle.getHeight() - viewport.getLayoutY();
     }
 
-    // [px] of the round corners that a header at the sheet's top reaches into
+    // [px] the radius of the round corners that a header at the top of the sheet overlaps, 0 for none
     double getHeaderCornerRadius(boolean android) {
         return android ? 0 : getSurfaceRadii().getTopLeftHorizontalRadius();
     }
 
-    // UIKit's pinned header hides the rows behind it. The fill stays at the sheet's top while the next header pushes the
-    // pinned one up, so that its round corners stay on the sheet's.
+    // Places the background of the pinned header, which hides the rows behind it as in UIKit. The next header pushes
+    // the pinned header up, but the background stays at the top of the sheet, so the round corners of both still match.
     void layOutHeader(Region viewport, Region header) {
         double height = header.isVisible() ? Math.max(0, header.getLayoutY() + header.getHeight() - viewport.getLayoutY()) : 0;
         headerSurface.resizeRelocate(viewport.getLayoutX(), viewport.getLayoutY(), viewport.getWidth(), height);
@@ -177,7 +182,8 @@ final class SheetChrome {
         layOutHeaderLine(viewport, height);
     }
 
-    // UIKit's line on the header's last row of device pixels, which goes up with the header and ends at the round corners
+    // Places the line in the last row of device pixels of the header, as in UIKit. The line moves up with the header
+    // and ends at the round corners.
     private void layOutHeaderLine(Region viewport, double height) {
         double pixel = viewport.snapSizeY(0.01);
         double y = viewport.snapPositionY(viewport.getLayoutY() + height) - pixel;
@@ -196,14 +202,14 @@ final class SheetChrome {
     private final Region headerLine = new Region();
     private final Region roundClip = new Region();
     private CornerRadii clipRadii;
-    // the skin's own
+    // the viewport of the skin and the clip that the skin made for it
     private Region viewport;
     private Rectangle viewportClip;
     private boolean pulled;
-    // of the pane, null before its skin
+    // the children of the pane, null while no skin shows the parts
     private ObservableList<Node> children;
     private final InvalidationListener styled = obs -> updateStyle();
-    // of the sheet, on the pane
+    // the entries that were copied from the sheet to the pane
     private List<String> styleClasses = List.of();
     private List<String> stylesheets = List.of();
 

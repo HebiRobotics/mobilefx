@@ -22,10 +22,12 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * The pages of a {@link Pager} side by side, each as large as the pager. A release comes to rest on the page before or
- * after the finger, as a paged UIScrollView does on iOS. On Android HorizontalPager's snap does the same. A page set by
- * code moves to that page on the same spring, and cross-fades in place under {@link MobileTheme.Animations#CROSS_FADE}.
- * The arrow keys and a sideways scroll move the pager a page on.
+ * Lays out the pages of a {@link Pager} side by side, each as large as the pager. After a release the pager comes to
+ * rest on one of the two pages next to the current position, as in a paged UIScrollView on iOS and with the snapping of
+ * HorizontalPager on Android.
+ * <p>
+ * A page that is set by code moves in on the same spring, or cross-fades in place with
+ * {@link MobileTheme.Animations#CROSS_FADE}. The arrow keys and scrolling sideways move the pager by one page.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -123,8 +125,8 @@ class PagerSkin extends MotionSkin<Pager> {
         place();
     }
 
-    // Every page at the full size, with the ones out of sight hidden. Past the first or the last page only on iOS, as
-    // UIScrollView's rubber band.
+    // Every page has the full size, and the ones out of sight are hidden. Only iOS goes past the first or the last
+    // page, like the rubber band of UIScrollView.
     private void place() {
         var pages = getPages();
         double rest = clamp(position);
@@ -198,7 +200,7 @@ class PagerSkin extends MotionSkin<Pager> {
                 return;
             }
             if (claim == Gestures.Claim.YIELD) {
-                // the page's own, which scrolls, or that of a control on the page
+                // the drag belongs to the page, which scrolls, or to a control on the page
                 pressX = Double.NaN;
                 finishDrag(0, 0);
                 return;
@@ -225,7 +227,8 @@ class PagerSkin extends MotionSkin<Pager> {
         event.consume();
     }
 
-    // Sideways only, such as a trackpad or Shift and the wheel. A vertical wheel scrolls the page around it.
+    // Sideways only, such as with a trackpad or Shift and the wheel. A vertical wheel scrolls the page around the
+    // pager.
     private void handle(ScrollEvent event) {
         if (event.isDirect() || event.isInertia() || Math.abs(event.getDeltaX()) <= Math.abs(event.getDeltaY())) {
             return;
@@ -234,7 +237,7 @@ class PagerSkin extends MotionSkin<Pager> {
         event.consume();
     }
 
-    // a page on from the one it is heading to
+    // moves by one page from the page that the pager is moving to
     private void step(int direction) {
         if (!getPages().isEmpty() && !tracking) {
             getSkinnable().setSelectedIndex((int) clamp(getSkinnable().getSelectedIndex() + direction));
@@ -253,7 +256,7 @@ class PagerSkin extends MotionSkin<Pager> {
     }
 
     /**
-     * Comes to rest on the page before or after the finger after a release
+     * Comes to rest after a release, on one of the two pages next to the current position
      *
      * @param velocity [pages/s] positive toward the last page
      * @param travel   [pages] of the finger since the press, positive toward the last page
@@ -267,9 +270,10 @@ class PagerSkin extends MotionSkin<Pager> {
     }
 
     /**
-     * Where a release below a fling comes to rest on Android, as Compose's calculateFinalSnappingBound. It goes on in
-     * the finger's direction past half a page of travel. From 56 dp it goes back to the page behind the finger.
-     * Otherwise it goes to the nearer page.
+     * Computes the target page on Android for a release that is too slow for a fling. With less than 56 dp of travel
+     * the pager goes to the nearest page. From 56 dp up to half a page it goes back to the page that the finger came
+     * from, and beyond half a page it continues in the direction of the finger. Same as calculateFinalSnappingBound in
+     * Compose.
      *
      * @param at     [pages] the position at the release
      * @param travel [pages] of the finger since the press, positive toward the last page
@@ -287,9 +291,9 @@ class PagerSkin extends MotionSkin<Pager> {
     }
 
     /**
-     * Makes the page at the position the current one and moves to that page, at once without motion.
+     * Selects the page at the position and moves there. Without motion it jumps.
      *
-     * @param velocity [pages/s] that the spring starts with
+     * @param velocity [pages/s] start velocity of the spring
      */
     private void moveTo(double target, double velocity) {
         stopMotion();
@@ -308,7 +312,7 @@ class PagerSkin extends MotionSkin<Pager> {
         spring.animateTo(rest, getMotion().isIos() ? Motion.PAGER : Motion.PAGER_COMPOSE, velocity);
     }
 
-    // UIKit's cross-fade in place of the slide, as for the shell's pages
+    // the cross-fade of UIKit instead of the slide, as for the pages of the shell
     private void crossFade(int target) {
         stopMotion();
         int from = (int) Math.round(clamp(position));
@@ -385,20 +389,20 @@ class PagerSkin extends MotionSkin<Pager> {
     private final EventHandler<Event> onCanceled = event -> onCanceled();
     private final EventHandler<KeyEvent> onKey = this::handle;
     private final EventHandler<ScrollEvent> onScroll = this::handle;
-    // in pages from the first one, past 0 or the last only while a finger pulls on iOS
+    // in pages from the first one, only below 0 or past the last page while a finger pulls on iOS
     private double position;
     private boolean settling;
     private boolean tracking;
-    // the press stopped it while it moved or stood past an end, so the drag stays here even at an edge
+    // The press stopped the pager while it was moving or past an end. The drag then stays here even at an edge.
     private boolean caught;
     private double pressX = Double.NaN;
-    // [scene px] of the press, which moves on past the slop
+    // [scene px] where the finger went down, while pressX moves to where it left the touch slop
     private double downX;
     private double pressY;
     private double pressPosition;
     private long pressNanos;
     private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
-    // the ControlClock's, a test's own clock in its place
+    // the ControlClock, or the clock of a test
     LongSupplier nanoTime = ControlClock::nanos;
     private Timeline fade;
     private Node fadingIn;
@@ -408,13 +412,13 @@ class PagerSkin extends MotionSkin<Pager> {
     private double width;
     private double height;
 
-    // [px/s] Compose's MinFlingVelocityDp of 400 dp/s, from which a release snaps on in its direction
-    // (SnapFlingBehavior.kt, used by calculateFinalSnappingItem in LazyListSnapLayoutInfoProvider.kt, androidx-main
-    // 53bc2d6e)
+    // [px/s] MinFlingVelocityDp in Compose, 400 dp/s. A faster release snaps to the next page in the direction of the
+    // fling (SnapFlingBehavior.kt, used by calculateFinalSnappingItem in LazyListSnapLayoutInfoProvider.kt,
+    // androidx-main 53bc2d6e).
     static final double MIN_FLING = 400;
-    // [px] Compose's DefaultPositionThreshold of 56 dp, from which a slower release goes back to the page behind the
-    // finger (PagerState.kt, used by calculateFinalSnappingBound in PagerSnapLayoutInfoProvider.kt, androidx-main
-    // 53bc2d6e)
+    // [px] DefaultPositionThreshold in Compose, 56 dp. After this distance a slow release goes back to the page behind
+    // the finger (PagerState.kt, used by calculateFinalSnappingBound in PagerSnapLayoutInfoProvider.kt, androidx-main
+    // 53bc2d6e).
     static final double POSITION_THRESHOLD = 56;
     // of the position in pages
     private static final double PRECISION = 0.001;

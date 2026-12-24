@@ -1,7 +1,7 @@
 package us.hebi.mobilefx.web;
 
 /**
- * WebPermission: what a page asks for in a WebPermissionEvent
+ * What a page can ask for in a WebPermissionEvent
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -14,7 +14,9 @@ public enum WebPermission {
     /** The microphone for getUserMedia */
     MICROPHONE,
 
-    /** The location for navigator.geolocation, never asked on iOS, where WebKit asks the user itself */
+    /**
+     * The location for navigator.geolocation. This is only requested on Android, because WebKit asks the user on iOS.
+     */
     LOCATION
 
 }

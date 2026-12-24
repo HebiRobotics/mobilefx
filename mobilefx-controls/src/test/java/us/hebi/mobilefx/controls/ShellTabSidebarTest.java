@@ -22,10 +22,11 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The tabs as the iPad's tab sidebar from 1061 pt: rows in a column beside the pages in place of the tab bar, a button
- * that hides it for the tab bar and one in the tab bar at the top that shows it again, on the first page's top bar at a
- * compact height, shown again after a width change up across 1061 pt and hidden after one down, over the pages with a
- * scrim below it as in portrait, a tiled drawer in its place. Android keeps its rail.
+ * The tabs as the tab sidebar of the iPad from 1061 pt: rows in a column beside the pages, in place of the tab bar. A
+ * button hides the sidebar, and a button in the tab bar at the top shows it again. At a compact height this button is
+ * in the top bar of the first page. The sidebar hides when the width shrinks below 1061 pt, and stays shown or
+ * hidden when the width grows past it. In portrait it is over the pages with a scrim below it. A tiled drawer takes its
+ * place, and Android keeps its rail.
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -125,8 +126,8 @@ public class ShellTabSidebarTest {
         });
     }
 
-    // the sidebar runs on under the home indicator beside a page that scrolls on under the indicator, its rows clear of
-    // the indicator, as it does beside a page that the frame keeps above the indicator
+    // Beside a page that scrolls under the home indicator the sidebar extends under it as well, but its rows end above.
+    // Beside a page that ends above the indicator the whole sidebar ends there too.
     @FxTest
     public void sidebarKeepsOutOfTheHomeIndicator() {
         FxTestToolkit.runAndWait(() -> {
@@ -513,7 +514,7 @@ public class ShellTabSidebarTest {
         });
     }
 
-    // on the current page's top bar
+    // the number of show buttons in the top bar of the current page
     private static int showButtons(Shell shell) {
         return shell.getCurrentPage().getTopAppBar().lookupAll(".sidebar-button").size();
     }
@@ -541,7 +542,7 @@ public class ShellTabSidebarTest {
         return node != null;
     }
 
-    // with its sidebar open as UITabBarController's .tabSidebar
+    // with the sidebar open, like .tabSidebar of UITabBarController
     private static Shell sidebar(double width) {
         var shell = shell(MobileOs.IOS, width);
         shell.setSidebarExpanded(true);

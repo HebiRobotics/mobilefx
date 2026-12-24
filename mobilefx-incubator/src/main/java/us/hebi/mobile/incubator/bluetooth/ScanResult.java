@@ -11,8 +11,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * One advertisement found by a scan. On iOS a result carries what the scan received from the device
- * so far, which may be older than this advertisement.
+ * An advertisement found by a scan. On iOS a result combines everything that the scan has received from the device so
+ * far, so some of the data may be older than this advertisement.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -20,37 +20,37 @@ import java.util.UUID;
 public final class ScanResult {
 
     /**
-     * @return the device's opaque id for this phone: a UUID that iOS makes up per phone and app,
-     * and the Bluetooth address on Android. The same device has another id on another phone
+     * @return the opaque id of the device. On iOS it is a UUID that iOS creates for each phone and app, and on Android
+     * it is the Bluetooth address. The same device has a different id on another phone.
      */
     public String getDeviceId() {
         return deviceId;
     }
 
     /**
-     * @return the advertised local name, else the name the system knows for the device, null for none
+     * @return the advertised name, otherwise the name that the system knows for the device, or null if there is none
      */
     public String getName() {
         return name;
     }
 
     /**
-     * @return [dBm] the signal strength
+     * @return [dBm] signal strength
      */
     public int getRssi() {
         return rssi;
     }
 
     /**
-     * @return the advertised services, 16 and 32 bit ones as their full UUID on Bluetooth's base UUID
+     * @return the advertised services. 16 and 32 bit UUIDs are expanded to the full UUID.
      */
     public List<UUID> getServices() {
         return services;
     }
 
     /**
-     * @return the manufacturer specific data by company id, a copy per call. iOS reports one
-     * company at most
+     * @return the manufacturer specific data by company id. Every call returns a new copy. iOS reports at most one
+     * company.
      */
     public Map<Integer, byte[]> getManufacturerData() {
         Map<Integer, byte[]> copy = new LinkedHashMap<>();
@@ -59,8 +59,8 @@ public final class ScanResult {
     }
 
     /**
-     * @return [ns] when the advertisement arrived, on MobilePlatform.clockNanos(): the time Android
-     * received it, on iOS the time the central's delegate was called
+     * @return [ns] when the advertisement arrived, on the clock of MobilePlatform.clockNanos(). On Android this is the
+     * time when the system received it, and on iOS the time when the delegate of the central was called.
      */
     public long getClockNanos() {
         return clockNanos;

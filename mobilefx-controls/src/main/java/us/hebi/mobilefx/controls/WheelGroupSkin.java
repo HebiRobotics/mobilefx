@@ -9,9 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@link WheelPicker}s side by side in the middle of the control under one band ("selection") across them all, like
- * UIDatePicker's wheels. The stylesheet hides the band of each wheel. This band is sized as their row and drawn past
- * it by its insets, like a wheel's own.
+ * Shows {@link WheelPicker}s side by side in the middle of the control, with a shared band ("selection") across all of
+ * them like the wheels of UIDatePicker. The stylesheet hides the band of each wheel. The shared band has the height of
+ * a row, and the background insets extend it past the row, same as in a single wheel.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

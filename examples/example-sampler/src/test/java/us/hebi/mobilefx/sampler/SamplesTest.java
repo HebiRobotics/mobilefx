@@ -57,8 +57,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler's pages in their groups: every page of the flat list before them is still a page or shows under
- * its name on the page that took it in, and a new page is a new screen to a screen reader
+ * The pages of the sampler in their groups. Every page of the former flat list is still a page or shows under its name
+ * on another page. A screen reader announces each new page as a new screen.
  *
  * @author Florian Enner
  * @since 14 Oct 2026
@@ -99,7 +99,7 @@ public class SamplesTest {
                 known.add(page.getName());
                 if (former[2] != null) {
                     var root = new MobileRoot(page.createContent());
-                    // in a scene, a shell has its tabs' labels once it is styled
+                    // the labels of the tabs only exist once the shell is styled in a scene
                     var scene = new Scene(root);
                     scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
                     scene.getPreferences().setReducedMotion(true);
@@ -150,8 +150,9 @@ public class SamplesTest {
         });
     }
 
-    // The pages swapped under the phone sampler's one root without a pane, so a screen reader sent no new screen and
-    // stayed where the finger was. A demo's page is a pane of its own over the sampler's
+    // Each page has to be a new screen for a screen reader. The phone sampler swapped the pages in one root without a
+    // pane, so the screen reader got no new screen and stayed where the finger was. The page of a demo is a separate
+    // pane over the one of the sampler.
     @FxTest
     public void aNewPageIsANewScreen() throws Exception {
         FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
@@ -177,7 +178,7 @@ public class SamplesTest {
                 FxTestToolkit.waitForEvents();
             }
             var page = FxTestToolkit.runAndWait(shell::getCurrentPage);
-            // the page's bar is the tree's first element
+            // the bar of the page is the first element of the tree
             var pane = FxTestToolkit.runAndWait(() -> paneOf(page.getTopAppBar()));
             sent.add(pane == null || pane == last ? "" : "pane	" + FxTestToolkit.runAndWait(() -> pane.queryAccessibleAttribute(AccessibleAttribute.TEXT)));
             last = pane;
@@ -186,8 +187,8 @@ public class SamplesTest {
         assertEquals(List.of("pane	Buttons", "pane	Text fields", "", "pane	Buttons"), sent, "a line per new page");
     }
 
-    // The long list laid itself out in every pulse in the phone sampler's scroll pane, which kept the Android 16 phone
-    // at 60 pulses/s
+    // The long list requested a layout in every pulse in the scroll pane of the phone sampler, which kept the
+    // Android 16 phone at 60 pulses/s
     @Test
     public void longListRestsInThePhoneSamplersScroll() throws Exception {
         var list = FxTestToolkit.runAndWait(() -> Samples.getAll().stream().filter(page -> page.getName().equals("Long list"))
@@ -209,8 +210,8 @@ public class SamplesTest {
         FxTestToolkit.runAndWait(() -> assertEquals(scroll.getViewportBounds().getHeight(), list.getHeight(), "as tall as the viewport"));
     }
 
-    // the close button of a demo whose bar has the drawer's button stays in the bar of an iPhone (it had gone into the
-    // overflow after the page's own actions), and on the iPhone the swipe from the edge opens the drawer
+    // The close button of a demo stays in the bar of an iPhone when the bar also has the button of the drawer. It used
+    // to go into the overflow after the actions of the page.
     @Test
     public void aDrawerDemosCloseStaysInTheBar() throws Exception {
         FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
@@ -301,8 +302,8 @@ public class SamplesTest {
         }
     }
 
-    // Adaptive navigation's options narrow the shell to a phone, which has the tab bar, and to a tablet, which has
-    // Material's rail and the iPad's tab bar at the top, and set its drawer modal or beside the pages
+    // The options of Adaptive navigation narrow the shell to a phone with the tab bar, or to a tablet with the rail in
+    // Material and the tab bar at the top on the iPad. They also show the drawer as modal or beside the pages.
     @Test
     public void adaptiveNavigationsOptionsChangeTheShell() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -358,13 +359,13 @@ public class SamplesTest {
         FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
     }
 
-    // Adaptive navigation's width and drawer options on its first tab
+    // the width and drawer options on the first tab of Adaptive Navigation
     private static List<SegmentedControl> options(Shell shell) {
         return shell.lookupAll(".segmented-control").stream().map(SegmentedControl.class::cast).toList();
     }
 
-    // a demo's info shows what it shows, without the preview the catalog just showed, then Show layers in a demo with
-    // native views and the frame counter, a pattern's from the info button in its bar
+    // The info of a demo starts with the description, without the preview from the catalog. Below it are Show layers
+    // for a demo with native views, and the frame counter. A pattern opens it with the info button in the bar.
     @Test
     public void aDemosInfoShowsItsDescriptionAndToggles() throws Exception {
         FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
@@ -405,8 +406,8 @@ public class SamplesTest {
         FxTestToolkit.runAndWait(() -> scene.getWindow().hide());
     }
 
-    // Show layers in the Maps intro outlines the map, the native view under the JavaFX search bar and toolbar, and off
-    // takes it away
+    // Show layers in the intro of Maps outlines the map, which is the native view under the JavaFX search bar and
+    // toolbars. Turning it off removes the outlines.
     @Test
     public void mapsShowsItsLayers() throws Exception {
         FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
@@ -461,8 +462,8 @@ public class SamplesTest {
         });
     }
 
-    // The camera's level outlined as a box over its tilted horizon: a turned surface's outline turns with it,
-    // along the line
+    // The outline of a rotated surface rotates with it. The level of the camera had an upright box over the tilted
+    // horizon.
     @Test
     public void aTurnedSurfacesOutlineTurnsWithIt() throws Exception {
         FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
@@ -485,7 +486,7 @@ public class SamplesTest {
             assertTrue(outline.isVisible());
             var transform = line.getLocalToSceneTransform();
             var along = outline.getLocalToSceneTransform();
-            // the hairline's ends and middle, where the outline's middle runs
+            // the ends and the middle of the hairline, where the middle of the outline runs
             double middle = outline.getY() + outline.getHeight() / 2;
             assertEquals(1, middle, 0.01, "along the line");
             for (double x : new double[]{0, 55, 110}) {
@@ -499,9 +500,9 @@ public class SamplesTest {
         });
     }
 
-    // The intro's end lay below a sheet that had room for it on the phones, its last rows cut off: in every demo on
-    // both phones, the camera and Maps also in landscape, the sheet shows the whole intro unless it is at its largest,
-    // and a finger brings its last row into view
+    // On the phones, the last rows of the intro were cut off, although the sheet had room for them. The sheet has to
+    // show the whole intro unless it is at the largest size, and a finger has to reach the last row. This covers every
+    // demo on both phones, and the camera and Maps also in landscape.
     @FxTest
     public void everyRowOfADemosIntroCanBeReached() throws Exception {
         try {
@@ -577,8 +578,9 @@ public class SamplesTest {
         return Samples.getAll().stream().filter(page -> page.getName().equals(name)).findFirst().orElseThrow();
     }
 
-    // UIKit's plain list puts the first header's cap 39.0 pt below the bar's controls, ours sat 6.3 pt below on the
-    // Lists and Dialogs pages (on the iPhone): the band 32 px below the bar on iOS, the header after rows as before
+    // A plain list in UIKit has the cap of the first header 39.0 pt below the controls of the bar. On the Lists and
+    // Dialogs pages it was 6.3 pt below them (on the iPhone). The band is now 32 px below the bar on iOS, and a header
+    // after rows is as before.
     @Test
     public void firstHeaderSitsBelowTheBar() throws Exception {
         FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
@@ -605,11 +607,10 @@ public class SamplesTest {
         FxTestToolkit.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.SYSTEM));
     }
 
-    // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
-    // display's rate with nothing to draw. The loading page's indeterminate progress turns and its skeleton shimmers,
-    // as the platforms' do, the Live Chart runs from its show until Stop, and the Lottie page's shown scene loops.
-    // Each page opened from its catalog, then each demo open over the sampler. One test per platform and page,
-    // each with FxTestToolkit's 10 s of its own.
+    // A page at rest must not request pulses. A running animation or a layout in every pulse kept the phones pulsing at
+    // the display rate with nothing to draw. The exceptions are the progress page, where the indeterminate progress and
+    // the skeletons move as on the platforms, and the Lottie page, where the visible scene loops. There is one test per
+    // platform and page. It opens the page from the catalog, and then a demo over the sampler.
     @TestFactory
     @ExtendWith(FxTest.FxThreadExtension.class)
     public List<DynamicTest> settledPagesRest() {
@@ -625,9 +626,10 @@ public class SamplesTest {
         return tests;
     }
 
-    // A page's controls are where they end up from its first frame on (MobileRoot.setContent): iOS's SegmentedControl
-    // was 32 px high in it and 34 after, Android's DatePicker 213 px wide and 249 after, and the Popover page's tabs
-    // were laid out as the rail's of the tablet-wide shell before it narrowed. A demo opened over the sampler.
+    // The controls of a page have to be in their final place in the first frame (MobileRoot.setContent). The
+    // SegmentedControl on iOS used to be 32 px high in the first frame and 34 px after it, and the DatePicker on
+    // Android 213 px and then 249 px wide. The tabs of the Popover page were laid out for the rail of a tablet, before
+    // the shell became narrow. A demo is opened over the sampler.
     @FxTest
     public void pagesAreSettledInTheirFirstFrame() throws Exception {
         var jumps = new ArrayList<String>();
@@ -672,7 +674,7 @@ public class SamplesTest {
         assertEquals(List.of(), jumps, "controls that moved after the first frame");
     }
 
-    // every control's place and size on the screen
+    // the position and size of every control on the screen
     private static List<String> controls(Node content) {
         var lines = new ArrayList<String>();
         for (Node node : content.lookupAll("*")) {
@@ -685,7 +687,8 @@ public class SamplesTest {
 
     private static final Set<String> ANIMATED = Set.of("Progress and empty states", "Lottie Animations");
 
-    // past the pages' own motion when they show, then the pulses for 300 ms, about 18 with a running animation
+    // Waits until the motion of a new page is over, and then counts the pulses for 300 ms. A running animation has
+    // about 18.
     private static int pulsesAtRest(Scene scene) throws Exception {
         FxTestToolkit.waitFor(Duration.seconds(1));
         int pulses = Pulses.countPulses(scene, Duration.millis(300));
@@ -704,7 +707,8 @@ public class SamplesTest {
             CatalogPageTest.open(CatalogPageTest.components(root), sample.getName());
         }
         int pulses = pulsesAtRest(root.getScene());
-        // the one after the pause and a focused field's caret steps, where a running animation pulses about 18 times
+        // allows the pulse after the pause and the caret of a focused field, while a running animation has about 18
+        // pulses
         if (pulses > 5) {
             pulsing.add("catalog " + pulses);
         }
@@ -738,8 +742,9 @@ public class SamplesTest {
         return content.lookupAll(".label").stream().map(label -> ((Label) label).getText()).toList();
     }
 
-    // The flat list before the groups: the former page, the current page, and the heading or the tab that it shows
-    // under where another page took it in. A page under its own or a new name has none.
+    // The flat list before the groups. Each row has the former page, the current page, and the heading or tab of the
+    // former page on the current page. The heading is null if there is none to check, such as for a page that still
+    // exists under the old or a new name.
     private static final String[][] FORMER_PAGES = {
             {"Buttons", "Buttons", null},
             {"Text input", "Text fields", null},
@@ -783,7 +788,7 @@ public class SamplesTest {
             {"Shell", "Shell navigation", null},
             {"Navigation drawer", "Adaptive Navigation", null},
             {"Side sheet", "Stacked overlays", null},
-            // the bottom app bar's and the search's pages are pushed from the large title's tab
+            // the pages of the bottom app bar and of the search are pushed from the tab with the large title
             {"Bottom app bar", "Shell navigation", "Large title"},
             {"Large title", "Shell navigation", "Large title"},
             {"Medium title scrolled", "Medium title scrolled", null},
@@ -823,7 +828,7 @@ public class SamplesTest {
             {"Tags in rows", "Avatars and tags", "Tags in rows"},
             {"Scrolling", "Scroll panes", null},
             {"Dialog over the keyboard", "Focus and keyboard", null},
-            {"Rows and fields", "Bars, rows and fields", null},
+            {"Rows and fields", "Bars, rows, and fields", null},
             {"Custom content in a sheet", "Dialogs and snackbars", "Custom content in a sheet"},
             {"List rows with controls", "Lists", "Disclosure and switch"},
             {"Orientation lock", "Orientation lock", "Push a landscape page with the screen on"},

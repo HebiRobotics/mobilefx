@@ -1,7 +1,7 @@
 package us.hebi.mobilefx.web;
 
 /**
- * WebNavigationRequest: a main-frame navigation of the page that the view's navigation handler allows or denies
+ * A navigation of the page in the main frame, which the navigation handler of the WebView allows or denies
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -13,12 +13,12 @@ public final class WebNavigationRequest {
         this.userGesture = userGesture;
     }
 
-    /** The url the page navigates to */
+    /** The url that the page navigates to */
     public String getUrl() {
         return url;
     }
 
-    /** Whether the user started it, by a tap on a link or a form submit */
+    /** Whether the user started the navigation by tapping on a link or submitting a form */
     public boolean isUserGesture() {
         return userGesture;
     }

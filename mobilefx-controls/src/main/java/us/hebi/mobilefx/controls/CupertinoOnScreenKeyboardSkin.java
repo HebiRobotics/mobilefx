@@ -11,10 +11,12 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * OnScreenKeyboard as the iPhone 14 Pro's keyboard on iOS 27, in English (US) and German, with other languages as
- * LatinIME's. The letters are in lower case until shifted, and the keys are inset to the landscape's safe area. On a
- * tablet it is the iPad 11"'s, with its number, decimal, and phone pads in a popover at the field. Public for the
- * stylesheet, not API.
+ * Draws the {@link OnScreenKeyboard} like the keyboard of an iPhone 14 Pro with iOS 27. English (US) and German were
+ * measured, and other languages mostly use the layouts of LatinIME. The letters are in lower case until shift is on,
+ * and in landscape the keys stay inside the safe area.
+ * <p>
+ * On a tablet it looks like the keyboard of the 11" iPad, with the number, decimal, and phone pads in a popover at the
+ * field. The class is only public for the stylesheet and is not part of the API.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -26,7 +28,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         super(control);
     }
 
-    // iOS has no pad with a minus or a date's separators, so it uses the full keyboard's numbers
+    // iOS has no pad with a minus or with the separators of a date, so these use the numbers page of the full keyboard
     @Override
     KeyPage firstPage(KeyboardType keys) {
         return keys == KeyboardType.SIGNED_DECIMAL || keys == KeyboardType.DATE ? KeyPage.NUMBERS : KeyPage.LETTERS;
@@ -55,9 +57,10 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // [pt] with several languages the globe in the strip below the rows, 26 pt at 42.3 from the
-    // left edge and 31.2 below the last row. The dictation key opposite is left out
-    // unmeasured: its touch area. In landscape, in the left margin beside the bottom row
+    // [pt] With several languages the globe is in the strip below the rows. It is 26 pt wide, and the center is 42.3
+    // from the left edge and 31.2 below the last row. The dictation key on the opposite side is left out. In landscape
+    // the globe is in the left margin beside the bottom row.
+    // unmeasured: the touch area of the globe
     @Override
     KeyBelowRows getKeyBelowRows(KeyboardType keys, FormFactor form) {
         if (!hasGlobeKey() || form.isTablet()) {
@@ -71,8 +74,8 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // [pt] the system keyboards: 393 pt wide in portrait,
-    // 852 in landscape with the keys in the middle 702
+    // [pt] The width of the system keyboard is 393 pt in portrait and 852 in landscape, where the keys use the 702 in
+    // the middle.
     @Override
     Metrics metrics(KeyboardType keys, FormFactor form) {
         boolean landscape = form.isLandscape();
@@ -102,8 +105,8 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // the iPad's number, decimal and phone pads: no
-    // keyboard notifications, so nothing lifts
+    // The number, decimal, and phone pads of the iPad. iOS sends no keyboard notifications for them, so the content
+    // does not move up.
     @Override
     boolean isPopover(KeyboardType keys, FormFactor form) {
         return form.isTablet() && switch (keys) {
@@ -112,7 +115,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // icons, no labels: done, go, search and send on a blue key, the iPad's return for each
+    // Icons instead of labels. The keys for done, go, search, and send are blue. The iPad always shows the return icon.
     @Override
     String getReturnIcon(ReturnKey returnKey) {
         return getFormFactor().isTablet() ? "return" : switch (returnKey) {
@@ -125,31 +128,31 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // [pt] the accessory's strip over the number and decimal pads, no fill of its own
-    // unmeasured: over the phone and one-time code pads and the text keyboards, the same strip
+    // [pt] the strip of the accessory above the number and decimal pads, which has no background
+    // unmeasured: above the phone pad, the one-time code pad, and the text keyboards, which use the same strip
     @Override
     double getAccessoryHeight() {
         return getSkinnable().isDoneBarShowing() ? 48 : 0;
     }
 
-    // German's dedicated Ü Ö Ä, as LatinIME's swiss
-    // unverified: the other languages, as LatinIME's
+    // German has separate keys for Ü Ö Ä, like the SWISS layout of LatinIME
+    // unverified: the other languages, which use the layouts of LatinIME
     @Override
     LetterLayout getLetterLayout(Locale locale) {
         return locale.getLanguage().equals("de") ? LetterLayout.SWISS : super.getLetterLayout(locale);
     }
 
-    // French without LatinIME's apostrophe after the n
-    // unverified: Belgian Dutch, as French
+    // French has no apostrophe after the n, unlike in LatinIME
+    // unverified: Belgian Dutch, which is the same as French
     @Override
     List<List<Key>> createLetterRows() {
         var rows = super.createLetterRows();
         return getLetterLayout(getEffectiveLocale()) == LetterLayout.AZERTY ? List.of(rows.get(0), rows.get(1), createLetterKeys("wxcvbn")) : rows;
     }
 
-    // the lists with the letter among them, measured in English, German, French and Spanish. English a's
-    // two rows from the bottom
-    // unverified: the other letters and languages, LatinIME's lists after the letter
+    // The lists include the letter itself. They were measured in English, German, French, and Spanish. The two rows of
+    // the English a are listed from the bottom.
+    // unverified: the other letters and languages, which use the lists of LatinIME after the letter
     @Override
     List<String> accents(Key key) {
         String letter = key.text();
@@ -186,7 +189,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return 0.375;
     }
 
-    // [s] measured: first repeat ~0.85, then one each ~0.085
+    // [s] measured: the first repeat after ~0.85, then one every ~0.085
     @Override
     double getDeleteRepeatDelay() {
         return 0.85;
@@ -203,17 +206,18 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return true;
     }
 
-    // [pt] a bar of 10 entries 374.7 x 67.7 at a pitch of 36.3 under a 36.3 x 47.3 highlight, 3.3 above the
-    // key row. 11 entries across the keyboard's width, English a's 12 in two rows of 6
-    // unmeasured: other counts at the same pitch, the rows' height, landscape and the iPad as portrait
+    // [pt] A bar with 10 entries is 374.7 x 67.7 with a pitch of 36.3. The highlight is 36.3 x 47.3, and the bar is 3.3
+    // above the key row. 11 entries fill the width of the keyboard, and the 12 of the English a are in two rows of 6.
+    // unmeasured: other counts, which use the same pitch, the height of the rows, and landscape and the iPad, which are
+    // the same as portrait
     @Override
     AccentMetrics accentMetrics() {
         return new AccentMetrics(36.3, 47.3, (374.7 - 10 * 36.3) / 2, (67.7 - 47.3) / 2, 3.3, 11, true);
     }
 
-    // a pad's letters under its digit, the digit raised for them also where there are none, and the iPad's hint over
-    // its letter, both measured at 0.26 and 0.68 of the key. The space's language in its corner, "EN" 5.7 pt
-    // from its right and 6 from its bottom
+    // On a pad the letters are below the digit. The digit is raised for them, even if there are none. On the iPad the
+    // hint is above the letter, both measured at 0.26 and 0.68 of the key. The space bar shows the language in the
+    // corner, where "EN" is 5.7 pt from the right and 6 from the bottom.
     @Override
     void layoutSub(Key key, Text glyph, Text sub, double width, double height) {
         if (key.kind() == Kind.SPACE) {

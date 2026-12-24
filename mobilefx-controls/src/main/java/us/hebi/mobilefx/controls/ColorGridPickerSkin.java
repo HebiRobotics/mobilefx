@@ -15,10 +15,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The swatches ("swatch") of a {@link ColorGridPicker} in square cells as wide as the control allows, with the picked one
- * :selected. They sit over a part as large as all of them ("outline") for the theme's line around the grid. A tap
- * picks a swatch. The swatch's fill is its color. Everything else, such as the ring of the selection, comes from the
- * theme as a border. A screen reader sees the swatches as radio buttons with their {@link ColorGridPicker#SWATCH_NAMES}.
+ * Shows the swatches ("swatch") of a {@link ColorGridPicker} in square cells that are as wide as the control allows. A
+ * tap picks a swatch, and the picked swatch is :selected.
+ * <p>
+ * The background of a swatch is the color. Everything else, such as the ring of the selection, is a border from the
+ * theme. A separate part ("outline") behind the swatches is as large as the grid, so the theme can draw a line around
+ * it. Screen readers see the swatches as radio buttons with the names from {@link ColorGridPicker#SWATCH_NAMES}.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

@@ -27,8 +27,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The palette button in the bars of the catalog, the pages, and the demos. Its sheet sets the platform, the
- * appearance, the accent, and the text size, and follows them while it shows.
+ * The palette button in the top bars of the catalog, the pages, and the demos. It opens a sheet that sets the platform,
+ * the appearance, the accent color, and the text size. The sheet also shows changes that are made elsewhere while it is
+ * open.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -97,7 +98,8 @@ public final class AppearanceButton {
         return sheet;
     }
 
-    // the segments' index, bound both ways to the property's value among the values
+    // Keeps the selected segment and the property in sync in both directions. The segments have the same order as the
+    // values.
     private static <T> void bindSelection(SegmentedControl segments, ObjectProperty<T> property, List<T> values, List<Runnable> removals) {
         segments.setMaxWidth(Double.MAX_VALUE);
         InvalidationListener sync = obs -> segments.setSelectedIndex(values.indexOf(property.get()));
@@ -121,12 +123,13 @@ public final class AppearanceButton {
 
     static final String STYLE_CLASS = "look-menu";
 
-    // an iPhone's silhouette, its island bold enough for 18 px, no home bar
+    // the outline of an iPhone, with an island that is thick enough for 18 px and without a home bar
     static final Icon IPHONE = Icon.ofPath("iphone", "iOS",
             "M10 2.5h4a3.5 3.5 0 0 1 3.5 3.5v12a3.5 3.5 0 0 1 -3.5 3.5h-4a3.5 3.5 0 0 1 -3.5 -3.5v-12a3.5 3.5 0 0 1 3.5 -3.5z"
                     + "M10.5 6.25h3a0.5 0.5 0 0 1 0 1h-3a0.5 0.5 0 0 1 0 -1z");
 
-    // Material Design's geometric mark without its square, light enough for 18 px: a circle and an inverted triangle
+    // the geometric mark of Material Design without the square, light enough for 18 px: a circle and an inverted
+    // triangle
     static final Icon MATERIAL = Icon.ofPath("material", "Material",
             "M12 20.5a8.5 8.5 0 1 1 0-17 8.5 8.5 0 0 1 0 17zM12 20.5L4.64 7.75h14.72z");
 

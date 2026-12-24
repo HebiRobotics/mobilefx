@@ -1,5 +1,5 @@
-// Android host side of mobilefx-platform, linked into the image's library. Dalvik loads that library
-// (MobileHost.start), so the plain JNI_OnLoad and the Java_* functions here get Dalvik's VM.
+// Android host side of mobilefx-platform, linked into the library of the image. Dalvik loads that library
+// (MobileHost.start), so the plain JNI_OnLoad and the Java_* functions here get the VM of Dalvik.
 
 #include <jni.h>
 #include <pthread.h>
@@ -12,12 +12,12 @@
 #include <android/log.h>
 #include "mobile_platform_isolate.h"
 
-// ELF's counterpart to a framework auto-link: lld adds -llog to the image's link
+// The ELF counterpart to auto-linked frameworks: lld adds -llog to the link of the image
 #pragma comment(lib, "log")
 
 #define LOG_TAG "mobile-platform"
 
-// Entry points of the image, declared here since the image's header is generated after this file compiles
+// Entry points of the image, declared here since the image header is generated after this file compiles
 void mobile_platform_app_state(void *thread, int state);
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 void mobile_platform_back(void *thread);
@@ -284,8 +284,8 @@ void mobile_platform_open_app_settings(void) {
     mobile_platform_detach_dalvik(env, attached);
 }
 
-// Called by MobilePlatform.getDateTimePattern. Returns none, since Android's controls format with
-// CLDR's skeletons, which the image's JDK has as well
+// Called by MobilePlatform.getDateTimePattern. Returns none, since the controls on Android format with
+// the CLDR skeletons, and the JDK in the image has them as well
 int mobile_platform_date_time_pattern(int dateStyle, int timeStyle, char *chars, int capacity) {
     return 0;
 }
@@ -306,7 +306,8 @@ void mobile_platform_launch_url(char *url) {
     mobile_platform_detach_dalvik(env, attached);
 }
 
-// Calls a static void method of MobileHost from a thread of the image, with or without the one boolean or int
+// Calls a static void method of MobileHost from a thread of the image. The method has no parameter, or one boolean or
+// int.
 static void callHost(const char *method, const char *signature, jint argument) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
@@ -351,8 +352,9 @@ jobject mobile_platform_activity(void) {
     return activity;
 }
 
-// A thread of the image stays attached until it ends, since each attach costs ART a java.lang.Thread (the FX thread
-// sent every keystroke through one). ART aborts on a thread that ends attached, so the key's destructor detaches it
+// A thread of the image stays attached until it ends, since each attach costs ART a java.lang.Thread, and the FX thread
+// would need one for every keystroke. ART aborts if a thread ends while it is attached, so the destructor of the key
+// detaches it.
 static pthread_key_t attachedThread;
 static pthread_once_t attachedThreadOnce = PTHREAD_ONCE_INIT;
 
@@ -425,8 +427,9 @@ JNIEnv *mobile_platform_find_dalvik(const char *className, jclass *cache, const 
 
 #define MAX_DALVIK_ARGS 16
 
-// The call of the three below, with the method's return type in returns: 'V', 'I', or 'Z'. The varargs are read by
-// the signature's parameters, a String as standard UTF-8. Nothing is called for more than MAX_DALVIK_ARGS parameters
+// Shared by the three mobile_platform_call_dalvik functions below. returns is the return type of the method: 'V', 'I',
+// or 'Z'. The signature tells how to read the varargs, and a String is standard UTF-8. A method with more than
+// MAX_DALVIK_ARGS parameters is not called.
 static jvalue callDalvik(char returns, const char *className, jclass *cache, const char *method, const char *signature,
         va_list args) {
     jvalue result = {0};

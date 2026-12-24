@@ -1,7 +1,9 @@
-/* The Chat demo (ChatPage): iOS Messages' bubbles, a capsule of 18 px whose run ends in a tail, gray on systemGray5 and
-   white on the accent, the time above the conversation and the receipt under the last own message; on Android Google
-   Messages' and Signal's, 20 px with the corners towards the run at 4 px, the time and ticks inside a run's last
-   bubble. After MatrixFX's timeline (matrixfx.css). */
+/* The Chat demo (ChatPage), modeled after the timeline of MatrixFX (matrixfx.css).
+   iOS: looks like Messages. The bubbles are capsules of 18 px with a tail at the end of a run. They are systemGray5 for
+   Support, and the accent color with white text for sent messages. The time is above the conversation, and the receipt
+   is below the last sent message.
+   Android: looks like Google Messages and Signal. The bubbles have corners of 20 px, and of 4 px towards the run. The
+   time and the ticks are inside the last bubble of a run. */
 .chat {
   -fx-background-color: -color-surface;
   -fx-border-color: -color-outline-variant transparent transparent transparent;
@@ -102,7 +104,7 @@
   -fx-border-color: -color-on-surface-variant;
 }
 
-/* iOS: a tail at the end of a run, the receipt under the last own message */
+/* iOS: a tail at the end of a run, and the receipt below the last sent message */
 .root:ios .chat-message:run-end .tail {
   visibility: visible;
   -fx-min-width: 15px;
@@ -115,7 +117,7 @@
   -fx-background-color: -color-surface-container-high;
 }
 
-/* mirrored in the path, a mirroring scale would keep the shape from its image cache */
+/* mirrored in the path, because a mirroring scale would keep the shape from being cached as an image */
 .root:ios .chat-message:run-end:own .tail {
   -fx-shape: "M0 0H10C10 8 11.5 13.5 15 17C11 17.4 8 16.5 6 15C4.5 16.3 2.5 17 0 17Z";
   -fx-background-color: -color-primary;
@@ -131,7 +133,7 @@
   -fx-padding: 2px 2px 0 0;
 }
 
-/* Android: the corners towards the run, the time and the ticks inside a run's last bubble */
+/* Android: smaller corners towards the run, and the time and the ticks inside the last bubble of a run */
 .root:android .chat-message {
   -fx-padding: 8px 12px 0 12px;
 }
@@ -147,7 +149,8 @@
   -fx-padding: 10px 14px 9px 14px;
 }
 
-/* the corners of 4 px as a second layer that stays clear of the ones of 20 px, as a fill of unequal radii is a path */
+/* The corners of 4 px are a second layer that does not cover the corners of 20 px, because a fill with different radii
+   is drawn as a path. */
 .root:android .chat-message:grouped-above .chat-bubble,
 .root:android .chat-message:grouped-below .chat-bubble {
   -fx-background-color: -chat-bubble-color, -chat-bubble-color;
@@ -219,8 +222,8 @@
   -fx-border-color: -color-primary;
 }
 
-/* The composer: iOS's add button in a circle beside a bordered capsule with the send button in it, Android's pill with
-   add, emoji and camera inside and the round send button beside it */
+/* The composer. iOS has a round add button beside a bordered capsule with the send button in it. Android has a pill
+   with add, emoji, and camera inside, and the round send button beside it. */
 .chat-composer {
   -fx-background-color: -color-surface;
   -fx-alignment: bottom-center;
@@ -267,12 +270,12 @@
   visibility: hidden;
 }
 
-/* the gallery only while there is no text, as Google Messages */
+/* the camera only shows while there is no text, like the gallery in Google Messages */
 .root:android .chat-composer:empty .chat-field > .camera {
   visibility: visible;
 }
 
-/* centered on the field's line */
+/* centered on the line of the field */
 .root:ios .chat-composer > .add {
   -fx-translate-y: -2px;
   -fx-background-color: -color-surface-container-high;
@@ -286,7 +289,7 @@
   -fx-min-height: 40px;
 }
 
-/* with text a filled capsule 6 pt inside the field's corner, as Messages */
+/* with text: a filled capsule 6 pt inside the corner of the field, like in Messages */
 .root:ios .chat-field > .inside {
   -fx-min-width: 38px;
   -fx-min-height: 28px;
@@ -306,7 +309,7 @@
   -fx-border-width: 2.2;
 }
 
-/* while empty the waveform's bars alone, the button as wide as they are */
+/* while empty: only the bars of the waveform, with a button that is as wide as the bars */
 .root:ios .chat-composer:empty .chat-field > .inside {
   -fx-min-width: 18px;
   -fx-max-width: 18px;
@@ -341,7 +344,7 @@
   -fx-min-height: 56px;
 }
 
-/* the theme's padding of an Android text area is the scroll pane's, where the scrolled text clips */
+/* the theme sets the padding of an Android text area on the scroll pane, where the scrolled text is clipped */
 .root:android .chat-field > .text-area > .scroll-pane {
   -fx-padding: 10px 0 10px 0;
 }
@@ -350,7 +353,7 @@
   -fx-padding: 0 4px 0 4px;
 }
 
-/* as tall as the pill's line, filled with text and tonal with the waveform while empty */
+/* as tall as the pill with one line, filled with text, and tonal with the waveform while empty */
 .root:android .chat-composer > .send {
   -fx-min-width: 56px;
   -fx-min-height: 56px;

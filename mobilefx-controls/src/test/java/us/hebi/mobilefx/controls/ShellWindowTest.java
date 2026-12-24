@@ -16,8 +16,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The current page hides when its shell's scene leaves the window and shows again when a window takes the scene back,
- * once each, also around navigation in between. Hiding the stage sends nothing.
+ * The current page hides when the scene of the shell leaves the window, and shows again when a window takes the scene
+ * back. Each happens only once, also with navigation in between. Hiding the stage sends nothing.
  *
  * @author Florian Enner
  * @since 28 Nov 2026
@@ -29,7 +29,7 @@ public class ShellWindowTest {
         FxTestToolkit.ensureStarted();
     }
 
-    // e.g. FxTestToolkit.showScene, which kept every page that listened from onShow to onHide
+    // e.g. FxTestToolkit.showScene. Without onHide, every page that adds a listener in onShow would stay in memory.
     @FxTest
     public void sceneSwapHidesAndTheReturnShows() throws Exception {
         var calls = new ArrayList<String>();
@@ -72,7 +72,7 @@ public class ShellWindowTest {
         assertEquals(List.of("hide Current", "removed Current", "show Root"), calls, "balanced after the return");
     }
 
-    // e.g. a shell in a full screen cover that closes, which only sent onRemoved
+    // e.g. a shell in a full screen cover that closes, which has to get onHide before onRemoved
     @FxTest
     public void shellLeavingItsSceneHidesBeforeRemoved() throws Exception {
         var calls = new ArrayList<String>();
@@ -85,7 +85,7 @@ public class ShellWindowTest {
         assertEquals(List.of("show Root"), calls, "shown again on the new window");
     }
 
-    // a shell built into its scene before the stage, as an app's first
+    // a shell that is in its scene before the stage exists, like the first one of an app
     @FxTest
     public void firstWindowSendsNoSecondShow() throws Exception {
         var calls = new ArrayList<String>();
@@ -109,8 +109,8 @@ public class ShellWindowTest {
         assertEquals(List.of(), calls);
     }
 
-    // a scene that never had a window keeps its styles, so the push styles the page in that scene, e.g. the outline and
-    // prompt an outlined field's skin adds
+    // A scene that never had a window keeps its styles, so a push styles the page in that scene. This includes nodes
+    // that a skin adds, e.g. the outline and the prompt of an outlined field.
     @FxTest
     public void pagePushedInASceneWithoutWindowIsStyledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {

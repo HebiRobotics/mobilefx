@@ -44,8 +44,9 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A BottomSheet on iOS as UIKit's form or page sheet in an iPad's window: its frame per window size and detents, a showing
- * sheet whose window changes, the keyboard, and the drag that dismisses a centered one
+ * A BottomSheet that shows as a form or page sheet in the window of an iPad, like in UIKit. The tests cover the frame for
+ * each window size and detents, a window that changes while the sheet shows, the keyboard, the drag that dismisses a
+ * centered sheet, and the corners and scroll bars.
  *
  * @author Florian Enner
  * @since 23 Dec 2026
@@ -75,7 +76,7 @@ public class SheetFormTest {
         });
     }
 
-    // in portrait and in a small window as wide as the window, but for a sheet as tall as its content
+    // as wide as the window in portrait and in a small window, except for a sheet that is as tall as its content
     @FxTest
     public void pagePerWindowSize() {
         FxTestToolkit.runAndWait(() -> {
@@ -152,7 +153,7 @@ public class SheetFormTest {
         });
     }
 
-    // another form with the same content, and back
+    // the sheet changes to another form with the same content, and back
     @FxTest
     public void followsTheWindow() {
         for (var detents : new Detent[][]{{Detent.CONTENT}, {Detent.LARGE}, {Detent.MEDIUM, Detent.LARGE}}) {
@@ -180,7 +181,7 @@ public class SheetFormTest {
         }
     }
 
-    // up until its bottom clears the keyboard or its top is at 42, where the rest scrolls
+    // The card moves up until the bottom clears the keyboard or the top is at 42. The rest of the content scrolls.
     @FxTest
     public void centeredCardAboveTheKeyboard() {
         FxTestToolkit.runAndWait(() -> {
@@ -209,7 +210,8 @@ public class SheetFormTest {
         });
     }
 
-    // let go at rest, past half of the way off the screen (measured on the iPad: 364 returns, 387.5 dismisses)
+    // Released at rest. The sheet closes after more than half of the way off the screen (measured on the iPad: 364 returns,
+    // 387.5 dismisses).
     @FxTest
     public void slowDragOfACenteredCard() {
         FxTestToolkit.runAndWait(() -> {
@@ -243,7 +245,7 @@ public class SheetFormTest {
         });
     }
 
-    // UIKit's sheet scrolls its content under them, Compose's below its handle
+    // in UIKit the content scrolls behind the handle, and in Compose it ends below the handle
     @FxTest
     public void cornersAndHandleStayWhileTheContentScrolls() {
         FxTestToolkit.runAndWait(() -> {
@@ -267,7 +269,7 @@ public class SheetFormTest {
         });
     }
 
-    // only the content goes past its end, on iOS with the finger and on Android stretched
+    // Only the content goes past the end. It follows the finger on iOS, and stretches on Android.
     @FxTest
     public void staysInPlaceWhileTheContentIsPulledPastItsEnd() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -300,7 +302,7 @@ public class SheetFormTest {
         }
     }
 
-    // each time in another scroll pane
+    // each show uses another scroll pane
     @FxTest
     public void showsItsHandleAndFooterAgain() {
         FxTestToolkit.runAndWait(() -> {
@@ -342,8 +344,8 @@ public class SheetFormTest {
         return Stream.of(".surface", ".grab", ".footer", ".footer .button").map(part -> Nodes.getSceneBounds(scroll.lookup(part))).toList();
     }
 
-    // A plain row has no color of its own there, which covered the corners and was black in ios dark. One in a SwipeRow
-    // hides its actions.
+    // A plain row has no color in a sheet. The color of a page covered the corners and was black in ios dark. A row in a
+    // SwipeRow has a color that hides the actions.
     @FxTest
     public void plainRowsShowTheSheet() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -362,7 +364,7 @@ public class SheetFormTest {
         }
     }
 
-    // and an empty state. A lifted row hides those under it.
+    // The same for the rows of a ListView and for an EmptyState. A lifted row hides the rows under it.
     @FxTest
     public void listViewAndEmptyStateShowTheSheet() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -389,7 +391,7 @@ public class SheetFormTest {
         }
     }
 
-    // at the bottom of a card and at the top, also while the color fades out
+    // at the top of a sheet and at the bottom of a card, also while the color fades out
     @FxTest
     public void pressedRowStaysInsideTheCorners() throws Exception {
         checkPress(MobileOs.IOS, 393, 852, true);
@@ -412,13 +414,13 @@ public class SheetFormTest {
             new BottomSheet().add(rows).setDetents(Detent.MEDIUM, Detent.LARGE).show(shell);
             FxTestToolkit.waitForIdle(scene);
             scroll(shell).setVvalue(0.5);
-            // the snapshots would show an old picture of it
+            // the snapshots would show an old picture from the cache
             scroll(shell).lookup(".viewport").setCache(false);
             MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
             FxTestToolkit.waitForIdle(scene);
 
             var card = card(shell);
-            // outside of the corner, and in the row, on Android beside the strip behind the handle
+            // One point outside of the corner and one in the row. On Android it is beside the strip behind the handle.
             double y = bottom ? card.getMaxY() - 8 : card.getMinY() + 8;
             var corner = new Point2D(card.getMinX() + 3, y);
             var inside = new Point2D(card.getMinX() + (platform.isIos() ? 100 : 14), y);
@@ -444,7 +446,8 @@ public class SheetFormTest {
         return Stream.of(points).map(point -> pixels.getColor((int) point.getX(), (int) point.getY())).toList();
     }
 
-    // and a TreeView and a TableView with its column header, without their frame. A selected row looks as on a page.
+    // The same for a TreeView and for a TableView with its column header, both without a frame. A selected row looks the
+    // same as on a page.
     @FxTest
     public void treeAndTableShowTheSheet() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -518,7 +521,7 @@ public class SheetFormTest {
         }
     }
 
-    // through detents, a window that rotates or crosses 600 px, an app's own radius, and another theme
+    // after a change of the detent, a window that rotates or crosses 600 px, a custom radius of an app, and another theme
     @FxTest
     public void contentClipFollowsTheCorners() {
         FxTestToolkit.runAndWait(() -> {
@@ -559,7 +562,7 @@ public class SheetFormTest {
         });
     }
 
-    // a detent, a rotation, a new skin, and the sheet's end while its content is pulled past an end
+    // the detent, the rotation, or the skin changes, or the sheet closes, while the content is pulled past an end
     @FxTest
     public void contentClipReturnsAfterAPull() {
         FxTestToolkit.runAndWait(() -> {
@@ -625,7 +628,7 @@ public class SheetFormTest {
         return (Color) region.getBackground().getFills().getFirst().getFill();
     }
 
-    // the thumb at the top and at the end, on iOS 3 px wide and 3 px from the edge as in every pane
+    // The thumb at the top and at the end. On iOS it is 3 px wide and 3 px from the edge, same as in every pane.
     @FxTest
     public void scrollBarStaysInsideTheCorners() {
         FxTestToolkit.runAndWait(() -> {
@@ -639,8 +642,8 @@ public class SheetFormTest {
         });
     }
 
-    // UIKit's on an iPhone, at large() above the display's round corner, which only one with a home indicator has. The
-    // others are not measured and end at their round corners
+    // The scroll bar of UIKit on an iPhone. At large() it ends above the round corner of the display, which only an iPhone
+    // with a home indicator has. The other sheets are not measured, and their bars end at the round corners.
     @FxTest
     public void scrollBarEndsAsInUIKit() {
         FxTestToolkit.runAndWait(() -> {
@@ -686,7 +689,7 @@ public class SheetFormTest {
         checkBarEnds(shell, top, bottom, name);
     }
 
-    // [px] from the sheet's ends to the thumb's, on whole pixels
+    // [px] the distances from the ends of the sheet to the ends of the thumb, on whole pixels
     private static void checkBarEnds(Shell shell, double top, double bottom, String name) {
         var scroll = scroll(shell);
         var card = Nodes.getSceneBounds(scroll.lookup(".surface"));
@@ -699,7 +702,7 @@ public class SheetFormTest {
         assertEquals(Math.rint(bottom), card.getMaxY() - Nodes.getSceneBounds(thumb).getMaxY(), 0.01, name + " bottom");
     }
 
-    // the list of a sheet, which ends above the sheet's bottom padding, and a popover's content
+    // a list in a sheet, which ends above the bottom padding of the sheet, and the content of a popover
     @FxTest
     public void scrollBarOfAListAndAPopoverStaysInsideTheCorners() {
         FxTestToolkit.runAndWait(() -> {
@@ -759,7 +762,7 @@ public class SheetFormTest {
         }
     }
 
-    // [px] from the end of a side to the round corner, this far inside the side
+    // [px] the distance from the end of a side to the edge of the round corner, at the given distance inside of the side
     private static double cornerEdge(double radius, double inside) {
         return radius <= inside ? 0 : radius - Math.sqrt(radius * radius - (radius - inside) * (radius - inside));
     }
@@ -779,7 +782,7 @@ public class SheetFormTest {
             waitForIdleAndLayOut(shell);
             var grab = (Region) scroll(shell).lookup(".grab");
             assertNotEquals(Color.TRANSPARENT, grab.getBackground().getFills().getFirst().getFill());
-            // styled in the pulse after the one that laid out the new size
+            // the styles change one pulse after the layout of the new size
             resize(shell, 852, 393);
             waitForIdleAndLayOut(shell);
             assertEquals(0, cornerRadius(shell));
@@ -790,7 +793,7 @@ public class SheetFormTest {
         });
     }
 
-    // also the status bar's strip and what shows beside the keyboard's round corners
+    // also the area of the status bar, and what shows beside the round corners of the keyboard
     @FxTest
     public void scrimCoversTheWindowWithTheKeyboard() {
         FxTestToolkit.runAndWait(() -> {
@@ -805,7 +808,7 @@ public class SheetFormTest {
         });
     }
 
-    // UIKit's, with the content where it is without one. Compose's is 32 wide.
+    // the grabber of UIKit does not move the content, and the handle of Compose is 32 wide
     @FxTest
     public void grabberAsInUIKit() {
         FxTestToolkit.runAndWait(() -> {
@@ -829,7 +832,7 @@ public class SheetFormTest {
         });
     }
 
-    // UIKit's, 32 all around but for the page sheet as wide as the window
+    // 32 at all corners like in UIKit, except for a page sheet that is as wide as the window
     @FxTest
     public void cornersAsInUIKit() {
         FxTestToolkit.runAndWait(() -> {
@@ -876,15 +879,15 @@ public class SheetFormTest {
         assertEquals(form == CENTERED, states.contains(PseudoClass.getPseudoClass("centered")), name + " centered");
     }
 
-    // within the rounding to pixels and of the medium height
+    // the tolerance covers the rounding to pixels and of the medium height
     private static void assertFrame(double[] frame, Bounds card, String name) {
         assertArrayEquals(frame, new double[]{card.getMinX(), card.getMinY(), card.getWidth(), card.getHeight()}, 0.8, name + " " + card);
     }
 
-    // with content that makes it this high in all
+    // with content that gives the whole sheet this height
     private static BottomSheet sheet(double height, Detent... detents) {
         var cell = new Region() {
-            // measured again where the sheet's padding changed
+            // measured again if the padding of the sheet changed
             @Override
             public Orientation getContentBias() {
                 return Orientation.HORIZONTAL;
@@ -911,7 +914,7 @@ public class SheetFormTest {
         var scene = new Scene(new MobileRoot(shell), width, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
-        // a phone's landscape has no status bar
+        // a phone in landscape has no status bar
         shell.safeAreaProperty().set(new Insets(height < 480 ? 0 : 24, 0, 20, 0));
         FxTestToolkit.runLayoutPulse(scene);
         return shell;

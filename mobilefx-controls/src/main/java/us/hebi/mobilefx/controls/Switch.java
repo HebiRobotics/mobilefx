@@ -6,8 +6,10 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Switch as UISwitch and Material 3's switch: the on/off state of a setting. It is a ToggleButton drawn as a switch by
- * the themes ({@link SwitchSkin}). Any ToggleButton with the style class "switch" looks the same.
+ * A switch that turns a setting on or off. It is a ToggleButton that the themes draw as a switch ({@link SwitchSkin}),
+ * so any other ToggleButton with the style class "switch" looks the same.
+ * <p>
+ * Similar to UISwitch in UIKit and Switch in Compose.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -20,7 +22,8 @@ public class Switch extends ToggleButton {
     }
 
     /**
-     * While selectedProperty is bound, fires only the action, as Compose's Switch(checked, onCheckedChange)
+     * Toggles the switch and fires the action. If {@code selectedProperty} is bound, it only fires the action, similar
+     * to Switch(checked, onCheckedChange) in Compose.
      */
     @Override
     public void fire() {

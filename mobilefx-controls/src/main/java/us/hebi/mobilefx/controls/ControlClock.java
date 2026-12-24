@@ -10,9 +10,12 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The time of the controls' own timers, Delay and the caret's blink. It is System.nanoTime with one timer thread, or
- * the stepped time of a test, which runs the timers only when it steps past them, as Compose's MainTestClock. Public
- * for an app's tests, such as a harness on a fixed pulse. FX thread only, apart from the timer thread.
+ * The clock of the controls. It provides the current time and runs delayed actions, such as the blinking of the caret.
+ * By default this is System.nanoTime with a single timer thread. Tests can switch to a manual time, which only runs the
+ * timers when {@link #advance} moves past them.
+ * <p>
+ * The class is public so that the tests of an app can use it, e.g., a test harness with a fixed frame rate. It may only
+ * be used on the FX thread. Similar to MainTestClock in Compose.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -28,13 +31,13 @@ public final class ControlClock {
          */
         SYSTEM,
         /**
-         * A test's time, which stands still until {@link #advance}
+         * A manual time for tests, which stands still until {@link #advance}
          */
         MANUAL
     }
 
     /**
-     * The controls' time now, System.nanoTime's or the stepped one
+     * The current time in nanoseconds, from System.nanoTime or from the manual time of a test
      */
     public static long nanos() {
         return stepped ? steppedNanos : System.nanoTime();
@@ -54,8 +57,8 @@ public final class ControlClock {
     }
 
     /**
-     * Switches to a test's time from now on, which stands still until {@link #advance}, or back to the system's. Each
-     * call drops the waiting timers, also one with the same mode.
+     * Switches to a manual time that stands still until {@link #advance}, or back to the time of the system. Every call
+     * drops the timers that wait for the manual time, even if the mode stays the same.
      */
     public static void setMode(Mode mode) {
         stepped = mode == Mode.MANUAL;
@@ -64,7 +67,8 @@ public final class ControlClock {
     }
 
     /**
-     * Moves the stepped time forward and runs the timers it passes, in their order, each at its own time
+     * Moves the manual time forward and runs the timers that become due. They run in order, and each one sees the time
+     * at which it was due.
      */
     public static void advance(long nanos) {
         long end = steppedNanos + nanos;

@@ -19,8 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static us.hebi.mobilefx.sampler.SamplerExportTest.*;
 
 /**
- * The export at the start waits on a phone until the window fills the screen. Its own class, so the second test JVM
- * can run it beside the other export tests
+ * On a phone, the export at the start waits until the window fills the screen. The class is separate, so a second test
+ * JVM can run it beside the other export tests.
  *
  * @author Florian Enner
  * @since 11 Dec 2026
@@ -57,7 +57,7 @@ public class SamplerAutoExportWindowTest {
             FxTestToolkit.runAndWait(() -> {
                 var scene = root.getScene();
                 SamplerExport.screen = () -> new Rectangle2D(0, 0, scene.getWidth(), scene.getHeight());
-                // the navigation bar's inset after the start, as on an S20
+                // the inset of the navigation bar comes after the start, as on an S20
                 scene.addPostLayoutPulseListener(new Runnable() {
                     @Override
                     public void run() {

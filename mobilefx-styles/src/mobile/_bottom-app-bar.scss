@@ -1,14 +1,15 @@
-// BottomAppBar: Material 3's flexible bottom app bar on Android, 64 dp on the surface container with the actions
-// spaced between its ends, which Shell pads for the safe area. UIKit's toolbar on iOS, since
-// iOS 27 an item on a disc of its own with no bar behind them, which float over the home indicator where
-// the row's padding puts them. The row ("items") carries the height. The color is -color-bottom-app-bar-bg.
+// BottomAppBar. On Android it is the flexible bottom app bar of Material 3, 64 dp on the surface container with the
+// actions spaced between the ends. Shell adds the padding for the safe area. On iOS it is the toolbar of UIKit. Since
+// iOS 27 each item is on a separate disc, and there is no bar behind the discs. They float over the home indicator, and
+// the padding of the row sets how far. The row ("items") sets the height. The color is -color-bottom-app-bar-bg.
 $height: 64px !default;
 $padding: 0 16px !default;
 $spacing: 0 !default;
-// the icons' color where it is not the icon buttons' own
+// the color of the icons, null for the default color of the icon buttons
 $item-color: null !default;
 $border-width: 0 !default;
-// the disc of an item where each has its own in place of the bar's surface, and its outline
+// The size of the disc behind each item and the width of the outline around it. Null for a bar with a surface and no
+// discs.
 $item-size: null !default;
 $item-outline-width: 0 !default;
 
@@ -26,7 +27,8 @@ $item-outline-width: 0 !default;
   }
 }
 
-// a class and a type, below the variants' two classes, so that a filled or tonal icon button keeps its own
+// The selector has only a class and a type, so the variants with two classes win. A filled or tonal icon button keeps
+// its color.
 @if $item-color {
   .bottom-app-bar IconButton {
     -color-icon-button-fg: $item-color;
@@ -35,10 +37,11 @@ $item-outline-width: 0 !default;
 
 @if $item-size {
   .bottom-app-bar {
-    // None at all, a transparent one would still take the touches between the discs. Sass drops a plain null.
+    // No background at all, because a transparent one would still take the touches between the discs. The interpolation
+    // is needed because Sass drops a plain null.
     -fx-background-color: #{"null"};
 
-    // the outline, the disc and a press over it
+    // the outline, the disc, and a press over it
     > .items > .icon-button {
       -fx-min-width: $item-size;
       -fx-min-height: $item-size;

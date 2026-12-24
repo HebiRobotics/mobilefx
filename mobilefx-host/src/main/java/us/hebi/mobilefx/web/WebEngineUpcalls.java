@@ -14,7 +14,8 @@ import org.graalvm.nativeimage.c.type.VoidPointer;
 import org.graalvm.nativeimage.c.type.WordPointer;
 
 /**
- * Function pointers to WebEngine's upcalls for mobilefx_web_create, so only an image that creates a web view has them
+ * Function pointers to the upcalls of WebEngine for mobilefx_web_create. They are in a separate class, so only an image
+ * that creates a web view includes them.
  *
  * @author Florian Enner
  * @since 30 Nov 2026
@@ -23,7 +24,7 @@ import org.graalvm.nativeimage.c.type.WordPointer;
 final class WebEngineUpcalls {
 
     static int create(ObjectHandle handle) {
-        // in the order of the upcalls in WebEngine and of EngineUpcalls in the natives
+        // in the same order as the upcalls in WebEngine and EngineUpcalls in the native code
         WordPointer table = StackValue.get(20, WordPointer.class);
         table.write(0, LOAD_STARTED.getFunctionPointer());
         table.write(1, PROGRESS.getFunctionPointer());

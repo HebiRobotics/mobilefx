@@ -10,10 +10,10 @@ import javafx.scene.layout.Region;
 import javafx.stage.WindowEvent;
 
 /**
- * A long-press tooltip on the tooltip layer of a {@link MobileRoot} instead of in its window. It shows the stock
- * Tooltip's text and graphic in a label with its style classes. The label is centered above its node, otherwise
- * below it, inside the root, where {@link TooltipPress} puts the window. The Tooltip still fires its showing, shown,
- * hiding, and hidden events as from its window, but its isShowing() stays false.
+ * Shows a tooltip on the tooltip layer of a {@link MobileRoot} instead of in a window. {@link TooltipPress} opens and
+ * closes it for a long press. The label has the text, the graphic, and the style classes of the stock Tooltip. It is
+ * centered above the node, or below it if there is not enough room, and always stays inside the root. The Tooltip still
+ * fires the showing, shown, hiding, and hidden events of a window, but isShowing() stays false.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -21,13 +21,13 @@ import javafx.stage.WindowEvent;
 final class SceneTooltip extends Region implements BackClosable {
 
     /**
-     * @param onClose hides it for back
+     * @param onClose called by back to hide the tooltip
      */
     SceneTooltip(Tooltip tooltip, Node owner, Runnable onClose) {
         this.tooltip = tooltip;
         this.owner = owner;
         this.onClose = onClose;
-        // as large as the root, so it takes no tap, as its window does not
+        // as large as the root, so it must not take any taps
         setMouseTransparent(true);
         label.setAccessibleRole(AccessibleRole.TOOLTIP);
         getChildren().add(label);
@@ -35,7 +35,8 @@ final class SceneTooltip extends Region implements BackClosable {
 
     void show(MobileRoot root) {
         Event.fireEvent(tooltip, new WindowEvent(tooltip, WindowEvent.WINDOW_SHOWING));
-        // as the label of its window (TooltipSkin), except for the font, which CSS sets on the label itself here
+        // the same as for the label in the stock window (TooltipSkin), except for the font, which CSS sets on this
+        // label
         label.getStyleClass().setAll(tooltip.getStyleClass());
         label.getStyleClass().add(TextRole.FOOTNOTE.getStyleClass());
         label.setStyle(tooltip.getStyle());
@@ -90,7 +91,7 @@ final class SceneTooltip extends Region implements BackClosable {
         // above only if the label stays out of the status bar, otherwise below
         var safe = Shell.findSafeArea(owner);
         double y = above >= (safe == null ? 0 : safe.getTop()) ? above : bounds.getMaxY() + TooltipPress.GAP;
-        // inside the root, as the window stays on the screen
+        // inside the root, like the stock window stays on the screen
         x = Math.max(0, Math.min(x, getWidth() - width));
         y = Math.max(0, Math.min(y, getHeight() - height));
         label.resizeRelocate(snapPositionX(x), snapPositionY(y), width, height);

@@ -8,8 +8,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Glyph codes of AndroidFallbackFont for the glyphs a shaper placed in one of Android's fonts, one per font, glyph id
- * and whether it is drawn in color. They follow the code points, so both share the slot's 24 bits.
+ * Glyph codes in AndroidFallbackFont for the glyphs that a shaper placed in one of the Android fonts. Each combination
+ * of font, glyph id, and color has one code. The codes start after the last code point, so both share the 24 bits of
+ * the slot.
  *
  * @author Florian Enner
  * @since 25 Oct 2026

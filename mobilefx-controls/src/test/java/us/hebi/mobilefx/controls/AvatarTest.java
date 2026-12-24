@@ -24,9 +24,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Initials from a name or a short text of the app's own that fits the circle, a picture cut to a circle in their
- * place, the theme's sizes, a tone by the name when asked
- * for, the name for a screen reader, and a group that overlaps its avatars and counts the rest
+ * Avatar: initials from a name or a short text set by the app, a picture instead of the initials, the sizes of the
+ * theme, a color by name, the text for screen readers, and a group that overlaps its avatars and counts the rest
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -75,7 +74,7 @@ public class AvatarTest {
         }
     }
 
-    // an app's model of a device ("X8", "T25") under the module's name
+    // an app can show the model of a device ("X8", "T25") in place of the initials of the module name
     @FxTest
     public void appTextFitsTheCircle() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {

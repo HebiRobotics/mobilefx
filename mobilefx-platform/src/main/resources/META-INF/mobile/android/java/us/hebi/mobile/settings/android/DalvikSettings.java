@@ -7,10 +7,9 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * The SharedPreferences calls of MobileSettings, called by the image through JNI (mobile_settings.c)
- * from any thread. The file is the app's default one, which PreferenceManager would open. A put
- * applies at once and writes to disk in the background. Android has no double, so a double is kept
- * as its decimal text.
+ * The SharedPreferences calls of MobileSettings. The image calls them through JNI (mobile_settings.c) from any thread.
+ * The file is the default one of the app, which PreferenceManager would open as well. A put applies immediately and is
+ * written to disk in the background. Android has no type for doubles, so a double is stored as decimal text.
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -78,7 +77,7 @@ public final class DalvikSettings {
         getPreferences(context).edit().clear().apply();
     }
 
-    // commit waits for the applies before it, which share its writer thread
+    // commit also waits for earlier applies, since both use the same writer thread
     static void flush(Context context) {
         getPreferences(context).edit().commit();
     }

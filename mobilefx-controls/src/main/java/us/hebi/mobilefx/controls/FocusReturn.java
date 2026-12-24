@@ -3,14 +3,15 @@ package us.hebi.mobilefx.controls;
 import javafx.scene.Node;
 
 /**
- * The scene's focus owner when an overlay showed. It gets the focus back through MobileRoot.returnFocus
+ * Remembers the focus owner of the scene from before an overlay was shown. The focus returns to it through
+ * MobileRoot.returnFocus when the overlay closes.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
  */
 final class FocusReturn {
 
-    // the node of an overlay that this one replaces, else the scene's focus owner
+    // the node of the overlay that this one replaces, otherwise the focus owner of the scene
     void capture(MobileRoot.LayerRegion host, Node previousOrNull) {
         before = previousOrNull != null ? previousOrNull : MobileRoot.rememberFocusOwner(host);
     }
@@ -22,7 +23,7 @@ final class FocusReturn {
         return node;
     }
 
-    // gives the node to an overlay above that leaves after this one, also when the node is null
+    // passes the node to an overlay above that closes later than this one, even if the node is null
     void handOver(FocusReturn to) {
         to.before = getAndClear();
     }

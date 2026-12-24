@@ -39,17 +39,14 @@ import java.util.TreeMap;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The on-screen keyboard on a root's system overlay: the rows of each text layout and pad on both platforms, the pages
- * its keys switch to and a new layout's or owner node's first page, nothing and no height for no keys, a letter typed in the shift's
- * case that takes an unlocked shift off, a double tap on shift that locks it, CHARACTERS caps locked, delete and return to their callbacks, the held delete repeated, a key typed at the next finger's touch, capitals while a finger holds the shift, the touches between the keys kept from the
- * app and the ones above it let through, no layout asked for by its own, the measured heights in portrait and
- * landscape, the held key drawn again in a layer above the keys with the callout above it, the iPhone pad's delete
- * held without a fill, the page keys switched at the touch and clicking the keyboard, Gboard's keys cached, the iPhone's return key icons, its
- * accessory over the keys, the letters and currency of the locale, the globe through several, iOS German's key
- * widths, the iPhone's French, Spanish and emoji key with several languages and Gboard's Türkçe-Q, a held letter's
- * long-press list and the iPhone's English ones, Gboard's after its measured hold and growing in; on
- * an iPad the pads in a popover at the owner node, below or above it, that takes no room, grows in, squares the corner
- * under its arrow in the frame it moves, and calls onDone for a tap outside it
+ * The keyboard drawn by JavaFX on the system overlay of a root. The tests cover the iPhone, the iPad, and Gboard:
+ * <ul>
+ * <li>the rows, pages, and sizes of the text layouts and number pads</li>
+ * <li>the letters, key widths, and currencies of the languages, and the globe key that switches between them</li>
+ * <li>typing with shift, delete, and return, also with several fingers</li>
+ * <li>the pressed key with the callout, and the long-press lists of letters</li>
+ * <li>the popover that contains the number pads on an iPad</li>
+ * </ul>
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -95,7 +92,8 @@ public class OnScreenKeyboardTest {
         assertEquals(5, rows(android).size());
     }
 
-    // LatinIME's families on Gboard, iOS German's dedicated umlauts, the locale's letters as it changes
+    // Gboard uses the layouts of LatinIME for each language, and the German layout on iOS has separate keys for the
+    // umlauts. The letters change together with the locale.
     @FxTest
     public void showsTheLettersOfTheLocale() {
         var android = keyboard(MobileOs.ANDROID, 360, 800);
@@ -158,8 +156,8 @@ public class OnScreenKeyboardTest {
         assertEquals(List.of("ö"), typed);
     }
 
-    // [pt] German's 29.0 pt letters in rows as wide as the first, English's 32.7, shift
-    // 44 with 26 to Y
+    // [pt] The German letters are 29.0 wide, and the English ones are 32.7 wide. The first two German rows have the
+    // same width. The shift key is 44 wide and has a gap of 26 to the Y key.
     @FxTest
     public void givesTheIPhonesGermanLettersTheMeasuredWidths() {
         var ios = keyboard(MobileOs.IOS, 393, 852);
@@ -177,8 +175,9 @@ public class OnScreenKeyboardTest {
         assertEquals(44, key(ios, "delete").getWidth(), 1);
     }
 
-    // [pt] French AZERTY and Spanish ñ on the iPhone: 32.7 pt letters, shift and delete 44, the French row 3
-    // between them centered without an apostrophe, "FR" and "ES" on space, the euro on the numbers and their lists
+    // [pt] French (AZERTY) and Spanish (with ñ) on the iPhone. The letters are 32.7 wide, and shift and delete are 44
+    // wide. The third French row has no apostrophe and is centered between shift and delete. The space key shows "FR"
+    // or "ES", and the number page has the euro.
     @FxTest
     public void showsTheIPhonesFrenchAndSpanish() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -230,8 +229,8 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // [dp] Türkçe-Q on Gboard: 25.0 letters, 26.0 on row 3 between shift and delete of 35.0; shifted the dotted
-    // İ for i and I for the dotless ı
+    // [dp] Türkçe-Q on Gboard. The letters are 25.0 wide, or 26.0 in row 3 between a shift and a delete key of 35.0.
+    // With shift, i turns into the dotted İ, and the dotless ı turns into I.
     @FxTest
     public void showsGboardsTurkishQ() {
         var android = keyboard(MobileOs.ANDROID, 360, 800);
@@ -259,7 +258,7 @@ public class OnScreenKeyboardTest {
                 .filter(label -> label.equals("ı") || label.equals("i")).toList());
     }
 
-    // € for $ on German's number pages
+    // the number pages for German have € in the place of $
     @FxTest
     public void showsTheEuroOnGermansNumbers() {
         var ios = keyboard(MobileOs.IOS, 393, 852);
@@ -280,7 +279,8 @@ public class OnScreenKeyboardTest {
         assertEquals(List.of("@", "#", "€", "_", "&", "-", "+", "(", ")", "/"), rows(android).get(1));
     }
 
-    // the ?123 pages: the euro in France, Spain and Austria, the dollar in Sweden and Switzerland, the lira in Turkey
+    // The ?123 page in Gboard has the euro for France, Spain, and Austria, the lira for Turkey, and the dollar for
+    // Sweden and Switzerland.
     @FxTest
     public void showsTheLocalesCurrencyOnTheNumbers() {
         var android = keyboard(MobileOs.ANDROID, 360, 800);
@@ -347,7 +347,8 @@ public class OnScreenKeyboardTest {
         assertEquals("q", rows(android).get(0).get(0));
     }
 
-    // Gboard's 1234 key on the ?123 page, its page of digits and operators across the same width, and ABC back
+    // The ?123 page in Gboard has a 1234 key. It opens a page with digits and operators that is just as wide, and the
+    // ABC key goes back to the letters.
     @FxTest
     public void showsGboardsNumberPadFromTheNumbers() {
         var android = keyboard(MobileOs.ANDROID, 360, 800);
@@ -362,7 +363,8 @@ public class OnScreenKeyboardTest {
         assertEquals("q", rows(android).get(0).get(0));
     }
 
-    // the 1234 page's rows 1 to 3 44.5 dp high at the letters' row tops, its bottom row the letters' height
+    // On the 1234 page, rows 1 to 3 are 44.5 dp high and start at the same height as the rows of letters. The bottom
+    // row is as high as a row of letters.
     @FxTest
     public void sizesTheRowsOfGboardsNumberPads() {
         var android = keyboard(MobileOs.ANDROID, 360, 800);
@@ -432,7 +434,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // iOS 27's letters in lower case until shifted
+    // the letters on iOS 27 are lower case until shift is on
     @FxTest
     public void showsTheIPhonesLettersInTheShiftsCase() {
         var ios = keyboard(MobileOs.IOS, 393, 852);
@@ -467,7 +469,8 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // the host's shift at each show, also after the user took it off
+    // The host sets shift again whenever the keyboard shows. For CHARACTERS this turns it on and locks it, even if the
+    // user turned it off before.
     @FxTest
     public void locksCharactersAtEachShow() {
         for (var platform : PLATFORMS) {
@@ -513,7 +516,7 @@ public class OnScreenKeyboardTest {
             var scene = keyboard.getScene();
             FxTestToolkit.runLayoutPulse(scene);
             var q = key(keyboard, "q").localToScene(key(keyboard, "q").getLayoutBounds());
-            // between the first row's first two keys, then above the keyboard
+            // taps between the first two keys, and then above the keyboard
             FakeTouch.tap(scene, q.getMaxX() + 1, q.getCenterY());
             assertEquals(List.of(), fired, platform.name());
             FakeTouch.tap(scene, 100, 100);
@@ -567,8 +570,8 @@ public class OnScreenKeyboardTest {
         assertEquals(328, phone.prefHeight(393), 0.5);
     }
 
-    // the iPad 11"'s number pad: a 267.5 x 243 pt card 13.5 below the arrow's tip at the field's text start, 75 x 50 pt
-    // keys
+    // The number pad on an iPad 11" is a card of 267.5 x 243 pt with keys of 75 x 50 pt. The card is 13.5 pt below the
+    // tip of the arrow, which points at the start of the text in the field.
     @FxTest
     public void showsTheIPadsPadsInAPopoverAtTheOwnerNode() {
         for (double[] size : new double[][]{{1210, 834}, {834, 1210}}) {
@@ -600,7 +603,7 @@ public class OnScreenKeyboardTest {
             assertEquals(card.getMinY() + 12.5, one.getMinY(), 0.5);
             assertFalse(keyboard.lookup(".accessory-done").isVisible(), "no Done strip");
 
-            // at the bottom it goes above the field, at the edge it keeps the margin
+            // The card is above a field at the bottom of the screen, and it keeps a margin to the side.
             field.relocate(0, size[1] - 60);
             FxTestToolkit.runLayoutPulse(keyboard.getScene());
             card = bounds(keyboard.lookup(".panel"));
@@ -644,8 +647,9 @@ public class OnScreenKeyboardTest {
         assertFalse(text.isPopoverShowing(), "the text keyboard docks");
     }
 
-    // without its owner node it shrinks into the arrow's tip while it fades, in 0.2 s, its keys typing nothing
-    // and a tap beside it calling no onDone meanwhile; then it is no popover and opens on the first page
+    // Without an owner node, the popover shrinks into the tip of the arrow and fades out in 0.2 s. During this time the
+    // keys type nothing, and a tap beside the popover does not call onDone. Afterwards the keyboard is no longer a
+    // popover and is back on the first page.
     @FxTest
     public void shrinksThePopoverIntoItsTipWhenItsOwnerNodeGoes() {
         var field = new Region();
@@ -681,7 +685,7 @@ public class OnScreenKeyboardTest {
         assertEquals(List.of("1", "2", "3"), rows(keyboard).get(0), "on the first page");
     }
 
-    // the iPad's one-time code docks its letters, the iPhone's is the number pad
+    // for a one-time code, the iPad shows a docked keyboard with letters, and the iPhone shows the number pad
     @FxTest
     public void docksTheIPadsOneTimeCodeAsItsLetters() {
         var field = new Region();
@@ -699,7 +703,8 @@ public class OnScreenKeyboardTest {
         assertEquals(List.of("1", "2", "3"), rows(phone).get(0));
     }
 
-    // the press layer grows in with the card, and a press after it types its key
+    // While the card grows, the layer with the pressed key has the same scale as the card. Keys can be typed during and
+    // after the animation.
     @FxTest
     public void showsAPressInThePopoverOverItsKey() {
         var field = new Region();
@@ -731,8 +736,8 @@ public class OnScreenKeyboardTest {
         assertEquals(List.of("5", "8"), typed, "the release types it");
     }
 
-    // the side and the corner under the arrow chosen before the pulse's CSS pass, so the card's radii change in the
-    // frame the arrow moves
+    // The side of the arrow and the square corner below it are chosen before the CSS pass of the pulse, so the corners
+    // of the card change in the same frame as the arrow.
     @FxTest
     public void squaresThePopoversCornerInTheFrameItMoves() {
         var field = new Region();
@@ -753,7 +758,7 @@ public class OnScreenKeyboardTest {
                 "square under the arrow");
     }
 
-    // its side and squared corner in the first pulse it shows in, not a pulse late
+    // the popover is already on the correct side and has the square corner in the first pulse in which it shows
     @FxTest
     public void choosesThePopoverSideInItsFirstPulse() {
         var field = new Region();
@@ -775,8 +780,8 @@ public class OnScreenKeyboardTest {
         return Nodes.getSceneBounds(node);
     }
 
-    // the Tab S8: tab, caps lock and enter beside the letters, a shift each side, 39% of the screen; unmeasured:
-    // the globe of several languages where its emoji key is
+    // On the Tab S8, Gboard has tab, caps lock, and enter beside the letters, a shift key on each side, and a height of
+    // 39% of the screen. With several languages the globe replaces the emoji key, but this was not measured.
     @FxTest
     public void showsGboardsTabletRowsOnATablet() {
         var android = keyboard(MobileOs.ANDROID, 1536, 960);
@@ -798,8 +803,9 @@ public class OnScreenKeyboardTest {
         assertTrue(rows(android).get(3).contains("globe"));
     }
 
-    // the click of a page key's tap on the keyboard, not on the scene, whose filter on the desktop took it for a tap
-    // beside the keys (Pi 5 r6): the tablet's two ?123 keys in German and English, the phone's
+    // A tap on a page key has to click the keyboard. If it clicks the scene, the filter on the desktop treats it as a
+    // tap beside the keys (seen on the Pi 5). This tests both ?123 keys on the tablet in German and English, and the
+    // one on the phone.
     @FxTest
     public void clicksThePageKeysOnTheKeyboard() {
         for (var tag : List.of("de-DE", "en-US")) {
@@ -817,8 +823,9 @@ public class OnScreenKeyboardTest {
         assertTapClicksTheKeyboard(android, key(android, "?123"));
     }
 
-    // unmeasured pages: the tablet's ?123 and =\< pages across the letters' width with no wider gap than between keys,
-    // ABC under the left ?123 and a key under the right one
+    // The ?123 and =\< pages on the tablet were not measured. They are as wide as the letters, and the gaps between
+    // the keys are not wider either. The ABC key replaces the left ?123 key, and there is also a key in place of the
+    // right one.
     @FxTest
     public void laysTheTabletsSymbolPagesAcross() {
         var android = keyboard(MobileOs.ANDROID, 1536, 960);
@@ -836,7 +843,7 @@ public class OnScreenKeyboardTest {
         assertSpansTheRows(android, letters);
     }
 
-    // [scene px] each row's left and right edge and its widest gap between keys
+    // [scene px] {left edge, right edge, widest gap between two keys} of each row
     private static List<double[]> edges(OnScreenKeyboard keyboard) {
         FxTestToolkit.runLayoutPulse(keyboard.getScene());
         var rows = new TreeMap<Double, List<Bounds>>();
@@ -861,7 +868,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // the key whose bounds hold the center of the scene's bounds
+    // the key at the center of the bounds [scene px]
     private static KeyNode keyAt(OnScreenKeyboard keyboard, Bounds at) {
         FxTestToolkit.runLayoutPulse(keyboard.getScene());
         return keys(keyboard).stream()
@@ -881,8 +888,9 @@ public class OnScreenKeyboardTest {
         assertSame(keyboard, node, "clicked " + clicked.get(0));
     }
 
-    // Gboard's emoji key with one language where several have the globe and an 11 dp emoji 12.5 dp down the
-    // comma, space 138 dp in both and without a label with one; email's @ without the mark
+    // Gboard has an emoji key if there is only one language. With several languages it has the globe instead, and the
+    // comma key has an 11 dp emoji with the center 12.5 dp below the top. The space key is 138 dp wide in both cases,
+    // and only has a label with several languages. The @ key of the email layout has no emoji.
     @FxTest
     public void givesGboardsOneLanguageTheEmojiKey() {
         var android = keyboard(MobileOs.ANDROID, 360, 800);
@@ -902,9 +910,10 @@ public class OnScreenKeyboardTest {
         assertNull(key(android, "@").lookup(".mark"));
     }
 
-    // Gboard's globe in the bottom row and "DE • EN" on space, the iPhone's globe under the rows and a gray
-    // "DE" on space, none with one, with three the others from the last added; a tap shows the next language's letters
-    // and wraps around
+    // With several languages, Gboard has the globe in the bottom row and "DE • EN" on the space key. The iPhone has the
+    // globe below the rows and a gray "DE" on the space key. A single language has no globe. Gboard lists the current
+    // language first, and then the others starting with the last one added. A tap on the globe shows the letters of the
+    // next language and wraps around at the end.
     @FxTest
     public void cyclesTheLocalesWithTheGlobe() {
         var android = keyboard(MobileOs.ANDROID, 360, 800);
@@ -946,8 +955,9 @@ public class OnScreenKeyboardTest {
         assertTrue(rows(ios).stream().noneMatch(row -> row.contains("globe")), "a pad");
     }
 
-    // [pt] French, Spanish and German and the German url and email: with several languages the iPhone's
-    // bottom row 123, an inert emoji key, space and return 42, 42.3, 187 and 90.7 wide, with one 123 90.3
+    // [pt] With several languages, the bottom row on the iPhone has the keys 123, emoji, space, and return with widths
+    // of 42, 42.3, 187, and 90.7. The emoji key does nothing. With one language there is no emoji key, and the 123 key
+    // is 90.3 wide. The German URL and email layouts are tested as well.
     @FxTest
     public void givesTheIPhonesSeveralLanguagesTheEmojiKey() {
         var ios = keyboard(MobileOs.IOS, 393, 852);
@@ -973,7 +983,8 @@ public class OnScreenKeyboardTest {
         assertEquals(List.of("123", "emoji", "", "@", ".", "return"), rows(ios).get(3));
     }
 
-    // the cached panel looks the same before, during and after the press; a special key has no bubble
+    // The panel with the keys is cached, so it has to look the same before, during, and after a press. Special keys
+    // have no callout.
     @FxTest
     public void pressesGboardsKeyInALayerAboveItsCachedKeys() {
         var android = keyboard(MobileOs.ANDROID, 360, 800);
@@ -988,7 +999,7 @@ public class OnScreenKeyboardTest {
         assertEquals(atRest, drawn(panel));
     }
 
-    // its keys uncached, the same layer with the callout
+    // the keys on the iPhone are not cached, but a press shows the same layer and callout
     @FxTest
     public void pressesTheIPhonesKeyWithItsCallout() {
         var ios = keyboard(MobileOs.IOS, 393, 852);
@@ -998,7 +1009,7 @@ public class OnScreenKeyboardTest {
         assertPressShows(ios, key(ios, "delete"), null);
     }
 
-    // a pad's delete has no key shape, its digits do
+    // the delete key of a number pad has no background, but the digits do
     @FxTest
     public void showsTheIPhonePadsDeleteWithoutAFill() {
         var ios = keyboard(MobileOs.IOS, 393, 852);
@@ -1010,7 +1021,8 @@ public class OnScreenKeyboardTest {
         assertFalse(hasFill(press));
     }
 
-    // at the touch down, before the release, the new page's key under the finger held and the release typing nothing
+    // The page already switches when the finger goes down. The key of the new page under the finger then shows as
+    // pressed, and the release types nothing.
     @FxTest
     public void switchesPagesAtTheTouch() {
         for (var platform : PLATFORMS) {
@@ -1036,7 +1048,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // the same keys for the next field, or for none after a hide, open on the letters again
+    // the keyboard starts with the letters again if the next field uses the same keys, and also after it was hidden
     @FxTest
     public void opensANewOwnerNodeOnTheFirstPage() {
         for (var platform : PLATFORMS) {
@@ -1056,9 +1068,9 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // held on the fake clock: the platform's list over the key row in the keyboard in place of the callout, the letter
-    // or the first entry highlighted, a drag and release that types an entry, a release off the list that types nothing,
-    // a letter without a list that just types
+    // Holding a letter replaces the callout with a list above the key. At first the list highlights the letter (iOS)
+    // or the first entry (Android). A drag to another entry types that entry on release, and a release outside the
+    // list types nothing. A letter without a list is typed as usual. The test uses the fake clock.
     @FxTest
     public void opensTheLongPressListOfAHeldLetter() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1111,7 +1123,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // the iPhone's list opens between 0.35 and 0.40 s
+    // the list on the iPhone opens between 0.35 and 0.40 s after the touch
     @FxTest
     public void opensTheIPhonesLongPressListAfterItsDelay() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1135,7 +1147,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // the list, the letter first
+    // the list starts with the letter of the key
     @FxTest
     public void showsTheIPhonesGermanListOfA() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1151,8 +1163,8 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // English lists with the letter highlighted over its key, a's in two rows with the letter bottom left,
-    // u's and o's eleven across the keyboard
+    // The highlighted letter in the English lists is above the key. The list for a has two rows, with the letter at the
+    // bottom left. The lists for u and o have eleven entries across the keyboard.
     @FxTest
     public void showsTheIPhonesEnglishLists() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1193,7 +1205,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // Gboard's card 0.32 s after the touch, grown to its size in 40 ms about its bottom
+    // the list in Gboard shows 0.32 s after the touch and grows from the bottom to the full size in 40 ms
     @FxTest
     public void opensGboardsListAfterItsHoldAndGrowsItIn() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1223,8 +1235,9 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // a delete at the touch, again after Gboard's 0.43 s and the iPhone's 0.85 and then every 53 and 85 ms
-    // while held, none after the release, new rows or a skin change
+    // The delete key deletes when the finger goes down. While it is held, Gboard repeats after 0.43 s and then every
+    // 53 ms, and the iPhone repeats after 0.85 s and then every 85 ms. A release, new rows, or a new skin stop the
+    // repeat.
     @FxTest
     public void repeatsTheHeldDelete() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1273,7 +1286,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // the iPad's number pad held into the repeat: none after it shrinks away with its owner node
+    // the popover on the iPad closes without an owner node, and this also stops the repeat of a held delete key
     @FxTest
     public void stopsTheDeleteRepeatWhenThePopoverGoes() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1299,7 +1312,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // the held delete: none after the keyboard leaves its scene
+    // a held delete key stops repeating when the keyboard is removed from the scene
     @FxTest
     public void stopsTheDeleteRepeatOutOfTheScene() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1322,8 +1335,8 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // Swiss German a and u with more letters than LatinIME's German, the umlaut highlighted, and no list on
-    // Turkish's i
+    // For Swiss German, the lists in Gboard for a and u have more letters than the German ones in LatinIME, and the
+    // umlaut is highlighted. For Turkish there is no list for i.
     @FxTest
     public void showsGboardsOwnLongPressLists() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1353,8 +1366,8 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // Gboard's cards near the right edge and Turkish s: the card's padding and half a cell count as used beside
-    // the key, the short top row unshifted, the held entry over the key
+    // The lists in Gboard for keys near the right edge and for the Turkish s. The padding of the list and half a cell
+    // count as used space beside the key. A short top row is not shifted, and the highlighted entry is above the key.
     @FxTest
     public void placesGboardsCardsAsMeasured() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1388,7 +1401,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // a letter held while the skin changes opens no list on the old one
+    // if the skin changes while a letter is held, the list does not open anymore
     @FxTest
     public void dropsTheHeldLetterWithItsSkin() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1407,8 +1420,8 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // the theme's new skin keeps its keys and its form in a landscape phone's and a tablet's scene, the old one's
-    // dispose puts back none of its own; an iPad pad that was up is no popover under Gboard
+    // A new skin from the theme keeps the keys and the landscape and tablet states, because disposing the old skin
+    // does not undo them. A number pad that was a popover on the iPad is no longer a popover with the Gboard skin.
     @FxTest
     public void keepsTheNewSkinsKeysAndFormOnASkinChange() {
         for (double[] size : new double[][]{{852, 393}, {1210, 834}}) {
@@ -1434,7 +1447,7 @@ public class OnScreenKeyboardTest {
         assertFalse(keyboard.getPseudoClassStates().contains(PseudoClass.getPseudoClass("popover")));
     }
 
-    // Gboard's bubble has a shadow in light only
+    // the callout in Gboard only has a shadow in light mode
     @FxTest
     public void calloutShadowPerScheme() {
         for (var scheme : ColorScheme.values()) {
@@ -1446,7 +1459,8 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // new rows while a letter is held, before and after its list opens, leave none of the held key's layers drawn
+    // If the rows change while a letter is held, the pressed key, the callout, and the list disappear. This is tested
+    // before and after the list opens.
     @FxTest
     public void dropsTheHeldLetterOnNewRows() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1475,7 +1489,8 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // shifted, a list's entry and a letter typed as shown in the keyboard's locale: German's ß stays ß, Turkish i is İ
+    // With shift on, letters and list entries are typed as they are shown for the locale of the keyboard. The German ß
+    // stays ß, and the Turkish i is İ.
     @FxTest
     public void typesShiftedLettersAsShownInTheKeyboardsLocale() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1504,8 +1519,9 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // two fingers typing fast: the first's key types at the second's touch, the second's key held and typed at its
-    // release, the first's mouse events, as GtkTouch and glass send them, typing nothing more
+    // Fast typing with two fingers. The key of the first finger is typed when the second finger goes down, and the key
+    // of the second finger is typed on release. The mouse events for the first finger, as sent by GtkTouch and glass,
+    // type nothing more.
     @FxTest
     public void rollsOverToTheNextFingersKey() {
         for (var platform : PLATFORMS) {
@@ -1533,7 +1549,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // one finger's touches type its key once, also with its mouse events after them
+    // a finger types a key only once, even though there are mouse events after the touch events
     @FxTest
     public void typesAFingersKeyOnceWithItsMouseEvents() {
         for (var platform : PLATFORMS) {
@@ -1554,8 +1570,8 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // a second finger before the held letter's list opens types the letter and keeps the list shut, and one on a held
-    // delete stops its repeat
+    // If a second finger goes down before the list of a held letter opens, the letter is typed and the list stays
+    // closed. A second finger also stops the repeat of a held delete key.
     @FxTest
     public void typesAHeldLetterWhenASecondFingerGoesDown() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1593,8 +1609,8 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // the shift held by one finger: letters typed with another in capitals, the shift off at its release, and let go
-    // first the held letter still a capital; a shift tapped alone toggles, two quick taps lock it
+    // While one finger holds shift, another finger types capitals. Shift turns off when it is released, but a letter
+    // that is still held becomes a capital. A single tap on shift toggles it, and two quick taps lock it.
     @FxTest
     public void typesCapitalsWhileAFingerHoldsTheShift() {
         ControlClock.setMode(ControlClock.Mode.MANUAL);
@@ -1642,13 +1658,13 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // a finger on the key's center
+    // a finger at the center of the key
     private static FakeTouch.Finger finger(int id, State state, KeyNode key) {
         var at = bounds(key);
         return new FakeTouch.Finger(id, state, new Point2D(at.getCenterX(), at.getCenterY()));
     }
 
-    // pressed on its center and held past the list's delay
+    // presses the center of the key and holds it until the list can open
     private static void hold(OnScreenKeyboard keyboard, KeyNode key) {
         var scene = keyboard.getScene();
         var bounds = Nodes.getSceneBounds(key);
@@ -1657,14 +1673,14 @@ public class OnScreenKeyboardTest {
         FxTestToolkit.runLayoutPulse(scene);
     }
 
-    // off the held key's list, which types nothing
+    // releases the held key outside of the list, so nothing is typed
     private static void release(OnScreenKeyboard keyboard, KeyNode key) {
         var bounds = bounds(key);
         FakeTouch.moveTo(keyboard.getScene(), bounds.getCenterX(), bounds.getMinY() - 200);
         FakeTouch.release(keyboard.getScene(), bounds.getCenterX(), bounds.getMinY() - 200);
     }
 
-    // the long-press list's entries as shown
+    // the entries of the long-press list as shown
     private static List<String> accents(OnScreenKeyboard keyboard) {
         return keyboard.lookup(".accents").lookupAll(".accent > .glyph").stream()
                 .map(glyph -> ((Text) glyph).getText()).toList();
@@ -1678,7 +1694,7 @@ public class OnScreenKeyboardTest {
                 .findFirst().orElse(null);
     }
 
-    // the long-press list's rows top down, each left to right
+    // the rows of the long-press list from top to bottom, each from left to right
     private static List<String> cardRows(OnScreenKeyboard keyboard) {
         var rows = new TreeMap<Long, TreeMap<Double, String>>();
         for (var cell : keyboard.lookup(".accents").lookupAll(".accent")) {
@@ -1689,7 +1705,7 @@ public class OnScreenKeyboardTest {
         return rows.values().stream().map(row -> String.join(" ", row.values())).toList();
     }
 
-    // [scene px] the entry's cell
+    // [scene px] the cell of the entry
     private static Bounds accent(OnScreenKeyboard keyboard, String entry) {
         var cell = keyboard.lookup(".accents").lookupAll(".accent").stream()
                 .filter(node -> ((Text) node.lookup(".glyph")).getText().equals(entry))
@@ -1697,8 +1713,8 @@ public class OnScreenKeyboardTest {
         return Nodes.getSceneBounds(cell);
     }
 
-    // the layer over the held key showing its glyph or icon and the callout with the glyph above it, null for none,
-    // both gone on the release
+    // Presses the key and checks the layer that shows the glyph or icon of the pressed key, and the callout above it.
+    // The expected callout is null for a key without one. Both have to be gone after the release.
     private static void assertPressShows(OnScreenKeyboard keyboard, KeyNode key, String callout) {
         var scene = keyboard.getScene();
         var press = keyboard.lookup(".press");
@@ -1726,7 +1742,7 @@ public class OnScreenKeyboardTest {
         assertFalse(bubble.isVisible());
     }
 
-    // icons, done, go, search and send on the blue key
+    // the return key shows an icon, and it is blue for done, go, search, and send
     @FxTest
     public void showsTheIPhonesReturnKeyIcons() {
         var ios = keyboard(MobileOs.IOS, 393, 852);
@@ -1746,7 +1762,8 @@ public class OnScreenKeyboardTest {
         });
     }
 
-    // the strip over the keys on iOS, picked only on its Done circle; Gboard has none
+    // The accessory is a strip above the keys on iOS. Only the Done circle takes touches, and touches beside it go to
+    // the app. Gboard has no accessory.
     @FxTest
     public void addsTheAccessoryOverTheIPhonesKeys() {
         var below = new Button();
@@ -1775,7 +1792,7 @@ public class OnScreenKeyboardTest {
         assertEquals(255, android.prefHeight(360), 0.5);
     }
 
-    // the style class of the press layer's icon or the text of its glyph, whichever shows
+    // the style class of the icon or the text of the glyph on the press layer, depending on which one is visible
     private static String shown(Parent press) {
         var icon = press.lookup(".symbol");
         return icon != null && icon.isVisible() ? icon.getStyleClass().get(1) : ((Text) press.lookup(".glyph")).getText();
@@ -1786,8 +1803,8 @@ public class OnScreenKeyboardTest {
                 .anyMatch(fill -> !Color.TRANSPARENT.equals(fill.getFill()));
     }
 
-    // what each node under the node draws: its class, style classes and pseudo-classes but the pressed and hover every
-    // node gets, place, size, fill and text
+    // Describes what a node and all nodes below it draw: class, style classes, pseudo-classes, bounds, fill, and text.
+    // The pseudo-classes pressed and hover are left out, because every node gets them.
     private static String drawn(Node node) {
         var drawn = new StringBuilder();
         drawn.append(node.getClass().getSimpleName()).append(node.getStyleClass())
@@ -1809,7 +1826,7 @@ public class OnScreenKeyboardTest {
         return drawn.toString();
     }
 
-    // on a root's system overlay over the app's node in a scene the size, styled as the platform's
+    // a keyboard on the system overlay of a root, in a scene with the given size and the style of the platform
     private static OnScreenKeyboard keyboard(MobileOs platform, double width, double height) {
         return keyboard(platform, width, height, new StackPane());
     }
@@ -1840,7 +1857,7 @@ public class OnScreenKeyboardTest {
         return ((OnScreenKeyboardSkin) keyboard.getSkin()).getKeyNodes();
     }
 
-    // the key with the label, as shown or in either case
+    // the key with the label in upper or lower case
     private static KeyNode key(OnScreenKeyboard keyboard, String label) {
         FxTestToolkit.runLayoutPulse(keyboard.getScene());
         return keys(keyboard).stream()

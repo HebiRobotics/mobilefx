@@ -38,7 +38,7 @@ final class TextFieldsPage {
     private static Region createTextInput() {
         var prompt = new TextField();
         prompt.setPromptText("Prompt text");
-        // with text, so Android's floating label sits on the outline
+        // with text, so the floating label of Android is on the outline
         var labeled = new TextField("Labeled");
         labeled.setPromptText("Label");
         var disabled = new TextField("Disabled");
@@ -49,13 +49,14 @@ final class TextFieldsPage {
         area.setPrefRowCount(3);
         var query = new SearchBar();
         query.setText("Query");
-        // last, so the rows above stay where the phone scripts find them
+        // after the rows above, so those stay where the phone scripts find them
         var readOnly = new TextField("Read-only field");
         readOnly.setEditable(false);
         var readOnlyArea = new TextArea("Read-only text area\nwith three lines");
         readOnlyArea.setEditable(false);
         readOnlyArea.setPrefRowCount(3);
-        // Compose's slots inside the outline, after the rows above too
+        // slots inside the outline like in Compose. All fields from here on are also below the rows that the phone
+        // scripts use.
         var search = new FormField("Search", "");
         search.setLeadingIcon(Icons.SEARCH);
         var clearable = new FormField("Clearable", "Text");
@@ -72,7 +73,6 @@ final class TextFieldsPage {
         var secret = FormField.secure();
         secret.setLabel("Password");
         secret.setText("secret");
-        // after the rows above too
         var code = new OneTimeCodeField();
         code.setAccessibleText("Verification code");
         code.setOnComplete(event -> code.setInvalid(code.getCode().equals("000000")));
@@ -136,7 +136,8 @@ final class TextFieldsPage {
     private static Region createForms() {
         var field = new FormField("Address", "10.0.0.");
         field.setProblem("Not an IP address");
-        // Compose's filled TextField on Android, iOS's one field. Last, so the rows above stay where they are.
+        // the filled TextField of Compose on Android, while iOS only has one style. Below the form fields, so those
+        // stay in place.
         var filledName = new TextField("Text");
         filledName.setPromptText("Label");
         var filledEmail = new TextField();
@@ -146,7 +147,7 @@ final class TextFieldsPage {
         for (TextField filled : List.of(filledName, filledEmail, filledPassword)) {
             filled.getStyleClass().add(Styles.FILLED);
         }
-        // example text in the empty field, as Compose's placeholder, after the rows above too
+        // an example text in the empty field, like the placeholder in Compose
         var address = new FormField("Address", "");
         address.setPromptText("10.0.0.1");
         var name = new FormField("Name", "");
@@ -157,14 +158,14 @@ final class TextFieldsPage {
         notes.setSupportingText("Grows up to four lines");
         notes.setMaxLength(200);
         notes.setMaxRows(4);
-        // the prefix on the first line, the icon in the middle
+        // the prefix is on the first line, and the icon is in the middle
         var steps = FormField.multiline();
         steps.setLabel("Steps");
         steps.setLeadingIcon(Icons.EDIT);
         steps.setPrefix("1.");
         steps.setText("Home the arm\nPick the part\nPlace it");
         steps.setMaxRows(3);
-        // three rows when empty, growing without a limit
+        // three rows when empty, and it grows without a limit
         var comment = FormField.multiline();
         comment.setLabel("Comment");
         comment.setMinRows(3);

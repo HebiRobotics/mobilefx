@@ -35,14 +35,14 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createFlow;
 import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
- * Buttons in each style, toggles, icon buttons, the floating action buttons and floating toolbars
+ * Buttons in each style, toggles, icon buttons, floating action buttons, and floating toolbars
  *
  * @author Florian Enner
  * @since 19 Nov 2026
  */
 final class ButtonsPage {
 
-    // each style by name, and the icon toggles' styles off and on
+    // each style by name, and the styles of the icon toggles off and on
     static Region create() {
         var defaultButton = new Button("Default");
         defaultButton.setDefaultButton(true);

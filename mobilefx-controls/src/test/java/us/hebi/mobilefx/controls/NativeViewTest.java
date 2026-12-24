@@ -22,9 +22,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * NativeView: the frame it sends in scene px snapped to device pixels and only on a move, the hole at the frame, shown
- * while visible in a showing window, interactive sent on attach and on a change, the outer hole a root holds right above the
- * content while the view is in it, the caches it keeps off above it, and close, after which it calls nothing
+ * The calls that a NativeView makes to the native side, and the holes it makes in the scene. The frame is in scene px,
+ * snapped to device pixels, and only sent after a move. The view is shown while it is visible in a showing window, and
+ * interactive is sent when the view is attached and when the value changes. A root holds the outer hole right above the
+ * content. The parents of an attached view are not cached. After close nothing is called anymore.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -123,7 +124,7 @@ public class NativeViewTest {
         FxTestToolkit.runLayoutPulse(scene);
         assertEquals(new BoundingBox(30, 0, 300, 400), bounds(outerHole));
 
-        // in the root's change of its content
+        // the hole is hidden as soon as the content changes, before the next pulse
         root.setContent(null);
         assertFalse(outerHole.isVisible());
         FxTestToolkit.runLayoutPulse(scene);

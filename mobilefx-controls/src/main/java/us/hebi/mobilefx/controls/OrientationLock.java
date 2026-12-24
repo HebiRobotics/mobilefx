@@ -4,8 +4,8 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The orientations a page keeps the phone to, see {@link Page#orientationLockProperty()}. mobilefx-host maps it to the
- * phone's lock.
+ * The orientations that the phone can rotate to while a page shows, see {@link Page#orientationLockProperty()}.
+ * mobilefx-host applies them to the phone.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -13,20 +13,20 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
 public enum OrientationLock {
     /**
-     * As the phone is held, within the orientations the app declares
+     * Any orientation that the app declares, depending on how the phone is held
      */
     ANY,
     PORTRAIT,
     /**
-     * Left or right as the phone is held
+     * Both landscape sides, depending on how the phone is held
      */
     LANDSCAPE,
     /**
-     * The phone turned a quarter to the left, its top edge at the left
+     * Landscape with the phone turned a quarter to the left, so the top edge of the phone is at the left
      */
     LANDSCAPE_LEFT,
     /**
-     * Every orientation as the phone is held, upside down too
+     * Every orientation including upside down, depending on how the phone is held
      */
     ALL
 }

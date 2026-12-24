@@ -12,10 +12,12 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 
 /**
- * The sampler's page from fxml-page.fxml. It has controls of the library next to stock ones, and a button whose
- * handler in the controller changes a label. It is always there on the JVM. A phone image has it only when built with
- * -Dmobilefx.sampler.fxml=true, which also calls MobileFxml.enableReflection(). An image without it has neither
- * FXMLLoader nor the controls' FXML metadata.
+ * The page of the sampler that gets loaded from fxml-page.fxml. It has controls of the library next to the ones of
+ * JavaFX, and a button that calls the controller to change a label.
+ * <p>
+ * The page is always available on the JVM. A phone image only has it when it was built with
+ * -Dmobilefx.sampler.fxml=true, which also calls MobileFxml.enableReflection(). Without the option, the image contains
+ * neither FXMLLoader nor the FXML metadata of the controls.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -33,7 +35,8 @@ class FxmlPage {
     }
 
     /**
-     * What an app registers for its own FXML. The library's controls come with MobileFxml.enableReflection().
+     * Shows what an app has to register for custom FXML files. The controls of the library are already covered by
+     * MobileFxml.enableReflection().
      */
     @Reachable
     @Reachable(classes = {VBox.class, Label.class, Button.class}, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})

@@ -20,11 +20,14 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Arrays;
 
 /**
- * SectionIndex as UITableView's section index (sectionIndexTitles) on iOS. It is a narrow strip of the sections'
- * titles at the trailing edge of a list. A tap or a drag along it picks the section under the finger, with a
- * selection haptic for each new one. Android has no such strip, so there it copies the iOS idiom in Material's type
- * and color. The app places it over the list's trailing edge, such as in a StackPane at CENTER_RIGHT. It has the
- * style class section-index, and the titles are labels with the style class title.
+ * A narrow strip with the titles of the sections at the trailing edge of a list. A tap or a drag along the strip picks
+ * the section under the finger, with a selection haptic for each new section.
+ * <p>
+ * The app places the strip on top of the trailing edge of the list, e.g., in a StackPane with CENTER_RIGHT. The strip
+ * has the style class "section-index", and the titles are labels with the style class "title".
+ * <p>
+ * Similar to the section index of UITableView (sectionIndexTitles) in UIKit. Android does not have such a strip, so
+ * there it works like on iOS, but with the font and colors of Material.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -38,7 +41,7 @@ public class SectionIndex extends VBox {
 
     public SectionIndex(String... titles) {
         getStyleClass().add("section-index");
-        // as tall as its titles, at the middle of the list's edge where the app's StackPane centers it
+        // as tall as the titles, so a StackPane can center it at the edge of the list
         setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
         this.titles.addListener((ListChangeListener<String>) change -> getChildren().setAll(this.titles.stream().map(title -> {
             var label = new Label(title);
@@ -66,7 +69,8 @@ public class SectionIndex extends VBox {
     }
 
     /**
-     * Jumps the pane to each section's header at its top, with the headers' texts as the titles
+     * Creates an index with the texts of the headers as the titles. Picking a title scrolls the pane until the header
+     * is at the top.
      */
     public SectionIndex(ScrollPane scroll, ListSection... sections) {
         this(Arrays.stream(sections).map(ListSection::getText).toArray(String[]::new));
@@ -74,14 +78,14 @@ public class SectionIndex extends VBox {
     }
 
     /**
-     * The titles from top to bottom, short ones as UITableView's letters
+     * The titles from top to bottom. They should be short, like the letters in UITableView.
      */
     public final ObservableList<String> getTitles() {
         return titles;
     }
 
     /**
-     * The title the finger picked last, -1 before the first
+     * The index of the title that was picked last, or -1 if none has been picked yet
      */
     public final ReadOnlyIntegerProperty selectedIndexProperty() {
         return selectedIndex.getReadOnlyProperty();
@@ -92,7 +96,8 @@ public class SectionIndex extends VBox {
     }
 
     /**
-     * Runs for a tap and for each new title under a dragging finger, after {@link #selectedIndexProperty} changed
+     * Called for a tap and for each new title under a dragging finger. {@link #selectedIndexProperty} has already
+     * changed at this point.
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
         return onAction;
@@ -106,7 +111,7 @@ public class SectionIndex extends VBox {
         onAction.set(value);
     }
 
-    // the title at the finger's height, or the nearest end's above or below the strip
+    // the title at the height of the finger, or the first or last title if the finger is above or below the strip
     private void pick(double y) {
         var children = getChildren();
         if (children.isEmpty()) {
@@ -135,7 +140,7 @@ public class SectionIndex extends VBox {
         if (range <= 0 || header.getParent() == null) {
             return;
         }
-        // at its resting place, as a pinned header moves along at the top
+        // uses the resting place, because a pinned header moves along at the top
         double top = content.sceneToLocal(header.getParent().localToScene(0, header.getLayoutY())).getY();
         scroll.setVvalue(Math.max(0, Math.min(range, top)) / range);
     }
@@ -148,7 +153,7 @@ public class SectionIndex extends VBox {
             setEventHandler(ActionEvent.ACTION, get());
         }
     };
-    // during one touch, so each new title counts once
+    // the last title picked during the current touch, so each new title only counts once
     private int picked = -1;
 
 }

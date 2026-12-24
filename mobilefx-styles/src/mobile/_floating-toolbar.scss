@@ -1,40 +1,42 @@
-// FloatingToolbar: Compose's HorizontalFloatingToolbar and VerticalFloatingToolbar on Android, a pill on the surface
-// container around 48 dp items with the FAB beside it. On iOS the floating toolbar items of iOS, one capsule of 48 pt
-// items with the look of the bottom app bar's discs. The pill is the "container" around the "items", the colors are
-// -color-floating-toolbar-bg and -fg, and the style class vibrant uses Material 3's vibrant ones. Spacers split a row
-// into groups (:grouped), each a "group" region behind its items.
+// FloatingToolbar. On Android it looks like HorizontalFloatingToolbar and VerticalFloatingToolbar in Compose, a pill in
+// the surface container color around items of 48 dp, with the FAB beside it. On iOS it looks like the floating toolbar
+// items of iOS, a capsule around items of 48 pt that look like the discs of the bottom app bar. The pill has the style
+// class "container", and the items are in "items". The colors are -color-floating-toolbar-bg and
+// -color-floating-toolbar-fg, and the style class vibrant switches to the vibrant colors of Material 3. Spacers split a
+// row into groups (:grouped), and each group gets a "group" region behind the items.
 @use "shape";
 @use "type" as *;
 
 $padding: 8px !default;
 $item-size: 48px !default;
-// a row's first or last item that is not an icon item this far inside the pill's end, 0 for none
+// the inset of the first or last item of a row from the end of the pill if it is not an icon item, 0 for none
 $control-inset: 0 !default;
 $fg: -color-on-surface !default;
-// a segmented control among the items at this height with a full radius, null for its own
+// the height of a segmented control among the items, which then has a full radius, null for the default look
 $segmented-height: null !default;
-// its segments edge to edge with labels of the toolbar-segment role in this weight and this much beside the widest
-// label, the indicator this far inside its segment, null for its own
+// the font weight of the labels of these segments (role toolbar-segment), the padding beside the widest label, and the
+// inset of the indicator. The segments go from edge to edge. Null for the default look.
 $segmented-font-weight: null !default;
 $segmented-padding-x: null !default;
 $segmented-indicator-inset: null !default;
-// the groups of a row as capsules of their own with the pill's look and the toolbar as wide as it is given, this far
-// inside its ends, null for the one pill with the spacers in it
+// Shows each group of a row as a separate capsule that looks like the pill. The toolbar then uses the available width
+// minus this margin at both ends. Null for a single pill that includes the spacers.
 $group-margin: null !default;
 $outline-width: 0 !default;
-// the pill's while the toolbar has a FAB
+// the shadow of the pill while the toolbar has a FAB
 $elevation: none !default;
-// the FAB's size expanded and collapsed, its min and max size, which the skin goes between, null for the same
+// the size of the FAB while the toolbar is expanded and collapsed, null for the same. They are the min and max size of
+// the FAB, and the skin animates between them.
 $fab-size: 56px !default;
 $fab-size-collapsed: null !default;
-// the FAB's shadow in place of its own, null for its own
+// the shadow of the FAB, null for the default one
 $fab-elevation: null !default;
-// a FAB with the pill's fill, rim and shape and no shadow, in place of its own
+// gives the FAB the fill, rim, and shape of the pill without a shadow
 $fab-on-container: false !default;
-// the style class vibrant in Material 3's vibrant colors, false for none
+// whether the style class vibrant uses the vibrant colors of Material 3
 $vibrant: true !default;
 
-// the pill's fill and rim, each group's with capsules
+// the fill and rim of the pill, or of each group if the groups are capsules
 @mixin pill {
   -fx-background-color: if($outline-width == 0, -color-floating-toolbar-bg, (-color-outline-variant, -color-floating-toolbar-bg));
   -fx-background-insets: if($outline-width == 0, 0, (-$outline-width, 0));
@@ -94,7 +96,7 @@ $vibrant: true !default;
         -fx-background-insets: $segmented-indicator-inset;
       }
 
-      // without the outline's width, which would add to the padding
+      // without the outline, because its width would add to the padding
       > .segment, > .segment:selected {
         -fx-padding: 0 $segmented-padding-x;
         -fx-border-width: 0;
@@ -109,7 +111,7 @@ $vibrant: true !default;
       -fx-padding: 0 $group-margin;
 
       > .container {
-        // null, a transparent fill would take the touches between the groups
+        // null, because a transparent fill would catch the touches between the groups
         -fx-background-color: #{"null"};
 
         > .items > .group {
@@ -159,7 +161,7 @@ $vibrant: true !default;
         -fx-background-color: -color-outline-variant, -color-floating-toolbar-bg, -color-pressed;
       }
 
-      // its glyph as a disabled button's on the toolbar's own fill
+      // the glyph of a disabled button, while the fill stays the one of the toolbar
       &:disabled {
         -color-fab-fg: -color-button-fg-disabled;
       }
@@ -186,8 +188,8 @@ $vibrant: true !default;
   }
 }
 
-// a plain icon button's glyph, below the variants' three classes, so that a filled or tonal one keeps its own, and an
-// icon-only menu button's
+// The glyph of plain icon buttons and icon-only menu buttons. The IconButton selector has fewer classes than the three
+// of the filled and tonal variants, so these keep their colors.
 .floating-toolbar IconButton .icon, .floating-toolbar .menu-button.button-icon .icon {
   -fx-border-color: -color-floating-toolbar-fg;
 }

@@ -34,9 +34,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A BottomSheet lies on whole pixels of the device at rest. Its viewport clips to whole pixels, so on a part of one a row
- * of the content showed below an iPhone's card. All sheets and showFullScreen move by whole pixels, and Android's handle
- * and iOS's sticky header stay inside of the round corners
+ * A BottomSheet at rest is on whole pixels of the device. The viewport clips to whole pixels, so at a fraction of a pixel
+ * a row of the content showed below the card on an iPhone. All sheets and showFullScreen move by whole pixels. The handle
+ * on Android and the sticky header on iOS stay inside of the round corners.
  *
  * @author Florian Enner
  * @since 23 Dec 2026
@@ -66,8 +66,9 @@ public class SheetPixelsTest {
         assertEquals(List.of(), off);
     }
 
-    // every step of a slow drag, of the springs, and on the way out, else 1 px lines flicker. The sheet moves as long as
-    // one that does not snap, and is nowhere more than a pixel off it. The windows are whole at both scales too.
+    // Every step of a slow drag, of the springs, and of the exit has to be on whole pixels, otherwise 1 px lines flicker.
+    // The sheet moves for as long as one that does not snap, and is never more than a pixel away from it. The sizes of
+    // the windows are whole pixels at both scales as well.
     @FxTest
     public void movesByWholePixels() throws Exception {
         var off = new ArrayList<String>();
@@ -76,7 +77,7 @@ public class SheetPixelsTest {
                 for (double[] size : new double[][]{{392, 848}, {832, 896}}) {
                     for (var kind : Kind.values()) {
                         if (kind == Kind.PAGE && platform.isAndroid() && size[0] > 600) {
-                            // grows and shrinks by a scale, as a dialog
+                            // grows and shrinks with a scale, like a dialog
                             continue;
                         }
                         String what = platform + " " + size[0] + " at " + scale + " " + kind;
@@ -89,7 +90,7 @@ public class SheetPixelsTest {
                             }
                         }
                         if (kind == Kind.DETENTS) {
-                            // its detents snap too
+                            // the detents snap as well
                             continue;
                         }
                         var free = steps(platform, size[0], size[1], scale, kind, false);
@@ -105,8 +106,8 @@ public class SheetPixelsTest {
 
     private enum Kind {LARGE, VIEWS, DETENTS, PAGE, SIDE, FULL_SCREEN}
 
-    // [device px] of the sheet's edges in each frame as it comes up, returns from a slow drag, and goes with one, none once
-    // it has gone
+    // [device px] The edges of the sheet in each frame while it opens, returns from a slow drag, and closes with a drag.
+    // Empty after it is gone.
     private static List<double[]> steps(MobileOs platform, double width, double height, double scale, Kind kind, boolean snaps) throws Exception {
         var shell = shell(platform, width, height, scale);
         return FxTestToolkit.runAndWait(() -> {
@@ -174,14 +175,14 @@ public class SheetPixelsTest {
                 double x = bounds.getMinX() + 40;
                 double y = bounds.getMinY() + 150;
                 FakeTouch.press(scene, x, y);
-                // slower where only the steps count
+                // slower if only the steps matter
                 double way = pixels > 100 ? 23.7 : 0.7;
                 for (double moved = 0; moved < pixels; moved += way) {
                     double at = 12 + moved;
                     FakeTouch.moveTo(scene, sideways ? x + at : x, sideways ? y : y + at);
                     step.run();
                 }
-                // a finger that rests before it lifts
+                // the finger rests before the release
                 for (int i = 0; i < 20; i++) {
                     step.run();
                 }
@@ -199,8 +200,8 @@ public class SheetPixelsTest {
         });
     }
 
-    // Android's strip that hides the content under the handle stays inside of the round corners and covers the content's
-    // text, which starts 20 px from the side
+    // On Android a strip hides the content behind the handle. It stays inside of the round corners and covers the text of
+    // the content, which starts 20 px from the side.
     @FxTest
     public void handleStaysInTheCorners() throws Exception {
         for (double scale : new double[]{3, 2.625}) {
@@ -230,13 +231,13 @@ public class SheetPixelsTest {
                     int width = (int) (360 * scale);
                     for (int y = top; y < bottom; y++) {
                         for (int x = 0; x < radius; x++) {
-                            // from the corner's center to the pixel's nearest and farthest point
+                            // from the center of the corner to the nearest and the farthest point of the pixel
                             double nearest = Math.hypot(radius - x - 1, Math.max(0, radius - (y - top) - 1));
                             double farthest = Math.hypot(radius - x, Math.max(0, radius - (y - top)));
                             for (int side : new int[]{x, width - 1 - x}) {
                                 String at = what + " " + side + ", " + (y - top);
                                 if (nearest >= radius) {
-                                    // the surface's own edge reaches a little into such a pixel too
+                                    // the edge of the surface also reaches a little into such a pixel
                                     assertTrue(share(without.getColor(side, y), with.getColor(side, y), fill) < 0.2, at + " outside");
                                 } else if (farthest <= radius && x >= 20 * scale) {
                                     assertTrue(share(fill, with.getColor(side, y), Color.RED) < 0.5, at + " shows the content");
@@ -252,8 +253,8 @@ public class SheetPixelsTest {
         }
     }
 
-    // The content over the full width, rows in each state, and lists that scroll by themselves, also pulled past the end,
-    // where the viewport moves or stretches with its clip
+    // Content over the full width, rows in each state, and lists that scroll themselves. Also while pulled past the end,
+    // where the viewport moves or stretches together with the clip.
     @FxTest
     public void contentStaysInTheCorners() throws Exception {
         for (double scale : new double[]{3, 2.625}) {
@@ -325,14 +326,14 @@ public class SheetPixelsTest {
         viewport.setVisible(false);
         var without = pixels(shell, scale);
         viewport.setVisible(true);
-        // over the sheet's middle, clear of the texts and the handle
+        // in the middle of the sheet, clear of the texts and the handle
         var content = with.getColor(right - 2, (top + bottom) / 2);
         for (boolean end : new boolean[]{false, true}) {
             double radius = scale * (end ? radii.getBottomLeftHorizontalRadius() : radii.getTopLeftHorizontalRadius());
             for (int y = 0; y < radius; y++) {
                 int row = end ? bottom - 1 - y : top + y;
                 for (int x = 0; x < radius; x++) {
-                    // from the corner's center to the pixel's nearest point
+                    // from the center of the corner to the nearest point of the pixel
                     if (Math.hypot(Math.max(0, radius - x - 1), Math.max(0, radius - y - 1)) < radius) {
                         break;
                     }
@@ -363,8 +364,8 @@ public class SheetPixelsTest {
         return rows;
     }
 
-    // Past an end the content moves or stretches under corners that stay in place, and has only one round clip, also after
-    // a layout in between. Then all is as before.
+    // Past an end the content moves or stretches while the corners stay in place. It only has one round clip, also after a
+    // layout in between. Afterwards everything is as before.
     @FxTest
     public void pulledContentMovesUnderTheCorners() throws Exception {
         for (double scale : new double[]{3, 2.625}) {
@@ -380,7 +381,7 @@ public class SheetPixelsTest {
         FxTestToolkit.runAndWait(() -> {
             var scene = shell.getScene();
             var content = red(new Region());
-            // over the sheet's padding too
+            // also covers the padding of the sheet
             content.setStyle("-fx-background-color: red; -fx-background-insets: -100 0;");
             new BottomSheet().add(content).setDetents(detent).show(shell);
             FxTestToolkit.waitForIdle(scene);
@@ -390,7 +391,7 @@ public class SheetPixelsTest {
             scroll.lookup(".handle").setVisible(false);
             var clip = viewport.getClip();
             var bounce = FingerScroller.install(scroll).bounce;
-            // a press takes the theme's rubber band or stretch
+            // a press applies the rubber band or the stretch of the theme
             FakeTouch.press(scene, width / 2, height - 100);
             FakeTouch.release(scene, width / 2, height - 100);
             for (double pull : new double[]{60, -60}) {
@@ -425,7 +426,7 @@ public class SheetPixelsTest {
         });
     }
 
-    // [px] the red content is moved up by, with nothing but the surface's corners cut off
+    // The red content is moved up by "moved" [px], and only the corners of the surface are cut off.
     private static void assertMoved(Shell shell, ScrollPane scroll, double scale, double moved, String what) {
         assertContentInCorners(shell, scroll, scale, what);
         var surface = (Region) scroll.lookup(".surface");
@@ -440,11 +441,11 @@ public class SheetPixelsTest {
             boolean end = row > (top + bottom) / 2;
             double radius = scale * (end ? fill.getRadii().getBottomLeftHorizontalRadius() : fill.getRadii().getTopLeftHorizontalRadius());
             double above = Math.max(0, radius - (end ? bottom - 1 - row : row - top));
-            // its edges may lie on a part of a pixel
+            // the edges of the content can be at a fraction of a pixel
             boolean red = row > top - moved * scale + 1 && row < bottom - moved * scale - 2;
             boolean clear = row < top - moved * scale - 2 || row > bottom - moved * scale + 1;
             for (int x = 0; x < 60 * scale; x++) {
-                // from the corner's center to the pixel's farthest point
+                // from the center of the corner to the farthest point of the pixel
                 if ((red || clear) && Math.hypot(Math.max(0, radius - x), above) < Math.max(0.1, radius - 0.5)) {
                     for (int side : new int[]{left + x, right - 1 - x}) {
                         assertTrue(distance(red ? Color.RED : (Color) fill.getFill(), pixels.getColor(side, row)) < 0.02,
@@ -455,8 +456,8 @@ public class SheetPixelsTest {
         }
     }
 
-    // iOS's pinned header at the sheet's top stays inside of the round corners, also while the next one pushes it up, and
-    // covers the content's text
+    // On iOS the pinned header at the top of the sheet stays inside of the round corners, also while the next header
+    // pushes it up. It covers the text of the content.
     @FxTest
     public void stickyHeaderStaysInTheCorners() throws Exception {
         for (var scheme : ColorScheme.values()) {
@@ -523,7 +524,8 @@ public class SheetPixelsTest {
         });
     }
 
-    // UIKit's line on the last pixel row of iOS's pinned header, which goes up with it and ends at the round corners
+    // On iOS the last pixel row of the pinned header is a line, like in UIKit. It moves up with the header and ends at the
+    // round corners.
     @FxTest
     public void stickyHeaderHasALineOnIos() throws Exception {
         for (var scheme : ColorScheme.values()) {
@@ -575,7 +577,7 @@ public class SheetPixelsTest {
                 FxTestToolkit.waitForIdle(shell.getScene());
                 String what = platform + " " + scheme + " " + width + " " + List.of(detents) + " scrolled by " + offset;
                 if (platform.isIos()) {
-                    // but for the clip of the content
+                    // except for the clip of the content
                     assertEquals(List.of(), SlowPaths.find(scroll).stream().filter(path -> path.node() != scroll.lookup(".viewport")).toList(), what);
                 }
                 var with = pixels(shell, scale);
@@ -617,7 +619,7 @@ public class SheetPixelsTest {
         return section;
     }
 
-    // red where text can be, 20 px from the side
+    // red where text can be, starting 20 px from the side
     private static Region rows() {
         var rows = new Region();
         rows.setMinHeight(1500);
@@ -625,7 +627,7 @@ public class SheetPixelsTest {
         return rows;
     }
 
-    // 0 as the one color, 1 as far from it as the other
+    // 0 if it is the from color, 1 if it is as far away as the to color
     private static double share(Color from, Color color, Color to) {
         return distance(from, color) / Math.max(0.01, distance(from, to));
     }
@@ -671,7 +673,7 @@ public class SheetPixelsTest {
                 }
             });
         }
-        // the one stage of every test
+        // all tests share the same stage
         FxTestToolkit.runAndWait(() -> {
             shell.getScene().getWindow().setRenderScaleX(1);
             shell.getScene().getWindow().setRenderScaleY(1);

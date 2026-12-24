@@ -10,8 +10,8 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CCharPointerPointer;
 
 /**
- * Function pointers to MobileFiles' upcalls for mobile_files_pick and mobile_files_pick_photos, so only an image that
- * picks files has them
+ * Function pointers to the upcalls of MobileFiles for mobile_files_pick and mobile_files_pick_photos. They are in a
+ * separate class, so only an image that picks files includes them.
  *
  * @author Florian Enner
  * @since 30 Nov 2026

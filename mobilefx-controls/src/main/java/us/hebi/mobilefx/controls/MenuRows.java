@@ -46,16 +46,21 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The rows of a {@link SceneMenu} from a menu's items. They have the parts, style classes, and columns of the stock
- * ContextMenu's rows, so the themes' rules for those apply: a check or radio mark, the graphic, the text, and a
- * submenu's arrow. Each column is as wide as its widest part, and a SeparatorMenuItem's line is a row of its own.
- * The row under a finger that has not moved highlights and is chosen when the finger lifts. A finger that moves
- * scrolls rows taller than their room as it scrolls a page ({@link FingerScroller}). They fling on with the platform's
- * fling after the lift. Past their ends they stretch with UIScrollView's rubber band in the iOS theme. In the Android
- * theme they stretch like Android 12's EdgeEffect. A Menu's row shows its items in place under a row that leads back,
- * with the rows cross-fading, as UIMenu's child menu does. Views' PopupMenu shows its submenu in place the same way.
- * With -mobile-trailing-marks the check and radio marks sit at the rows' end, as in Material, and the text starts at
- * the rows' start.
+ * The rows of a {@link SceneMenu}, created from the items of a menu. The rows have the same parts, style classes, and
+ * columns as the rows of the stock ContextMenu, so the theme rules for those apply: a check or radio mark, the graphic,
+ * the text, and the arrow of a submenu. Each column is as wide as the widest part, and the line of a SeparatorMenuItem
+ * is a separate row.
+ * <p>
+ * The row under a resting finger is highlighted and gets chosen when the finger lifts. If the rows are taller than the
+ * available room, a moving finger scrolls them like a page ({@link FingerScroller}), including the fling of the
+ * platform. Past the ends the rows stretch like the rubber band of UIScrollView in the iOS theme, and like the
+ * EdgeEffect of Android 12 in the Android theme.
+ * <p>
+ * The items of a submenu replace the rows in place with a cross-fade, below a row that leads back. The child menu of
+ * UIMenu and the submenu of PopupMenu in Android Views also open in place.
+ * <p>
+ * With -mobile-trailing-marks the check and radio marks are at the end of the rows like in Material, and the text
+ * begins at the start of the rows.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -63,8 +68,8 @@ import java.util.function.Consumer;
 final class MenuRows extends Region {
 
     /**
-     * @param onChosen   gets the item of a row after it fired, for the menu to close
-     * @param onReplaced after a submenu's rows took the place of the last ones, before the next layout
+     * @param onChosen   gets the item of a row after it fired, so the menu can close
+     * @param onReplaced runs after other rows replaced the current ones, e.g., for a submenu, before the next layout
      */
     MenuRows(Consumer<MenuItem> onChosen, Runnable onReplaced) {
         this.onChosen = onChosen;
@@ -76,7 +81,8 @@ final class MenuRows extends Region {
         viewport.getChildren().add(box);
         getChildren().add(viewport);
         setClip(clip);
-        // before the rows' own filters, which ask it whether a press caught the rows while they moved
+        // installed before the filters of the rows, because they ask the scroller whether a press caught the moving
+        // rows
         scrolling = FingerScroller.install(this);
         addEventFilter(MouseEvent.MOUSE_PRESSED, this::onMousePressed);
         addEventFilter(MouseEvent.MOUSE_DRAGGED, this::onMouseDragged);
@@ -87,7 +93,7 @@ final class MenuRows extends Region {
     }
 
     /**
-     * Builds the rows, at rest at the top
+     * Builds the rows and shows them from the top
      */
     void setItems(List<? extends MenuItem> items) {
         dispose();
@@ -102,7 +108,7 @@ final class MenuRows extends Region {
         }
         for (MenuItem item : path.isEmpty() ? roots : List.copyOf(path.get(path.size() - 1).getItems())) {
             if (item instanceof SeparatorMenuItem separator) {
-                // the stock menu shows the item's own Separator as the row
+                // the stock menu shows the Separator of the item as the row
                 if (separator.getContent() != null) {
                     bind(separator.getContent().visibleProperty(), item.visibleProperty());
                     box.getRows().add(separator.getContent());
@@ -123,7 +129,7 @@ final class MenuRows extends Region {
     }
 
     /**
-     * Stops following the items' properties
+     * Closes the submenus, removes the rows, and stops following the properties of the items
      */
     void dispose() {
         for (int i = path.size() - 1; i >= 0; i--) {
@@ -148,7 +154,7 @@ final class MenuRows extends Region {
     }
 
     /**
-     * Scrolls the row of the item to the middle of rows that scroll, as far as they go, at the next layout
+     * Scrolls the row of the item to the middle at the next layout, as far as the rows can scroll
      */
     void reveal(int index) {
         reveal = index;
@@ -156,9 +162,9 @@ final class MenuRows extends Region {
     }
 
     /**
-     * Highlights the row under a finger that went down outside the menu, such as on the button that opened it
+     * Highlights the row below a finger that went down outside the menu, such as on the button that opened it
      *
-     * @param sceneX of the finger, as sceneY
+     * @param sceneX the position of the finger, together with sceneY
      */
     void highlightRowAt(double sceneX, double sceneY) {
         Row row = findRowAt(sceneX, sceneY);
@@ -170,7 +176,7 @@ final class MenuRows extends Region {
     }
 
     /**
-     * Chooses the row that such a finger lifts on, like a tap on it
+     * Chooses the row where the finger of {@link #highlightRowAt} lifts, like a tap on the row
      */
     void chooseRowAt(double sceneX, double sceneY) {
         Row row = findRowAt(sceneX, sceneY);
@@ -195,7 +201,7 @@ final class MenuRows extends Region {
 
     private void onMousePressed(MouseEvent event) {
         if (event.isSynthesized() && event.getButton() != MouseButton.PRIMARY) {
-            // iOS's long press, while the finger is still down
+            // the long press of iOS, while the finger is still down
             event.consume();
             return;
         }
@@ -234,10 +240,10 @@ final class MenuRows extends Region {
     }
 
     /**
-     * Moves the rows as far as they go, for {@link FingerScroller}
+     * Scrolls the rows as far as possible, used by {@link FingerScroller}
      *
-     * @param pixels toward the end, negative toward the start
-     * @return the pixels past an end that they could not move
+     * @param pixels toward the end, or toward the start if negative
+     * @return the remaining pixels past an end
      */
     double scrollPixels(double pixels) {
         double wanted = scroll + pixels;
@@ -249,17 +255,17 @@ final class MenuRows extends Region {
         return wanted - to;
     }
 
-    // [px] the rows' way up from rest
+    // [px] how far the rows are scrolled up from the start
     double getScroll() {
         return scroll;
     }
 
-    // what moves past an end
+    // the content that moves past an end
     Node getContent() {
         return box;
     }
 
-    // what goes past an end, the rows as they show
+    // the rows as they are shown, which go past an end as a whole
     Node getViewport() {
         return viewport;
     }
@@ -274,7 +280,7 @@ final class MenuRows extends Region {
         }
     }
 
-    // as the stock menu's row: a check or radio item changes, the item fires, and then the menu closes
+    // the same order as in the stock menu: a check or radio item changes, the item fires, and then the menu closes
     private void choose(Row row) {
         MenuItem item = row.item;
         if (row.isInert()) {
@@ -299,17 +305,17 @@ final class MenuRows extends Region {
         }
     }
 
-    // UIMenu's and PopupMenu's submenu are not measured. The items replace the rows in place at their top, with a
-    // cross-fade of 100 ms while the menu's height follows.
+    // The submenus of UIMenu and PopupMenu are not measured. The items replace the rows in place and start at the top,
+    // with a cross-fade of 100 ms while the height of the menu follows.
     private void openSubmenu(Menu menu) {
-        // tells the app, which may then change the items
+        // tells the app, which may change the items
         menu.show();
         scrolls.add(scroll);
         path.add(menu);
         replace(0);
     }
 
-    // back to the rows as they were scrolled
+    // back to the previous rows at their scroll position
     private void closeSubmenu() {
         path.remove(path.size() - 1).hide();
         replace(scrolls.remove(scrolls.size() - 1));
@@ -377,7 +383,7 @@ final class MenuRows extends Region {
         return height;
     }
 
-    // the columns' widths, as the stock menu's computeVisualMetrics
+    // the widths of the columns, like computeVisualMetrics of the stock menu
     private void measure() {
         leftWidth = 0;
         graphicWidth = 0;
@@ -385,7 +391,7 @@ final class MenuRows extends Region {
         rightWidth = 0;
         var rows = box.getRows();
         for (int i = 0; i < rows.size(); i++) {
-            // the row that leads back lays out its own
+            // the row that leads back has a separate layout
             if (rows.get(i) instanceof Row row && row.isVisible() && !row.back) {
                 leftWidth = Math.max(leftWidth, computePartWidth(row.left));
                 graphicWidth = Math.max(graphicWidth, computePartWidth(row.graphic));
@@ -456,7 +462,7 @@ final class MenuRows extends Region {
             }
             reveal = -1;
         }
-        // not snapped itself, since the last steps of a fling are less than a pixel
+        // not snapped, because the last steps of a fling are smaller than a pixel
         scroll = Math.max(0, Math.min(scroll, content - height));
         box.resizeRelocate(0, -snapPositionY(scroll), width, content);
         double y = 0;
@@ -477,8 +483,8 @@ final class MenuRows extends Region {
     }
 
     /**
-     * Rounds the rows' corners as the menu's inside its padding. Otherwise a pressed row or a separator at an end
-     * would show past the menu's corners
+     * Rounds the corners of the rows to match the inside of the menu padding. Otherwise a pressed row or a separator at
+     * an end would be visible outside the corners of the menu.
      *
      * @param radius [px]
      */
@@ -487,7 +493,7 @@ final class MenuRows extends Region {
         clip.setArcHeight(2 * radius);
     }
 
-    // until the rows stop following the items
+    // bound until the rows stop following the items
     private <T> void bind(Property<T> property, ObservableValue<T> value) {
         property.bind(value);
         cleanup.add(property::unbind);
@@ -500,7 +506,7 @@ final class MenuRows extends Region {
         onChange.run();
     }
 
-    // lays the rows out with their viewport
+    // holds the rows, which are laid out by MenuRows
     private static final class Box extends Region {
 
         ObservableList<Node> getRows() {
@@ -514,13 +520,13 @@ final class MenuRows extends Region {
     }
 
     /**
-     * One item, the stock menu's MenuItemContainer
+     * The row of one item, like MenuItemContainer in the stock menu
      */
     private final class Row extends Region {
 
         /**
-         * @param back the row of the submenu whose items show, which leads back. It shows the submenu's title after
-         *             UIKit's chevron or Material's arrow, whichever the theme shows
+         * @param back whether the row shows the title of the open submenu and leads back. The theme shows either the
+         *             chevron of UIKit or the arrow of Material in front of the title.
          */
         Row(MenuItem item, boolean back) {
             this.item = item;
@@ -577,7 +583,7 @@ final class MenuRows extends Region {
                 setAccessibleRole(AccessibleRole.CHECK_MENU_ITEM);
                 listen(check.selectedProperty(), () -> pseudoClassStateChanged(CHECKED, check.isSelected()));
             } else if (item.getStyleClass().contains(SceneMenu.TITLE)) {
-                // a section's caption, not a dimmed item
+                // the caption of a section, not a dimmed item
                 setAccessibleRole(AccessibleRole.TEXT);
             } else if (back) {
                 // UIKit reads "Back" and the title. The glyph stands for "Back"
@@ -591,7 +597,7 @@ final class MenuRows extends Region {
             }
         }
 
-        // as a disabled item, also a submenu without items, which UIMenu dims
+        // a submenu without items counts as disabled as well, because UIMenu dims it
         boolean isInert() {
             return item.isDisable() || !back && item instanceof Menu menu && menu.getItems().isEmpty();
         }
@@ -624,7 +630,8 @@ final class MenuRows extends Region {
                 label.resize(label.prefWidth(-1), label.prefHeight(-1));
                 positionInArea(label, start + graphicWidth, 0, labelWidth, height, 0, HPos.LEFT, VPos.CENTER);
             }
-            // a submenu's arrow at the row's end, as UIMenu's chevron and Material's trailing icon
+            // the arrow of a submenu is at the end of the row, like the chevron of UIMenu and the trailing icon of
+            // Material
             if (right != null) {
                 right.resize(right.prefWidth(-1), right.prefHeight(-1));
                 positionInArea(right, getWidth() - snappedRightInset() - rightWidth, 0, rightWidth, height, 0, HPos.RIGHT, VPos.CENTER);
@@ -660,7 +667,7 @@ final class MenuRows extends Region {
                 case SELECTED -> item instanceof CheckMenuItem check ? check.isSelected()
                         : item instanceof RadioMenuItem radio && radio.isSelected();
                 case TEXT -> item.getText();
-                // a section's caption is a disabled item that reads as a text
+                // the title of a section is a disabled item, but screen readers read it as text
                 case DISABLED -> isDisabled() || isInert() && !item.getStyleClass().contains(SceneMenu.TITLE);
                 default -> super.queryAccessibleAttribute(attribute, parameters);
             };
@@ -676,7 +683,7 @@ final class MenuRows extends Region {
         }
 
         private final MenuItem item;
-        // leads from a submenu's items back to the rows it was in
+        // whether the row leads from a submenu back to the previous rows
         private final boolean back;
         private Node left;
         private Node graphic;
@@ -696,24 +703,24 @@ final class MenuRows extends Region {
     private final Runnable onReplaced;
     private final Box box = new Box();
     private final Rectangle clip = new Rectangle();
-    // the rows' own viewport, which goes past an end inside the rounded clip
+    // the viewport of the rows, which can go past an end inside the rounded clip
     private final Pane viewport = new Pane();
     private final Rectangle viewportClip = new Rectangle();
     private final List<Runnable> cleanup = new ArrayList<>();
-    // the finger's drag, the fling after it, and the rubber band or stretch past the ends, as on a page
+    // the drag, the fling, and the rubber band or stretch past the ends, the same as on a page
     private final FingerScroller scrolling;
     private List<? extends MenuItem> roots = List.of();
-    // the submenus on the way to the one whose items show, none for the menu's own
+    // the open submenus from the outermost to the current one, empty for the items of the menu
     private final List<Menu> path = new ArrayList<>();
-    // [px] the scroll of the rows of each submenu on the path when it was entered
+    // [px] the scroll position of the previous rows for each submenu on the path
     private final List<Double> scrolls = new ArrayList<>();
-    // the last rows fading out over the next ones
+    // the previous rows, which fade out over the next ones
     private Transition fade;
     private double leftWidth;
     private double graphicWidth;
     private double labelWidth;
     private double rightWidth;
-    // [px] the rows' way up from rest
+    // [px] how far the rows are scrolled up from the start
     private double scroll;
     private int reveal = -1;
     private Point2D start;

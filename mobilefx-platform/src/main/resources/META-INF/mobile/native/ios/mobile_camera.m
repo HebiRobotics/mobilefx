@@ -1,9 +1,9 @@
-// iOS natives of MobileCamera, linked into the image: the back camera into an H.264 mp4, with AAC
-// from the microphone if requested, and a preview layer in a view of a NativeViewHandle. The
-// microphone joins the session only while such a video records.
-// AVCaptureVideoDataOutput instead of AVCaptureMovieFileOutput, since only the data output passes
-// on the PTS per frame. Capture and writer run on one serial queue, which calls back into the
-// image per written frame, and UIKit runs on the main thread.
+// iOS natives of MobileCamera, linked into the image. The back camera is recorded into an H.264 mp4, with AAC from the
+// microphone if requested, and a preview layer is shown in the view of a NativeViewHandle. The microphone is only part
+// of the session while a video with audio is recorded.
+// Videos use AVCaptureVideoDataOutput instead of AVCaptureMovieFileOutput, since only the data output passes on the PTS
+// of each frame. Capture and writer run on one serial queue, which calls back into the image for every written frame.
+// UIKit runs on the main thread.
 
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include "mobile_platform.h"
 
-// An entry point of the image, declared here since the image's header is generated after this file compiles
+// An entry point of the image, declared here since the image header is generated after this file compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 
 // Entry points of the image, passed by mobile_camera_start
@@ -54,13 +54,13 @@ static id errorObserver;
 static id interruptionObserver;
 static UIView *previewView; // main thread
 static atomic_bool previewOpen; // whether a preview view is open
-static AVCaptureVideoPreviewLayer *sessionLayer; // session queue, the session's preview once one was open
-static AVCaptureVideoPreviewLayer *previewLayer; // main thread, the running session's layer, also for a preview made later
+static AVCaptureVideoPreviewLayer *sessionLayer; // session queue, the layer of the session once a preview was open
+static AVCaptureVideoPreviewLayer *previewLayer; // main thread, the layer of the running session, also for later views
 static BOOL previewFill; // main thread, setPreviewFill
 static UIWindowScene *observedScene; // main thread, with its observer while the camera runs
 static id geometryObserver;
 static volatile UIInterfaceOrientation interfaceOrientation = UIInterfaceOrientationPortrait;
-// one more per requested start and stop, so a start followed by a stop neither runs nor shows its layer
+// counts the requested starts and stops, so a start that was followed by a stop does not run or show its layer
 static atomic_int requests;
 
 // capture queue only
@@ -83,7 +83,7 @@ static void sendFailure(const char *event, long code) {
     }
 }
 
-// The still's error text, NULL once the file is complete, from a thread the image did not start
+// Reports a still from a thread that the image did not start. The error text is NULL if the file is complete
 static void sendStill(long long request, const char *error) {
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
@@ -95,7 +95,7 @@ static int64_t toNanos(CMTime time) {
     return (int64_t) ((__int128) time.value * 1000000000 / time.timescale);
 }
 
-// Clockwise rotation from the sensor's landscape buffers (AVCaptureVideoOrientationLandscapeRight)
+// Clockwise rotation from the landscape buffers of the sensor (AVCaptureVideoOrientationLandscapeRight)
 static int rotationOf(UIInterfaceOrientation orientation) {
     switch (orientation) {
         case UIInterfaceOrientationLandscapeRight: return 0;
@@ -124,7 +124,7 @@ static AVCaptureVideoOrientation videoOrientationOf(UIInterfaceOrientation orien
     if (videoState == VIDEO_IDLE) {
         return;
     }
-    // the writer's session starts at the first video frame, and audio before it is dropped
+    // the session of the writer starts at the first video frame, and any audio before that is dropped
     if ([captureOutput isKindOfClass:AVCaptureAudioDataOutput.class]) {
         if (videoState == VIDEO_RECORDING && audioWriterInput != nil && audioWriterInput.readyForMoreMediaData) {
             [audioWriterInput appendSampleBuffer:buffer];
@@ -140,7 +140,7 @@ static AVCaptureVideoOrientation videoOrientationOf(UIInterfaceOrientation orien
             return;
         }
         [writer startSessionAtSourceTime:pts];
-        NSLog(@"mobile-camera: frame times on the %@ clock", timestampSource == 0 ? @"host" : @"session's own");
+        NSLog(@"mobile-camera: frame times on the %@ clock", timestampSource == 0 ? @"host" : @"session");
     }
     // only frames that made it into the file get a time, so the times match the mp4 one to one
     if (!writerInput.readyForMoreMediaData || ![writerInput appendSampleBuffer:buffer]) {
@@ -161,9 +161,9 @@ static AVCaptureVideoOrientation videoOrientationOf(UIInterfaceOrientation orien
 
 @end
 
-// The JPEG with its EXIF orientation applied to the pixels and the tag reset, since viewers such as
-// JavaFX's Image ignore the tag. The other metadata stays. nil if ImageIO cannot redraw it. Decodes the
-// whole photo, about 48 MB at 12 MP and 190 MB if 48 MP capture is ever enabled
+// Applies the EXIF orientation of the JPEG to the pixels and resets the tag, since viewers such as JavaFX's Image
+// ignore the tag. The other metadata stays. Returns nil if ImageIO cannot redraw the photo. This decodes the whole
+// photo, which is about 48 MB at 12 MP, and would be 190 MB if 48 MP capture is ever enabled
 static NSData *uprightJpeg(NSData *jpeg) {
     CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)jpeg, NULL);
     if (source == NULL) {
@@ -458,8 +458,8 @@ static void updateInterfaceOrientation(void) {
 
 @end
 
-// Main thread, while the camera runs. A turn from one landscape side to the other keeps the preview's size, so there
-// is no layout. iOS 16+ only, below it the preview stays turned
+// Main thread, while the camera runs. A turn from one landscape side to the other keeps the size of the preview, so it
+// causes no layout. This needs iOS 16, and on older versions the preview stays upside down after such a turn
 static void observeGeometry(void) {
     UIWindowScene *scene = mobile_platform_app_window().windowScene;
     if (observedScene != nil || scene == nil) {
@@ -484,7 +484,7 @@ static AVLayerVideoGravity previewGravity(void) {
     return previewFill ? AVLayerVideoGravityResizeAspectFill : AVLayerVideoGravityResizeAspect;
 }
 
-// Main thread. The running session's layer moves to the last preview
+// Main thread. Moves the layer of the running session to the newest preview
 static void showPreviewLayer(void) {
     if (previewView == nil || previewLayer == nil) {
         return;
@@ -579,8 +579,8 @@ void mobile_camera_stop(void) {
     }
     atomic_fetch_add(&requests, 1);
     dispatch_async(sessionQueue, ^{
-        // The layer is detached from the session queue after stopRunning, so it reaches the main thread after the
-        // preview of a start that ran before
+        // The main thread removes the layer, but the session queue dispatches the removal after stopRunning. This
+        // way the removal runs after the code that shows the layer of an earlier start
         if (session != nil) {
             @try {
                 [session stopRunning];
@@ -651,7 +651,7 @@ int mobile_camera_create_preview(void) {
     return mobile_platform_native_view_add(^UIView *{
         previewView = [[MobileCameraPreviewView alloc] init];
         atomic_store(&previewOpen, true);
-        previewView.userInteractionEnabled = NO; // touches go through to the app's view
+        previewView.userInteractionEnabled = NO; // touches go through to the view of the app
         previewView.clipsToBounds = YES;
         showPreviewLayer();
         if (sessionQueue != nil) {
@@ -730,8 +730,8 @@ static void createWriter(NSURL *url, int fps, int rotation, BOOL audio, int sour
     videoState = VIDEO_WAITING;
 }
 
-// Without the microphone permission the video has no audio, and onStarted says so. 0 before the
-// first start of the camera makes the image report INTERNAL
+// Without the microphone permission the video has no audio, and onStarted says so. Returns 0 before the first start of
+// the camera. The image reports this as INTERNAL
 int mobile_camera_start_recording(char *path, int fps, int audio) {
     // the queues exist from the first start of the camera
     if (captureQueue == nil) {
@@ -741,7 +741,8 @@ int mobile_camera_start_recording(char *path, int fps, int audio) {
         NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path]];
         int rotation = rotationOf(interfaceOrientation);
         BOOL withAudio = audio && [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio] == AVAuthorizationStatusAuthorized;
-        // the session changes on its own queue, and stopRecordingNative waits for it before the capture queue
+        // The session is only changed on the session queue. mobile_camera_stop_recording waits for the session queue
+        // first and then for the capture queue
         dispatch_async(sessionQueue, ^{
             BOOL added = withAudio && session != nil && addAudio();
             int source = getTimestampSource();
@@ -783,8 +784,8 @@ int mobile_camera_take_still(char *path, long long request) {
     return 1;
 }
 
-// Blocks the caller until the file is complete. When this runs because the app went to the
-// background, a background task keeps the app alive for it.
+// Blocks the caller until the file is complete. If the app goes to the background meanwhile, a background task keeps
+// the app running until the file is complete.
 void mobile_camera_stop_recording(void) {
     if (captureQueue == nil) {
         return;

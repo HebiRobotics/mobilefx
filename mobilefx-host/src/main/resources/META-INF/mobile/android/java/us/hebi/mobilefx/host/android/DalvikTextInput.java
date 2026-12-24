@@ -32,9 +32,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * FxActivity's side of TextInput in the image: the editor that the software keyboard works on for the
- * node that takes text, which outlives a recreated activity, and the keyboard it asks for. The fields of
- * its form, which AutofillForm in the image sends, are virtual views of the surface for the autofill service.
+ * The Android side of TextInput, used by FxActivity. It contains the editor that the software keyboard works on for the
+ * focused node, and shows and hides the keyboard. The editor is static, so it survives when the activity is created
+ * again.
+ * <p>
+ * The fields of the form, which AutofillForm in the image sends, are virtual views of the surface for the autofill
+ * service.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -128,10 +131,11 @@ final class DalvikTextInput {
                 attributes.inputType |= InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
             }
         }
-        // no editor of the keyboard's own over the app in landscape
+        // prevents the keyboard from covering the app with a fullscreen editor in landscape
         attributes.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN;
-        // the node's action, by default the one most apps have, Compose's: Done on one line, a return key for a new
-        // line on more, whose set action is the key as Compose's imeAction without singleLine
+        // The action from the node. The default for a single line is Done, like in most apps and in Compose. The
+        // default for multiple lines is a return key that starts a new line. An action that was set for multiple lines
+        // replaces the return key, like imeAction without singleLine in Compose
         if (!textMultiLine || textReturnKey != RETURN_DEFAULT) {
             attributes.imeOptions |= getImeAction(textReturnKey);
         }
@@ -143,7 +147,8 @@ final class DalvikTextInput {
         }
         attributes.initialSelStart = Selection.getSelectionStart(text);
         attributes.initialSelEnd = Selection.getSelectionEnd(text);
-        // the keyboard suggests from the words around the caret before it asks for them, a long text only near the caret
+        // the keyboard needs the words around the caret for suggestions before it asks for them. A long text is limited
+        // to the part near the caret
         if (Build.VERSION.SDK_INT >= 30) {
             int from = Math.max(0, Math.min(attributes.initialSelStart, attributes.initialSelEnd) - SURROUNDING_CHARS);
             int to = Math.min(text.length(), Math.max(attributes.initialSelStart, attributes.initialSelEnd) + SURROUNDING_CHARS);
@@ -154,7 +159,8 @@ final class DalvikTextInput {
         return connection;
     }
 
-    // AutofillForm in the image, from its FX thread: the fields of the node's form, before its state and keyboard
+    // Called by AutofillForm on the FX thread of the image with the fields of the form, before the state and keyboard
+    // of the node
     void setAutofillForm(final String encoded) {
         activity.runOnUiThread(new Runnable() {
             @Override
@@ -171,7 +177,8 @@ final class DalvikTextInput {
         });
     }
 
-    // AutofillForm in the image, from its FX thread: the form was submitted or went, the service may offer to save it
+    // Called by AutofillForm on the FX thread of the image when the form was submitted or removed, so the service may
+    // offer to save it
     void commitAutofill() {
         activity.runOnUiThread(new Runnable() {
             @Override
@@ -184,8 +191,8 @@ final class DalvikTextInput {
         });
     }
 
-    // Autofill only for the fields of a form, nothing else of the app is offered or saved. Their texts go to the
-    // service as an EditText's do, a password's too, marked as the user's
+    // Autofill only sees the fields of a form, so nothing else in the app is filled in or saved. The service gets the
+    // texts like from an EditText, including passwords, and they are marked as sensitive
     void onProvideAutofillVirtualStructure(ViewStructure structure) {
         int index = structure.addChildCount(form.size());
         for (FormField field : form) {
@@ -207,7 +214,7 @@ final class DalvikTextInput {
         }
     }
 
-    // The service's values, which the image puts into the fields of those ids
+    // Passes the values from the service to the image, which puts them into the fields with these ids
     void autofill(SparseArray<AutofillValue> values) {
         for (int i = 0; i < values.size(); i++) {
             AutofillValue value = values.valueAt(i);
@@ -250,7 +257,7 @@ final class DalvikTextInput {
             case TEXT_URL:
                 return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI;
             case TEXT_DATE:
-                // Samsung's date keypad has digits only, without the separator of the date (S20)
+                // the date keypad of Samsung only has digits and no separator for the date (seen on Android 13)
                 return InputType.TYPE_CLASS_TEXT;
             default:
                 return InputType.TYPE_CLASS_TEXT;
@@ -270,7 +277,7 @@ final class DalvikTextInput {
         }
     }
 
-    // The state the keyboard brought the editor to, for TextInput in the image to apply to the node
+    // Sends the state of the editor after a change by the keyboard, so TextInput in the image can apply it to the node
     void sendText() {
         String state = text.toString();
         int selectionStart = Selection.getSelectionStart(text);
@@ -386,8 +393,8 @@ final class DalvikTextInput {
         }
     }
 
-    // onKeyPreIme's on Android 13 and later, whose back reaches no key handler with enableOnBackInvokedCallback.
-    // Above the keyboard's own callback, which hides it
+    // Replaces onKeyPreIme on Android 13 and later, where the back action no longer reaches the key handlers because of
+    // enableOnBackInvokedCallback. The callback of the keyboard would hide the keyboard, so the priority is above it
     void setBackEndsSelection(boolean selected) {
         if (Build.VERSION.SDK_INT < 33 || selected == (selectionBack != null)) {
             return;
@@ -406,12 +413,12 @@ final class DalvikTextInput {
         }
     }
 
-    // Selected text in a node that takes text
+    // Whether text is selected in a node that takes text
     boolean hasSelection() {
         return textKind != TEXT_NONE && Selection.getSelectionStart(text) != Selection.getSelectionEnd(text);
     }
 
-    // Reports the new state, which the keyboard expects after every change regardless of the source
+    // The keyboard expects the new state after every change, regardless of the source
     private void notifyKeyboard(InputMethodManager keyboards) {
         keyboards.updateSelection(activity.view, sentSelectionStart, sentSelectionEnd, sentComposingStart, sentComposingEnd);
         if (extracting) {
@@ -439,10 +446,9 @@ final class DalvikTextInput {
     }
 
     /**
-     * The editor the software keyboard works on: the text, selection and composed text of the
-     * node that has the focus in JavaFX, as TextInput in the image sent them. The keyboard edits
-     * it with its predictions and corrections, and every state it leaves behind goes back to the
-     * image, at the end of a batch if the keyboard makes one.
+     * The editor that the software keyboard works on. It contains the text, the selection, and the composed text of the
+     * focused JavaFX node, as sent by TextInput in the image. The keyboard applies predictions and corrections here,
+     * and every new state goes back to the image. Changes in a batch are sent together at the end.
      */
     private final class TextConnection extends BaseInputConnection {
 
@@ -455,7 +461,7 @@ final class DalvikTextInput {
             return text;
         }
 
-        // The whole text with the absolute place of the caret, which the keyboard can ask to be kept told of
+        // The whole text with the absolute position of the caret. The keyboard can ask to receive updates of it
         @Override
         public ExtractedText getExtractedText(ExtractedTextRequest request, int flags) {
             if ((flags & GET_EXTRACTED_TEXT_MONITOR) != 0 && request != null) {
@@ -486,7 +492,7 @@ final class DalvikTextInput {
             return result;
         }
 
-        // JavaFX takes a new line as the key, which is the action of a text field
+        // JavaFX expects the Enter key for a new line. In a text field this key runs the action
         @Override
         public boolean commitText(CharSequence committed, int newCursorPosition) {
             if (committed != null && "\n".contentEquals(committed)) {
@@ -497,9 +503,9 @@ final class DalvikTextInput {
             return sendUnlessInBatch(super.commitText(committed, newCursorPosition));
         }
 
-        // The action sends the key as before, then the keyboard goes, the focus stays in JavaFX and a tap on the node
-        // brings the keyboard back. After Next the image moves the focus with the keyboard up. A multi-line node keeps
-        // it for Go, Search and Send, as Compose's default keyboard actions
+        // Sends the Enter key and then hides the keyboard. The focus stays in JavaFX, so a tap on the node shows the
+        // keyboard again. The keyboard stays open for Next, because the image moves the focus. It also stays open in a
+        // multi-line node for Go, Search, and Send, like with the default keyboard actions in Compose
         @Override
         public boolean performEditorAction(int action) {
             if (Log.isLoggable("mobilefx-host", Log.VERBOSE)) {
@@ -544,7 +550,7 @@ final class DalvikTextInput {
             return sendUnlessInBatch(super.setSelection(start, end));
         }
 
-        // A node that does not tell its text has more before the caret than the editor knows of
+        // A node that does not report its text can have more text before the caret than the editor knows
         @Override
         public boolean deleteSurroundingText(int beforeLength, int afterLength) {
             for (int i = Math.max(0, Selection.getSelectionStart(text)); i < beforeLength; i++) {
@@ -576,7 +582,7 @@ final class DalvikTextInput {
 
     }
 
-    // A field of the form as AutofillForm in the image encodes it
+    // A field of the form, in the encoding of AutofillForm in the image
     private static final class FormField {
 
         FormField(String[] fields) {
@@ -605,7 +611,7 @@ final class DalvikTextInput {
         final int id;
         final int contentType;
         final boolean focused;
-        final float x; // [screen px] of the image
+        final float x; // [screen px] in the image
         final float y;
         final float width;
         final float height;
@@ -615,7 +621,7 @@ final class DalvikTextInput {
 
     private final FxActivity activity;
 
-    // UI thread only: the editor, the node's state it is based on and what the image knows of it
+    // UI thread only: the editor, the state of the node that it is based on, and the state that the image knows
     static final Editable text = Editable.Factory.getInstance().newEditable("");
     static int textKind;
     private static int textReturnKey;
@@ -628,14 +634,14 @@ final class DalvikTextInput {
     private static int sentSelectionEnd;
     private static int sentComposingStart = -1;
     private static int sentComposingEnd = -1;
-    private static boolean extracting; // the keyboard asked to be kept told of the whole text
+    private static boolean extracting; // the keyboard asked for updates of the whole text
     private static int extractedToken;
     private OnBackInvokedCallback selectionBack; // while the editor has a selection, Android 13 and later
-    private static List<FormField> form = new ArrayList<FormField>(); // of the node, empty for one without a content type
-    private static int entered; // the field the autofill service was told of last, NO_FIELD for none
+    private static List<FormField> form = new ArrayList<FormField>(); // of the node, empty if it has no content type
+    private static int entered; // the last field reported to the autofill service, NO_FIELD for none
 
-    private static final int SURROUNDING_CHARS = 1024; // each side of the selection, EditorInfo keeps no more for a long text
-    private static final int NO_FIELD = 0; // AutofillForm's ids start at 1
+    private static final int SURROUNDING_CHARS = 1024; // on each side of the selection, EditorInfo keeps no more
+    private static final int NO_FIELD = 0; // the ids in AutofillForm start at 1
 
     // same values as TextInput.toCode in the image
     static final int TEXT_NONE = 0;
@@ -668,7 +674,7 @@ final class DalvikTextInput {
     private static final int CONTENT_STREET_ADDRESS = 11;
     private static final int CONTENT_POSTAL_CODE = 12;
     private static final int CONTENT_CREDIT_CARD_NUMBER = 13;
-    // androidx HintConstants', the platform has none
+    // from HintConstants in androidx, since the platform has no constants for these
     private static final String AUTOFILL_HINT_NEW_PASSWORD = "newPassword";
     private static final String AUTOFILL_HINT_SMS_OTP = "smsOTPCode";
     private static final String AUTOFILL_HINT_PERSON_GIVEN_NAME = "personGivenName";

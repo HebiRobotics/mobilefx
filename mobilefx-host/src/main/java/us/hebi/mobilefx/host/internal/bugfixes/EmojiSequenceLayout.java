@@ -12,13 +12,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Emoji sequences (a family, a skin tone, a flag, a keycap) draw as their parts. GlyphLayout.breakRuns()
- * (javafx.graphics com/sun/javafx/text/GlyphLayout.java:222-240, 326-333 in jfx 27) gives every emoji a simple run of
- * its own and leaves joiners, selectors and keycaps in the text's runs, so no shaper sees a sequence.
+ * Emoji sequences (a family, a skin tone, a flag, a keycap) are drawn as separate parts. GlyphLayout.breakRuns()
+ * (javafx.graphics com/sun/javafx/text/GlyphLayout.java:222-240, 326-333 in jfx 27) puts every emoji into a separate
+ * simple run and leaves joiners, selectors, and keycaps in the runs of the text, so no shaper sees the whole sequence.
  * <p>
- * This makes each grapheme of several code points with an emoji, a regional indicator or a keycap a complex run of its
- * own, for the Android layout. Not reported upstream yet. This only fixes native images, and JVM runs keep the bug.
- * TODO: delete once jfx keeps an emoji grapheme in one run upstream
+ * This fix creates a separate complex run for each grapheme that has several code points and contains an emoji, a
+ * regional indicator, or a keycap. AndroidShapedLayout then shapes these runs. Not reported upstream yet. This only
+ * fixes native images, and JVM runs keep the bug.
+ * TODO: delete once jfx keeps an emoji grapheme in one run upstream.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -93,7 +94,7 @@ abstract class EmojiSequenceLayout extends GlyphLayout {
         return false;
     }
 
-    // Not across a span or a change of direction
+    // False for a sequence across several text spans or directions
     private static boolean isInOneRun(List<TextRun> runs, int[] sequence) {
         TextRun first = null;
         for (TextRun run : runs) {

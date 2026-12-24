@@ -1,19 +1,20 @@
-// CalendarView, one set of rules for both platforms: UICalendarView and the inline UIDatePicker on iOS,
-// Material 3's date picker on Android. The month and year with a chevron on the leading side, the chevrons
-// to the months before and after on the trailing one, both in -color-calendar-nav, the days in round cells
-// with the selected one filled, in the accent or in $selected-bg. Also the stock DatePicker's popup, on the surface of
-// the menus or on its own.
+// CalendarView looks like UICalendarView and the inline UIDatePicker on iOS and like the date picker of Material 3 on
+// Android, with the same rules for both. The month and year with a chevron are on the leading side, and the arrows to
+// the previous and the next month are on the trailing side. The chevron and the arrows are -color-calendar-nav. The
+// days are round cells, and the selected day is filled with the accent or with $selected-bg. The popup of the stock
+// DatePicker shows the same calendar, either on the surface of the menus or on $popup-bg.
 @use "type" as *;
 @use "shape";
 @use "menu";
 @use "platform";
 @use "utils";
 
-// a day's touch target, the columns are at least this wide, and with six rows the rows are this tall
+// the touch target of a day, which is the default width of a column and, with six rows, the height of a row
 $target: platform.$min-target;
-// the rows a month has room for, six of a day's height, or five of a seventh of the calendar's width that six weeks share
+// The number of rows that a month has room for, either six as tall as a day, or five as tall as a seventh of the width of
+// the calendar. With five rows, a month with six weeks fits into the same height.
 $week-rows: six !default;
-// a column in the calendar's own width
+// the width of a column at the default width of the calendar
 $day-width: $target !default;
 // the circle of a day inside its target
 $day-size: 40px !default;
@@ -25,47 +26,48 @@ $weekday-height: 20px !default;
 $weekday-padding: null !default;
 $weekday-color: -color-outline !default;
 $weekday-font-weight: null !default;
-// how the weekdays are named, short-standalone as "MON" or narrow-standalone as "M"
+// the format of the weekdays, short-standalone for "MON" or narrow-standalone for "M"
 $weekday-style: short-standalone !default;
 $selected-font-weight: bold !default;
-// a selected day other than today, today is always in the accent
+// the colors of a selected day other than today, because a selected today always has the accent
 $selected-bg: -color-primary !default;
 $selected-color: -color-on-primary !default;
-// the ring of today, 0 marks it by the color of its number alone
+// the width of the ring around today, 0 marks the day only with the color of the number
 $today-border-width: 0 !default;
-// the circle of today, and of a held day
+// the circle of today, and the circle of a day while it is held
 $today-bg: null !default;
 $pressed-bg: -color-pressed !default;
 $padding: 0 !default;
 $popup-padding: 8px !default;
 $popup-day-width: null !default;
 $popup-title-padding: null !default;
-// where the popup differs from the menus' container
+// the differences between the popup and the container of the menus
 $popup-bg: null !default;
 $popup-radius: null !default;
-// the chevrons to the months beside, the title's keeps $nav-color
+// the arrows to the previous and the next month in the popup, where the chevron of the title keeps $nav-color
 $popup-nav-color: null !default;
 $popup-nav-offset: null !default;
 $nav-color: -color-primary !default;
-// of the chevrons to the months beside, their touch targets, and how far those reach past the last column
+// the arrows to the previous and the next month: the size and stroke of the icon, the width of the touch target, and how
+// far the targets reach past the last column
 $nav-size: null !default;
 $nav-stroke: null !default;
 $nav-width: null !default;
 $nav-offset: null !default;
-// moves each of them away from the other inside its target
+// moves the two arrows apart inside of their touch targets
 $nav-inset: 0 !default;
-// the title's chevron and the space before it
+// the chevron of the title and the space in front of it
 $chevron-size: null !default;
 $chevron-stroke: null !default;
 $chevron-gap: 4px !default;
-// where the days stop growing with the calendar, the title and the weekdays stay above them
+// the max width of the days, the title, and the weekdays, where a wider calendar only gets space on both sides
 $max-width: null !default;
-// of the title's chevron, and while the month and year wheels show
+// the rotation of the chevron in the title, first for the closed and then for the open month or year picker
 $chevron-rotate: 0 !default;
 $chevron-rotate-expanded: 90 !default;
-// what a tap on the title shows, wheels for month and year or a grid of the years
+// what a tap on the title shows, either wheels for the month and year or a grid of the years
 $year-picker: wheels !default;
-// the grid's years in pills, three to a row, a row as tall as a year's touch target
+// The years in the grid are pills, three to a row. A row is as tall as the touch target of a year.
 $year-width: 72px !default;
 $year-height: 36px !default;
 $year-row-height: 52px !default;
@@ -97,8 +99,8 @@ $year-role: body !default;
       -fx-rotate: $chevron-rotate-expanded;
     }
 
-    // held, it stays as it is on iOS, as the inline UIDatePicker's month title (measured on the iPhone, iOS 27),
-    // and takes a text button's state layer behind label and chevron on Android
+    // On iOS the title does not change while it is held, same as the month title of the inline UIDatePicker (measured
+    // on the iPhone, iOS 27). On Android it gets the state layer of a text button behind the label and the chevron.
     @if not platform.$ios {
       &:active {
         -fx-background-color: -color-pressed;
@@ -168,7 +170,7 @@ $year-role: body !default;
       -fx-border-width: $today-border-width;
     }
 
-    // held, today takes the circle of the other days
+    // while today is held, it has the same circle as the other days
     @if $today-bg {
       &:today:active {
         -fx-background-color: $pressed-bg;
@@ -180,8 +182,8 @@ $year-role: body !default;
       -fx-border-width: 2px;
     }
 
-    // a day outside min and max in quaternaryLabel, not faded, measured on the iPhone, iOS 27. Android's disabled
-    // colors are below
+    // A day outside of min and max is quaternaryLabel and not faded (measured on the iPhone, iOS 27). The disabled
+    // colors for Android are below.
     @if platform.$ios {
       &:unavailable {
         -fx-text-fill: -color-content-disabled-variant;
@@ -194,7 +196,7 @@ $year-role: body !default;
       -fx-font-weight: $selected-font-weight;
     }
 
-    // white on any tint, as UIKit's
+    // the text is white on any tint, same as in UIKit
     @if platform.$ios {
       &:selected:today {
         -fx-background-color: -color-primary;
@@ -237,16 +239,16 @@ $year-role: body !default;
 }
 
 @if platform.$ios {
-  // no month to go to, in tertiaryLabel, measured on the iOS 27 simulator
+  // an arrow without a month to go to is tertiaryLabel, measured on the iOS 27 simulator
   .calendar-view {
     > .previous:disabled .icon, > .next:disabled .icon {
       -fx-border-color: -color-content-disabled;
     }
   }
 
-  // the inline UIDatePicker disabled: the whole calendar at alpha 0.3 with the tint in secondaryLabel, today gray when
-  // it is selected, the labels unchanged, measured on the iPhone, iOS 27. Today not selected and another selected day
-  // are not measured.
+  // Same as a disabled inline UIDatePicker (measured on the iPhone, iOS 27). The whole calendar has an alpha of 0.3,
+  // the tint becomes secondaryLabel, and today is gray if it is selected. The labels are unchanged. Not measured are
+  // today without the selection and a different selected day.
   .calendar-view:disabled {
     -color-calendar-nav: -color-on-surface-variant;
     -fx-opacity: 0.3;
@@ -266,10 +268,10 @@ $year-role: body !default;
     }
   }
 } @else {
-  // Compose's DatePicker colors for a disabled day or year (androidx-main 0fdef378, DatePicker.kt:585-616): the text
-  // in onSurface at 0.38, a selected one in the primary at 0.38 under onPrimary at 0.38, and the month's button and
-  // the arrows to the months beside as disabled icon buttons (DatePicker.kt:2505-2520), onSurface at 0.38. The
-  // weekdays keep their color, which has no disabled one.
+  // The colors of a disabled day or year of the DatePicker in Compose (androidx-main 0fdef378, DatePicker.kt:585-616).
+  // The text is onSurface at 0.38. A selected one is onPrimary at 0.38 on a fill in the primary at 0.38. The month
+  // button and the arrows are disabled icon buttons (DatePicker.kt:2505-2520), so they are onSurface at 0.38. The
+  // weekdays keep their color, because Compose has no disabled one for them.
   .calendar-view {
     > .title:disabled, > .pages > .month > .day:disabled, > .years .year-grid > .year:disabled {
       -fx-text-fill: -color-content-disabled;
@@ -312,7 +314,7 @@ $year-role: body !default;
   }
 }
 
-// the popup's container in the scene (SceneMenu)
+// the container of a popup that opens in the scene (SceneMenu)
 .scene-menu .menu-surface.calendar-surface {
   -fx-background-color: $popup-bg;
   -fx-background-radius: $popup-radius;

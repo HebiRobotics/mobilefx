@@ -45,12 +45,12 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A button closes the dialog with its type, back cancels with the button that closes a Dialog's window,
- * the scrim cancels only on Android, and the pane has the platform's width and shows a message of any
- * length whole. On Android it and a plain DialogPane end in text buttons with the confirming one last,
- * each as wide as its label. On iOS it is UIAlertController's card with the actions as capsules, Cancel the
- * first of two and the last of a stack. The pane of a Dialog or Alert has no header band and no desktop icon.
- * A closed dialog gives the focus back to the node that had it and leaves a scrolled page where it is.
+ * Each button closes the dialog with its type, back uses the button that closes the window of a Dialog, and the scrim
+ * only cancels on Android. The pane has the width of the platform and shows a message of any length completely. On
+ * Android the buttons are text buttons as wide as their labels, with the confirming one last, also in a plain
+ * DialogPane. On iOS the dialog is the card of UIAlertController with capsules, and Cancel is the first of two or the
+ * last of a stack. The pane of a Dialog or Alert has no header band and no desktop icon. A closed dialog gives the
+ * focus back to the node that had it, and a scrolled page stays where it is.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -119,8 +119,8 @@ public class SceneDialogTest {
         });
     }
 
-    // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
-    // either.
+    // Shown from a page that has already left. Compose shows nothing if the scope is gone, and UIKit shows nothing for a
+    // view outside of the window.
     @FxTest
     public void nodeInNoSceneShowsNothing() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -161,8 +161,8 @@ public class SceneDialogTest {
         });
     }
 
-    // hide() closes like back, with the cancel button's type. It also closes a dialog that is not cancelable, which
-    // back and the scrim leave open
+    // hide() closes the dialog like back, with the type of the cancel button. It also closes a dialog that is not
+    // cancelable, which back and the scrim leave open.
     @FxTest
     public void hideClosesWithTheCancelButton() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -196,7 +196,8 @@ public class SceneDialogTest {
         });
     }
 
-    // a spinner beside the text at a dialog's width, as in Android's ProgressDialog. Back and the scrim leave it open
+    // A spinner beside the text at the width of a dialog, as in ProgressDialog on Android. Back and the scrim leave it
+    // open.
     @FxTest
     public void progressStaysUntilTheAppClosesIt() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -295,7 +296,7 @@ public class SceneDialogTest {
         });
     }
 
-    // the ring's inside is opaque in the color behind it, the page's or the dialog's
+    // the inside of the ring is opaque, in the color of the page or the dialog behind it
     @FxTest
     public void radioInsideTakesTheColorBehindIt() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -313,7 +314,7 @@ public class SceneDialogTest {
         });
     }
 
-    // TextInputDialog's default value, in the field that UIAlertController focuses
+    // the default value of a TextInputDialog, in a field that has the focus as in UIAlertController
     @FxTest
     public void promptStartsWithItsValue() throws Exception {
         var host = FxTestToolkit.runAndWait(() -> new MobileRoot());
@@ -337,7 +338,7 @@ public class SceneDialogTest {
         });
     }
 
-    // UIAlertController's secure text field: the prompt's anatomy with a PasswordField
+    // the same layout as the prompt but with a PasswordField, like the secure text field of UIAlertController
     @FxTest
     public void promptPasswordConcealsItsField() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -360,9 +361,9 @@ public class SceneDialogTest {
         });
     }
 
-    // UIAlertController's two text fields of iOS 27: 48 pt each, stacked without a gap 16.3 pt from the
-    // card's sides, as one filled block without an outline whose outer corners round, the 1 pt line between them the
-    // upper field's, inset as its 17 pt text
+    // The two text fields of UIAlertController on iOS 27 are 48 pt high, 16.3 pt from the sides of the card, and
+    // stacked without a gap. They look like one filled block with round outer corners and no outline. The 1 pt line
+    // between them belongs to the upper field and has the same inset as its 17 pt text.
     @FxTest
     public void iosAlertFieldsAsOneBlock() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -408,7 +409,7 @@ public class SceneDialogTest {
         });
     }
 
-    // UIAlertController's placeholder and UIAlertAction's titles on the secure prompt
+    // the secure prompt with a placeholder as in UIAlertController and button titles as in UIAlertAction
     @FxTest
     public void promptPasswordWithItsPlaceholderAndLabels() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -437,7 +438,7 @@ public class SceneDialogTest {
         });
     }
 
-    // UIAlertAction's labels and destructive style, which leaves the preferred action to the cancel button
+    // the labels and the destructive style of UIAlertAction, which leaves the preferred action to the cancel button
     @FxTest
     public void confirmWithItsLabelsAndADestructiveAction() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -500,7 +501,7 @@ public class SceneDialogTest {
         });
     }
 
-    // as the other statics that take a node: shown at once, OK without buttons given
+    // Like the other static methods that take a node, it shows the dialog at once. Without buttons it uses OK.
     @FxTest
     public void alertShowsAtOnce() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -519,7 +520,7 @@ public class SceneDialogTest {
         });
     }
 
-    // as Alert's constructor: built and not shown
+    // builds the dialog without showing it, same as the constructor of Alert
     @FxTest
     public void constructorBuildsThePane() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -617,8 +618,8 @@ public class SceneDialogTest {
         }
     }
 
-    // the sampler's switch of the platform at runtime: each skin replaces the other's row, and Material's still hugs
-    // the labels at its own spacing
+    // The sampler can switch the platform at runtime. Each skin replaces the button row of the other one, and the
+    // buttons in the Material row are still as wide as their labels, with the spacing of Material.
     @FxTest
     public void buttonBarSkinsReplaceEachOthersRow() throws Exception {
         for (MobileOs first : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -658,8 +659,8 @@ public class SceneDialogTest {
         }
     }
 
-    // Compose's AlertDialog puts its buttons in a FlowRow: what does not fit side by side goes below, the confirming
-    // button on top, each row at the trailing edge, the rows' 48 dp targets without a gap
+    // AlertDialog in Compose puts its buttons in a FlowRow. If they do not fit side by side, they are stacked with the
+    // confirming button on top. Each row ends at the trailing edge, and there is no gap between the 48 dp targets.
     @FxTest
     public void androidButtonsStackWhenTheyDoNotFit() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -687,7 +688,7 @@ public class SceneDialogTest {
             assertEquals(end, Nodes.getSceneBounds(dismiss).getMaxX(), 0.5, "both at the trailing edge");
             assertTrue(sceneY(confirm) < sceneY(dismiss), "the confirming one on top");
             assertEquals(48, dismiss.getHeight(), "its whole target");
-            // Compose's 8 dp between the buttons' shapes, the rest of the 48 dp target their own
+            // 8 dp between the shapes of the buttons as in Compose, and the rest of the 48 dp belongs to the targets
             var top = confirm.getBackground().getFills().getLast().getInsets();
             var bottom = dismiss.getBackground().getFills().getLast().getInsets();
             assertEquals(8, sceneY(dismiss) + bottom.getTop() - (sceneY(confirm) + confirm.getHeight() - top.getBottom()), 0.5,
@@ -699,9 +700,10 @@ public class SceneDialogTest {
         });
     }
 
-    // The row's own padding and the gap from the button order leave the buttons less than the bar: the sampler's
-    // two actions in cards of 280 to 312 dp each keep their whole label, also on two rows 24 dp from the card's
-    // trailing edge as Compose's, and OK and Cancel stay side by side in the narrowest
+    // The padding of the row and the gap from the button order leave less room for the buttons than the width of the
+    // bar. The two actions of the sampler still show their whole labels in cards of 280 to 312 dp, also on two rows,
+    // which end 24 dp from the trailing edge of the card as in Compose. OK and Cancel stay side by side in the
+    // narrowest card.
     @FxTest
     public void androidButtonsKeepTheirLabels() throws Exception {
         for (double hostWidth = 320; hostWidth <= 440; hostWidth += 8) {
@@ -787,7 +789,7 @@ public class SceneDialogTest {
             assertEquals(30, sceneX(title) - sceneX(pane), "title");
             assertEquals(30, sceneX(text) - sceneX(pane), 0.5, "message");
             assertEquals(22, sceneY(title) - sceneY(pane), "above the title");
-            // 7.67 and 20.33 pt on the phone's pixels, whole ones here
+            // 7.67 and 20.33 pt in the pixels of the phone, rounded to whole pixels here
             assertEquals(7.67, sceneY(text) - sceneY(title) - title.getHeight(), 1, "between title and message");
 
             // two side by side, Cancel first
@@ -808,7 +810,7 @@ public class SceneDialogTest {
                 assertCapsule(button);
             }
 
-            // three stacked as the app has them, Cancel last
+            // three stacked in the order that the app set, with Cancel last
             double y = sceneY(stacked.lookup(".button-bar > .container")) + 20.33;
             for (ButtonType type : List.of(delete, keep, ButtonType.CANCEL)) {
                 var button = (Button) stacked.lookupButton(type);
@@ -826,7 +828,7 @@ public class SceneDialogTest {
             assertTrue(sceneY(stacked.lookupButton(ButtonType.NO)) < sceneY(stacked.lookupButton(ButtonType.CANCEL)), "Cancel last");
             assertEquals(288, ((Button) stacked.lookupButton(ButtonType.YES)).getWidth());
 
-            // a plain DialogPane has the title and the actions, the card is the SceneDialog's
+            // a plain DialogPane only has the title and the actions, since the card belongs to SceneDialog
             var inlineTitle = (Label) inline.lookup(".header-panel > .label");
             assertEquals(17, inlineTitle.getFont().getSize());
             assertTrue(inlineTitle.getFont().getStyle().contains("Bold"), inlineTitle.getFont().getStyle());
@@ -891,8 +893,8 @@ public class SceneDialogTest {
         });
     }
 
-    // At a larger text size an action wider than the bar wraps onto more lines in a taller bar, as Compose's
-    // AlertDialog does, where it would cut
+    // At a larger text size, an action that is wider than the bar wraps onto more lines in a taller bar, as in
+    // AlertDialog in Compose. Otherwise its label would be cut off.
     @FxTest
     public void longActionWrapsAtALargerTextSize() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -964,7 +966,7 @@ public class SceneDialogTest {
                 assertFalse(hasFill((Region) warning.getDialogPane().lookup(".header-panel")), platform + " no band");
                 assertSame(mark, warning.getDialogPane().getGraphic(), platform + " the app's own");
 
-                // the window of a Dialog keeps the header's padding
+                // a Dialog in a window keeps the padding of the header
                 var stock = new Alert(Alert.AlertType.INFORMATION, "The arm and its 3 modules");
                 var stockPane = stock.getDialogPane();
                 stockPane.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -1001,7 +1003,7 @@ public class SceneDialogTest {
                 // the first pass creates the skins
                 root.applyCss();
 
-                // word by word, so that some lengths wrap between the pane's padding and not in its whole width
+                // word by word, so some lengths only wrap because of the padding of the pane
                 var text = new StringBuilder();
                 for (String word : LONG_MESSAGE.split(" ")) {
                     text.append(text.isEmpty() ? "" : " ").append(word);
@@ -1020,7 +1022,7 @@ public class SceneDialogTest {
                     }
                 }
 
-                // the title, a Dialog's header text and the buttons keep their distance to the pane's sides
+                // the title, the header text of a Dialog, and the buttons keep their distance to the sides of the pane
                 message.getDialogPane().setHeaderText("Update?");
                 alert.setHeaderText("Update?");
                 root.applyCss();
@@ -1044,7 +1046,7 @@ public class SceneDialogTest {
         }
     }
 
-    // a DialogPane placed in a page, which neither a Dialog nor a SceneDialog gives its header's padding
+    // a DialogPane that is placed in a page, so it does not get the header padding of a Dialog or a SceneDialog
     @FxTest
     public void plainPaneTitleOverItsContent() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1139,7 +1141,7 @@ public class SceneDialogTest {
         assertEquals(List.of(ButtonType.CANCEL), FxTestToolkit.runAndWait(() -> List.copyOf(results)));
     }
 
-    // e.g. an error that comes up while a Delete's dialog is on its way out
+    // for example, an error that comes up while the dialog of a delete action is closing
     @FxTest
     public void replacedWhileClosingKeepsItsChoice() throws Exception {
         var shell = FxTestToolkit.runAndWait(() -> new Shell());
@@ -1164,7 +1166,8 @@ public class SceneDialogTest {
         });
     }
 
-    // an app that keeps its pane and shows it in a new dialog each time, each closed one would set the buttons again
+    // An app may keep its pane and show it in a new dialog each time. The closed dialogs must not set up its buttons
+    // again.
     @FxTest
     public void closedDialogLeavesThePane() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -1198,8 +1201,8 @@ public class SceneDialogTest {
         });
     }
 
-    // MaterialAlertDialog as measured on the S20: the dim, the card's alpha and its scale
-    // each have their time, the card is within 1 % of its size after 166 ms, card and dim leave together
+    // As measured on the S20, MaterialAlertDialog uses different durations for the dim, the alpha, and the scale of the
+    // card. The card is within 1 % of its size after 166 ms. On the way out the card and the dim leave together.
     @FxTest
     public void androidMovesAsMeasured() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -1235,8 +1238,8 @@ public class SceneDialogTest {
         });
     }
 
-    // UIAlertController as measured on iOS 27: one spring(0.275, 1.0) for the dim, the alpha and the scale from 1.2,
-    // the same spring for the dim and the alpha on the way out
+    // As measured on iOS 27, UIAlertController uses one spring(0.275, 1.0) for the dim, the alpha, and the scale from
+    // 1.2. The dim and the alpha use the same spring on the way out.
     @FxTest
     public void iosMovesOnTheAlertSpring() throws Exception {
         var results = new ArrayList<ButtonType>();
@@ -1277,21 +1280,21 @@ public class SceneDialogTest {
         assertEquals(List.of(ButtonType.OK), FxTestToolkit.runAndWait(() -> List.copyOf(results)));
     }
 
-    // JavaFX gives a focus that left the scene with the dialog to the scene's first control in the next pulse
+    // if the focused node leaves with the dialog, JavaFX focuses the first control of the scene in the next pulse
     @FxTest
     public void givesTheFocusBackHoweverItCloses() throws Exception {
         var first = FxTestToolkit.runAndWait(() -> new TextField());
         var opener = FxTestToolkit.runAndWait(() -> new Button("Delete"));
         var shell = FxTestToolkit.runAndWait(() -> new Shell());
         var scene = FxTestToolkit.showScene(() -> {
-            // with a height of its own, which a dialog on its layer does not give it
+            // the root needs a height here, since a dialog on its layer does not give it one
             var root = new MobileRoot(shell);
             VBox.setVgrow(root, Priority.ALWAYS);
             var created = new Scene(new VBox(first, opener, root));
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 393, 700);
-        // after the show, a theme that another test class installed sets the scene's preference when it shows
+        // after the show, because a theme from another test class sets the scene preference when the scene shows
         FxTestToolkit.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
         FxTestToolkit.waitForEvents();
 
@@ -1306,7 +1309,7 @@ public class SceneDialogTest {
             scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_RELEASED));
         });
 
-        // a dialog in the place of another passes it on
+        // a dialog that replaces another one takes over the node that gets the focus back
         FxTestToolkit.runAndWait(() -> {
             opener.requestFocus();
             shown(new SceneDialog(null, "Delete?", ButtonType.OK), shell);
@@ -1317,7 +1320,7 @@ public class SceneDialogTest {
         FxTestToolkit.waitForEvents();
         assertSame(opener, FxTestToolkit.runAndWait(scene::getFocusOwner), "after the second of two");
 
-        // and so does one that shows again while it fades out
+        // the same for a dialog that is shown again while it fades out
         FxTestToolkit.runAndWait(() -> {
             scene.getPreferences().setReducedMotion(false);
             opener.requestFocus();
@@ -1334,7 +1337,8 @@ public class SceneDialogTest {
         assertSame(opener, FxTestToolkit.runAndWait(scene::getFocusOwner), "after it showed twice");
     }
 
-    // UIAlertController's first text field takes the focus with the alert, Compose leaves it on the default button
+    // in UIAlertController the first text field gets the focus with the alert, and in Compose the default button keeps
+    // it
     @FxTest
     public void iosFocusesTheFirstTextField() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1364,7 +1368,8 @@ public class SceneDialogTest {
         }
     }
 
-    // UIAlertController's preferredAction is the Button the app made default, not the ButtonData's
+    // the preferred action (preferredAction in UIAlertController) is the button that the app made default, whatever its
+    // ButtonData is
     @FxTest
     public void appsDefaultButtonTakesTheFocus() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1394,7 +1399,7 @@ public class SceneDialogTest {
         }
     }
 
-    // a dialog that the app keeps for its next show does not keep the page's node with it
+    // an app may keep a closed dialog for the next show, so the dialog must not hold on to a node of the page
     @FxTest
     public void closedDialogForgetsTheNodeThatHadTheFocus() throws Exception {
         var opener = FxTestToolkit.runAndWait(() -> new Button("Delete"));
@@ -1466,7 +1471,7 @@ public class SceneDialogTest {
         });
         assertStays("with the focus on a button", scroll, first, opener);
 
-        // the page under the dialog changed
+        // the page changed while the dialog was open
         FxTestToolkit.runAndWait(() -> {
             opener.requestFocus();
             var pane = shown(new SceneDialog(null, "Delete?", ButtonType.OK), host);
@@ -1522,7 +1527,8 @@ public class SceneDialogTest {
                 .orElseThrow();
     }
 
-    // what back closes a SceneDialog with these buttons with, which is what JavaFX closes a Dialog's window with
+    // the type that back closes a SceneDialog with, after comparing it with the window of a Dialog with the same
+    // buttons
     private static ButtonType canceled(Shell shell, ButtonType... buttons) {
         var results = new ArrayList<ButtonType>();
         new SceneDialog(null, "Save?", buttons).show(shell, results::add);
@@ -1543,8 +1549,8 @@ public class SceneDialogTest {
         return dialog.getDialogPane();
     }
 
-    // 48 pt tall, a label of 17 pt in the regular weight and the preferred action's in bold, the fill over the whole
-    // height with round ends
+    // 48 pt tall with a label of 17 pt, in bold for the preferred action and in the regular weight otherwise. The fill
+    // covers the whole height with round ends.
     private static void assertCapsule(Button button) {
         assertEquals(48, button.getHeight(), button.getText());
         assertEquals(17, button.getFont().getSize(), button.getText());
@@ -1576,7 +1582,7 @@ public class SceneDialogTest {
     private static final String LONG_MESSAGE = "The arm and its 3 modules need a firmware update before they can move again, "
             + "so do not unplug it while the lights blink or you will have to recover every single actuator by hand";
 
-    // near the scrim's top left corner, outside the pane
+    // near the top left corner of the scrim, outside of the pane
     static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
         var scene = node.localToScene(5, 5);
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,

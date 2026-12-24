@@ -54,9 +54,9 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler's catalog: the demos and patterns on the Showcase, a section per group over a row per page on Components,
- * a search that keeps the matching rows under their sections, a tap that shows the page or pattern, a demo that opens
- * full screen from its page or card, and the checks in a catalog of their own under Settings
+ * The catalog of the sampler. The Showcase has the demos and patterns, and Components has a section for each group with
+ * a row for each page. The search keeps the matching rows under their sections. A tap shows the page or pattern, or
+ * opens the demo in full screen. The test pages have a separate catalog under Settings.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -102,7 +102,7 @@ public class CatalogPageTest {
             assertEquals(List.of("# Demos", "Adaptive Navigation - Phone tabs, tablet rail, sidebar & drawer"),
                     lines(matches), "by name");
             catalog.search.setText("segments");
-            assertEquals(List.of("# Controls", "Selection - Checkboxes, switches, segments & chips"), lines(matches), "by what it shows");
+            assertEquals(List.of("# Controls", "Selection - Checkboxes, switches, segments, chips"), lines(matches), "by what it shows");
             catalog.search.setText("RangeSlider");
             assertEquals(List.of("# Controls", "Sliders and joysticks - Sliders, range slider, joysticks"), lines(matches),
                     "by the class name without the space");
@@ -115,7 +115,7 @@ public class CatalogPageTest {
         });
     }
 
-    // back collapses the search and keeps its query, as Compose's SearchBar, and the page's list keeps the filter (S20)
+    // Back collapses the search and keeps the query, like SearchBar in Compose. The list of the page stays filtered.
     @Test
     public void backKeepsTheQueryAndItsFilter() throws Exception {
         var root = startSampler(393, 852);
@@ -136,9 +136,10 @@ public class CatalogPageTest {
         });
     }
 
-    // A tap on a result ends the search and pushes the page, the field's handles and selection go with the search's
-    // focus at once, as Compose's and UIKit's do, and stay gone while the view leaves: JavaFX gave a focus that left
-    // with the view's results to the scene's first control, the bar's field, which selected all its text (Android 16)
+    // A tap on a result ends the search and pushes the page. The handles and the selection of the field disappear
+    // immediately with the focus, as in Compose and UIKit, and stay gone while the view leaves. JavaFX moved the focus
+    // from the removed results to the first control of the scene. That was the field in the bar, which selected all of
+    // its text (Android 16).
     @FxTest
     public void aTappedResultTakesTheSelectionAlong() throws Exception {
         try {
@@ -172,8 +173,9 @@ public class CatalogPageTest {
         }
     }
 
-    // iOS's search moves the page up with its field and leaves its bottom where it was, on the keyboard or at the
-    // screen's end: the page had ended that far above them over the root's background (Android 16, the iOS look)
+    // The search on iOS moves the page up with the field, but the bottom of the page stays on the keyboard or at the
+    // end of the screen. The page used to end higher by the same distance and showed the background of the root below
+    // it (Android 16 with the iOS look).
     @FxTest
     public void iosSearchKeepsThePageDownToTheKeyboard() throws Exception {
         try {
@@ -205,7 +207,8 @@ public class CatalogPageTest {
         return Nodes.getSceneBounds(node).getMaxY();
     }
 
-    // iOS Settings' rounded square, Material's circle, switched with the platform, and the same in the search results
+    // The tile of a row is a rounded square as in the Settings of iOS, or a circle in Material. It switches with the
+    // platform, and the search results have the same tiles.
     @Test
     public void everyRowLeadsWithItsTileInThePlatformsLook() throws Exception {
         var root = startSampler(393, 852);
@@ -229,11 +232,10 @@ public class CatalogPageTest {
         }
     }
 
-    // one menu for the platform and the appearance in the catalog's bar, beside Android's search bar, in place of the
-    // segments that sat in the bar's center on iOS and in a row below the search bar on Android; the platform's
-    // segments are in the scroll now
+    // One button in the catalog bar sets the platform and the appearance. The bar has no segments for the platform,
+    // because they are in the scroll content.
     @Test
-    public void theCatalogsBarHasTheLookMenu() throws Exception {
+    public void theCatalogsBarHasTheAppearanceButton() throws Exception {
         var root = startSampler(393, 852);
         var catalog = (CatalogPage) components(root).getList();
         try {
@@ -255,8 +257,8 @@ public class CatalogPageTest {
         }
     }
 
-    // the first tab: a large title without a search, the highlight demos as cards, the other demos as rows under
-    // App Screens and Platform & Navigation and what the app is below them, on both platforms
+    // The first tab has a large title without a search, the highlighted demos as cards, and the other demos as rows
+    // under App Screens and Platform & Navigation. The text about the app is below them. Both platforms show the same.
     @Test
     public void theShowcaseHasTheCardsAndTheScreens() throws Exception {
         try {
@@ -300,7 +302,7 @@ public class CatalogPageTest {
         });
     }
 
-    // the cards' drawings kept two columns of cards 386 dp wide on the S20's 360 dp, past the screen's edge (S20)
+    // the card drawings kept two columns of cards 386 dp wide, which went past the edge of the 360 dp screen of the S20
     @Test
     public void theShowcaseFitsA360dpPhone() throws Exception {
         try {
@@ -322,8 +324,8 @@ public class CatalogPageTest {
         }
     }
 
-    // the segments below the bar pick the platform and follow it when the look sheet picks one, Android's as Material
-    // (App Store guideline 2.3.10)
+    // The segments below the bar pick the platform and follow it when the look sheet changes it. The Android theme is
+    // called Material (App Store guideline 2.3.10).
     @Test
     public void theSegmentsSwitchThePlatformBothWays() throws Exception {
         var showcase = showcase(startSampler(393, 852));
@@ -345,14 +347,14 @@ public class CatalogPageTest {
         }
     }
 
-    // the platform's segment of a look sheet picked, its listeners gone after
+    // picks the platform segment of a look sheet, and then removes the listeners of the sheet
     private static void lookPlatform(int index) {
         var sheet = AppearanceButton.createSheet();
         ((SegmentedControl) sheet.lookup(".segmented-control")).setSelectedIndex(index);
         sheet.getOnHidden().run();
     }
 
-    // the catalog's first screen in the four themes, to look at
+    // the first screen of the catalog in the four themes, to look at
     @Test
     public void writesSnapshots() throws Exception {
         try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots", "apps"))) {
@@ -448,7 +450,8 @@ public class CatalogPageTest {
         });
     }
 
-    // Onboarding beside the Showcase from the start, with one palette button, ends pointing to the list and replays
+    // Onboarding shows beside the Showcase from the start, with only one palette button. The last page points to the
+    // list and can replay the slides.
     @Test
     public void onboardingBesideTheShowcaseEndsPointingToIt() throws Exception {
         var root = startSampler(1180, 820);
@@ -487,7 +490,7 @@ public class CatalogPageTest {
         FxTestToolkit.runAndWait(() -> assertSame(split, phoneShell.getCurrentPage(), "back at the Showcase"));
     }
 
-    // the list's palette button showed beside the detail's on a tablet
+    // on a tablet, the palette button of the list was visible in addition to the one of the detail
     @FxTest
     public void onePaletteButtonShowsTiledAndCollapsed() throws Exception {
         for (double[] size : new double[][]{{1180, 820}, {393, 852}}) {
@@ -506,8 +509,8 @@ public class CatalogPageTest {
         }
     }
 
-    // what a pattern beside the list pushes stays in its pane, and back or the flow's end is the pattern beside the
-    // list again: Sign-in's code and welcome, an alert
+    // A page pushed by a pattern beside the list stays in the pane. Going back or finishing the flow shows the pattern
+    // beside the list again. This covers the code and welcome steps of Sign-in and an alert.
     @Test
     public void aPatternsPushFromThePaneComesBackToIt() throws Exception {
         var root = startSampler(1180, 820);
@@ -542,8 +545,8 @@ public class CatalogPageTest {
         });
     }
 
-    // on a phone a pattern is pushed on the Showcase as a component's page is on Components, and what it pushes above
-    // it
+    // On a phone, a pattern is pushed on the Showcase like the page of a component on Components. The pages of the
+    // pattern are pushed above it.
     @Test
     public void aPhonePushesAPatternOnTheShowcase() throws Exception {
         var root = startSampler(393, 852);
@@ -568,8 +571,9 @@ public class CatalogPageTest {
         });
     }
 
-    // a pattern beside the Showcase on a tablet: Chat, then Photos & Video, whose video is pushed in its pane, keeps
-    // its player over a tab switch and closes it on back to the poster over the gallery beside the list
+    // A tablet shows Chat beside the Showcase, and then Photos & Video. The video is pushed in the pane and keeps the
+    // player when the tab changes. Going back closes the player and shows the poster in the gallery beside the list
+    // again.
     @Test
     public void aTabletShowsChatAndPhotosBesideTheShowcase() throws Exception {
         var root = startSampler(1180, 820);
@@ -615,8 +619,8 @@ public class CatalogPageTest {
         FxTestToolkit.runAndWait(() -> assertNotNull(root.lookup(".gallery-viewer-play"), "back on the video's poster"));
     }
 
-    // Show layers in a pattern's intro stays on for the video it pushes in its pane, whose player and controls it
-    // outlines, and goes off once the pattern leaves for another
+    // Show layers in the intro of a pattern stays on for the video that the pattern pushes in the pane, and outlines
+    // the player and the controls. It turns off once another pattern is opened.
     @Test
     public void aPatternsLayersShowWhatItPushed() throws Exception {
         var root = startSampler(1180, 820);
@@ -660,7 +664,7 @@ public class CatalogPageTest {
         });
     }
 
-    // the shell's other tabs never get a pattern's layers, which go off with its tab
+    // the layers of a pattern never show on the other tabs, and turn off when the tab changes
     @Test
     public void aPatternsLayersStayOnItsTab() throws Exception {
         var root = startSampler(1180, 820);
@@ -686,7 +690,7 @@ public class CatalogPageTest {
         FxTestToolkit.runAndWait(() -> assertFalse(isShowingLayers(shell), "still off"));
     }
 
-    // a card's demo is an app of its own over the Showcase, also on a tablet
+    // the demo of a card opens in full screen over the Showcase, also on a tablet
     @FxTest
     public void aCardStillOpensFullScreen() throws Exception {
         var root = startSampler(1180, 820);
@@ -703,8 +707,8 @@ public class CatalogPageTest {
         });
     }
 
-    // the desktop has no web view, so Hybrid Web View's empty state shows beside the Showcase, whose list still scrolls
-    // to its last row inside the window
+    // The desktop has no web view, so the empty state of Hybrid Web View is beside the Showcase. The list still has to
+    // scroll to its last row inside the window.
     @Test
     public void theShowcaseScrollsToItsEndBesideHybridWebView() throws Exception {
         var root = startSampler(1229, 768);
@@ -755,7 +759,7 @@ public class CatalogPageTest {
     }
 
     /**
-     * Stops a demo that runs from its show, the Live Chart, so that it comes to rest. Call on the FX thread.
+     * Stops a demo that is running, such as Live Charts, so that it comes to rest. Call on the FX thread.
      */
     static void stopRunning(Shell demo) {
         if (demo.getCurrentPage().getFab() instanceof FloatingActionButton fab && "Stop".equals(fab.getText())) {
@@ -764,21 +768,21 @@ public class CatalogPageTest {
     }
 
     /**
-     * The sampler as HostApplication starts it on the desktop, in a scene of the size
+     * The sampler as HostApplication starts it on the desktop, in a scene of the given width and height.
      */
     static MobileRoot startSampler(double width, double height) throws Exception {
         return startSampler(width, height, MobileOs.current());
     }
 
     /**
-     * The same on the system given, e.g. an iPhone with the safe area given to the theme's host
+     * The sampler on the given system, such as an iPhone. The safe area comes from SystemServices.
      */
     static MobileRoot startSampler(double width, double height, MobileOs system) throws Exception {
         return startSampler(width, height, new Sampler(system));
     }
 
     /**
-     * The same with the sampler given, e.g. the store build's
+     * The given sampler in a scene of the given width and height, for example a sampler in store build mode.
      */
     static MobileRoot startSampler(double width, double height, Sampler sampler) throws Exception {
         var root = FxTestToolkit.runAndWait(() -> new MobileRoot());
@@ -792,7 +796,7 @@ public class CatalogPageTest {
     }
 
     /**
-     * The demo's shell once it is up, after a tap on its row
+     * The shell of the demo once it is open, after a tap on the row of the demo
      */
     static Shell openDemo(MobileRoot sampler) throws Exception {
         FxTestToolkit.waitFor(Duration.seconds(1));
@@ -800,7 +804,8 @@ public class CatalogPageTest {
     }
 
     /**
-     * The Components tab's root, the catalog beside or below the page, while no page is pushed
+     * The root page of the Components tab, with the catalog beside or below the page. Only works while no page is
+     * pushed.
      */
     static ListDetailPage components(MobileRoot sampler) {
         select(sampler, "Components");
@@ -808,7 +813,7 @@ public class CatalogPageTest {
     }
 
     /**
-     * The Showcase tab's list, with a pattern pushed on it popped
+     * The list of the Showcase tab. If a pattern is pushed on it, this pops the pattern.
      */
     static ShowcasePage showcase(MobileRoot sampler) {
         select(sampler, "Showcase");
@@ -829,8 +834,8 @@ public class CatalogPageTest {
     }
 
     /**
-     * A tap on the page's row, which pushes the page or takes the place of the one that shows, a pattern's row or a
-     * demo's card on the Showcase
+     * Taps the row of a page, which pushes the page or replaces the one that shows. On the Showcase this is the row of
+     * a pattern or the card of a demo.
      */
     static void open(ListDetailPage split, String name) {
         if (Samples.getAll().stream().noneMatch(page -> page.getName().equals(name) && page.getGroup().equals(Samples.DEMOS))) {
@@ -845,7 +850,7 @@ public class CatalogPageTest {
     }
 
     /**
-     * The Settings tab's catalog of the test pages, which its Test pages row pushes
+     * Opens the catalog of the test pages with the Test pages row on the Settings tab
      */
     static CatalogPage checks(MobileRoot sampler) {
         FxTestToolkit.runAndWait(() -> sampler.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE));
@@ -858,14 +863,14 @@ public class CatalogPageTest {
     }
 
     /**
-     * A tap on the check's row under Settings, which pushes the page
+     * Taps the row of a check in the Test pages, which pushes the page
      */
     static void openCheck(MobileRoot sampler, String name) {
         open(checks(sampler), name);
         FxTestToolkit.waitForEvents();
     }
 
-    // a page's row, or the search's row of one that a search filters out
+    // taps the row of a page, and searches for the page if a search filters the row out
     private static void open(CatalogPage catalog, String name) {
         FxTestToolkit.runAndWait(() -> items(rows(catalog)).stream()
                 .filter(row -> name.equals(row.getTitle())).findFirst()
@@ -885,7 +890,7 @@ public class CatalogPageTest {
     private static final List<SamplerPage> COMPONENTS = Samples.getAll().stream()
             .filter(page -> !page.getGroup().equals(Samples.DEMOS) && !page.getGroup().equals(Samples.CHECKS)).toList();
 
-    // the look menus in the scene that show, also their bars and pages
+    // the look buttons in the scene that show, including their bars and pages
     private static long paletteButtons(MobileRoot root) {
         return root.lookupAll("." + AppearanceButton.STYLE_CLASS).stream().filter(CatalogPageTest::shows).count();
     }
@@ -913,7 +918,7 @@ public class CatalogPageTest {
                 .filter(ListItem.class::isInstance).map(ListItem.class::cast).toList();
     }
 
-    // a group's header after a #, a row's title and subtitle
+    // the header of a group after a #, and the title and subtitle of a row
     private static List<String> lines(VBox rows) {
         var lines = new ArrayList<String>();
         for (Node node : rows.getChildren()) {

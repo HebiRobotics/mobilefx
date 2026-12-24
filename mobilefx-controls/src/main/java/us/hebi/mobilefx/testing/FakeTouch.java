@@ -23,10 +23,12 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 /**
- * A finger on the scene. The mouse events JavaFX makes of a touch go in where glass hands them over. So the scene
- * picks the node at the point and keeps the press's target for the drags and the release, as for a real touch. A
- * touch on a node lays out its scene first, as the pulse before it would. It checks that the node would get it, or
- * for a mouse transparent node the parent that takes it. FX thread only.
+ * Simulates touch input on a scene. The mouse events that JavaFX creates for a touch are sent through the same method
+ * that glass uses. The scene therefore picks the node at the point, and the drags and the release go to the pressed
+ * node like in a real touch.
+ * <p>
+ * Methods with a node first run the layout of the scene, as the previous pulse would have done. They also check that
+ * the node would receive the touch. For a mouse transparent node, the parent has to receive it. FX thread only.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -34,7 +36,7 @@ import java.lang.reflect.Method;
 public final class FakeTouch {
 
     /**
-     * Taps the node's center
+     * Taps on the center of the node
      *
      * @throws IllegalStateException if another node on top would get the tap
      */
@@ -44,7 +46,7 @@ public final class FakeTouch {
     }
 
     /**
-     * Taps the point in the node's own coordinates, such as a spot in a diagram
+     * Taps on a point in the local coordinates of the node, such as a spot in a diagram
      *
      * @throws IllegalStateException if another node on top would get the tap
      */
@@ -55,7 +57,7 @@ public final class FakeTouch {
     }
 
     /**
-     * Taps the node's center twice, the second tap with a click count of 2 as glass sends it
+     * Taps on the center of the node twice. The second tap has a click count of 2, like the events from glass.
      *
      * @throws IllegalStateException if another node on top would get the taps
      */
@@ -65,7 +67,7 @@ public final class FakeTouch {
     }
 
     /**
-     * Taps the point in the node's own coordinates twice, such as a word in a text field
+     * Taps twice on a point in the local coordinates of the node, such as a word in a text field
      *
      * @throws IllegalStateException if another node on top would get the taps
      */
@@ -75,13 +77,14 @@ public final class FakeTouch {
     }
 
     /**
-     * Scrolls the nearest scroll pane around the node so that it shows whole first, as a user would, then taps it
+     * Scrolls the nearest scroll pane around the node until the whole node is visible, and then taps on the node
      */
     public static void revealAndTap(Node node) {
         layOut(node);
         for (Node at = node.getParent(); at != null; at = at.getParent()) {
             if (at instanceof ScrollPane scroll) {
-                // The scroll pane takes the new position in the next layout pass. Its content moves in the one after.
+                // The scroll pane takes the new position in the next layout pass, and the content moves in the pass
+                // after that.
                 Scrolling.reveal(scroll, node);
                 FxTestToolkit.runLayoutPulse(node.getScene());
                 FxTestToolkit.runLayoutPulse(node.getScene());
@@ -92,7 +95,7 @@ public final class FakeTouch {
     }
 
     /**
-     * Types the text as a hardware keyboard would, a key typed event per code point, after focusing the node
+     * Focuses the node and types the text like a hardware keyboard, with a key typed event for each code point
      */
     public static void type(Node node, String text) {
         checkFxThread();
@@ -104,9 +107,9 @@ public final class FakeTouch {
     }
 
     /**
-     * Taps the point without a check
+     * Taps on a point without checking which node receives the tap
      *
-     * @return the node that the tap went to, null for none
+     * @return the node that received the tap, or null if there was none
      */
     public static Node tap(Scene scene, double x, double y) {
         checkFxThread();
@@ -117,7 +120,7 @@ public final class FakeTouch {
     }
 
     /**
-     * Puts the finger down on the node's center
+     * Puts the finger down on the center of the node
      *
      * @throws IllegalStateException if another node on top would get the press
      */
@@ -131,22 +134,22 @@ public final class FakeTouch {
     }
 
     /**
-     * Moves the finger that is down to the point, for the node it went down on
+     * Moves the finger to the point. The pressed node receives the event.
      */
     public static void moveTo(Scene scene, double x, double y) {
         send(scene, MouseEvent.MOUSE_DRAGGED, x, y);
     }
 
     /**
-     * Lifts the finger at the point, for the node it went down on
+     * Lifts the finger at the point. The pressed node receives the event.
      */
     public static void release(Scene scene, double x, double y) {
         send(scene, MouseEvent.MOUSE_RELEASED, x, y);
     }
 
     /**
-     * Presses at the point, drags in steps of a frame toward the other point, and lifts at that point, in a
-     * {@link FxTest}. The duration sets the speed, so a short one flings.
+     * Presses at the first point, drags to the second point in steps of one frame, and lifts the finger there. The
+     * duration determines the speed, so a short duration results in a fling. This only works in an {@link FxTest}.
      */
     public static void swipe(Scene scene, Point2D from, Point2D to, Duration duration) {
         checkFxTest();
@@ -162,7 +165,7 @@ public final class FakeTouch {
     }
 
     /**
-     * Swipes from the node's center by the distance, in a {@link FxTest}
+     * Swipes from the center of the node by the given distance. This only works in an {@link FxTest}.
      *
      * @throws IllegalStateException if another node on top would get the press
      */
@@ -173,9 +176,10 @@ public final class FakeTouch {
     }
 
     /**
-     * Pinches with two fingers side by side around the node's center from the one spread to the other
+     * Pinches around the center of the node with two fingers side by side. The spread is the distance between the
+     * fingers.
      *
-     * @throws IllegalStateException if another node on top would get the fingers' middle
+     * @throws IllegalStateException if another node on top would receive a touch at the center
      */
     public static void pinch(Node node, double fromSpread, double toSpread) {
         var at = toCheckedSceneCenter(node);
@@ -183,9 +187,10 @@ public final class FakeTouch {
     }
 
     /**
-     * Puts two fingers down side by side around the point. Moves their middle to the other point while they spread from
-     * the one distance to the other, then lifts them. Sends the touches, the first finger's mouse events, and the zoom
-     * events JavaFX makes of them.
+     * Puts two fingers down side by side around the first point, and lifts them at the end. In between, the middle of
+     * the fingers moves to the second point, and the distance between them changes from the first to the second spread.
+     * This sends the touch events, the mouse events of the first finger, and the zoom events that JavaFX creates for a
+     * pinch.
      */
     public static void pinch(Scene scene, Point2D from, Point2D to, double fromSpread, double toSpread) {
         checkFxThread();
@@ -197,7 +202,8 @@ public final class FakeTouch {
         press(scene, first.getX(), first.getY());
         touch(scene, touches, new Finger(1, TouchPoint.State.STATIONARY, first), new Finger(2, TouchPoint.State.PRESSED, second));
 
-        // as ZoomGestureRecognizer: it starts past a tenth from the spread at the press, then each move's factor
+        // Same as ZoomGestureRecognizer: the zoom starts once the spread has changed by more than a tenth, and every
+        // move then reports a factor relative to the move before.
         double reference = fromSpread;
         double total = 1;
         boolean zooming = false;
@@ -238,13 +244,13 @@ public final class FakeTouch {
         }
     }
 
-    // the node a touch at the scene's point goes to, as the scene picks it for a press, without sending one
+    // returns the node that a press at the point would go to, without sending an event
     private static Node pick(Scene scene, double x, double y) {
         return (Node) invoke(PICK, scene, x, y);
     }
 
-    // as the pulse before a touch would, such as for a node added since the last one or an overlay placed by a
-    // post-layout listener
+    // Runs the layout like the pulse before a touch. This is needed for a node that was added since the last pulse, or
+    // an overlay that is placed by a post-layout listener.
     private static void layOut(Node node) {
         checkFxThread();
         if (node.getScene() == null) {
@@ -266,7 +272,7 @@ public final class FakeTouch {
         Node target = node.isMouseTransparent() ? node.getParent() : node;
         var at = node.localToScene(x, y, true);
         var picked = pick(scene, at.getX(), at.getY());
-        // on from a sub scene's root to the sub scene
+        // the root of a sub scene has no parent, so continue with the sub scene
         for (Node inside = picked; inside != null; inside = inside.getParent() != null ? inside.getParent() : NodeHelper.getSubScene(inside)) {
             if (inside == target) {
                 return at;
@@ -289,21 +295,21 @@ public final class FakeTouch {
     }
 
     /**
-     * A finger of a touch event, at the scene's point
+     * A finger of a touch event, with the position in the scene
      */
     public record Finger(int id, TouchPoint.State state, Point2D at) {
     }
 
     /**
-     * Sends one touch event with all fingers that are down, each to the node it went down on, without the first
-     * finger's mouse events. For example for several fingers on keys.
+     * Sends a single touch event with all fingers that are down, e.g., for several fingers on keys. Each finger goes to
+     * the node that it went down on. This does not send the mouse events of the first finger.
      */
     public static void sendTouch(Scene scene, Finger... fingers) {
         checkFxThread();
         touch(scene, createSceneListener(scene), fingers);
     }
 
-    // one touch event with all fingers that are down
+    // sends a single touch event with all fingers that are down
     private static void touch(Scene scene, TKSceneListener touches, Finger... fingers) {
         touches.touchEventBegin(0, fingers.length, true, false, false, false, false);
         for (Finger finger : fingers) {
@@ -336,7 +342,7 @@ public final class FakeTouch {
 
     private static void checkFxTest() {
         if (!Platform.isFxApplicationThread()) {
-            throw new IllegalStateException("steps the time of a @FxTest only");
+            throw new IllegalStateException("this method only works in a @FxTest, because it steps the time");
         }
     }
 
@@ -365,12 +371,13 @@ public final class FakeTouch {
     private FakeTouch() {
     }
 
-    // Scene's own, where glass hands over a mouse event (SceneHelper.processMouseEvent), and the pick used by its tests
+    // The methods of Scene that receive a mouse event from glass (SceneHelper.processMouseEvent), and that pick a node
+    // in the tests of JavaFX
     private static final Method PROCESS_MOUSE_EVENT;
     private static final Method PICK;
     private static final Constructor<? extends TKSceneListener> SCENE_LISTENER;
 
-    // a pinch's moves, and ZoomGestureRecognizer's default for its start
+    // the number of moves in a pinch, and the default start threshold of ZoomGestureRecognizer
     private static final int PINCH_STEPS = 10;
     private static final double ZOOM_THRESHOLD = 0.1;
 

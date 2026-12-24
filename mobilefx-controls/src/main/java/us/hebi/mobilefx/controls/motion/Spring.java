@@ -1,9 +1,9 @@
 package us.hebi.mobilefx.controls.motion;
 
 /**
- * Damped spring with unit mass, set up like SwiftUI's spring(response:dampingFraction:). The response is the period
- * of the undamped spring. A damping fraction of 1 is critical damping and stops without overshoot. Solved in closed
- * form, so a pulse can ask for any time.
+ * A damped spring with unit mass, with the same parameters as spring(response:dampingFraction:) in SwiftUI. The
+ * response is the period of the undamped spring. A damping fraction of 1 is critical damping, which stops without an
+ * overshoot. The motion is solved in closed form, so it can be computed for any time.
  *
  * @author Florian Enner
  * @since 09 Oct 2026
@@ -12,7 +12,7 @@ public final class Spring {
 
     /**
      * @param responseSeconds period of the undamped oscillation
-     * @param dampingFraction below 1 overshoots, 1 is critical, above 1 creeps in slower
+     * @param dampingFraction below 1 overshoots, 1 is critical damping, above 1 reaches the target more slowly
      */
     public Spring(double responseSeconds, double dampingFraction) {
         if (!(responseSeconds > 0) || !(dampingFraction > 0)) {
@@ -67,8 +67,9 @@ public final class Spring {
     }
 
     /**
-     * Seconds until the spring stays within the precision of the target. Measured on the energy, which only ever
-     * decreases, so neither a pass through the target nor a slow tail counts as done.
+     * Seconds until the spring stays within the precision of the target, at most 10. This is measured on the energy,
+     * which only ever decreases, so the spring does not count as done while it passes the target or slowly moves toward
+     * it.
      *
      * @param precision in the units of the displacement, such as half a pixel
      */

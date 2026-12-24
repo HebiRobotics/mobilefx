@@ -1,6 +1,5 @@
-// Android natives of MobilePictures, linked into the image. The camera for a picture and the
-// provider it writes through are handled in Dalvik (DalvikPictures in the dalvik directory), which
-// reports the picture on Android's main thread.
+// Android natives of MobilePictures, linked into the image. The camera for a picture and the provider that the camera
+// writes through are handled in Dalvik (DalvikPictures.java), which reports the picture on Android's main thread.
 
 #include <jni.h>
 #include <stdlib.h>
@@ -14,7 +13,7 @@ static OnPicture onPicture;
 
 static jclass dalvikPicturesClass; // a global ref in Dalvik
 
-// Dalvik's JNIEnv for a call of DalvikPictures.<method>, NULL if there is none
+// The JNIEnv of Dalvik for a call of DalvikPictures.<method>, or NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
     return mobile_platform_find_dalvik("us.hebi.mobile.pictures.android.DalvikPictures", &dalvikPicturesClass, method, signature, id, attached);
 }
@@ -68,7 +67,7 @@ int mobile_pictures_take_picture(char *path, long long request, OnPicture pictur
     return shown;
 }
 
-// Called by Dalvik on Android's main thread, so env is Dalvik's. The path is NULL without a picture
+// Called by Dalvik on Android's main thread, so env belongs to Dalvik. The path is NULL without a picture
 JNIEXPORT void JNICALL Java_us_hebi_mobile_pictures_android_DalvikPictures_nativePicture(
         JNIEnv *env, jclass type, jlong request, jstring path) {
     void *thread = mobile_platform_thread();

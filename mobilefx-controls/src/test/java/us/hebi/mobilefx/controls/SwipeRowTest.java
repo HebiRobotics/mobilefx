@@ -24,9 +24,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A swiped row settles by the theme and not by the system: Material's 200 ms curve in the Android theme
- * and the sheet's spring, which takes about twice as long, in the iOS one, also after the theme of a
- * showing scene changed. A flick opens it by the speed of the finger's samples, with the row's clock the test's.
+ * SwipeRow: the animation depends on the theme and not on the system. The Android theme has a 200 ms curve, and the iOS
+ * theme uses the spring of the sheet, which takes about twice as long. This also works after the theme of a visible
+ * scene changes. A flick opens the row based on the speed of the touch samples. The tests control the clock of the row.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -111,7 +111,8 @@ public class SwipeRowTest {
         }
     }
 
-    // a dismissed row slides out on iOS and fades on Android while its height closes, then goes
+    // A dismissed row slides out while its height closes on iOS, and fades before its height closes on Android. Then it
+    // is removed.
     @FxTest
     public void dismissClosesTheRowBeforeItGoes() throws Exception {
         var row = FxTestToolkit.runAndWait(() -> {
@@ -160,7 +161,8 @@ public class SwipeRowTest {
         }
     }
 
-    // an inserted row fades in while its height opens on iOS and after it opened on Android, without motion at once
+    // An inserted row opens its height with an animation. On iOS it fades in at the same time, and on Android
+    // afterwards. Without motion it shows immediately.
     @FxTest
     public void insertOpensTheRowBeforeItShows() throws Exception {
         var row = FxTestToolkit.runAndWait(() -> {
@@ -263,7 +265,7 @@ public class SwipeRowTest {
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 393, 600);
-            // after the show, where an installed MobileTheme sets the scene's preferences
+            // set after the scene is shown, because an installed MobileTheme sets the preferences when it shows
             FxTestToolkit.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
             FxTestToolkit.waitForEvents();
             FxTestToolkit.runAndWait(() -> {
@@ -287,7 +289,7 @@ public class SwipeRowTest {
                 flick(second);
                 assertTrue(next.isOpen(), platform + " the next swipe is its own");
 
-                // its own actions are not elsewhere
+                // its actions do not count as a touch elsewhere
                 next.reset();
                 flick(first);
                 assertTrue(swipe.isOpen(), platform.name());
@@ -300,8 +302,8 @@ public class SwipeRowTest {
         }
     }
 
-    // UIKit's full swipe: the row goes on with the finger, past 0.53 of its width the action at the edge takes the
-    // place of the others and runs at the release
+    // A full swipe in UIKit: the row follows the finger. Past 0.53 of the width the edge action replaces the
+    // other actions, and it runs at the release.
     @FxTest
     public void fullSwipeRunsTheEdgeActionOnIos() throws Exception {
         for (MobileOs platform : UIKIT) {
@@ -317,7 +319,7 @@ public class SwipeRowTest {
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 393, 600);
-            // after the show, where an installed MobileTheme sets the scene's preferences
+            // set after the scene is shown, because an installed MobileTheme sets the preferences when it shows
             FxTestToolkit.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
             FxTestToolkit.waitForEvents();
             FxTestToolkit.runAndWait(() -> SystemServices.setOnPlayHaptic(haptics::add));
@@ -376,8 +378,8 @@ public class SwipeRowTest {
         }
     }
 
-    // The leading actions come out from the start edge by a drag toward the trailing one, which is to the left under
-    // RIGHT_TO_LEFT, and a full swipe there runs the first of them on iOS. One side is open at a time.
+    // Leading actions show with a drag from the start edge toward the trailing edge, which is to the left for
+    // RIGHT_TO_LEFT. On iOS a full swipe runs the first leading action. Only one side can be open at a time.
     @FxTest
     public void leadingActionsFromTheStartEdge() throws Exception {
         for (MobileOs platform : UIKIT) {
@@ -403,7 +405,7 @@ public class SwipeRowTest {
                     scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                     return scene;
                 }, 393, 600);
-                // after the show, where an installed MobileTheme sets the scene's preferences
+                // set after the scene is shown, because an installed MobileTheme sets the preferences when it shows
                 FxTestToolkit.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
                 FxTestToolkit.waitForEvents();
                 FxTestToolkit.runAndWait(() -> {
@@ -464,8 +466,8 @@ public class SwipeRowTest {
         }
     }
 
-    // A swipe shows the actions of the lists as they are, e.g. Remove only for a module that went offline. A change
-    // while the row is open closes it, as does one during a swipe, and the next swipe shows the new ones.
+    // The actions can change at any time, for example if Remove is only offered once a module went offline. A change
+    // closes an open row and ends a running swipe. The next swipe shows the new actions.
     @FxTest
     public void actionsFollowTheLists() throws Exception {
         for (MobileOs platform : UIKIT) {
@@ -479,7 +481,7 @@ public class SwipeRowTest {
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 393, 600);
-            // after the show, where an installed MobileTheme sets the scene's preferences
+            // set after the scene is shown, because an installed MobileTheme sets the preferences when it shows
             FxTestToolkit.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
             FxTestToolkit.waitForEvents();
             FxTestToolkit.runAndWait(() -> {
@@ -539,8 +541,8 @@ public class SwipeRowTest {
         });
     }
 
-    // Let go short of half of the actions, a flick of more than 600 px/s opens the row and a slower finger leaves it
-    // shut. Material's row let go short of 56 px goes out from 125 px/s.
+    // If the finger lifts before half of the actions show, a flick of more than 600 px/s opens the row and a slower one
+    // does not. In Material a flick from 125 px/s on is enough to slide the row out, even if it moved less than 56 px.
     @FxTest
     public void flickDecidesByTheSpeedOfTheRelease() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -560,7 +562,7 @@ public class SwipeRowTest {
         });
     }
 
-    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    // JavaFX delivers several touch samples of the screen in one frame, so their handlers run back to back
     @FxTest
     public void queuedDragsFlickAsOneAFrame() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -608,7 +610,7 @@ public class SwipeRowTest {
                     flick(rested, fast[0], (int) fast[1], 1, 0, 0);
                     assertFalse(swiped(rested, restedRuns), platform + " after a rest");
 
-                    // a finger that went down since is not the one of this release, which leaves the handlers' times
+                    // the only sample is from a new touch, so the speed comes from the times of the handlers
                     var againRuns = new AtomicInteger();
                     var pressedAgain = swipeRow(platform, againRuns);
                     touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
@@ -621,8 +623,8 @@ public class SwipeRowTest {
         });
     }
 
-    // Material's row let go on its way out goes out past 56 px or at 125 px/s, as Compose's anchoredDraggable, and runs
-    // the action at the edge once. Toward a side without actions it stays.
+    // Like anchoredDraggable in Compose: a row slides out past 56 px or from 125 px/s on, and runs the edge action
+    // once. It does not move toward a side without actions.
     @FxTest
     public void materialGoesOutPastItsThresholds() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -645,8 +647,9 @@ public class SwipeRowTest {
         });
     }
 
-    // Material's row follows the finger past its actions with the edge action alone behind it, goes out on Compose's
-    // tween, runs that action and comes back when it stays in its list. A finger that catches it decides anew.
+    // In Material the row can be dragged past its actions, and only the edge action shows behind it. After the release
+    // it slides out with the tween of Compose, runs the action, and comes back if it is still in the list. A new touch
+    // on the way out can still change the outcome.
     @FxTest
     public void materialRunsTheEdgeActionAndComesBack() throws Exception {
         var deletes = new AtomicInteger();
@@ -665,7 +668,7 @@ public class SwipeRowTest {
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return scene;
         }, 393, 600);
-        // after the show, where an installed MobileTheme sets the scene's preferences
+        // set after the scene is shown, because an installed MobileTheme sets the preferences when it shows
         FxTestToolkit.runAndWait(() -> shown.getPreferences().setReducedMotion(false));
         FxTestToolkit.waitForEvents();
         FxTestToolkit.runAndWait(() -> {
@@ -707,7 +710,8 @@ public class SwipeRowTest {
         });
     }
 
-    // a row with one action in a scene that jumps, so a release shows at once how it settles
+    // A row with a single action. Reduced motion skips the animations, so the result of a release is visible
+    // immediately.
     private static SwipeRow swipeRow(MobileOs platform, AtomicInteger runs) {
         var swipe = new SwipeRow(new ListItem()).addAction(Icons.CLOSE, "Delete", runs::incrementAndGet, ActionStyle.DESTRUCTIVE);
         var root = new VBox(swipe);
@@ -810,7 +814,7 @@ public class SwipeRowTest {
     }
 
     /**
-     * The system's samples of the finger of {@link #flick}, on a clock of their own
+     * The samples that the system reports for the finger of {@link #flick}, on a separate clock
      *
      * @param restNanos between its last move and its lift
      */
@@ -875,7 +879,7 @@ public class SwipeRowTest {
         fire(row, MouseEvent.MOUSE_RELEASED, 270);
     }
 
-    // where the row is a little after Material's timeline has ended, by the stepped time of the pulses
+    // closes the row and returns its position shortly after the animation of Material would have ended
     private static double closeAndSample(SwipeRow swipe, Region row) {
         swipe.reset();
         FxTestToolkit.advance(Duration.millis(SAMPLE_MILLIS));
@@ -893,7 +897,8 @@ public class SwipeRowTest {
     private static final int SAMPLE_MILLIS = 260;
     // Motion.LONG, Compose's tween() that takes Material's row out, and a few pulses
     private static final int OUT_MILLIS = 360;
-    // into UIKit's 300 ms and Material's fade of 120 ms and close of 250 ms, and well past both
+    // While the height closes: during the 300 ms of UIKit, and in Material during the 250 ms after a fade of 120 ms.
+    // The second advance goes well past the end of both.
     private static final int DISMISS_MID_MILLIS = 180;
     private static final int DISMISS_END_MILLIS = 300;
     // into the opening height and past its end on both platforms
@@ -906,7 +911,7 @@ public class SwipeRowTest {
     private static final long TOUCH_NANOS = 8_000_000;
     // longer than a finger may rest before its lift still counts as a flick
     private static final long STILL_NANOS = 150_000_000;
-    // the system's clock for touches when the finger went down, which is not the row's
+    // the time on the touch clock of the system when the finger went down, which is not the clock of the row
     private static final long UPTIME_NANOS = 123_456_789_000_000L;
     // [px/s, drags of 8 ms, 1 when it opens] of fingers that lift 28.8 and 32 px out, short of half of the action
     private static final double[][] RELEASES = {{300, 12, 0}, {800, 5, 1}};

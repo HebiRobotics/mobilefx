@@ -16,12 +16,15 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * A ToggleButton as a switch: a track (style class "track") with a thumb ("thumb") that slides across when the
- * selection changes. On iOS it slides with UISwitch's spring, which a quick second tap reverses midway. On Android it
- * slides with MaterialSwitch's 250 ms. The text is not shown, as the row around it says what the switch does. The
- * themes select this skin for the style class "switch". A screen reader calls the toggle button a switch. With
- * reduced motion the iOS knob slides without its stretch, as UISwitch's does. Without motion it jumps. Public for the
- * stylesheet, not API.
+ * Shows a ToggleButton as a switch with a track ("track") and a thumb ("thumb") that slides across when the selection
+ * changes. The text of the button is not shown, because the row around the switch usually has a label. The themes
+ * select this skin for the style class "switch". Screen readers announce the button as a switch.
+ * <p>
+ * On iOS the thumb slides with the spring of UISwitch, and a quick second tap reverses it midway. On Android the slide
+ * takes 250 ms with the Views scheme, as in MaterialSwitch, and uses a spring with the other schemes. With reduced
+ * motion the thumb on iOS does not stretch, as in UISwitch. Without motion it jumps.
+ * <p>
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -44,7 +47,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         control.addEventHandler(KeyEvent.ANY, onKey);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
         Drag.mark(control, this);
-        // the iOS knob stretches while held, which a layout of only the track does not follow
+        // The thumb on iOS stretches while it is held. A layout of only the track would not move the thumb.
         thumb.widthProperty().addListener(onThumbResized);
     }
 
@@ -88,7 +91,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
-    // The control's min height is the touch target. The track sits in its middle.
+    // the min height of the control is the touch target, with the track in the middle
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         double trackWidth = snapSizeX(Skins.computeWidth(track));
@@ -97,7 +100,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         placeThumb(position.get());
     }
 
-    // across the track's content width, whatever size the theme gives track and thumb
+    // moves the thumb across the content width of the track, whatever sizes the theme uses
     private void placeThumb(double fraction) {
         thumb.setTranslateX(getTravel() * fraction);
     }
@@ -130,7 +133,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         } else if (event.getEventType() == MouseEvent.MOUSE_DRAGGED && control.isArmed()) {
             double dx = event.getX() - pressX;
             moved |= Math.hypot(dx, event.getY() - pressY) > Gestures.TOUCH_SLOP;
-            // a vertical scroll that starts on the switch leaves the knob alone
+            // a vertical scroll that starts on the switch does not move the thumb
             if (!dragging && Math.abs(dx) > Gestures.TOUCH_SLOP && Math.abs(dx) > Math.abs(event.getY() - pressY)) {
                 dragging = true;
                 cancelOthers(event);
@@ -154,7 +157,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         }
     }
 
-    // The knob has the touch. A scroller around the switch releases it and does not take it later.
+    // The switch keeps the touch from here on. A scroller around the switch releases it and does not take it later.
     private void cancelOthers(MouseEvent event) {
         Gestures.fireCanceled(this, event.getTarget());
     }
@@ -181,7 +184,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         }
     }
 
-    // the user's toggle, which UISwitch marks with a haptic tick
+    // toggles for the user, with a haptic tick as in UISwitch
     private void toggle() {
         var control = getSkinnable();
         boolean before = control.isSelected();
@@ -206,7 +209,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
     // past the slop in any direction, so no longer a tap
     private boolean moved;
 
-    // of the position from 0 to 1, about 0.05 px of the thumb's 20 px
+    // of the position from 0 to 1, about 0.05 px for the 20 px of the thumb
     private static final double PRECISION = 0.0025;
 
 }

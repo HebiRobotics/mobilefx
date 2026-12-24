@@ -16,7 +16,7 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createPage;
 import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
- * Avatars, an avatar group and status tags in rows
+ * Avatars, an avatar group, and status tags in rows
  *
  * @author Florian Enner
  * @since 19 Nov 2026

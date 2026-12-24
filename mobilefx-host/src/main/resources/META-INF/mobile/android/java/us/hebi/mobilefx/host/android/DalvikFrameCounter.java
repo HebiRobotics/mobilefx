@@ -33,7 +33,8 @@ final class DalvikFrameCounter {
         });
     }
 
-    // From onDestroy, the label's window goes with the activity's or leaks. One still waiting for the decor view is not added
+    // Called by onDestroy. The window of the label has to be removed with the activity, otherwise it leaks. A label
+    // that still waits for the decor view is not added
     void close() {
         if (frameCounter != null && frameCounter.getParent() == null) {
             frameCounter = null;
@@ -41,8 +42,9 @@ final class DalvikFrameCounter {
         removeLabel();
     }
 
-    // In a window of its own over the activity's, so a new count redraws the label and never JavaFX's surface.
-    // Added once the decor view is attached, whose window is the label's parent
+    // Shows the label in a separate window over the activity, so a new count redraws the label and never the JavaFX
+    // surface. It is added once the decor view is attached, because the window of the decor view is the parent of the
+    // label
     private void addLabel() {
         if (frameCounter != null) {
             return;
@@ -85,7 +87,7 @@ final class DalvikFrameCounter {
         }
     }
 
-    // After the safe area went to the image
+    // Called after the safe area was sent to the image
     void moveToSafeArea() {
         if (frameCounter != null && frameCounter.getParent() != null) {
             WindowManager.LayoutParams attributes = (WindowManager.LayoutParams) frameCounter.getLayoutParams();
@@ -111,7 +113,8 @@ final class DalvikFrameCounter {
     private final FxActivity activity;
     private TextView frameCounter; // UI thread only, while shown
     private long framesMillis;
-    // Presented frames and JavaFX's pulses per second, four times a second so a drop shows at once. setText invalidates the label also for the same text
+    // Presented frames and JavaFX pulses per second, four times a second so a drop shows at once. The text is compared
+    // first, because setText invalidates the label even for the same text
     private final Runnable countFrames = new Runnable() {
         @Override
         public void run() {
@@ -128,8 +131,8 @@ final class DalvikFrameCounter {
         }
     };
 
-    // [dp] from the safe area's top right to the frame counter's: below the row of a top bar (44 with the iOS skin, 64
-    // with Android's), the same as mobilefx_host.m
+    // [dp] from the top right of the safe area to the frame counter, which is below the row of a top bar (44 with the
+    // iOS skin, 64 with the Android skin). mobilefx_host.m has the same position
     private static final double COUNTER_TOP = 72;
     private static final double COUNTER_RIGHT = 12;
     private static final long COUNT_MILLIS = 250;

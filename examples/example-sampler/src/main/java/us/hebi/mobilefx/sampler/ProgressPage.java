@@ -25,7 +25,7 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createReadingRow;
 import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
- * Progress bars and rings, skeletons and empty states
+ * Progress bars and rings, skeletons, and empty states
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -53,7 +53,7 @@ final class ProgressPage {
                 createSectionTitle("Progress indicators", "ProgressIndicator"), createFlow(new ProgressIndicator(0.6), indeterminateIndicator));
     }
 
-    // a switch that turns itself off after a few seconds, for an animation that must not run at rest
+    // a switch that turns itself off after a few seconds, so the animation does not keep running at rest
     private static Switch createAutoOffSwitch() {
         var toggle = new Switch();
         var off = new PauseTransition(Duration.seconds(5));
@@ -80,7 +80,7 @@ final class ProgressPage {
         var toggle = createAutoOffSwitch();
         toggle.selectedProperty().bindBidirectional(skeleton.loadingProperty());
         var loading = ListItem.control("Loading", toggle);
-        // UIKit's search state, and its loading state while the switch is on
+        // the search state of UIKit, or the loading state while the switch is on
         var search = EmptyState.search("Query");
         var spinner = EmptyState.loading();
         var state = new StackPane(search);

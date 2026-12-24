@@ -28,11 +28,12 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * Tap, double tap, long-press, and swipe on mouse events. JavaFX synthesizes these from touch on the phones, and
- * the harness robot produces them on the desktop, so both run the same code. The :active state is set in the press
- * handler itself, so it renders in the next pulse. Nested targets (the bulb inside a row) work because the innermost
- * one claims the press. The outer ones see the same pick result and stay out of it. A pinch comes from the touches
- * and a trackpad's zoom.
+ * Adds taps, double taps, long presses, swipes, pans, and pinches to a node. JavaFX synthesizes mouse events from
+ * touch, so the same code runs on the phones and with a mouse on the desktop. A pinch comes from the touches, or from
+ * the zoom gesture of a trackpad.
+ * <p>
+ * Targets can be nested, such as a button inside a row. Only the innermost target gets the press. It has the
+ * pseudo-class :active while it is pressed.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -42,8 +43,8 @@ public class Gestures {
     public enum SwipeDirection {LEFT, RIGHT, UP, DOWN}
 
     /**
-     * A step of a pinch: the fingers' middle in the node's coordinates, how far it moved, and how much they spread
-     * since the last step
+     * A step of a pinch, with the center between the fingers in the coordinates of the node, how far the center moved,
+     * and how much the fingers spread since the last step
      */
     public static final class Pinch {
 
@@ -58,35 +59,36 @@ public class Gestures {
         }
 
         /**
-         * The fingers' middle from the node's left
+         * The distance of the center between the fingers from the left edge of the node
          */
         public double getX() {
             return x;
         }
 
         /**
-         * The fingers' middle from the node's top
+         * The distance of the center between the fingers from the top edge of the node
          */
         public double getY() {
             return y;
         }
 
         /**
-         * How far the middle moved to the right since the last step
+         * How far the center moved to the right since the last step
          */
         public double getDeltaX() {
             return deltaX;
         }
 
         /**
-         * How far the middle moved down since the last step
+         * How far the center moved down since the last step
          */
         public double getDeltaY() {
             return deltaY;
         }
 
         /**
-         * How much the fingers spread since the last step, above 1 moving apart and below 1 moving together
+         * How much the fingers spread since the last step. Values above 1 mean that they move apart, and values below 1
+         * that they move together.
          */
         public double getZoomFactor() {
             return zoomFactor;
@@ -100,7 +102,8 @@ public class Gestures {
         }
 
         /**
-         * Whether this is the last step, once fewer than two fingers are down on the node or a trackpad's zoom ended
+         * Whether this is the last step. It comes once fewer than two fingers are down on the node, or once the zoom
+         * gesture of a trackpad ends.
          */
         public boolean isEnd() {
             return end;
@@ -123,7 +126,8 @@ public class Gestures {
     }
 
     /**
-     * A step of a pan, with the finger in the node's coordinates and how far it moved since the last step
+     * A step of a pan, with the position of the finger in the coordinates of the node and how far the finger moved
+     * since the last step
      */
     public static final class Pan {
 
@@ -137,14 +141,14 @@ public class Gestures {
         }
 
         /**
-         * How far the finger is from the node's left edge
+         * The distance of the finger from the left edge of the node
          */
         public double getX() {
             return x;
         }
 
         /**
-         * How far the finger is from the node's top edge
+         * The distance of the finger from the top edge of the node
          */
         public double getY() {
             return y;
@@ -172,8 +176,8 @@ public class Gestures {
         }
 
         /**
-         * Whether this is the last step. It comes when the finger lifts, when another gesture such as the edge swipe
-         * back takes over, or, with {@link #onPinch} set, when a second finger goes down
+         * Whether this is the last step. It comes when the finger lifts, or when another gesture such as the edge swipe
+         * back takes over. With {@link #onPinch} set, it also comes when a second finger goes down.
          */
         public boolean isEnd() {
             return end;
@@ -194,12 +198,12 @@ public class Gestures {
 
     }
 
-    // see claimHorizontal
+    // WAIT: still inside the touch slop. YIELD: the drag belongs to something else. CLAIMED: the owner gets the drag.
     enum Claim {WAIT, YIELD, CLAIMED}
 
     /**
-     * Makes the node a touch target with the style class tappable, used by the theme for a card's pressed state.
-     * On desktop targets, a tap keeps the software keyboard up like a button tap.
+     * Makes the node a touch target with the style class tappable, which the theme uses for the pressed state of a
+     * card. On the desktop, a tap on the node keeps the keyboard drawn by JavaFX open, the same as a tap on a button.
      */
     public static Gestures install(Node node) {
         node.getStyleClass().add(TAPPABLE);
@@ -207,14 +211,15 @@ public class Gestures {
     }
 
     /**
-     * Leaves the node a plain area without the tappable class, such as the page between its buttons
+     * Adds gestures without the style class tappable, such as for the empty area of a page between the buttons
      */
     public static Gestures installUnstyled(Node node) {
         return new Gestures(node);
     }
 
     /**
-     * Runs the action for a tap, like UITapGestureRecognizer and Compose's detectTapGestures onTap
+     * Runs the action for a tap. Similar to UITapGestureRecognizer in UIKit and to onTap of detectTapGestures in
+     * Compose.
      */
     public Gestures onTap(Runnable action) {
         this.onTap = action;
@@ -228,9 +233,11 @@ public class Gestures {
     }
 
     /**
-     * Runs the action for two taps in a row, like UITapGestureRecognizer with numberOfTapsRequired 2 and Compose's
-     * detectTapGestures onDoubleTap. The action gets the point of the second tap in the node's coordinates. With it
-     * set, a tap for onTap waits out {@link #DOUBLE_TAP} for a second one
+     * Runs the action for two taps in a row. The action gets the position of the second tap in the coordinates of the
+     * node. With a double tap set, {@link #onTap} has to wait {@link #DOUBLE_TAP} for a possible second tap.
+     * <p>
+     * Similar to UITapGestureRecognizer with numberOfTapsRequired 2 in UIKit, and to onDoubleTap of detectTapGestures
+     * in Compose.
      */
     public Gestures onDoubleTap(Consumer<Point2D> action) {
         this.onDoubleTap = action;
@@ -238,22 +245,24 @@ public class Gestures {
     }
 
     /**
-     * Runs the action after a hold, like UILongPressGestureRecognizer and Compose's detectTapGestures onLongPress. The
-     * action gets the point of the press in the node's coordinates
+     * Runs the action when the finger has been held in place for {@link #LONG_PRESS}. The action gets the position of
+     * the press in the coordinates of the node.
+     * <p>
+     * Similar to UILongPressGestureRecognizer in UIKit and to onLongPress of detectTapGestures in Compose.
      */
     public Gestures onLongPress(Consumer<Point2D> action) {
         this.onLongPress = action;
         return this;
     }
 
-    // for the long-press tooltip, which then does not show
+    // the long-press tooltip does not show if the node has a long press
     boolean hasLongPress() {
         return onLongPress != null;
     }
 
     /**
-     * Runs the action for a swipe at the release, like UISwipeGestureRecognizer. Compose has no swipe detector, so
-     * Android gets UIKit's swipe too
+     * Runs the action for a swipe when the finger lifts. Similar to UISwipeGestureRecognizer in UIKit. Compose has no
+     * swipe detector, so Android uses the same swipe as iOS.
      */
     public Gestures onSwipe(Consumer<SwipeDirection> action) {
         this.onSwipe = action;
@@ -261,9 +270,11 @@ public class Gestures {
     }
 
     /**
-     * Runs the action for each step of a one-finger drag, like UIPanGestureRecognizer and Compose's detectDragGestures.
-     * It starts past {@link #TOUCH_SLOP}, and not after a long press that fired. A scroller, pager, carousel, or swipe
-     * row around the node leaves the drags to it. gestures.md has the rest.
+     * Runs the action for each step of a drag with one finger. The pan starts once the finger moves past
+     * {@link #TOUCH_SLOP}, unless a long press has already run. A scroller, pager, carousel, or swipe row around the
+     * node leaves the drags to the pan. See gestures.md for details.
+     * <p>
+     * Similar to UIPanGestureRecognizer in UIKit and to detectDragGestures in Compose.
      */
     public Gestures onPan(Consumer<Pan> action) {
         this.onPan = action;
@@ -276,8 +287,8 @@ public class Gestures {
     }
 
     /**
-     * Runs the action for each step of a pinch with two or more fingers on the node, or of a trackpad's zoom, like
-     * UIPinchGestureRecognizer and Compose's detectTransformGestures
+     * Runs the action for each step of a pinch with two or more fingers on the node, or of the zoom gesture of a
+     * trackpad. Similar to UIPinchGestureRecognizer in UIKit and to detectTransformGestures in Compose.
      */
     public Gestures onPinch(Consumer<Pinch> action) {
         this.onPinch = action;
@@ -285,9 +296,10 @@ public class Gestures {
     }
 
     /**
-     * Runs the node's tap for a screen reader's FIRE unless it is disabled, from an executeAccessibleAction override
+     * Runs the tap of the node for the FIRE action of a screen reader, unless the node is disabled. This is called from
+     * overrides of executeAccessibleAction.
      *
-     * @return false for another action or a node without a tap, which the caller passes on to super
+     * @return false for another action or a node without a tap. The caller then passes the action on to super
      */
     static boolean fire(Node node, AccessibleAction action) {
         if (action != AccessibleAction.FIRE || !(node.getProperties().get(Gestures.class) instanceof Gestures gestures)
@@ -317,13 +329,13 @@ public class Gestures {
     }
 
     /**
-     * Whether a press stays with the control under it, as a touch that rested on a UIControl in a UIScrollView does.
-     * This holds for a button, switch, segment, stepper, slider, range slider, or text field, not for a row or a text
-     * area
+     * Whether a press stays with the control under it, like a touch that rested on a UIControl in a UIScrollView. This
+     * is the case for a button, switch, segment, stepper, slider, range slider, or text field, but not for a row or a
+     * text area.
      *
-     * @param below     the scroller around it, which then leaves the touch alone for good
-     * @param restNanos from the press to the drag that left the touch slop, by the handlers' times. Where the app
-     *                  passes the system's samples of a finger that is down, those are used instead
+     * @param below     the scroller around the control, which then leaves the touch alone for good
+     * @param restNanos from the press to the drag that left the touch slop, by the times of the handlers. If the app
+     *                  passes the system samples of a finger that is down, the samples are used instead.
      */
     static boolean isKeptByControl(EventTarget pressed, Node below, long restNanos) {
         if (computeRestNanos(restNanos) < CONTROL_REST_NANOS) {
@@ -338,7 +350,8 @@ public class Gestures {
         return false;
     }
 
-    // a stock button knows no CANCELED and moves along under the finger, so it would stay armed and fire at the release
+    // a stock button does not know CANCELED and moves along under the finger, so it would stay armed and fire at the
+    // release
     static void disarm(EventTarget target, Node below) {
         for (var node = target instanceof Node n ? n : null; node != null && node != below; node = node.getParent()) {
             if (node instanceof ButtonBase button) {
@@ -366,9 +379,9 @@ public class Gestures {
 
     /**
      * Whether a drag past the touch slop is a horizontal swipe for the owner. The owner then takes the press from the
-     * pressed node and from a vertical scroller around it. This drag still goes to them. The next drags and the release
-     * go to the owner. A pan keeps the drag, and so does a list, pager, or carousel that can still move in the drag's
-     * direction, as in Compose's HorizontalPager.
+     * pressed node and from a vertical scroller around that node. The current drag event still goes to them, but the
+     * next drags and the release go to the owner. A pan keeps the drag. A list, pager, or carousel keeps the drag if it
+     * can still move in that direction, like HorizontalPager in Compose.
      *
      * @param checkKept whether a control that the finger rested on keeps the press, see isKeptByControl
      */
@@ -409,7 +422,7 @@ public class Gestures {
             if (pressed && onLongPress != null) {
                 longPressed = true;
                 setPressed(false);
-                // a View's long click
+                // same as the long click of a View
                 if (MobileTheme.getPlatform().isAndroid()) {
                     MobileTheme.playHaptic(MobileTheme.Haptic.LONG_PRESS);
                 }
@@ -424,7 +437,7 @@ public class Gestures {
         node.addEventHandler(ZoomEvent.ANY, zoomHandler);
     }
 
-    // undoes install, for example for a ListItem that no longer has a handler
+    // undoes target and area, for example for a ListItem that no longer has a handler
     void uninstall() {
         onCanceled();
         doubleTapWait.stop();
@@ -662,15 +675,15 @@ public class Gestures {
         }
         node.pseudoClassStateChanged(CANCELED_STATE, true);
         setPressed(false);
-        // cleared after that pass, so no fade starts and a later deselect fades. Without a root it stays until the
-        // next press
+        // Cleared after that pass, so no fade starts now, but a later deselect still fades. Without a root, the state
+        // stays until the next press.
         var root = MobileRoot.of(node);
         if (root != null) {
             root.runAfterNextLayout(() -> node.pseudoClassStateChanged(CANCELED_STATE, false));
         }
     }
 
-    // the node's state in its next CSS pass without the theme's fades, as for a canceled press
+    // applies the state of the node in the next CSS pass without the fades of the theme, like for a canceled press
     static void skipNextFades(Node node) {
         node.pseudoClassStateChanged(CANCELED_STATE, true);
         var root = MobileRoot.of(node);
@@ -722,11 +735,11 @@ public class Gestures {
     private boolean moved;
     private boolean longPressed;
     private boolean secondFinger;
-    // whether the press pans, and the finger's last point in the scene
+    // whether the press pans, and the last point of the finger in the scene
     private boolean panning;
     private double panX;
     private double panY;
-    // a pinch of the fingers or of a trackpad: the middle in the scene, and the fingers' spread and count
+    // a pinch of the fingers or of a trackpad: the center in the scene, and the spread and the number of the fingers
     private boolean pinching;
     private boolean zooming;
     private double pinchX;
@@ -741,32 +754,36 @@ public class Gestures {
 
     /**
      * Fired at the pressed node when another gesture takes over the touch, such as the edge swipe back or a scroll.
-     * That gesture gets the drags and the release from then on. It is also fired when the system takes the touch away.
-     * The release then still reaches the pressed node, after this event.
+     * From then on, the other gesture gets the drags and the release.
+     * <p>
+     * It is also fired when the system takes the touch away. In this case the pressed node still gets the release after
+     * this event.
      */
     public static final EventType<Event> CANCELED = new EventType<>(Event.ANY, "MOBILEFX_GESTURE_CANCELED");
     static final String TAPPABLE = "tappable";
-    // not :pressed, which JavaFX sets on every node of the press chain, so the row lit up under its bulb
+    // JavaFX sets :pressed on every node of the press chain, so a press on the bulb would also light up the row. That
+    // is why this is a separate pseudo-class
     static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
     // only for the CSS pass in which a canceled press is released
     static final PseudoClass CANCELED_STATE = PseudoClass.getPseudoClass("canceled");
     /**
-     * How long a touch holds before it is a long press
+     * How long a touch has to be held to count as a long press
      */
     public static final Duration LONG_PRESS = Duration.millis(450);
     /**
-     * The longest gap between the taps of a double tap
+     * The longest time between the taps of a double tap
      */
     public static final Duration DOUBLE_TAP = Duration.millis(300);
     /**
-     * How far a finger moves before a touch is a drag, as Compose's touchSlop and Android's 8 dp
+     * How far a finger has to move before a touch counts as a drag. Same as touchSlop in Compose and the 8 dp of
+     * Android.
      */
     public static final double TOUCH_SLOP = 8;
     // measured on UIScrollView: a finger that rests 0.10 s on a control leaves a 10 pt slop after about 0.14 s and
     // keeps the touch. One that rests 0.05 s leaves it after about 0.09 s and scrolls
     static final long CONTROL_REST_NANOS = 100_000_000;
-    // [px] around a UIControl's bounds in which a lift still acts, about 70 pt. Measured on an iPhone 14 Pro, where
-    // UIButton, UISwitch, and UISegmentedControl act at a lift 63-66 pt from their edge
+    // [px] around the bounds of a UIControl in which a lift still acts, about 70 pt. Measured on an iPhone 14 Pro,
+    // where UIButton, UISwitch, and UISegmentedControl act at a lift 63-66 pt from the edge
     static final double LIFT_BAND = 70;
     private static final double SWIPE_DISTANCE = 48;
     // [px] between the taps of a double tap, as Android's 100 dp

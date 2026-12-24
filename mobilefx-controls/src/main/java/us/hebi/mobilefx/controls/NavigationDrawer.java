@@ -20,10 +20,9 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Material 3's modal navigation drawer as Compose's replacement for it, ModalWideNavigationRail with hideOnCollapse.
- * It shows destinations in a {@link SideSheet} from the start edge as the expanded rail's rows, the selected one on
- * the pill. iOS has no drawer, but iOS apps with more destinations than a tab bar holds use one too. So on iOS it is
- * the same drawer with the rows of the iPad's sidebar. {@link Shell#setDrawer} opens it from a menu button.
+ * Holds more destinations than a tab bar can show. The drawer slides in from the start edge as a {@link SideSheet} and
+ * has a row for each destination, with the selected row on a pill. {@link Shell#setDrawer} adds a menu button that
+ * opens the drawer.
  * <p>
  * A tap on an item selects it, closes the drawer, and runs the action of the item. On a wide screen the shell shows the
  * items next to the pages instead, and they stay visible after a tap. On Android the items are on the navigation rail,
@@ -43,7 +42,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 public class NavigationDrawer extends SideSheet {
 
     /**
-     * An item of the drawer, which {@link #addItem} returns
+     * An item of the drawer, created by {@link #addItem}
      */
     public static final class Item {
 
@@ -67,8 +66,11 @@ public class NavigationDrawer extends SideSheet {
         }
 
         /**
-         * A badge at the item's trailing end as NavigationDrawerItem's badge and the count of an iPad sidebar row, such
-         * as bound to the tab's {@link Shell.Tab#badgeProperty()}. Null for none, "" for a dot, otherwise the text.
+         * The badge of the item, such as a count. Null shows no badge, an empty string shows a dot, and any other value
+         * is shown as text. The badge can be bound to the {@link Shell.Tab#badgeProperty()} of a tab.
+         * <p>
+         * On Android the badge is at the icon, like on the navigation rail. On iOS it is at the trailing end of the
+         * row, like the count in a sidebar row of the iPad.
          */
         public StringProperty badgeProperty() {
             return badge;
@@ -82,8 +84,8 @@ public class NavigationDrawer extends SideSheet {
             badge.set(value);
         }
 
-        // Material's at the icon, as on the rail. iOS's at the end of the row. On Material the row hugs its icon and
-        // label, as the rail's indicator does.
+        // On Material the badge is at the icon, as on the rail. On iOS it is at the end of the row. On Material the row
+        // is only as wide as its icon and label, like the indicator of the rail.
         private void setMaterial(boolean material) {
             this.material = material;
             node.setMaxWidth(material ? Region.USE_PREF_SIZE : Double.MAX_VALUE);
@@ -147,7 +149,7 @@ public class NavigationDrawer extends SideSheet {
     }
 
     /**
-     * Adds an item after the others, above the content. The text comes before the icon, as in
+     * Adds an item below the existing ones. The text comes before the icon, as in
      * {@link Shell#addTab(String, Icon, Page)}.
      */
     public Item addItem(String text, Icon icon, Runnable action) {
@@ -156,7 +158,7 @@ public class NavigationDrawer extends SideSheet {
         label.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(label, Priority.ALWAYS);
         var item = new HBox(icon.create(), label) {
-            // a badge out of the row at the icon's corner, as IconButton's
+            // places a badge at the corner of the icon, since the row does not lay it out, as in IconButton
             @Override
             protected void layoutChildren() {
                 super.layoutChildren();
@@ -197,14 +199,14 @@ public class NavigationDrawer extends SideSheet {
     }
 
     /**
-     * The items in their order
+     * The items from top to bottom. The list is read-only, see {@link #addItem}.
      */
     public final ObservableList<Item> getItems() {
         return readOnlyItems;
     }
 
     /**
-     * The item that marks the current destination, null for none
+     * The item of the current destination, null for none
      */
     public final ReadOnlyObjectProperty<Item> selectedItemProperty() {
         return selectedItem.getReadOnlyProperty();
@@ -215,20 +217,21 @@ public class NavigationDrawer extends SideSheet {
     }
 
     /**
-     * Marks the current destination without running its action, such as after a tab changed. Null for none.
+     * Marks an item as the current destination without running its action, e.g., after the app switched to another tab.
+     * Null clears the selection.
      */
     public void select(Item item) {
         selectedItem.set(item);
     }
 
-    // an item's tap, also on the rail that shows the items in the shell
+    // a tap on the item, also on the rail that shows the items in the shell
     void activate(Item item) {
         select(item);
         hide();
         item.action.run();
     }
 
-    // The content in the shell's rail while the items are on the rail. Back below the items for null.
+    // Moves the content to the host while the items are on the rail of the shell. Null moves it back below the items.
     void setContentHost(Pane host) {
         contentHost = host;
         var node = getContent();
@@ -241,7 +244,7 @@ public class NavigationDrawer extends SideSheet {
         return contentHost != null ? contentHost : getBody();
     }
 
-    // its stylesheet's platform, see Item.setMaterial
+    // follows the platform of the stylesheet, see Item.setMaterial
     private void setMaterial(boolean material) {
         if (material != this.material) {
             this.material = material;

@@ -21,51 +21,60 @@ import us.hebi.mobilefx.controls.Shell;
 public interface MobileApplication {
 
     /**
-     * Fills the root before the window shows, e.g. with {@code root.setContent(content)}. The root is in its scene
-     * already. The content keeps out of the system's bars itself, e.g.
+     * Fills the root before the window shows, e.g., with {@code root.setContent(content)}. The root is already in the
+     * scene.
+     * <p>
+     * The content has to stay clear of the system bars. {@link Shell} does this automatically. Other content can use
      * {@code content.paddingProperty().bind(MobileFx.safeAreaProperty())}.
      */
     void start(MobileRoot root);
 
     /**
-     * Left the background, once per return, and not before the app was active once. On iOS before the app is active
-     * again
+     * Called once each time the app returns from the background, but not before the app was active for the first time.
+     * On iOS this happens before the app is active again.
      */
     default void onForeground() {
     }
 
     /**
-     * Takes input again after being inactive or in the background, not at the start
+     * Called when the app takes input again after it was inactive or in the background. Not called at the start.
      */
     default void onActive() {
     }
 
     /**
-     * Stopped taking input while visible: a call, Control Center, and on the way to the background. Not before the
-     * app was active once
+     * Called when the app stops taking input but is still visible, such as during a call, for the Control Center, or on
+     * the way to the background. Not called before the app was active for the first time.
      */
     default void onInactive() {
     }
 
     /**
-     * Went to the background, the place to save the app's state. The system may end the app from there without stop().
-     * Not before the app was active once, so an app sent home before that gets no call
+     * Called when the app goes to the background. This is the place to save the state of the app, because the system
+     * may end the app without calling {@link #stop()}. Not called before the app was active for the first time, e.g.,
+     * if the user leaves the app during the launch.
      */
     default void onBackground() {
     }
 
     /**
-     * A clean exit only, e.g. the desktop's window closed. A phone may never call it
+     * Called only for a clean exit, e.g., after the desktop window was closed. A phone may never call this.
      */
     default void stop() {
     }
 
     /**
-     * Android's system back as MobilePlatform's back handler, on the FX thread. Returns true if the app went back
-     * itself, otherwise the app goes to the background. By default an open popup window of JavaFX closes
-     * ({@link MobileTheme#hidePopup}), else the root's last overlay, else its topmost full-screen content goes back
-     * ({@link MobileRoot#back}), else the root's shell.
-     * On the desktop Escape calls it, unless a focused control took the key's press
+     * Called on the FX thread for the back action on Android. On the desktop the Escape key calls this as well, unless
+     * the focused control consumes the key press.
+     * <p>
+     * The default goes back in the first of these that has something to close:
+     * <ol>
+     * <li>An open popup window of JavaFX, see {@link MobileTheme#hidePopup}</li>
+     * <li>The last overlay of the root or the topmost full-screen content, see {@link MobileRoot#back}</li>
+     * <li>The shell in the root</li>
+     * </ol>
+     *
+     * @return true if the app went back, otherwise Android moves the app to the background
      */
     default boolean back(MobileRoot root) {
         return root.getScene() != null && MobileTheme.hidePopup(root.getScene().getWindow())
@@ -73,14 +82,15 @@ public interface MobileApplication {
     }
 
     /**
-     * The window's size on the desktop, a phone's by default
+     * The size of the window on the desktop. The default is the size of a phone.
      */
     default Dimension2D getDesktopSize() {
         return new Dimension2D(420, 900);
     }
 
     /**
-     * The window's title on the desktop, the app class's simple name by default (empty for an anonymous class)
+     * The title of the window on the desktop. The default is the simple name of the app class, which is empty for an
+     * anonymous class.
      */
     default String getDesktopTitle() {
         return getClass().getSimpleName();

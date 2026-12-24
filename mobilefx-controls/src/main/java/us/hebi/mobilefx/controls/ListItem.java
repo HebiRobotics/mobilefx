@@ -64,12 +64,18 @@ import java.util.function.IntFunction;
 import java.util.stream.IntStream;
 
 /**
- * ListItem as UITableViewCell and Material 3's list item: a two-line row with a leading slot (status dot or
- * checkbox), the title over a muted subtitle, and a trailing node such as a tag or an icon button. The whole row is
- * the touch target, unless it only shows state and its buttons are the targets. A tappable row is one button for a
- * screen reader, which reads the title and the subtitle. A row that only shows state with one switch or checkbox
- * reads as that switch with the same words, as a settings row does. Its height follows the lines it shows. The press
- * and the separator are the platform's (a gray highlight and an inset separator on iOS, the ripple on Android).
+ * A list row with a title and an optional muted subtitle. The leading slot can show a status dot, an icon, or a
+ * checkbox, and the trailing slot a node such as a tag or an icon button. The row is as tall as its lines require. The
+ * theme determines the press effect and the separator: a gray highlight and an inset separator on iOS, and the ripple
+ * on Android.
+ * <p>
+ * The whole row is the touch target if it has an action. Otherwise it only shows state, and just the buttons in it
+ * react to taps.
+ * <p>
+ * Screen readers treat a tappable row as a single button and read the title and the subtitle. A row that only shows
+ * state and has a single switch or checkbox is read as this switch with the same text, like a settings row.
+ * <p>
+ * Similar to UITableViewCell in UIKit and to the list item of Material 3.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -79,8 +85,12 @@ import java.util.stream.IntStream;
 public class ListItem extends HBox {
 
     /**
-     * The trailing end. DISCLOSURE is iOS's chevron of a row that opens a page and shows nothing on Android.
-     * CHECKMARK is a check in the accent. DETAIL is an info button that fires {@link #onDetailProperty()}
+     * What is shown at the trailing end of the row:
+     * <ul>
+     * <li>DISCLOSURE: a chevron on iOS, for a row that opens a page. Android does not show anything.</li>
+     * <li>CHECKMARK: a check mark in the accent color</li>
+     * <li>DETAIL: an info button that calls {@link #onDetailProperty()}</li>
+     * </ul>
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Accessory {NONE, DISCLOSURE, CHECKMARK, DETAIL}
@@ -103,7 +113,7 @@ public class ListItem extends HBox {
         TextRole.BODY.apply(title);
         subtitle.getStyleClass().add("subtitle");
         TextRole.SUBHEADLINE.apply(subtitle);
-        // both wrap, as on both platforms. A row that must stay one line sets that on its label
+        // both wrap, as on both platforms. An app can turn it off on the label for a row that must stay on one line.
         title.setWrapText(true);
         subtitle.setWrapText(true);
         preview.getStyleClass().add("preview");
@@ -119,12 +129,12 @@ public class ListItem extends HBox {
         TextRole.VALUE.apply(value);
         value.textProperty().addListener(obs -> updateTrailing());
         trailing.managedProperty().bind(Bindings.isNotEmpty(trailing.getChildren()));
-        // at its own height in the middle, also an HBox of several
+        // centered at its preferred height, also an HBox with several nodes
         trailing.setFillHeight(false);
         text.getStyleClass().add("text");
         text.setMinWidth(0);
         HBox.setHgrow(text, Priority.ALWAYS);
-        // an empty overline or subtitle takes no line
+        // an empty overline or subtitle does not take up a line
         overline.managedProperty().bind(overline.textProperty().isNotEmpty());
         overline.textProperty().addListener(obs -> updateLines());
         subtitle.managedProperty().bind(subtitle.textProperty().isNotEmpty());
@@ -144,7 +154,8 @@ public class ListItem extends HBox {
         divider.setManaged(false);
         divider.setMouseTransparent(true);
         getChildren().addAll(ripple, leading, text, trailing, accessory, divider);
-        // the ripple follows the corners of a grouped row while they morph, which lays out nothing
+        // The corners of a grouped row can change with an animation. This only changes the background and does not
+        // trigger a layout, so the ripple gets the new corners here.
         backgroundProperty().addListener(obs -> ripple.cover(getWidth(), getHeight(), getBackground()));
         parentProperty().addListener((obs, old, parent) -> moveCellMark(old, parent));
         addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
@@ -152,8 +163,8 @@ public class ListItem extends HBox {
             pressY = event.getY();
             pressedButton = isInButton(event.getTarget());
         });
-        // A row that opens something takes no selection, as Compose's clickable ListItem. CellBehaviorBase selects at
-        // the press, or at a touch's release after it saw the press.
+        // A row that opens something takes no selection, like a clickable ListItem in Compose. CellBehaviorBase selects
+        // at the press. For a touch it selects at the release, but only if it saw the press.
         addEventHandler(MouseEvent.MOUSE_PRESSED, event -> {
             if ((getOnAction() != null || isCheckable()) && isInCell()) {
                 event.consume();
@@ -169,15 +180,15 @@ public class ListItem extends HBox {
     }
 
     /**
-     * A tappable row with the DISCLOSURE accessory that opens a page or a sheet, as a settings row with iOS's chevron.
-     * It runs onAction on a tap and for a screen reader's FIRE
+     * Creates a tappable row that opens a page or a sheet, like a settings row. It has the DISCLOSURE accessory, which
+     * is a chevron on iOS. The action runs on a tap and when a screen reader activates the row.
      */
     public static ListItem disclosure(String title, Runnable onAction) {
         return disclosure(title, null, onAction);
     }
 
     /**
-     * A disclosure row with a subtitle under the title
+     * Creates a disclosure row with a subtitle below the title
      */
     public static ListItem disclosure(String title, String subtitle, Runnable onAction) {
         var row = new ListItem(title, subtitle);
@@ -187,15 +198,16 @@ public class ListItem extends HBox {
     }
 
     /**
-     * A row with a narrow node such as a tag or a picker at its trailing end. A wide one such as a segmented control
-     * goes under the title as the content, since the title wraps in the room beside it
+     * Creates a row with a narrow node at the trailing end, such as a tag or a picker. The title wraps in the remaining
+     * space, so a wide node such as a segmented control should be set as the {@link #contentProperty() content} below
+     * the title instead.
      */
     public static ListItem control(String title, Node node) {
         return control(title, null, node);
     }
 
     /**
-     * A control row with a subtitle under the title
+     * Creates a control row with a subtitle below the title
      */
     public static ListItem control(String title, String subtitle, Node node) {
         var row = new ListItem(title, subtitle);
@@ -204,15 +216,16 @@ public class ListItem extends HBox {
     }
 
     /**
-     * A settings row with a Switch at its trailing end, bound both ways to selected, as SwiftUI's Toggle in a list.
-     * On Android a tap anywhere on the row flips it, on iOS only a tap on the switch (-mobile-row-toggles)
+     * Creates a settings row with a Switch at the trailing end that is bound bidirectionally to the property. On
+     * Android a tap anywhere on the row flips the switch. On iOS only a tap on the switch does (-mobile-row-toggles).
+     * Similar to a Toggle in a SwiftUI list.
      */
     public static ListItem toggle(String title, BooleanProperty selected) {
         return toggle(title, null, selected);
     }
 
     /**
-     * A toggle row with a subtitle under the title
+     * Creates a toggle row with a subtitle below the title
      */
     public static ListItem toggle(String title, String subtitle, BooleanProperty selected) {
         var on = new Switch();
@@ -224,8 +237,8 @@ public class ListItem extends HBox {
     }
 
     /**
-     * A row with the slider full width under its title, as iOS Settings' brightness row. Android's SeekBarPreference
-     * looks the same.
+     * Creates a row with a slider below the title that uses the full width. Similar to the brightness row in the iOS
+     * settings and to SeekBarPreference on Android.
      */
     public static ListItem slider(String title, Slider slider) {
         var row = new ListItem(title);
@@ -234,7 +247,7 @@ public class ListItem extends HBox {
     }
 
     /**
-     * A slider row with valueText of the slider's value at the end of the title line
+     * Creates a slider row that also shows the value of the slider as text at the end of the title line
      */
     public static ListItem slider(String title, Slider slider, Function<Double, String> valueText) {
         var row = slider(title, slider);
@@ -243,12 +256,15 @@ public class ListItem extends HBox {
     }
 
     /**
-     * A slider row for an integer in steps, as SwiftUI's Slider(value:in:step:). Compose has Slider(steps) for it. The
-     * value moves in steps while the slider is dragged, and the text shows the value. A key or a screen reader moves
-     * the value by a step. A bound value belongs to the model and stays as it is, and the thumb stays with it, as with
-     * ChipGroup's chips.
+     * Creates a slider row for an integer that changes in steps. The value already changes while the slider is dragged,
+     * and the text shows the current value. Keys and screen readers change the value by one step.
+     * <p>
+     * If the value is bound, it belongs to the model. The slider then can't change it, and the thumb stays at the
+     * value. {@link ChipGroup} does the same.
+     * <p>
+     * Similar to Slider(value:in:step:) in SwiftUI and to Slider(steps) in Compose.
      *
-     * @param step positive, or an IllegalArgumentException
+     * @param step has to be positive, otherwise an IllegalArgumentException is thrown
      */
     public static ListItem slider(String title, int min, int max, int step, IntegerProperty value,
                                   IntFunction<String> valueText) {
@@ -261,7 +277,7 @@ public class ListItem extends HBox {
         slider.setSnapToTicks(true);
         slider.setBlockIncrement(step);
         slider.setAccessibleText(title);
-        // Slider's snap rule, for a value set by code that skips it
+        // the snap rule of Slider, for values that are set by code and skip it
         slider.valueProperty().addListener((obs, old, now) -> {
             if (value.isBound()) {
                 slider.setValue(value.get());
@@ -270,7 +286,7 @@ public class ListItem extends HBox {
             }
         });
         var row = slider(title, slider);
-        // on the app's property only while in a scene, so the property keeps no row
+        // only listens to the property while in a scene, so the property does not keep the row alive
         ChangeListener<Number> follow = (obs, old, now) -> slider.setValue(now.intValue());
         row.sceneProperty().addListener((obs, old, scene) -> {
             value.removeListener(follow);
@@ -284,11 +300,17 @@ public class ListItem extends HBox {
     }
 
     /**
-     * A settings row with the current value's text at its trailing end, as SwiftUI's Picker in a list. A tap opens
-     * UIMenu's pull-down at the value with a checkmark on the current one on iOS, and Material's single-choice dialog
-     * on Android. In a SceneDialog it opens Material's menu below the value on Android. Picking one sets value. A value
-     * that is not among the values shows through text with nothing checked. A null that is not among them shows no
-     * text.
+     * Creates a settings row that shows the current value as text at the trailing end. A tap opens the available
+     * values, and picking one sets the property:
+     * <ul>
+     * <li>iOS: a pull-down menu at the value with a check mark on the current one, like UIMenu</li>
+     * <li>Android: a single-choice dialog, like in Material. For a row inside of a SceneDialog it is a Material menu
+     * below the value.</li>
+     * </ul>
+     * A current value that is not in the list is still shown as text, but nothing is checked. The text is empty for a
+     * null that is not in the list.
+     * <p>
+     * Similar to a Picker in a SwiftUI list.
      */
     public static <T> ListItem choice(String title, List<T> values, Function<T, String> text, Property<T> value) {
         var row = new ListItem(title);
@@ -336,7 +358,7 @@ public class ListItem extends HBox {
     }
 
     /**
-     * The row's taps, which keep it tappable without an onAction handler
+     * The tap gestures of the row. Calling this makes the row tappable, even without an onAction handler.
      */
     public Gestures useGestures() {
         gesturesUsed = true;
@@ -345,7 +367,7 @@ public class ListItem extends HBox {
     }
 
     /**
-     * The row's main line, which wraps unless the row has a preview
+     * The main line of the row. It wraps unless the row has a preview.
      */
     public final StringProperty titleProperty() {
         return title.textProperty();
@@ -360,8 +382,8 @@ public class ListItem extends HBox {
     }
 
     /**
-     * Compose's overlineContent, the small muted line above the title, left out when empty. iOS has no overline cell,
-     * so it shows Material's line as well.
+     * The small muted line above the title, hidden if empty. Similar to overlineContent in Compose. UIKit has no cell
+     * with an overline, so iOS shows it like Material.
      */
     public final StringProperty overlineProperty() {
         return overline.textProperty();
@@ -376,7 +398,7 @@ public class ListItem extends HBox {
     }
 
     /**
-     * The muted line under the title, left out when empty
+     * The muted line below the title, hidden if empty
      */
     public final StringProperty subtitleProperty() {
         return subtitle.textProperty();
@@ -391,31 +413,32 @@ public class ListItem extends HBox {
     }
 
     /**
-     * The title's label, for example to keep a long title to one line with setWrapText(false)
+     * The label of the title. For example, setWrapText(false) keeps a long title on one line.
      */
     public Label getTitleLabel() {
         return title;
     }
 
     /**
-     * The subtitle's label
+     * The label of the subtitle
      */
     public Label getSubtitleLabel() {
         return subtitle;
     }
 
     /**
-     * The overline's label
+     * The label of the overline
      */
     public Label getOverlineLabel() {
         return overline;
     }
 
     /**
-     * The muted preview under the subtitle, clamped to two lines with an ellipsis, as the message preview of an iOS
-     * Mail inbox row. A Gmail inbox row shows the same. Left out when empty. A row with a preview keeps its title and
-     * subtitle to one line, as the sender and the subject, and shows its value at the end of the title line, as the
-     * time.
+     * The muted preview text below the subtitle, hidden if empty. It is limited to two lines and ends with an ellipsis
+     * if it does not fit.
+     * <p>
+     * This is meant for messages, like in the inbox of iOS Mail and Gmail. In a row with a preview, the title (sender)
+     * and the subtitle (subject) stay on one line each, and the value (time) is at the end of the title line.
      */
     public final StringProperty previewProperty() {
         return preview.textProperty();
@@ -430,15 +453,15 @@ public class ListItem extends HBox {
     }
 
     /**
-     * The preview's label
+     * The label of the preview
      */
     public Label getPreviewLabel() {
         return preview;
     }
 
     /**
-     * An unread message: iOS Mail's dot in the accent before the title on iOS, and Gmail's bold title, subtitle, and
-     * value on Android
+     * Whether the row is an unread message. iOS shows a dot in the accent color before the title, like Mail. Android
+     * shows the title, the subtitle, and the value in bold, like Gmail.
      */
     public final BooleanProperty unreadProperty() {
         return unread;
@@ -453,7 +476,7 @@ public class ListItem extends HBox {
     }
 
     /**
-     * The status dot, icon, or checkbox at the start, null for none
+     * The status dot, icon, or checkbox at the start of the row. The default is null.
      */
     public final ObjectProperty<Node> leadingProperty() {
         return leadingNode;
@@ -468,7 +491,7 @@ public class ListItem extends HBox {
     }
 
     /**
-     * The node before the accessory, such as a tag or a switch, null for none. Several go in an HBox.
+     * The node before the accessory, such as a tag or a switch. Use an HBox for several nodes. The default is null.
      */
     public final ObjectProperty<Node> trailingProperty() {
         return trailingNode;
@@ -483,10 +506,17 @@ public class ListItem extends HBox {
     }
 
     /**
-     * The value at the end of the row in the secondary text role, as UITableViewCell's value1 detail and Compose's
-     * trailingContent text. Left out when empty, and replaced by a trailing node. A row with content shows it at the
-     * end of the title line in the title's size. A row with a preview shows it there in the subtitle's size. Other rows
-     * show it at the trailing end. On iOS it goes under the title from the AX3 text size on.
+     * The value at the end of the row in the secondary text style, hidden if empty. A trailing node replaces it.
+     * <p>
+     * The position depends on the row:
+     * <ul>
+     * <li>Row with content: at the end of the title line, as large as the title</li>
+     * <li>Row with a preview: at the end of the title line, as large as the subtitle</li>
+     * <li>Other rows: at the trailing end. On iOS the value moves below the title for text sizes of AX3 and larger, or
+     * if the title and the value do not fit next to each other.</li>
+     * </ul>
+     * Similar to the detail text of the value1 style of UITableViewCell in UIKit and to a text as trailingContent in
+     * Compose.
      */
     public final StringProperty valueProperty() {
         return value.textProperty();
@@ -501,8 +531,8 @@ public class ListItem extends HBox {
     }
 
     /**
-     * A node under the title and the subtitle, such as a slider or a progress bar, as a SwiftUI row with a Slider under
-     * its label. Compose has supportingContent for it. Null for none. Several go in a VBox.
+     * A node below the title and the subtitle, such as a slider or a progress bar. Use a VBox for several nodes. The
+     * default is null. Similar to a Slider below its label in a SwiftUI row and to supportingContent in Compose.
      */
     public final ObjectProperty<Node> contentProperty() {
         return contentNode;
@@ -517,7 +547,7 @@ public class ListItem extends HBox {
     }
 
     /**
-     * The current row, or a toggle row's on state, unlike checked, which ticks rows in a selection mode
+     * Marks the current row. This is different from {@link #checkedProperty()}, which ticks rows in a selection mode.
      */
     public final BooleanProperty selectedProperty() {
         return selected;
@@ -532,8 +562,9 @@ public class ListItem extends HBox {
     }
 
     /**
-     * Ticked in a selection mode, as shown by the mark of a checkable row. Selected is different, it marks the current
-     * row. Both platforms tint a checked row as a selected row.
+     * Whether the row is ticked in a selection mode. The mark of a {@link #checkableProperty() checkable} row shows it,
+     * and both platforms tint a checked row like a selected one. This is different from {@link #selectedProperty()},
+     * which marks the current row.
      */
     public final BooleanProperty checkedProperty() {
         return checked;
@@ -548,9 +579,10 @@ public class ListItem extends HBox {
     }
 
     /**
-     * A row in a selection mode. The platform's mark at the start shows whether it is checked, and a tap on the row
-     * toggles it. This matches the circle of an iOS list in edit mode and Compose's ListItem with a leading Checkbox. A
-     * screen reader reaches the row as one check box, without the other buttons in it.
+     * Whether the row is in a selection mode. A mark at the start shows whether the row is checked, and a tap on the
+     * row toggles it. Screen readers treat the row as a single check box and skip other buttons in it.
+     * <p>
+     * Similar to the circle of an iOS list in edit mode and to a ListItem with a leading Checkbox in Compose.
      */
     public final BooleanProperty checkableProperty() {
         return checkable;
@@ -565,7 +597,7 @@ public class ListItem extends HBox {
     }
 
     /**
-     * The accessory at the row's end, after the trailing node. NONE by default, as for null.
+     * The accessory at the end of the row, after the trailing node. The default is NONE, which is also used for null.
      */
     public final ObjectProperty<Accessory> accessoryProperty() {
         return accessoryType;
@@ -613,7 +645,7 @@ public class ListItem extends HBox {
     }
 
     /**
-     * Called on a tap of the DETAIL accessory, which the row's own tap does not get
+     * Called on a tap on the DETAIL accessory. This does not trigger the action of the row.
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onDetailProperty() {
         return onDetail;
@@ -627,7 +659,7 @@ public class ListItem extends HBox {
         onDetail.set(handler);
     }
 
-    // the text wraps in the width layoutChildren leaves it, not in the one HBox would
+    // the text wraps at the width that layoutChildren gives it, which is different from the one in HBox
     @Override
     protected double computePrefHeight(double width) {
         if (width < 0 || text.getContentBias() != Orientation.HORIZONTAL) {
@@ -727,7 +759,7 @@ public class ListItem extends HBox {
         if (toggle != null && action == AccessibleAction.FIRE) {
             toggle.executeAccessibleAction(action, parameters);
         } else {
-            // a screen reader's FIRE comes without a press
+            // FIRE from a screen reader comes without a press
             pressedButton = false;
             if (!Gestures.fire(this, action)) {
                 super.executeAccessibleAction(action, parameters);
@@ -759,7 +791,7 @@ public class ListItem extends HBox {
         return toggle;
     }
 
-    // A switch or button in the row handles its own tap and its action bubbles up, as a control in a UITableViewCell
+    // The action of a switch or button in the row bubbles up, but it was already handled there, as in a UITableViewCell
     private void updateAction() {
         var handler = getEffectiveAction();
         setEventHandler(ActionEvent.ACTION, handler == null ? null : event -> {
@@ -779,7 +811,8 @@ public class ListItem extends HBox {
         return getOnAction() == null && flip != null && rowToggles.get() ? flip : getOnAction();
     }
 
-    // A row is tappable while it has a handler or its gestures are used: the press, the button role, and the tap
+    // A row is tappable while it has a handler or its gestures are used. This includes the press, the button role, and
+    // the tap.
     private void updateTappable() {
         boolean tappable = getEffectiveAction() != null || gesturesUsed;
         if (tappable == (gestures != null)) {
@@ -792,7 +825,7 @@ public class ListItem extends HBox {
                 }
             });
             setAccessibleRole(AccessibleRole.BUTTON);
-            // after the gestures' own, which release the press first
+            // added after the handler of the gestures, which releases the press first
             addEventHandler(Gestures.CANCELED, rippleCancel);
         } else {
             removeEventHandler(Gestures.CANCELED, rippleCancel);
@@ -802,7 +835,7 @@ public class ListItem extends HBox {
         }
     }
 
-    // a switch takes no press from the row, so the row's tap fires along with the switch's own
+    // a press on a switch also presses the row, so both would fire on a tap
     private boolean isInButton(EventTarget target) {
         for (var node = target instanceof Node hit ? hit : null; node != null && node != this; node = node.getParent()) {
             if (node instanceof ButtonBase) {
@@ -812,8 +845,8 @@ public class ListItem extends HBox {
         return false;
     }
 
-    // the value under the text at the text's start, both centered together in the row, the others where HBox puts
-    // them
+    // The value is below the text and starts where the text starts. Both are centered together in the row. The other
+    // nodes are where HBox would put them.
     private void layoutStacked() {
         Insets insets = getInsets();
         double top = insets.getTop();
@@ -919,7 +952,7 @@ public class ListItem extends HBox {
         return (getContent() != null || !isEmpty(preview.getText())) && getTrailing() == null && !isEmpty(value.getText());
     }
 
-    // a message's sender and subject stay one line each, its time goes on the title line
+    // the sender and the subject of a message stay on one line each, and the time goes on the title line
     private void updatePreview() {
         boolean message = !isEmpty(preview.getText());
         pseudoClassStateChanged(PREVIEW, message);
@@ -956,7 +989,7 @@ public class ListItem extends HBox {
         updateLines();
     }
 
-    // a content node that is not text keeps -mobile-content-gap from the text above it, as a segmented control
+    // a content node that is not text, such as a segmented control, keeps -mobile-content-gap to the text above
     private void updateContentGap() {
         var node = getContent();
         if (node != null && !(node instanceof Label || node instanceof Text)) {
@@ -973,8 +1006,8 @@ public class ListItem extends HBox {
         pseudoClassStateChanged(VALUE, lines == 1 && getShownTrailing() instanceof Label label && !(label instanceof Tag));
     }
 
-    // A ListView's cell that shows a row, as its graphic or in a SwipeRow, gets the pseudo-class list-item. With it
-    // the cell uses the row's height and divider instead of its own. Set as the cell takes the row, before the flow
+    // The cell of a ListView gets the pseudo-class list-item if it shows a row, either as the graphic or in a SwipeRow.
+    // The cell then uses the height and the divider of the row. This is set when the cell gets the row, before the flow
     // styles the cell.
     static void moveCellMark(Node old, Node parent) {
         if (old instanceof ListCell<?>) {
@@ -990,7 +1023,7 @@ public class ListItem extends HBox {
         return parent instanceof ListCell<?> || parent instanceof SwipeRow && parent.getParent() instanceof ListCell<?>;
     }
 
-    // in the start padding, centered on the title's first line, at the size the theme gives it
+    // in the start padding, centered on the first line of the title, at the size set by the theme
     private void layoutUnreadDot() {
         double width = snapSizeX(unreadDot.prefWidth(-1));
         double height = snapSizeY(unreadDot.prefHeight(-1));
@@ -1039,7 +1072,7 @@ public class ListItem extends HBox {
     private final Ripple ripple = new Ripple();
     private Gestures gestures;
     private boolean gesturesUsed;
-    private EventHandler<ActionEvent> flip; // a toggle row's tap
+    private EventHandler<ActionEvent> flip; // the tap on a toggle row
     private final EventHandler<Event> rippleCancel = event -> ripple.cancel();
     private final ObjectProperty<Node> leadingNode = new SimpleObjectProperty<>(this, "leading") {
         @Override

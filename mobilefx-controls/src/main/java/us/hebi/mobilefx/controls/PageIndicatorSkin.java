@@ -23,12 +23,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The dots ("dot", the current page's :selected) of a {@link PageIndicator} in a row, each in a cell as wide as the
- * pitch from dot to dot. With more pages than -mobile-max-dots it shows that many, in a window that follows the
- * current page, as UIPageControl does. The two dots at an edge with more pages beyond it shrink to 3/4 and
- * -mobile-edge-dot-scale. A tap on either side of the current dot moves a page that way. A finger that moves along the
- * row steps a page for each pitch it travels, with a selection tick. Meanwhile the indicator is :scrubbing, which
- * shows UIPageControl's capsule.
+ * Shows the dots ("dot") of a {@link PageIndicator} in a row, with :selected on the dot of the current page. Each dot
+ * is in a cell that is as wide as the distance between two dots. If there are more pages than -mobile-max-dots, only
+ * that many dots show, and this window follows the current page as in UIPageControl. At an edge with more pages beyond
+ * it, the last dot shrinks to -mobile-edge-dot-scale and the dot next to it to 3/4.
+ * <p>
+ * A tap on either side of the current dot moves by one page to that side. A finger that moves along the row moves by
+ * one page for each cell, with a selection tick. The indicator is :scrubbing while the finger moves, which shows a
+ * capsule like the one of UIPageControl.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -80,7 +82,7 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
         return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
     }
 
-    // the row in the middle
+    // centers the row
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         double pitch = getCellWidth();
@@ -92,7 +94,8 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
         }
     }
 
-    // The window of pages the dots show, moved only as far as needed to keep the current page off its shrunk edges
+    // Updates the window of pages that have a dot. It only moves as far as needed to keep the current page off the
+    // shrunk dots at the edges.
     private void update() {
         var control = getSkinnable();
         int count = Math.max(0, control.getPageCount());
@@ -188,7 +191,7 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
     }
 
     private final List<Region> dots = new ArrayList<>();
-    // the page of the first dot
+    // the page of the first visible dot
     private int first;
     private double pressX = Double.NaN;
     private int pressPage;
@@ -208,9 +211,10 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
         }
     };
 
-    // the library's own window of pages, from UIPageControl's 8 measured on the iOS 27 simulator
+    // The value of the Android theme. The iOS theme sets the 8 dots of UIPageControl, measured on the iOS 27 simulator.
     private static final int DEFAULT_MAX_DOTS = 7;
-    // the library's own edge dot, from UIPageControl's 3.3 pt of 8 measured on the iOS 27 simulator
+    // The value of the Android theme. The iOS theme sets the 3.3 of 8 pt of UIPageControl, measured on the iOS 27
+    // simulator.
     private static final double DEFAULT_EDGE_DOT_SCALE = 0.5;
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass SCRUBBING = PseudoClass.getPseudoClass("scrubbing");

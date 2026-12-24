@@ -17,8 +17,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The subtitle below the bar's title and below the medium or large title, as UINavigationItem's subtitle (measured on
- * iOS 27). On Android it follows Compose's top app bars with a subtitle (material3 1.4.0)
+ * The subtitle below the title of the bar and below the medium or large title, similar to the subtitle of
+ * UINavigationItem (measured on iOS 27). On Android it follows the top app bars with a subtitle in Compose (material3
+ * 1.4.0).
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -30,7 +31,8 @@ public class TopAppBarSubtitleTest {
         FxTestToolkit.ensureStarted();
     }
 
-    // UINavigationBar's 54 pt, the title's line ending 24 pt below its top and the subtitle's starting at 23.67
+    // The 54 pt of UINavigationBar. The line of the title ends 24 pt below the top of the bar, and the line of the
+    // subtitle starts at 23.67.
     @FxTest
     public void belowTheTitleOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -48,7 +50,7 @@ public class TopAppBarSubtitleTest {
         });
     }
 
-    // Title Large's 28 dp line on Label Medium's 16 dp, no gap, centered in the 64 dp row
+    // the 28 dp line of Title Large on the 16 dp line of Label Medium, without a gap, centered in the 64 dp row
     @FxTest
     public void belowTheTitleOnAndroid() {
         FxTestToolkit.runAndWait(() -> {
@@ -64,8 +66,8 @@ public class TopAppBarSubtitleTest {
         });
     }
 
-    // the bar 125.33 pt, the title 34 pt with its baseline 39.09 below the band's top, the subtitle 11 pt with its
-    // 55.58 below, both at x 16; the bar's own pair once it collapsed
+    // The bar is 125.33 pt high. The 34 pt title has its baseline 39.09 below the top of the band, and the 11 pt
+    // subtitle 55.58 below, both at x 16. Once it is collapsed, the bar shows its small title and subtitle instead.
     @FxTest
     public void belowTheLargeTitleOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -96,9 +98,10 @@ public class TopAppBarSubtitleTest {
         });
     }
 
-    // Compose's flexible bars: 136 and 152 dp, the title's line of 36 and 44 dp at the band's top, where Compose clamps the
-    // subtitle's baseline padding of 24 and 28 dp, the subtitle's line of 20 and 24 below it; collapsed the small bar's
-    // pair in the 64 dp row
+    // The flexible bars of Compose are 136 and 152 dp high. The line of the title is 36 and 44 dp high at the top of
+    // the band, since Compose clamps the baseline padding of the subtitle of 24 and 28 dp there. The line of the
+    // subtitle is 20 and 24 dp high below it. Once collapsed, the 64 dp row shows the title and subtitle of the small
+    // bar.
     @FxTest
     public void belowTheLargeTitleOnAndroid() {
         FxTestToolkit.runAndWait(() -> {
@@ -128,8 +131,8 @@ public class TopAppBarSubtitleTest {
         });
     }
 
-    // UINavigationBar's 54 pt at every text size, the title's line ending 24 pt below its top and the subtitle's
-    // starting at 23.67, both capped from XXXL on (iOS 27 at Large, XXXL and AX5)
+    // UINavigationBar stays 54 pt high at every text size. The line of the title ends 24 pt below its top and the
+    // subtitle starts at 23.67. Both keep the XXL size from XXXL on (iOS 27 at Large, XXXL, and AX5).
     @FxTest
     public void barKeepsItsHeightAtLargerTextOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -149,8 +152,8 @@ public class TopAppBarSubtitleTest {
         });
     }
 
-    // Compose's Column of the two centered in the 64 dp row, which at 2.0 holds Title Large's 35 sp over Label Medium's
-    // 24 sp, larger than their lines
+    // As a Column in Compose, both lines are centered in the 64 dp row. At a font scale of 2.0 the fonts are 35 and
+    // 24 sp, which is larger than the line heights of Title Large and Label Medium.
     @FxTest
     public void linesStayCenteredAtLargerTextOnAndroid() {
         FxTestToolkit.runAndWait(() -> {
@@ -166,8 +169,8 @@ public class TopAppBarSubtitleTest {
         });
     }
 
-    // the band 71.33, 80.17, 96.17 and 127 pt at Large, XXXL, AX2 and AX5, the title's and the subtitle's baselines
-    // as measured below its top
+    // the height of the band at Large, XXXL, AX2, and AX5, and the baselines of the title and the subtitle as measured
+    // below its top
     @FxTest
     public void largeTitleGrowsOnIos() {
         double[][] sizes = {
@@ -195,7 +198,8 @@ public class TopAppBarSubtitleTest {
         });
     }
 
-    // the chat's "Online" was under its avatar and title together, not under the title's text
+    // the subtitle of a chat ("Online") used to be below the avatar and the title together instead of below the text of
+    // the title
     @FxTest
     public void belowTheTitlesTextPastItsGraphic() {
         FxTestToolkit.runAndWait(() -> {
@@ -213,7 +217,8 @@ public class TopAppBarSubtitleTest {
         });
     }
 
-    // the Files app's select mode shows the count alone, UIKit's titleView over a large title leaves the subtitle out
+    // The select mode of the Files app only shows the count. With a titleView over a large title, UIKit leaves out the
+    // subtitle.
     @FxTest
     public void leftOutOfTheContextualBarAndTheTitleView() {
         FxTestToolkit.runAndWait(() -> {
@@ -278,12 +283,13 @@ public class TopAppBarSubtitleTest {
         return text(label).getCenterX();
     }
 
-    // in a window at the iPhone's 3x, whose pixels the layout snaps to, not shown so an installed MobileTheme leaves it alone
+    // In a window at the 3x scale of the iPhone, since the layout snaps to its pixels. The window is not shown, so an
+    // installed MobileTheme leaves it alone.
     private Shell shell(MobileOs platform, Page page) {
         return shell(platform, 1, page);
     }
 
-    // at the system's text size, Body's size over 17 on iOS
+    // at the text size of the system, which on iOS is the size of Body divided by 17
     private Shell shell(MobileOs platform, double scale, Page page) {
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, page);
@@ -334,7 +340,8 @@ public class TopAppBarSubtitleTest {
 
     }
 
-    // [em] of a text's middle above its baseline, half of its ascent less its descent, SF's not measured
+    // [em] from the baseline to the middle of a text, which is half of its ascent minus its descent. The values for SF
+    // are not measured.
     private static final double SF_CENTER = (0.953 - 0.241) / 2;
 
 }

@@ -61,12 +61,15 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The pages for what only a phone shows, each in its theme on its phone's screen below the phone sampler's bar:
- * the Shell page pushes a page for iOS's swipe back and opens an action sheet over the page, and the menus at
- * the bottom sit in the lower half of the screen, where they open upward, and the stacked overlays open from
- * rows that fit without scrolling, each on its layer of the window's root, where back closes the topmost first and
- * then the demo that they open full screen over the page,
- * and the Text page has its rows in three sizes and weights
+ * Pages for things that only show on a phone. They are tested with the theme and the screen of each phone, below the
+ * bar of the phone sampler.
+ * <ul>
+ * <li>The Shell page pushes a page to swipe back from on iOS, and opens an action sheet over the page.
+ * <li>The menus at the bottom are in the lower half of the screen, so they open upward.
+ * <li>The stacked overlays open from rows that fit without scrolling, each on the expected layer of the root. Back
+ * closes the topmost overlay first, and then the demo.
+ * <li>The Text page has rows in three sizes and weights.
+ * </ul>
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -86,7 +89,7 @@ public class PhoneCheckPagesTest {
     public static void reset() {
         FxTestToolkit.runAndWait(() -> {
             SystemServices.setSystemSafeArea(null);
-            // in the middle again at every show, where the snapshots after this class open their popups
+            // back to the middle of the screen, where the snapshots after this class open their popups
             if (stage != null) {
                 stage.centerOnScreen();
             }
@@ -110,7 +113,7 @@ public class PhoneCheckPagesTest {
                 var first = shell.getCurrentPage();
                 assertEquals(phone.height, Nodes.getSceneBounds(shell).getMaxY(),
                         phone + " with the row the shell still reaches the screen's bottom");
-                // UITabBar's capsule floats over the home indicator where the stylesheet puts it
+                // only on Android, since the stylesheet puts the UITabBar capsule over the home indicator
                 for (Node tab : phone.platform.isAndroid() ? shell.lookupAll(".tab-bar .tab") : Set.<Node>of()) {
                     assertTrue(Nodes.getSceneBounds(tab).getMaxY() <= phone.height - phone.safeArea.getBottom(),
                             phone + " its tabs above the system's bar");
@@ -129,7 +132,7 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // the FAB's action in iOS's top bar shows something (iPhone)
+    // the action of the FAB in the top bar shows something on iOS (iPhone)
     @FxTest
     public void shellsFabActionShowsASnackbar() throws Exception {
         var content = showInThePhoneSampler(Phone.IPHONE_14_PRO, "Shell navigation");
@@ -144,7 +147,8 @@ public class PhoneCheckPagesTest {
         FxTestToolkit.runAndWait(() -> assertNotNull(root.lookup(".snackbar")));
     }
 
-    // from the bar's button a popover below it on iOS, Android's bottom sheet; without a source the sheet over the page
+    // The button in the bar opens a popover below it on iOS, and a bottom sheet on Android. Without a source, both open
+    // the sheet over the page.
     @FxTest
     public void shellOpensAnActionSheetOverThePage() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -206,7 +210,7 @@ public class PhoneCheckPagesTest {
                     double middle = Nodes.getSceneBounds(control).getCenterY();
                     assertTrue(middle > phone.height / 2, phone + " in the lower half " + control);
                     if (phone == Phone.IPHONE_14_PRO) {
-                        // one row: the page's 640 pt less its padding of 16 and half a control
+                        // one row: the 640 pt of the page less its padding of 16 and half a control
                         assertEquals(phone.pageTop + 640 - 16 - 23, middle, 1, control.toString());
                     }
                 }
@@ -230,8 +234,8 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // The text rows from x = 16 on the screen, Android's weights from the bundled Roboto, and a 34 row past the
-    // S20's edge without a sideways scroll
+    // The text rows start at x = 16 on the screen, and Android uses the weights of the bundled Roboto. A row of size 34
+    // is wider than the S20, but the page does not scroll sideways.
     @FxTest
     public void textPageHasRowsInThreeSizesAndWeights() throws Exception {
         double[] sizes = {13, 13, 13, 17, 17, 17, 34, 34, 34, 34, 34, 34};
@@ -267,7 +271,7 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // at 560 px it ended below the S20's screen, 73 dp of it and of its indicator out of reach
+    // at 560 px the list ended below the screen of the S20, with 73 dp of it and of its indicator out of reach
     @FxTest
     public void longListFillsThePage() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -303,7 +307,8 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // with both bars allowed its skin took it for a pane that scrolls up and down, and no finger moved it
+    // with both bars allowed, the skin treated the strip as a pane that scrolls up and down, and a finger could not
+    // move it
     @FxTest
     public void scrollPanesStripFollowsASidewaysFinger() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -336,7 +341,8 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // with a list of 200 px and lines of 160 px the strip lay below the S20's page, which a finger on either does not scroll
+    // With a list of 200 px and lines of 160 px, the strip was below the end of the page on the S20. A finger on the
+    // list or the lines does not scroll the page.
     @FxTest
     public void scrollPanesFitThePage() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -476,8 +482,9 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // The iPhone and the S20 in landscape (iPhone: no tab bar and rows cut off): the shell keeps its tab
-    // bar on the screen as UITabBarController and NavigationSuiteScaffold at a compact height do, and its rows scroll
+    // The shell on the iPhone and the S20 in landscape. The iPhone had no tab bar and cut off the rows. The tab bar has
+    // to stay on the screen like UITabBarController and NavigationSuiteScaffold at a compact height, and the rows have
+    // to scroll.
     @FxTest
     public void shellKeepsItsBarAndScrollsInLandscape() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -501,8 +508,9 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // The S20 in landscape, the navigation bar on the right and the cutout on the left (inset read off the
-    // sampler's shot): the rows are taller than the area below the bar, the snackbar still shows above the screen's end
+    // The S20 in landscape has the navigation bar on the right and the cutout on the left, with insets read off a
+    // screenshot of the sampler. The rows are taller than the area below the bar, but the snackbar still shows above
+    // the end of the screen.
     @FxTest
     public void stackedOverlaysSnackbarOnTheScreenInLandscape() throws Exception {
         var safeArea = new Insets(24, 48, 0, 24);
@@ -519,8 +527,8 @@ public class PhoneCheckPagesTest {
         });
     }
 
-    // The sampler's bar is content of its root as an app's own bars, so the scrim of a calendar or a dialog covers
-    // it: a press on a switch with the calendar open closes the calendar and switches nothing
+    // The bar of the sampler is part of the content of the root like the bars of an app, so the scrim of a calendar or
+    // a dialog covers it. While the calendar is open, a press on a switch in the bar only closes the calendar.
     @FxTest
     public void overlaysCoverTheSamplersBar() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -545,7 +553,7 @@ public class PhoneCheckPagesTest {
             FxTestToolkit.waitForEvents();
             FxTestToolkit.runAndWait(() -> {
                 var root = MobileRoot.of(overlays);
-                // not the page's own sample of one
+                // not the dialog sample on the page
                 var dialog = root.getChildrenUnmodifiable().get(DIALOGS).lookup(".scene-dialog");
                 assertNotNull(dialog, phone + " dialog on the sampler's root");
                 var bar = Nodes.getSceneBounds(overlays.getScene().lookup("#" + CHROME).getParent());
@@ -564,8 +572,8 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // On the S20 two presses beside the open calendar left it open: each one beside its card closes it,
-    // above it, on either side, below it and on the sampler's bar. On Android the card is the dialog's.
+    // On the S20, two presses beside the open calendar left it open. Every press beside the card has to close it:
+    // above, on either side, below, and on the bar of the sampler. On Android the card belongs to the dialog.
     @FxTest
     public void pressBesideTheCalendarClosesIt() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -582,7 +590,7 @@ public class PhoneCheckPagesTest {
                     assertTrue(card.getMinY() > top && card.getMaxY() <= phone.height - phone.safeArea.getBottom(),
                             phone + " calendar whole on the page " + card);
                     double[][] beside = {
-                            // as on the S20: on the sampler's bar, and 13 dp above the card near its right edge
+                            // as on the S20: on the bar of the sampler, and 13 dp above the card near its right edge
                             {300, 100}, {333, card.getMinY() - 13},
                             {card.getCenterX(), card.getMinY() - 2}, {card.getMinX() - 2, card.getCenterY()},
                             {card.getMaxX() + 2, card.getCenterY()}, {phone.width - 1, card.getMinY() + 1},
@@ -596,9 +604,9 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // On the iPhone the start handle took no press more than 10 pt above its knob: the edit menu's window,
-    // larger than its bar by the shadow, lay over the target. The menu is on the root's menu layer now and its shadow
-    // takes no press: the scene picks a handle all over both targets.
+    // On the iPhone, the start handle took no press more than 10 pt above the knob. The window of the edit menu was
+    // larger than its bar because of the shadow, and it covered the target. The menu is on the menu layer of the root
+    // now, where the shadow takes no press, so both handles can be picked anywhere in their targets.
     @FxTest
     public void textHandlesTakeAPressAllOverTheirTargets() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -612,7 +620,7 @@ public class PhoneCheckPagesTest {
                 EventHandler<MouseEvent> onPressed = event -> picked.add(event.getPickResult().getIntersectedNode());
                 FxTestToolkit.runAndWait(() -> {
                     control.requestFocus();
-                    // "Labeled", from the field's start, and "area"
+                    // "Labeled" from the start of the field, and "area"
                     control.selectRange(control == field ? 0 : 5, control == field ? 7 : 9);
                     control.getScene().addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
                 });
@@ -624,7 +632,7 @@ public class PhoneCheckPagesTest {
                 });
                 FxTestToolkit.waitForEvents();
                 FxTestToolkit.runAndWait(() -> {
-                    // on the root's menu layer, where its shadow takes no press
+                    // on the menu layer of the root, where the shadow of the menu takes no press
                     var bar = control.getScene().getRoot().lookup(".text-menu");
                     assertNotNull(bar, name + " menu in the scene");
                     var targets = List.of(shownHandle(control, "start").lookup(".target"), shownHandle(control, "end").lookup(".target"));
@@ -656,9 +664,9 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // The iPhone showed no handles on a field's double-tapped word and took no press on one (sampler 0fcc0d7), the
-    // area's on the same page worked. Not seen here: on the phone's 3x pixels, on a scrolled page above the keyboard,
-    // the scene picks the end's handle and a drag moves that end.
+    // On the iPhone, a double-tapped word in a field showed no handles and a press did not reach one, but the text area
+    // on the same page worked. This test does not reproduce the problem: with the 3x pixels of the phone and on a
+    // scrolled page above the keyboard, the scene picks the end handle and a drag moves the end of the selection.
     @FxTest
     public void fieldHandlesComeWithADoubleTappedWord() throws Exception {
         var phone = Phone.IPHONE_14_PRO;
@@ -680,14 +688,14 @@ public class PhoneCheckPagesTest {
                     // Scrolls by 20 px, so that the handle of the first field stays below the bar. The value is computed
                     // from pixels because the page grows
                     scroll.setVvalue(20 / (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight()));
-                    // the phone sampler's keyboard, about the iPhone's with its bar of words
+                    // the keyboard of the phone sampler, about as high as on the iPhone with the bar of words
                     field.focusedProperty().addListener((obs, old, focused) -> {
                         MobileRoot.of(field).setKeyboardOverlap(focused ? KEYBOARD : 0, Duration.ZERO, Interpolator.LINEAR);
                     });
                 });
                 FxTestToolkit.waitForEvents();
-                // the first tap focuses the field, then the double tap in its last word
-                // Three in one place are a triple tap, which selects the paragraph: the first is in the first word.
+                // The first tap is in the first word and focuses the field. The double tap is in the last word, because
+                // three taps in one place are a triple tap, which selects the paragraph.
                 for (boolean first : new boolean[]{true, false}) {
                     FxTestToolkit.runAndWait(() -> {
                         var text = field.lookup(".text");
@@ -738,13 +746,14 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // the handle of the focused control, which is on its root's layer while it shows
+    // the handle of the focused control, which is on a layer of the root while it shows
     private static Node shownHandle(TextInputControl control, String end) {
         return control.getScene().getRoot().lookupAll(".text-handle." + end).stream().filter(Node::isVisible).findFirst().orElseThrow();
     }
 
-    // The page in the phone's theme in the phone sampler's root, below its bar, at the bottom of the headless
-    // screen, at the top of the scroll pane. A demo's shell, which its Open shows full screen over the page.
+    // Shows the page with the theme of the phone in the root of the phone sampler, at the top of the scroll pane below
+    // the bar. The window is at the bottom of the headless screen. For a demo, this opens the demo in full screen over
+    // the page and returns its shell.
     private static Region showInThePhoneSampler(Phone phone, String name) throws Exception {
         return showInThePhoneSampler(phone.platform, phone.width, phone.height, phone.safeArea, phone.pageTop, name);
     }
@@ -758,7 +767,7 @@ public class PhoneCheckPagesTest {
         });
         var content = FxTestToolkit.runAndWait(sample::createContent);
         var scene = FxTestToolkit.showScene(() -> {
-            // a switch in place of the picker and the settings button of the sampler's one row
+            // a switch in place of the page picker and the settings button, which share one row in the sampler
             var chrome = new ToggleButton("Dark");
             chrome.setId(CHROME);
             var bar = new StackPane(chrome);
@@ -768,8 +777,8 @@ public class PhoneCheckPagesTest {
             page.setAlignment(Pos.TOP_CENTER);
             var scroll = new ScrollPane(page);
             scroll.setFitToWidth(true);
-            // the phone sampler's root is the scene's and holds its bar and the page between the system's bars, the
-            // page after the bar
+            // as in the phone sampler, the root of the scene holds the bar and the page below it, between the system
+            // bars
             var frame = new BorderPane();
             SampleLayouts.padPhoneFrame(frame, new SimpleObjectProperty<>(safeArea));
             frame.setTop(bar);
@@ -778,7 +787,8 @@ public class PhoneCheckPagesTest {
         }, width, height);
         FxTestToolkit.runAndWait(() -> {
             stage = scene.getWindow();
-            // the phone's screen ends where the headless one does, which is all the stock fix of a menu knows
+            // the phone screen ends at the end of the headless screen, which is the only edge that the stock placement
+            // of a menu knows
             stage.setY(Screen.getPrimary().getVisualBounds().getMaxY() - height);
         });
         FxTestToolkit.waitForEvents();
@@ -790,13 +800,13 @@ public class PhoneCheckPagesTest {
         return FxTestToolkit.runAndWait(() -> (Shell) scene.getRoot().lookup(".full-screen-cover .shell"));
     }
 
-    // the sideways scroll pane of the Lists page
+    // the pane on the "Scroll panes" page that scrolls sideways
     private static ScrollPane strip(Node content) {
         return content.lookupAll(".scroll-pane").stream().map(ScrollPane.class::cast)
                 .filter(scroll -> scroll.getContent() instanceof HBox).findFirst().orElseThrow();
     }
 
-    // the button in the first page's bar that opens the action sheet
+    // the button in the bar of the first page that opens the action sheet
     private static Button actions(Node content) {
         return content.lookupAll(".top-app-bar .button").stream().map(Button.class::cast)
                 .filter(button -> "Actions".equals(button.getText())).findFirst().orElseThrow();
@@ -806,17 +816,18 @@ public class PhoneCheckPagesTest {
         return (Button) Find.byText(content, text);
     }
 
-    // the phone sampler's back, from its area
+    // the back action of the phone sampler
     private static boolean back(Node content) {
         return new Sampler().back((MobileRoot) content.getScene().getRoot());
     }
 
-    // a sheet, dialog, popover or menu that back would close before the demo
+    // a sheet, dialog, side sheet, popover, or menu that back closes before the demo
     private static boolean overlayOpen(MobileRoot root) {
         return Stream.of(".overlay", ".scene-dialog", ".side-sheet", ".scene-popover", ".scene-menu").anyMatch(selector -> root.lookup(selector) != null);
     }
 
-    // the index of the root's child that shows the node, its layers lie above its content
+    // The index of the child of the root that contains the node. The layers come after the content, so a higher index
+    // is further on top.
     private static int layer(MobileRoot root, Node node) {
         Node child = node;
         while (child.getParent() != root) {
@@ -885,22 +896,22 @@ public class PhoneCheckPagesTest {
     private static Window stage;
 
     private static final String CHROME = "chrome";
-    // [px] the iPhone 14 Pro's keyboard with the bar of words above it, from the bottom of the screen
+    // [px] the keyboard of the iPhone 14 Pro with the bar of words above it, from the bottom of the screen
     private static final double KEYBOARD = 336;
     private static final List<String> STACKED_ROWS = List.of("Snackbar", "Sheet with field", "Dialog with field", "Popover", "Side sheet");
-    // the root's layers of sheets, dialogs and snackbars among its children, its content is the first, then the
-    // full-screen covers
+    // The indexes of the layers for sheets, dialogs, and snackbars among the children of the root. The content is the
+    // first child, followed by the layer for full-screen content.
     private static final int SHEETS = 2;
     private static final int DIALOGS = 3;
     private static final int SNACKBARS = 5;
 
-    // A phone in points or dp: its screen, what the system bars cover of it and where the phone sampler's page
-    // begins below its bar
+    // A phone in points or dp: the size of the screen, the parts that the system bars cover, and where the page begins
+    // below the bar of the phone sampler
     private enum Phone {
 
-        // one row of the page picker and the settings button, the page as measured on the phone (sampler dc75085)
+        // one row of the page picker and the settings button, the page as measured on the phone
         IPHONE_14_PRO(MobileOs.IOS, 393, 852, 59, 34, 119),
-        // with the navigation bar of three buttons, the page as measured on the phone (sampler dc75085)
+        // with the navigation bar of three buttons, the page as measured on the phone
         GALAXY_S20(MobileOs.ANDROID, 360, 800, 24, 48, 98);
 
         Phone(MobileOs platform, double width, double height, double statusBar, double navigationBar, double pageTop) {

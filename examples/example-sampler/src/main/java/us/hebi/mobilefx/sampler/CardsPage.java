@@ -22,7 +22,7 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createReadingRow;
 import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
- * Cards of each kind, titled panes and an accordion
+ * Cards of each kind, titled panes, and an accordion
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -84,7 +84,7 @@ final class CardsPage {
         return new Card(kind, TextRole.TITLE_3.createLabel(title), body, createFlow(new Button(action)));
     }
 
-    // a titled pane over list rows, which bring the content's side inset themselves
+    // for a titled pane with list rows, which already have the side inset of the content
     private static final String ROWS_CONTENT = CardsPage.class.getResource("cards.css").toExternalForm();
 
     private CardsPage() {

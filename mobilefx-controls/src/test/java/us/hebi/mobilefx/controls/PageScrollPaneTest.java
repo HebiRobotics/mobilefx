@@ -10,8 +10,8 @@ import us.hebi.mobilefx.testing.FxTest;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A page's ScrollPane lays its rows out at its own width, also where the desktop shows its bar, and has no horizontal
- * bar
+ * The rows in the ScrollPane of a page are as wide as its viewport, even when the desktop shows a scroll bar. There is
+ * no horizontal scroll bar.
  *
  * @author Florian Enner
  * @since 13 Nov 2026

@@ -17,13 +17,12 @@ $padding-y-small: calc($padding-y / 1.4);
 $padding-y-large: calc($padding-y * 1.4);
 $graphic-gap:     6px;
 
-// Most components use background insets to draw its borders due to
-// performance reasons.
+// Most components draw their borders with background insets for performance reasons.
 $border-width:   1px;
 $border-radius:  4px !default;
 $inner-border-radius: math.max($border-radius - $border-width, 0);
 
-// the size classes small and large of buttons, fields, sliders, progress bars and separators
+// the size classes small and large of buttons, fields, sliders, progress bars, and separators
 $use-sizes: true !default;
 
 // elevation (level : radius)

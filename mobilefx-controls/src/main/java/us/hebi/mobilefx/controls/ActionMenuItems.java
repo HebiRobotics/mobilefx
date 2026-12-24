@@ -11,9 +11,10 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.ToggleButton;
 
 /**
- * The menu form of an app bar action that moves into the overflow menu. As the items of Compose's AppBarRow and
- * UIBarButtonItem's in the ellipsis menu do, it carries the icon and label: an icon button's icon and words, and a
- * toggle as a check item that follows its selection both ways
+ * The menu item for an app bar action that moved into the overflow menu. An icon button becomes an item with the icon
+ * and the accessible text. A toggle becomes a check item that follows the selection in both directions.
+ * <p>
+ * Similar to the items of AppBarRow in Compose and of UIBarButtonItem in the ellipsis menu.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -21,7 +22,7 @@ import javafx.scene.control.ToggleButton;
 final class ActionMenuItems {
 
     /**
-     * Null for a node without one, which stays in the bar
+     * Returns null for a node that can't become a menu item, so it stays in the bar
      */
     static MenuItem of(Node action) {
         if (action instanceof IconButton button && (button.getIcon() != null || button.getAccessibleText() != null)) {
@@ -31,7 +32,7 @@ final class ActionMenuItems {
                     button.accessibleTextProperty(), button.iconProperty()));
             item.graphicProperty().bind(Bindings.createObjectBinding(
                     () -> button.getIcon() != null ? button.getIcon().create() : null, button.iconProperty()));
-            // the check item already flipped the selection, as the button's own tap does before its action
+            // the check item already changed the selection, the same as a tap on the button does before the action
             item.setOnAction(event -> button.fireEvent(new ActionEvent(button, button)));
             item.disableProperty().bind(button.disableProperty());
             return item;

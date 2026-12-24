@@ -14,9 +14,9 @@ import javafx.scene.layout.Region;
 import java.util.function.DoublePredicate;
 
 /**
- * Helpers for the scrolling of a ScrollPane or a ListView: the offset, jumps, rows that stack from the end, handlers at
- * either end, and nodes that keep their drags. The theme's skins install the finger scrolling itself, see
- * {@link FingerScroller}.
+ * Helpers for the scrolling of a ScrollPane or a ListView. They read the offset, jump to a position, stack rows from
+ * the end, run a handler near either end, and let nodes keep their drags. The skins of the theme install the finger
+ * scrolling itself, see {@link FingerScroller}.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -24,8 +24,8 @@ import java.util.function.DoublePredicate;
 public class Scrolling {
 
     /**
-     * Drags along the axis that start on the node are the node's own, such as a wheel picker in a scrolling page.
-     * On a ScrollPane it works as {@link #claimDrags(Node)} does.
+     * Lets the node handle all drags along the axis that start on it, such as a wheel picker in a scrolling page. A
+     * ScrollPane loses the finger scrolling, the same as with {@link #claimDrags(Node)}.
      */
     public static void claimDrags(Node node, Orientation axis) {
         uninstallFrom(node);
@@ -33,10 +33,11 @@ public class Scrolling {
     }
 
     /**
-     * Like {@link #claimDrags(Node, Orientation)}, but a drag toward an edge the node is at passes to a scroller around
-     * it, as in Compose's nested scroll. An example is a pager on its last page inside another pager.
+     * Like {@link #claimDrags(Node, Orientation)}, but a drag toward an edge that the node has already reached goes to
+     * the scroller around the node, like nested scrolling in Compose. An example is a pager on the last page inside
+     * another pager.
      *
-     * @param atEdge whether the node is at rest at the end for a positive argument, or at the start for a negative one
+     * @param atEdge whether the node rests at the end for a positive argument, or at the start for a negative one
      */
     static void claimDrags(Node node, Orientation axis, DoublePredicate atEdge) {
         uninstallFrom(node);
@@ -47,9 +48,9 @@ public class Scrolling {
     }
 
     /**
-     * Drags either way that start on the node are the node's own, such as a joystick in a scrolling page. A ScrollPane
-     * loses the finger scrolling of {@link ScrollingScrollPaneSkin}, also when its skin installed it already. For
-     * example for an app's own drag scrolling.
+     * Lets the node handle all drags that start on it, such as a joystick in a scrolling page. A ScrollPane loses the
+     * finger scrolling of {@link ScrollingScrollPaneSkin}, even if the skin has already installed it. This can be used
+     * for custom drag scrolling.
      */
     public static void claimDrags(Node node) {
         uninstallFrom(node);
@@ -63,14 +64,14 @@ public class Scrolling {
     }
 
     /**
-     * Pixels the content is scrolled down
+     * The distance in pixels that the content is scrolled down
      */
     public static double getVerticalOffset(ScrollPane scroll) {
         return scroll.getVvalue() * computeRange(scroll);
     }
 
     /**
-     * Scrolls just far enough that the node shows whole, such as a row that was just added
+     * Scrolls just far enough to show the whole node, such as a row that was just added
      */
     public static void reveal(ScrollPane scroll, Node node) {
         if (scroll.isNeedsLayout()) {
@@ -81,10 +82,11 @@ public class Scrolling {
     }
 
     /**
-     * Scrolls to the end once the content has its new size, such as a log after new text
+     * Scrolls to the end once the content has the new size, such as a log after text was added
      */
     public static void scrollToEnd(ScrollPane scroll) {
-        // after the layout, as ScrollPaneSkin rescales vvalue when the content's height changes, which would undo it
+        // ScrollPaneSkin rescales vvalue when the height of the content changes. This would undo the scroll, so it
+        // happens after the layout
         if (scroll.isNeedsLayout()) {
             MobileRoot.runAfterNextLayout(scroll, () -> scroll.setVvalue(scroll.getVmax()));
         } else {
@@ -93,10 +95,13 @@ public class Scrolling {
     }
 
     /**
-     * Whether the rows stack from the end like a chat's, as LinearLayoutManager's stackFromEnd and a LazyColumn with
-     * reverseLayout. Rows shorter than the list sit at its end. New rows keep the end in view until the user scrolls
-     * away from it. Away from the end, the row at the top stays where it shows while rows come in above it. Needs the
-     * theme's list skin. The list shows :stack-from-end while it is on.
+     * Whether the rows stack from the end, like in a chat. Rows that are shorter than the list sit at the end of the
+     * list. New rows keep the end in view until the user scrolls away from the end. After that, the row at the top
+     * stays in place when rows are added above it.
+     * <p>
+     * This requires the list skin of the theme. The list has the pseudo-class :stack-from-end while this is on.
+     * <p>
+     * Similar to stackFromEnd of LinearLayoutManager on Android and to reverseLayout of LazyColumn in Compose.
      */
     public static void setStackFromEnd(ListView<?> list, boolean value) {
         if (value) {
@@ -116,9 +121,12 @@ public class Scrolling {
     }
 
     /**
-     * Whether the last row shows at the end and stays there as rows come in, for example to hide a jump to the latest
-     * message. A chat on iOS checks UIScrollView's contentOffset against its bottom for this, and on Android
-     * LazyListState's canScrollForward turning false. Only with {@link #setStackFromEnd stackFromEnd}, true without it.
+     * Whether the last row is visible at the end and stays there as rows are added. For example, a chat can use this to
+     * hide the button that jumps to the latest message. The value only changes with
+     * {@link #setStackFromEnd stackFromEnd}, and is always true without it.
+     * <p>
+     * Similar to comparing the contentOffset of UIScrollView with the bottom in UIKit, and to canScrollForward of
+     * LazyListState in Compose.
      */
     public static ReadOnlyBooleanProperty atEndProperty(ListView<?> list) {
         return getOrCreateAtEndProperty(list).getReadOnlyProperty();
@@ -138,9 +146,9 @@ public class Scrolling {
     }
 
     /**
-     * Makes a vertical list as tall as its first rows, as ComboBox's visibleRowCount does for its popup. For example
-     * for a few rows in a page, where none should show cut off at its end. 0 for none, the default, where the list
-     * takes the stock 400 px.
+     * Makes a vertical list as tall as the given number of rows, similar to visibleRowCount of ComboBox. This is useful
+     * for a few rows in a page, so no row is cut off at the end. The default is 0, which uses the default height of a
+     * JavaFX list (400 px).
      */
     public static void setVisibleRowCount(ListView<?> list, int count) {
         if (count > 0) {
@@ -156,11 +164,12 @@ public class Scrolling {
     }
 
     /**
-     * Runs the handler when a vertical scroll comes within one viewport of the end of its content, as React Native's
-     * onEndReached. For example to load the next page of a feed. UIKit and Compose leave the app to watch the offset.
-     * It runs once per approach. It runs again only after the content got longer, or after the scroll left that range
-     * and came back. It also runs once laid out for content that ends within that range from the start. Null removes
-     * it.
+     * Runs the handler when a vertical scroll comes within one viewport of the end of the content, for example to load
+     * the next page of a feed. The handler runs once per approach. It runs again after the content got longer, or after
+     * the scroll left this range and came back. If the content already ends within this range, the handler runs after
+     * the layout. Null removes the handler.
+     * <p>
+     * Similar to onEndReached in React Native. In UIKit and Compose, apps have to watch the offset themselves.
      */
     public static void setOnEndReached(ScrollPane scroll, Runnable handler) {
         if (scroll.getProperties().remove(END_REACHED) instanceof PaneEndCheck old) {
@@ -172,8 +181,8 @@ public class Scrolling {
     }
 
     /**
-     * {@link #setOnEndReached(ScrollPane, Runnable)} for a list. It runs again after more items came in. The distance
-     * to the end is estimated from the rows that show. Needs the theme's list skin.
+     * Same as {@link #setOnEndReached(ScrollPane, Runnable)} for a list. The handler runs again after items were added.
+     * The distance to the end is estimated from the visible rows. This requires the list skin of the theme.
      */
     public static void setOnEndReached(ListView<?> list, Runnable handler) {
         if (handler != null) {
@@ -189,10 +198,12 @@ public class Scrolling {
     }
 
     /**
-     * {@link #setOnEndReached(ScrollPane, Runnable)} at the content's start, such as for a chat that loads older
-     * messages above. It runs once the scroll has gone a viewport or all the way from the start. Content that starts in
-     * view does not count. A pane keeps its offset as content comes in above, so the handler runs again for each load
-     * while it shows the start.
+     * Same as {@link #setOnEndReached(ScrollPane, Runnable)} for the start of the content, for example to load older
+     * messages in a chat. The handler does not run just because the page opens at the start. It only runs after the
+     * scroll has moved away from the start by one viewport, or to the end of shorter content.
+     * <p>
+     * A pane keeps the offset when content is added above, so the handler runs again after each load while the start is
+     * in view.
      */
     public static void setOnStartReached(ScrollPane scroll, Runnable handler) {
         if (scroll.getProperties().remove(START_REACHED) instanceof PaneEndCheck old) {
@@ -204,10 +215,13 @@ public class Scrolling {
     }
 
     /**
-     * {@link #setOnStartReached(ScrollPane, Runnable)} for a list. It runs again after more items came in above, which
-     * leave the rows in view where they are. Rows that {@link #setStackFromEnd stack from the end} and start in view
-     * count from the start. Rows are tracked by identity, so a handler that loads older items keeps the existing item
-     * objects. A list rebuilt from equal but new objects starts over at its start. Needs the theme's list skin.
+     * Same as {@link #setOnStartReached(ScrollPane, Runnable)} for a list. The handler runs again after items were
+     * added above, and the visible rows stay in place. With {@link #setStackFromEnd stackFromEnd}, a start that is
+     * already in view counts as well.
+     * <p>
+     * Rows are tracked by identity, so a handler that loads older items has to keep the existing item objects. If all
+     * items are replaced by new objects, even equal ones, the tracking starts over. This requires the list skin of the
+     * theme.
      */
     public static void setOnStartReached(ListView<?> list, Runnable handler) {
         if (handler != null) {
@@ -253,9 +267,9 @@ public class Scrolling {
     }
 
     /**
-     * Whether a drag along the axis that starts on the node belongs to it or to a parent below the given one. That is
-     * a list that scrolls that way, a node left alone, such as for a swipe between tabs, or a node with a
-     * {@link Gestures#onPan} pan.
+     * Whether a drag along the axis that starts on the node belongs to the node or to a parent below the given one.
+     * This is the case for a list that scrolls that way, a node with {@link #claimDrags(Node)}, such as for a swipe
+     * between tabs, or a node with a {@link Gestures#onPan} pan.
      */
     static boolean isClaimed(Node start, Node below, boolean horizontal) {
         return isClaimed(start, below, horizontal, 0);
@@ -263,7 +277,8 @@ public class Scrolling {
 
     /**
      * @param toward positive for a drag that scrolls toward the end, negative toward the start, 0 for either. A list at
-     *               that end, or a pager at that edge, leaves the drag alone, unless its press caught it on its way.
+     *               that end or a pager at that edge leaves the drag alone. A list that was still moving at the press
+     *               keeps the drag.
      */
     static boolean isClaimed(Node start, Node below, boolean horizontal, double toward) {
         for (var node = start; node != null && node != below; node = node.getParent()) {
@@ -280,7 +295,7 @@ public class Scrolling {
     }
 
     /**
-     * UIScrollView's rubber band, how far the content moves for a finger that pulls it past the edge
+     * The rubber band of UIScrollView: how far the content moves for a finger that pulls it past the edge
      *
      * @param overshoot finger pixels past the edge, either sign
      * @param dimension of the viewport along the axis
@@ -298,7 +313,7 @@ public class Scrolling {
     }
 
     /**
-     * EdgeEffect's dampStretchVector (Android 12). The content grows by this fraction along the axis.
+     * Same as dampStretchVector of EdgeEffect (Android 12). The content grows by this fraction along the axis.
      *
      * @param pulled    pixels pulled past the edge, either sign
      * @param dimension of the viewport along the axis
@@ -319,7 +334,7 @@ public class Scrolling {
      * @param pulled    pixels pulled past the end, negative past the start
      * @param offset    pixels the content is scrolled
      * @param dimension of the viewport along the axis
-     * @return the pulled edge of the viewport in the content's coordinates
+     * @return the pulled edge of the viewport in the coordinates of the content
      */
     static double getStretchPivot(double pulled, double offset, double dimension) {
         return pulled < 0 ? offset : offset + dimension;
@@ -460,7 +475,7 @@ public class Scrolling {
 
     }
 
-    // by the rows, the skin hands over its flow
+    // measures by the rows of the flow, which the list skin passes in
     private static class RowsEndCheck extends EndReachedCheck {
 
         RowsEndCheck(ListView<?> list, Runnable handler) {
@@ -485,7 +500,7 @@ public class Scrolling {
 
     }
 
-    // rows that stack from the end count from the start, as a chat's
+    // rows that stack from the end do not have to leave the start first, like in a chat
     private static final class RowsStartCheck extends RowsEndCheck {
 
         RowsStartCheck(ListView<?> list, Runnable handler) {
@@ -505,7 +520,7 @@ public class Scrolling {
         }
 
         private final ListView<?> list;
-        // see PaneStartCheck, again for new items
+        // see PaneStartCheck, reset when all items are replaced
         private boolean left;
 
     }
@@ -513,7 +528,7 @@ public class Scrolling {
     private Scrolling() {
     }
 
-    // UIScrollView's rubber band constant
+    // the rubber band constant of UIScrollView
     static final double RUBBER_BAND = 0.55;
     // the inverse goes to infinity at a whole viewport
     private static final double MAX_RUBBER_BAND_FRACTION = 0.99;
@@ -522,7 +537,7 @@ public class Scrolling {
     private static final double STRETCH_LINEAR = 0.016;
     private static final double STRETCH_EXPONENTIAL = 0.016;
     private static final double STRETCH_EXPONENTIAL_DISTANCE = 0.33;
-    // keys in a ListView's properties, which its ScrollingListViewSkin reads
+    // keys in the properties of a ListView, which ScrollingListViewSkin reads
     static final Object STACK_FROM_END = new Object();
     private static final Object STACK_FROM_END_WARNED = new Object();
     private static final Object AT_END = new Object();

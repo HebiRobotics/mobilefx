@@ -1,12 +1,12 @@
 // Android natives of MobileSettings, linked into the image. The SharedPreferences calls run in Dalvik
-// (DalvikSettings in the dalvik directory), on the calling thread.
+// (DalvikSettings.java), on the calling thread.
 
 #include <jni.h>
 #include "mobile_platform.h"
 
 static jclass dalvikSettingsClass; // a global ref in Dalvik
 
-// Dalvik's JNIEnv for a call of DalvikSettings.<method>, NULL if there is none
+// The JNIEnv of Dalvik for a call of DalvikSettings.<method>, or NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
     return mobile_platform_find_dalvik("us.hebi.mobile.settings.android.DalvikSettings", &dalvikSettingsClass, method, signature, id, attached);
 }

@@ -19,8 +19,8 @@ import static us.hebi.mobilefx.controls.ScrollingSkinsTest.cell;
 import static us.hebi.mobilefx.controls.ScrollingSkinsTest.list;
 
 /**
- * The large title above a page's list collapses into the bar before the rows scroll, as it does above the content of a
- * ScrollPane
+ * The large title above the list of a page collapses into the bar before the rows scroll, same as above the content of
+ * a ScrollPane
  *
  * @author Florian Enner
  * @since 15 Dec 2026
@@ -61,7 +61,7 @@ public class LargeTitleListTest {
         });
     }
 
-    // as UINavigationBar's large title follows a new contentScrollView of the navigation item
+    // same as the large title of a UINavigationBar, which follows a new contentScrollView of the navigation item
     @FxTest
     public void followsThePagesNewScroller() {
         FxTestToolkit.runAndWait(() -> {
@@ -158,7 +158,7 @@ public class LargeTitleListTest {
         });
     }
 
-    // UIKit's search bar below the large title goes along, and returns with a list
+    // in UIKit the search bar is below the large title, so both move to the next list together
     @FxTest
     public void takesTheSearchBarAlongOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -321,7 +321,7 @@ public class LargeTitleListTest {
         }
     }
 
-    // the large title, its listeners, and its rest left the list. The list shows without a header.
+    // the large title, its listeners, and its rest callback left the list. The list shows without a header.
     private static void assertCleared(ListView<?> list) {
         var skin = (ScrollingListViewSkin<?>) list.getSkin();
         assertNull(skin.getHeader());

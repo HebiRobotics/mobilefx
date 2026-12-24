@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shows the notifications of MobileNotifications at their alarms and schedules the alarms again after a restart, an
-     update of the app, a change of the clock or the time zone and a grant of exact alarms (Android 12, only to an app
-     that declares SCHEDULE_EXACT_ALARM). The system sends these broadcasts also to a receiver that is not exported -->
+<!-- The receiver shows the notifications of MobileNotifications when their alarms go off. It also schedules the alarms
+     again after a restart, an update of the app, a change of the clock or the time zone, and a grant of exact alarms.
+     Android 12 and later only send the grant to apps that declare SCHEDULE_EXACT_ALARM. The system can send these
+     broadcasts to a receiver that is not exported -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <receiver android:name="us.hebi.mobile.notifications.android.DalvikNotificationReceiver"

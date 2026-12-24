@@ -7,8 +7,9 @@ import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CFunction;
 
 /**
- * Pauses the display link of iOS glass while quantum is idle and has it run at up to 120 Hz while it is not. Glass
- * leaves quantum's pause empty, so its display link pulsed on every frame of the display, also with nothing to do.
+ * Pauses the display link of iOS glass while quantum is idle, and lets it run at up to 120 Hz otherwise. The pause
+ * method of glass is empty, so the display link would pulse on every frame of the display, even if there is nothing to
+ * do.
  *
  * @author Florian Enner
  * @since 15 Oct 2026

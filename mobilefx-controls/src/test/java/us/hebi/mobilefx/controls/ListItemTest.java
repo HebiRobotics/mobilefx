@@ -44,9 +44,9 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * ListItem's platform idioms: heights by lines, the accessories (no chevron on Android), the separator
+ * The platform idioms of ListItem: heights by lines, the accessories (no chevron on Android), the separator
  * inset to the text on iOS and no dividers by default on Android, a gray highlight on iOS and the
- * ripple on Android, taps that survive a finger's jitter, and iOS's header of a section
+ * ripple on Android, taps that survive the jitter of a finger, and the section header on iOS
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -68,7 +68,8 @@ public class ListItemTest {
                 three.setContent(new ProgressBar(0.5));
                 layOut(platform, one, two, three);
                 boolean ios = platform.isIos();
-                // UITableViewCell's 69.33 pt lands on a whole pixel here and on a third of a point on the phone
+                // the 69.33 pt of UITableViewCell are rounded to a whole pixel here, and to a third of a point on the
+                // phone
                 assertEquals(ios ? 53 : 56, one.getHeight(), 0.5, platform.name());
                 assertEquals(ios ? 69.33 : 72, two.getHeight(), 0.7, platform.name());
                 assertEquals(ios ? 85.67 : 88, three.getHeight(), 0.7, platform.name());
@@ -271,7 +272,7 @@ public class ListItemTest {
         }
     }
 
-    // a control under the title keeps clear of its descenders, a supporting label stays at the text's spacing
+    // a control under the title keeps clear of the descenders, and a supporting label keeps the spacing of the text
     @FxTest
     public void controlContentKeepsAGap() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -294,8 +295,8 @@ public class ListItemTest {
         }
     }
 
-    // a slider row as iOS Settings' brightness row. Android's SeekBarPreference looks the same: the slider under the
-    // title as wide as the text, the value at the end of the title line following the slider, and no tap on the row
+    // Like the brightness row in the iOS Settings and SeekBarPreference on Android: the slider is under the title and
+    // as wide as the text. The current value is at the end of the title line, and the row has no tap.
     @FxTest
     public void sliderRow() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -323,7 +324,7 @@ public class ListItemTest {
         }
     }
 
-    // a range slider row shows both ends at the end of the title line, in the same text as a slider row's value
+    // a range slider row shows both ends at the end of the title line, in the same text as the value of a slider row
     @FxTest
     public void rangeSliderRow() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -345,8 +346,8 @@ public class ListItemTest {
         }
     }
 
-    // a row with content shows its value at the end of the title line in the title's text, else at the trailing end;
-    // a trailing node takes its place in both
+    // The value of a row with content is at the end of the title line and has the font of the title. Without content it
+    // is at the trailing end. A trailing node replaces the value in both cases.
     @FxTest
     public void valueOfAContentRow() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -382,8 +383,8 @@ public class ListItemTest {
         }
     }
 
-    // a message row as an inbox's: the time at the end of the sender's line, the sender and the subject one line each,
-    // the leading avatar at the top
+    // A message row as in an inbox. The time is at the end of the line with the sender, the sender and the subject have
+    // one line each, and the leading avatar is at the top.
     @FxTest
     public void messageTimeOnTheTitleLine() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -435,7 +436,7 @@ public class ListItemTest {
         }
     }
 
-    // Mail's dot before the sender on iOS, Gmail's bold sender on Android
+    // a dot before the sender on iOS as in Mail, and a bold sender on Android as in Gmail
     @FxTest
     public void unreadMessage() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -466,7 +467,7 @@ public class ListItemTest {
         }
     }
 
-    // Mail's VoiceOver and Gmail's TalkBack say Unread before the sender
+    // VoiceOver in Mail and TalkBack in Gmail say Unread before the sender
     @FxTest
     public void unreadMessageIsSpoken() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -485,7 +486,8 @@ public class ListItemTest {
         });
     }
 
-    // a press or a drag on a slider in a tappable row is the slider's, as a button's: no highlight, ripple or tap
+    // A press or drag on a slider in a tappable row only reaches the slider, same as for a button. The row shows no
+    // highlight or ripple and does not fire.
     @FxTest
     public void sliderInATappableRow() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -606,7 +608,7 @@ public class ListItemTest {
         });
     }
 
-    // a control in a row handles its own tap, as a UISwitch or a button in a cell, the row's action only the row's
+    // a tap on a control in a row does not fire the action of the row, like a UISwitch or a button in a cell
     @FxTest
     public void controlsInTheRowKeepTheirActions() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -641,8 +643,8 @@ public class ListItemTest {
         }
     }
 
-    // a trailing control keeps its own width within the row and the title wraps beside it, as in Compose and UIKit,
-    // or goes under the title where a word of it would not fit beside
+    // A trailing control keeps its width and the title wraps next to it, as in Compose and UIKit. If a single word of
+    // the title does not fit next to it, the control moves below the title.
     @FxTest
     public void wideTrailingKeepsItsWidth() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -696,8 +698,8 @@ public class ListItemTest {
         }
     }
 
-    // a trailing control keeps the width of its text and the title wraps beside it, which at 1.3 on Android cut the
-    // sampler's segments down to "W..."
+    // The title wraps so that a trailing control can show its full text. Without it, a text size of 1.3 on Android cut
+    // the segments to "W...".
     @FxTest
     public void trailingControlKeepsItsTextAtALargerTextSize() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -717,7 +719,8 @@ public class ListItemTest {
         });
     }
 
-    // a control beside which one word of the title does not fit goes under the text, which at 2.0 broke "Destructiv/e"
+    // A control moves below the text if a word of the title does not fit next to it. Otherwise a text size of 2.0
+    // breaks the word ("Destructiv/e").
     @FxTest
     public void controlGoesUnderATitleWhoseWordsDoNotFitBeside() throws Exception {
         for (double scale : new double[]{1.0, 2.0}) {
@@ -762,7 +765,7 @@ public class ListItemTest {
         });
     }
 
-    // the sampler's range row keeps its segments beside its title
+    // the range row of the sampler keeps the segments beside the title
     @FxTest
     public void segmentsStayBesideAShortTitle() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -778,7 +781,7 @@ public class ListItemTest {
         }
     }
 
-    // the trailing node moved after HBox laid it out, which laid the sampler's chat list out again in every pulse
+    // the trailing node must not be moved after HBox placed it, because that requests another layout in every pulse
     @FxTest
     public void trailingNodeIsNotMovedAfterTheLayout() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -847,7 +850,7 @@ public class ListItemTest {
         });
     }
 
-    // a tap anywhere on an Android toggle row flips its switch once with the row's press, as Samsung's settings
+    // a tap anywhere on an Android toggle row presses the row and flips the switch once, as in the Samsung settings
     @FxTest
     public void androidToggleRowFlipsOnTheTitle() {
         FxTestToolkit.runAndWait(() -> {
@@ -867,7 +870,7 @@ public class ListItemTest {
         });
     }
 
-    // an app's handler replaces the flip and gives it back as it goes
+    // A handler of the app replaces the flip. The row flips again once the handler is removed.
     @FxTest
     public void androidToggleRowFlipsAgainWithoutTheAppsHandler() {
         FxTestToolkit.runAndWait(() -> {
@@ -958,8 +961,8 @@ public class ListItemTest {
         });
     }
 
-    // the value at the end as a label in the value role, a valueCell as a label set as the trailing node is, which a
-    // trailing node replaces until it goes and an empty value leaves out
+    // A value shows as a label at the end of the row. A trailing node replaces it until the node is removed, and an
+    // empty value shows nothing.
     @FxTest
     public void valueAtTheEnd() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -987,9 +990,10 @@ public class ListItemTest {
         });
     }
 
-    // UIKit's valueCell on a 393 pt screen: no ellipsis, the value under the title where the two do not
-    // fit side by side and both wrap, rows of 53, 75.7, 97.7 and 119.7 pt for one to four lines at UIKit's 22 pt line.
-    // JavaFX's System font has its own line, so the rows compare at UIKit's; Android keeps its split, the title wrapping in it
+    // Like a valueCell in UIKit on a 393 pt screen: there is no ellipsis, and the value goes under the title if they do
+    // not fit next to each other. The measured heights are 53, 75.7, 97.7, and 119.7 pt for one to four lines of 22 pt.
+    // The System font of JavaFX has a different line height, so the test converts the heights to 22 pt lines. On
+    // Android the value stays next to the title, which wraps.
     @FxTest
     public void valueUnderALongTitle() throws Exception {
         int[][] chars = {{10, 10}, {30, 30}, {60, 60}, {5, 60}, {60, 5}};
@@ -1102,7 +1106,7 @@ public class ListItemTest {
         }
     }
 
-    // UITableViewCell's title is Body in the regular weight
+    // the title of a UITableViewCell is Body in the regular weight
     @FxTest
     public void iosTitleIsRegular() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -1114,7 +1118,7 @@ public class ListItemTest {
         });
     }
 
-    // Material 3's list item headline is Body Large in the regular weight
+    // the headline of a Material 3 list item is Body Large in the regular weight
     @FxTest
     public void androidTitleIsRegular() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -1126,7 +1130,7 @@ public class ListItemTest {
         });
     }
 
-    // the trailing text in the subtitle's size and color
+    // the trailing text has the size and color of the subtitle
     @FxTest
     public void androidValueIsSecondary() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -1140,8 +1144,8 @@ public class ListItemTest {
         });
     }
 
-    // UITableView's header of a section in a plain list, Headline in a 28 pt band below the air of the first on a page,
-    // and Material's list subheader, Title Small in Medium in a 48 dp band
+    // iOS: like the section header in a plain UITableView, Headline in a 28 pt band. The first header on a page has
+    // extra space above. Android: like the list subheader in Material, Title Small in Medium in a 48 dp band.
     @FxTest
     public void listHeader() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1182,7 +1186,8 @@ public class ListItemTest {
         }
     }
 
-    // the platform's mark at the start of a checkable row, before the app's leading node. A tap toggles checked
+    // A checkable row starts with the mark of the platform, followed by the leading node of the app. A tap toggles
+    // checked.
     @FxTest
     public void checkableRowShowsTheMark() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1245,7 +1250,8 @@ public class ListItemTest {
         });
     }
 
-    // UITableView's deselect fades the highlight after a release, a scroll that takes the press drops it at once
+    // The highlight fades after a release, same as a deselect in UITableView. A scroll that takes over the press
+    // removes it immediately.
     @FxTest
     public void iosHighlightFadesUnlessCanceled() throws Exception {
         var row = row("Row", null);
@@ -1282,7 +1288,7 @@ public class ListItemTest {
         FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !row.getPseudoClassStates().contains(CANCELED)));
         assertEquals(rest, FxTestToolkit.runAndWait(() -> fill(row.getBackground())), "and stays gone");
 
-        // a finger that leaves the slop sideways, before a scroll takes it
+        // the finger moves sideways past the slop, before a scroll takes over
         FxTestToolkit.runAndWait(() -> {
             press(row);
             row.applyCss();
@@ -1385,8 +1391,8 @@ public class ListItemTest {
         }
     }
 
-    // SwiftUI's Picker in a list: UIMenu over the value from its top, ending at its trailing edge, a checkmark on the
-    // current one, and a tap that closes it with the value set
+    // Like a Picker in a SwiftUI list: the menu opens at the top of the value and ends at its trailing edge. The
+    // current choice has a checkmark, and a tap sets the value and closes the menu.
     @FxTest
     public void iosChoiceOpensAMenuAtTheValue() throws Exception {
         var mode = new SimpleObjectProperty<>("Velocity");
@@ -1494,7 +1500,7 @@ public class ListItemTest {
         });
     }
 
-    // a StringProperty is a choice's value as it is
+    // a choice can be bound to a StringProperty directly
     @FxTest
     public void choiceTakesAStringProperty() throws Exception {
         var mode = new SimpleStringProperty("Velocity");
@@ -1544,7 +1550,7 @@ public class ListItemTest {
         root.layout();
     }
 
-    // at the system's text size in a screen this wide
+    // at the text size of the system in a screen of this width
     private static void layOut(MobileOs platform, double scale, double width, Node... nodes) {
         var root = new VBox(nodes);
         var scene = new Scene(root, width, 600);
@@ -1582,7 +1588,7 @@ public class ListItemTest {
     }
 
 
-    // the label's text as it shows, with its ellipsis
+    // the text that the label shows, including the ellipsis
     private static String shown(Label label) {
         return ((Text) label.lookup(".text")).getText();
     }

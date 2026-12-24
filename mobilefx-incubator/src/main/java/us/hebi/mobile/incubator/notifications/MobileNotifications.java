@@ -30,13 +30,16 @@ import java.util.concurrent.Executor;
  * opens the app and passes the payload of the notification to it, see getAndClearLaunchTap and addTapListener. Push messages
  * are handled by MobilePush.
  * <p>
- * Android shows a notification with the app's monochrome drawable mobile_notification_icon as its small icon,
- * which the app puts into its res/drawable. Without one it uses the app's icon, which Android draws as a white
- * square, and logs that once. Android keeps the scheduled notifications itself and schedules them again after a
- * restart, an update of the app, and a change of the clock or the time zone, without starting the app. iOS also
- * shows a notification while the app is in front, as a banner.
+ * Android: the small icon is the drawable mobile_notification_icon in the res/drawable of the app, which has to be
+ * monochrome. Without it Android shows the app icon as a white square, and this gets logged once. Pending notifications
+ * are stored and scheduled again after a restart, an update of the app, or a change of the clock or the time zone. This
+ * does not start the app.
  * <p>
- * Not in this version: repeats, actions, badges, images, and grouping.
+ * iOS: notifications also show as a banner while the app is in front.
+ * <p>
+ * Repeats, actions, badges, images, and grouping are not supported yet.
+ * <p>
+ * This uses AlarmManager and NotificationManager on Android, and UNUserNotificationCenter on iOS.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -45,43 +48,47 @@ public final class MobileNotifications {
 
     public interface TapListener {
 
-        /** @param payload the notification's, null for none */
+        /** @param payload the payload of the notification, null if there is none */
         void onTap(String id, String payload);
 
     }
 
-    /** How an Android channel interrupts, NotificationManager's importance of the same name */
+    /** How much an Android channel interrupts the user. The values match the importance in NotificationManager. */
     public enum Importance {
-        /** in the shade only, without an icon in the status bar */
+        /** Only in the notification shade, without an icon in the status bar */
         MIN,
-        /** without a sound */
+        /** Without a sound */
         LOW,
-        /** with a sound */
+        /** With a sound */
         DEFAULT,
-        /** with a sound and over the app in front */
+        /** With a sound, and shown over the app in front */
         HIGH
     }
 
     /**
-     * @return whether the system shows notifications for the app: always on the phones, never on the desktop
+     * @return whether the device supports notifications. Always true on the phones and false on the desktop.
      */
     public static boolean isAvailable() {
         return isAvailable0() != 0;
     }
 
     /**
-     * @return whether the user allows the app to show notifications in the system's settings, from any thread.
-     * Below Android 13, which has no permission for them, it is the only sign that they show. On iOS it is the
-     * permission, which this queries from the system, waiting up to two seconds
+     * @return whether the user allows notifications of the app in the system settings, from any thread. Android 12 and
+     * older have no permission for notifications, so this is the only way to tell whether they are shown. On iOS this
+     * is the permission, and the call waits up to two seconds for the answer of the system.
      */
     public static boolean isEnabled() {
         return isEnabled0() != 0;
     }
 
     /**
-     * Whether the app may show notifications, from any thread: Android 13's POST_NOTIFICATIONS, GRANTED below
-     * Android 13, which does not ask, and iOS's authorization, which this queries from the system, waiting up to
-     * two seconds. DENIED on the desktop
+     * Whether the app may show notifications, from any thread:
+     * <ul>
+     * <li>Android 13 and later: the permission POST_NOTIFICATIONS</li>
+     * <li>Android 12 and older: always GRANTED, because there is no permission</li>
+     * <li>iOS: the authorization for notifications. The call waits up to two seconds for the answer of the system.</li>
+     * <li>Desktop: always DENIED</li>
+     * </ul>
      */
     public static PermissionStatus checkPermission() {
         if (MobilePlatform.isAndroid()) {
@@ -91,12 +98,13 @@ public final class MobileNotifications {
     }
 
     /**
-     * Asks the user whether the app may show notifications, on iOS with sounds and without badges. The system
-     * shows its question only the first time, on iOS only once. On iOS this first queries the authorization from
-     * the system, waiting up to two seconds.
+     * Asks the user whether the app may show notifications. On iOS this includes sounds, but not badges. The system
+     * no longer asks once the permission is granted or blocked. On iOS the call first waits up to two seconds for the
+     * current authorization.
      *
-     * @return GRANTED, otherwise what checkPermission() returns after the question. Already completed when the
-     * user is not asked, below Android 13, and on the desktop (DENIED), otherwise completed on the host's main thread
+     * @return GRANTED, or the result of checkPermission() after the user answered. The future may already be completed,
+     * e.g., if the permission is granted, on Android 12 and older, or on the desktop (DENIED). Otherwise it completes
+     * on the main thread of the host.
      */
     public static CompletableFuture<PermissionStatus> requestPermission() {
         if (MobilePlatform.isAndroid()) {
@@ -106,12 +114,14 @@ public final class MobileNotifications {
     }
 
     /**
-     * Creates an Android channel, where the user switches the app's notifications of one kind on and off.
-     * Android fixes the importance at the creation, and a second call with the same id only renames it.
-     * Notifications without a channel go to one named "Notifications", created by the first schedule. Does
-     * nothing on iOS and the desktop
+     * Creates an Android channel for one kind of notification. Users can switch each channel on and off in the system
+     * settings. The importance can't be changed later, and a second call with the same id only changes the name. Does
+     * nothing on iOS and on the desktop.
+     * <p>
+     * Notifications without a channel go to a default channel with the name "Notifications". It is created when the
+     * first of them is scheduled.
      *
-     * @param name what the system's settings show, in the user's language
+     * @param name the name in the system settings, in the language of the user
      */
     public static void createChannel(String id, String name, Importance importance) {
         Objects.requireNonNull(id, "id");
@@ -127,15 +137,25 @@ public final class MobileNotifications {
     }
 
     /**
-     * Shows the notification at its time, from any thread, and replaces a pending one with the same id. Android
-     * shows it within some minutes of the time, also in Doze (setAndAllowWhileIdle). One marked exact shows on time
-     * (setExactAndAllowWhileIdle) only if canScheduleExact() is true at this call, and like the others otherwise.
-     * A notification under a channel that does not exist fails. iOS keeps only the 64 soonest notifications of an
-     * app, so a schedule fails while 64 others are pending.
+     * Schedules a notification, from any thread. It replaces a pending notification with the same id.
+     * <ul>
+     * <li>Android: shows it within some minutes of the given time, also in Doze (setAndAllowWhileIdle). A notification
+     * marked as exact shows on time (setExactAndAllowWhileIdle) if canScheduleExact() is true at this call. A channel
+     * that does not exist is a failure.</li>
+     * <li>iOS: shows it on time. iOS only keeps the 64 soonest notifications of an app, so this fails while 64 others
+     * are pending.</li>
+     * </ul>
+     * This never asks for the permission. The future fails with a MobileServiceException:
+     * <ul>
+     * <li>UNAVAILABLE on the desktop</li>
+     * <li>NOT_PERMITTED if the permission is missing</li>
+     * <li>DISABLED if the user switched off the notifications of the app. Android only, because iOS has no separate
+     * switch and fails with NOT_PERMITTED.</li>
+     * <li>FAILED if the system refused the notification</li>
+     * </ul>
      *
-     * @return completed once the system accepted the notification, on a thread of the system. Fails with a
-     * MobileServiceException of reason NOT_PERMITTED without the permission, which this never asks for, DISABLED
-     * while isEnabled() is false, FAILED when the system refused it, and UNAVAILABLE at once on the desktop
+     * @return completes once the system has accepted the notification. On iOS this happens on a thread of the system.
+     * On Android the future is already completed when this method returns.
      */
     public static CompletableFuture<Void> schedule(LocalNotification notification) {
         Objects.requireNonNull(notification, "notification");
@@ -145,7 +165,7 @@ public final class MobileNotifications {
         if (!checkPermission().isGranted()) {
             return createFailedFuture(MobileServiceException.Reason.NOT_PERMITTED, "notifications are not permitted");
         }
-        // iOS's switch is the permission
+        // iOS has no switch besides the permission
         if (MobilePlatform.isAndroid() && !isEnabled()) {
             return createFailedFuture(MobileServiceException.Reason.DISABLED, "notifications are switched off");
         }
@@ -161,8 +181,8 @@ public final class MobileNotifications {
     }
 
     /**
-     * Cancels the pending notification with this id and removes the shown one, from any thread. Does nothing for an
-     * unknown id and on the desktop
+     * Cancels the pending notification with this id and removes it if it is already shown, from any thread. Does
+     * nothing for an unknown id and on the desktop.
      */
     public static void cancel(String id) {
         Objects.requireNonNull(id, "id");
@@ -175,8 +195,8 @@ public final class MobileNotifications {
     }
 
     /**
-     * Cancels all pending notifications of the class and removes the shown ones, from any thread. Other
-     * notifications of the app are left alone
+     * Cancels all pending notifications that were scheduled with this class and removes the ones that are already
+     * shown, from any thread. Other notifications of the app stay.
      */
     public static void cancelAll() {
         if (isAvailable()) {
@@ -185,8 +205,8 @@ public final class MobileNotifications {
     }
 
     /**
-     * @return the notifications that have not shown yet, soonest first. Completed on a thread of the system, at once
-     * with none on the desktop
+     * @return the notifications that have not been shown yet, soonest first. Empty on the desktop. On iOS the future
+     * completes on a thread of the system. On Android and the desktop it is already completed when this method returns.
      */
     public static CompletableFuture<List<LocalNotification>> getPending() {
         if (!isAvailable()) {
@@ -204,18 +224,18 @@ public final class MobileNotifications {
     }
 
     /**
-     * @return whether Android allows the app to show a notification at its exact time. That is the permission
-     * SCHEDULE_EXACT_ALARM, granted by the user on the page opened by openExactAlarmSettings(). Android 14 denies it
-     * to a new install by default, and Android 12 to 13 grant it at the install. Revoking it drops the app's exact
-     * alarms. True on iOS, where every notification is exact, false on the desktop
+     * @return whether the app may show notifications at the exact time. Always true on iOS and on Android 11 and older,
+     * and false on the desktop. Newer Android versions need the permission SCHEDULE_EXACT_ALARM, which users can grant
+     * on the page of openExactAlarmSettings(). Android 12 and 13 grant it when the app is installed, and Android 14
+     * denies it for new installs by default. Revoking the permission drops the exact alarms of the app.
      */
     public static boolean canScheduleExact() {
         return canScheduleExact0() != 0;
     }
 
     /**
-     * Opens Android's page for the app's alarms and reminders, from Android 12, where the user grants exact
-     * notifications. Does nothing below Android 12, on iOS and the desktop
+     * Opens the system settings where users can allow exact alarms for the app. Only does something on Android 12 and
+     * later.
      */
     public static void openExactAlarmSettings() {
         if (MobilePlatform.isAndroid()) {
@@ -224,11 +244,14 @@ public final class MobileNotifications {
     }
 
     /**
-     * Takes the latest tap that started or resumed the app, once, so a call in main finds the tap that started it.
-     * This tap and the earlier taps that no listener got are no longer passed to the tap listeners. Taps arrive
-     * while the app comes to the front, before or after a resume listener runs.
+     * Returns the latest tap that opened the app, and removes it. An app typically calls this in main to find the tap
+     * that started it. The tap listeners then get neither this tap nor any earlier taps that are still waiting for a
+     * listener.
+     * <p>
+     * If the app is already running, the tap may arrive before or after an app state listener reports that the app is
+     * active again.
      *
-     * @return the tap, null when no tap opened the app
+     * @return the tap, or null if no tap opened the app
      */
     public static NotificationTap getAndClearLaunchTap() {
         listenForTaps();
@@ -246,7 +269,7 @@ public final class MobileNotifications {
      * @param listener called with each tap on a notification of this class that opened the app. The first listener also
      *                 gets the earlier taps that were not taken by getAndClearLaunchTap, as soon as it is added
      * @param executor runs the listener, also for the taps that arrived before. Platform::runLater for the JavaFX
-     *                 thread or Runnable::run for the host's main thread
+     *                 thread or Runnable::run for the main thread of the host
      */
     public static void addTapListener(TapListener listener, Executor executor) {
         Objects.requireNonNull(executor, "executor");
@@ -262,12 +285,12 @@ public final class MobileNotifications {
         }
     }
 
-    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated. */
     public static void removeTapListener(TapListener listener) {
         tapListeners.remove(listener);
     }
 
-    // The host passes the taps on from the first call, including the earlier ones
+    // The host passes on the taps after the first call, including the earlier ones
     private static void listenForTaps() {
         synchronized (lock) {
             if (listening || !isAvailable()) {
@@ -288,8 +311,8 @@ public final class MobileNotifications {
         tapListeners.deliver(listener -> listener.onTap(id, payload));
     }
 
-    // The notifications as the natives keep them: per notification its id, title, body, epoch milliseconds,
-    // payload, channel and 1 or 0 for exact, each a field of FieldCodec
+    // The records for the native code. Each notification has the id, title, body, epoch milliseconds, payload, channel,
+    // and 1 or 0 for exact. Each value is a field of FieldCodec
     static String encode(List<LocalNotification> notifications) {
         StringBuilder records = new StringBuilder();
         for (LocalNotification notification : notifications) {
@@ -304,7 +327,7 @@ public final class MobileNotifications {
         return records.toString();
     }
 
-    // encode's notifications, soonest first
+    // Reads the records of encode, soonest first
     static List<LocalNotification> decode(String records) {
         List<LocalNotification> notifications = new ArrayList<>();
         int[] at = {0};
@@ -325,7 +348,7 @@ public final class MobileNotifications {
         return CompletableFuture.failedFuture(new MobileServiceException(reason, message));
     }
 
-    // Upcall once per schedule0. A null error means the notification is scheduled
+    // Upcall once per schedule0. The error is null if the notification was scheduled
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onScheduled(IsolateThread thread, long request, CCharPointer error) {
@@ -341,7 +364,7 @@ public final class MobileNotifications {
         }
     }
 
-    // Upcall once per pending0 with encode's records, NULL when the system failed
+    // Upcall once per pending0 with the records of encode, NULL if the system failed
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPending(IsolateThread thread, long request, CCharPointer records) {
@@ -362,7 +385,7 @@ public final class MobileNotifications {
         }
     }
 
-    // Upcall on the host's main thread, or on the thread of listenForTaps0 for the taps before it
+    // Upcall on the main thread of the host. Taps that arrived before listenForTaps0 come on the thread of that call
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onTap(IsolateThread thread, CCharPointer id, CCharPointer payload) {
@@ -400,7 +423,7 @@ public final class MobileNotifications {
         return 0;
     }
 
-    // onScheduled follows with the outcome
+    // onScheduled follows with the result
     private static void schedule0(long request, CCharPointer record) {
         MobileNatives.requireLinked();
     }
@@ -428,7 +451,7 @@ public final class MobileNotifications {
         return 0;
     }
 
-    // Android only: importance is NotificationManager's
+    // Android only: takes the importance value of NotificationManager
     private static void createChannel0(CCharPointer id, CCharPointer name, int importance) {
         MobileNatives.requireLinked();
     }

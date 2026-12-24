@@ -26,8 +26,8 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A menu and a bottom sheet shown from inside a dark-scheme container on a light scene draw in the dark scheme, and in
- * the scene's again when they show from outside it
+ * A menu and a bottom sheet take the color scheme of the node that they are shown from. They are dark if the node is
+ * inside a dark-scheme container on a light scene, and light again for a node outside of it.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -58,7 +58,7 @@ public class OverlaySchemeTest {
             var light = menuFill(root, plain);
             var darkInLight = menuFill(root, inDark);
             assertNotEquals(light, darkInLight, platform + " dark in light");
-            // the same menu, out of the container
+            // the same menu button after it was moved out of the container
             FxTestToolkit.runAndWait(() -> page.getChildren().add(inDark));
             assertEquals(light, menuFill(root, inDark), platform + " light again");
 
@@ -89,7 +89,7 @@ public class OverlaySchemeTest {
         }
     }
 
-    // its surface, handle, and footer too, which are beside it
+    // also the surface, the handle, and the footer, which are outside of the sheet node
     @FxTest
     public void bottomSheetOfItsOwnScheme() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -127,7 +127,7 @@ public class OverlaySchemeTest {
             inFooter.getStyleClass().add(Styles.ACCENT);
             var sheet = new BottomSheet("Sheet").addButtons(inContent).setFooter(inFooter);
             var fills = new HashSet<Paint>();
-            // before it shows, and while it shows
+            // set before the sheet shows, and changed while it shows
             for (var accent : new Color[]{Color.CRIMSON, Color.SEAGREEN, null}) {
                 FxTestToolkit.runAndWait(() -> {
                     MobileTheme.setAccent(sheet, accent, null);
@@ -146,7 +146,7 @@ public class OverlaySchemeTest {
         }
     }
 
-    // also one shown from a button of its footer
+    // an overlay shown from a button in the footer
     @FxTest
     public void overlayFromTheFooterTakesTheStyleOfTheSheet() throws Exception {
         String stylesheet = OverlaySchemeTest.class.getResource("overlay-stylesheets.css").toExternalForm();
@@ -211,7 +211,7 @@ public class OverlaySchemeTest {
         return (MobileRoot) scene.getRoot();
     }
 
-    // the fill of the menu's surface while it shows from the button
+    // the fill of the menu surface while the menu of the button is open
     private static Paint menuFill(MobileRoot root, MenuButton button) {
         FxTestToolkit.runAndWait(button::show);
         FxTestToolkit.waitForIdle(root.getScene());
@@ -225,7 +225,7 @@ public class OverlaySchemeTest {
         });
     }
 
-    // the sheet's fill while it shows from the node
+    // the fill of the sheet while it is open from the node
     private static Paint sheetFill(BottomSheet sheet, Node from) {
         FxTestToolkit.runAndWait(() -> sheet.show(from));
         FxTestToolkit.waitForIdle(from.getScene());

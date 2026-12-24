@@ -26,13 +26,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * OneTimeCodeField: a box per digit ("box", :filled once it has one, :current where the next goes) of a code sent by
- * message, as the six boxes of Apple's two-factor sign-in. Neither UIKit nor Compose ships one. The boxes show one
- * text field over them, so typing, pasting, and the system keyboard work as in any field. The keyboard is the number
- * pad with the one-time code that iOS and Android offer from a message ({@link InputTraits.KeyboardType#ONE_TIME_CODE}). A
- * digit goes after the last one, and backspace removes the last one. A whole code pasted or filled in replaces the
- * digits. A filled field calls {@link #onCompleteProperty}. :invalid marks a wrong code until the next edit, with the
- * {@link #problemProperty} under the boxes to say what is wrong.
+ * Input for a code that is sent by message, with one box per digit. The boxes show the text of a single text field on
+ * top of them, so typing, pasting, and the system keyboard work like in any other field. The keyboard is the number
+ * pad, and iOS and Android offer the code from the message (see {@link InputTraits.KeyboardType#ONE_TIME_CODE}).
+ * <p>
+ * New digits are always added at the end, and backspace removes the last digit. Pasting or filling in a whole code
+ * replaces the existing digits. {@link #onCompleteProperty} is called once all boxes are filled.
+ * {@link #problemProperty} shows a message below the boxes and marks the code as wrong until the next edit.
+ * <p>
+ * The style class of a box is "box", with the pseudo-class :filled if it has a digit and :current if it gets the next
+ * digit. The field has the pseudo-class :invalid while the code is wrong.
+ * <p>
+ * Similar to the six boxes of the two-factor sign-in from Apple. UIKit and Compose do not have a component for this.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -52,7 +57,8 @@ public class OneTimeCodeField extends Region {
         problem.setTextAlignment(TextAlignment.CENTER);
         Nodes.bindShown(problem, problem.textProperty().isNotEmpty());
         field.setTextFormatter(new TextFormatter<String>(this::filter));
-        // Focus only on a tap. A focused field at start would open the keyboard.
+        // Focus only on a tap. Otherwise, JavaFX could focus the field when the scene opens. This would not open the
+        // keyboard of the phone, see InputTraits.showKeyboard.
         field.setFocusTraversable(false);
         field.accessibleTextProperty().bind(accessibleTextProperty());
         field.textProperty().addListener((obs, old, text) -> {
@@ -81,14 +87,14 @@ public class OneTimeCodeField extends Region {
     }
 
     /**
-     * The field the boxes show, for its focus and listeners
+     * The text field on top of the boxes, e.g., to request the focus or to add listeners
      */
     public TextField getEditor() {
         return field;
     }
 
     /**
-     * The digits typed so far, at most {@link #getLength} of them
+     * The digits that were entered so far, at most {@link #getLength}
      */
     public final StringProperty codeProperty() {
         return field.textProperty();
@@ -103,7 +109,7 @@ public class OneTimeCodeField extends Region {
     }
 
     /**
-     * The number of digits and boxes, 6 by default
+     * The number of digits and boxes. The default is 6.
      */
     public final IntegerProperty lengthProperty() {
         return length;
@@ -118,7 +124,7 @@ public class OneTimeCodeField extends Region {
     }
 
     /**
-     * Called when the last box is filled, by typing or a whole code
+     * Called once all boxes are filled, such as after typing the last digit or pasting a whole code
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onCompleteProperty() {
         return onComplete;
@@ -133,7 +139,8 @@ public class OneTimeCodeField extends Region {
     }
 
     /**
-     * Whether the code was wrong, the pseudo-class :invalid until the next edit
+     * Whether the code is marked as wrong with the pseudo-class :invalid. The next edit resets this to false, which
+     * also removes the problem message.
      */
     public final BooleanProperty invalidProperty() {
         return invalid;
@@ -148,8 +155,9 @@ public class OneTimeCodeField extends Region {
     }
 
     /**
-     * What is wrong with the input, empty or null if nothing. It is also the field's accessible help while there is
-     * one, and the app's help comes back after.
+     * The message below the boxes that says what is wrong, null or empty for none. Setting a message also marks the
+     * code as invalid. Screen readers read the message as the accessible help of the field. The help that was set by
+     * the app returns once the message is gone.
      */
     public final StringProperty problemProperty() {
         return problemMessage;
@@ -163,7 +171,7 @@ public class OneTimeCodeField extends Region {
         problemMessage.set(message);
     }
 
-    // a screen reader gets the field with the code, not each box
+    // screen readers get the field with the whole code instead of the separate boxes
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.CHILDREN) {
@@ -193,8 +201,8 @@ public class OneTimeCodeField extends Region {
         return snappedTopInset() + boxes.prefHeight(-1) + problemHeight + snappedBottomInset();
     }
 
-    // The boxes in the middle with the field over them and the problem under them. The caret is in the box the next
-    // digit goes into.
+    // The boxes are centered, the field covers them, and the problem is below. The caret is in the box that gets the
+    // next digit.
     @Override
     protected void layoutChildren() {
         double width = boxes.prefWidth(-1);
@@ -218,7 +226,7 @@ public class OneTimeCodeField extends Region {
         }
     }
 
-    // Digits only, after the last one, as many as there are boxes. A whole code replaces them.
+    // Only digits at the end of the code, up to the number of boxes. A whole code replaces the existing digits.
     private TextFormatter.Change filter(TextFormatter.Change change) {
         if (!change.isContentChange()) {
             return change;
@@ -320,7 +328,7 @@ public class OneTimeCodeField extends Region {
             }
         }
     };
-    private String help; // the app's accessible help on the field, back when the problem clears
+    private String help; // the accessible help set by the app, restored once the problem is gone
     private boolean writingHelp;
 
     private static final int DEFAULT_LENGTH = 6;

@@ -10,8 +10,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 /**
- * NativeViewHole: a rectangle that erases what JavaFX drew below it (DST_OUT), so a native view below the stage shows
- * through.
+ * A rectangle that erases what JavaFX drew below it (DST_OUT), so a native view below the stage shows through.
  *
  * @author Florian Enner
  * @since 18 Nov 2026

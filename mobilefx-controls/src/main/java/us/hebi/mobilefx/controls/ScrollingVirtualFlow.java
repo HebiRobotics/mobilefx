@@ -17,9 +17,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A VirtualFlow that leaves the touch to {@link FingerScroller}. It moves the flow by pixels and shifts or stretches
- * its sheet of cells past an edge, by the flow's -mobile-motion. With an inset at its end it keeps showing rows below
- * its viewport, such as under a bar that floats over that end.
+ * A VirtualFlow that leaves the touch to {@link FingerScroller}. The scroller moves the flow by pixels. Past an edge,
+ * it shifts or stretches the sheet of cells, depending on -mobile-motion of the flow. With an end inset, the flow also
+ * shows rows below the viewport, such as under a bar that floats over the end.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -27,10 +27,10 @@ import java.util.List;
 class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
 
     ScrollingVirtualFlow() {
-        // a drag of a desktop's bar sets the position, which decides whether the end shows
+        // dragging a scroll bar on the desktop sets the position, which decides whether the end shows
         getVbar().addEventFilter(MouseEvent.MOUSE_DRAGGED, event -> jumped = true);
         getHbar().addEventFilter(MouseEvent.MOUSE_DRAGGED, event -> jumped = true);
-        // VirtualFlow's own onScroll scrolls by a wheel's turn along its axis
+        // onScroll in VirtualFlow scrolls along the axis when the wheel turns
         addEventFilter(ScrollEvent.SCROLL, event -> byUser = !event.isDirect()
                 && (isVertical() ? event.getDeltaY() != 0 : event.getDeltaX() != 0 || event.getDeltaY() != 0));
     }
@@ -72,7 +72,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     }
 
     /**
-     * @param action after a finger, its fling or a wheel moved the rows
+     * @param action runs after a finger, a fling, or a wheel moved the rows
      */
     void setOnUserScroll(Runnable action) {
         onUserScroll = action;
@@ -100,10 +100,10 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         clampPosition();
     }
 
-    // A jump to a row in the last viewport leaves the position above 1. The position's clamp in setValue clamps the
-    // old value, and setPosition does not call it (jfx27u VirtualFlow.java:933-947). Its invalidation takes the offset
-    // back from that position, a hair short for some fractional rows. The next layout then starts a row early and ends
-    // at the top (43.7 px rows, 10 of them in 400 px).
+    // A jump to a row in the last viewport leaves the position above 1. The clamp in setValue of the position only
+    // clamps the old value, and setPosition does not call it (jfx27u VirtualFlow.java:933-947). The invalidation of the
+    // position then computes the offset back from it, which is a hair short for some fractional rows. The next layout
+    // then starts a row early and ends at the top (43.7 px rows, 10 of them in 400 px).
     private void clampPosition() {
         if (getPosition() > 1) {
             setPosition(1);
@@ -123,14 +123,15 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     }
 
     /**
-     * Whether the end shows and stays in view as rows come in, until a scroll leaves it. Only with stackFromEnd.
+     * Whether the end is in view and stays there as rows are added, until a scroll leaves the end. Only used with
+     * stackFromEnd.
      */
     boolean isAtEnd() {
         return atEnd;
     }
 
     /**
-     * @param action after {@link #isAtEnd()} changed
+     * @param action runs after {@link #isAtEnd()} changed
      */
     void setOnAtEndChanged(Runnable action) {
         onAtEnd = action;
@@ -146,10 +147,10 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     }
 
     /**
-     * Keeps a row where it shows through the next layout, such as while rows come in above it
+     * Keeps a row in place through the next layout, such as while rows are added above it
      *
-     * @param index  of the row in the items as they are now
-     * @param offset [px] of its start from the flow's
+     * @param index  of the row in the current items
+     * @param offset [px] from the start of the flow to the start of the row
      */
     void keepRow(int index, double offset) {
         kept = index;
@@ -158,7 +159,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     }
 
     /**
-     * @param action after a layout or a scroll moved the cells
+     * @param action runs after a layout or a scroll moved the cells
      */
     void setOnCellsMoved(Runnable action) {
         onCellsMoved = action;
@@ -171,7 +172,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     }
 
     /**
-     * @param endInset [px] below the viewport of a vertical flow where the rows that follow still show
+     * @param endInset [px] height below the viewport of a vertical flow where the next rows still show
      */
     void setEndInset(double endInset) {
         if (this.endInset != endInset) {
@@ -217,9 +218,10 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         onCellsMoved();
     }
 
-    // UITableView's and LazyColumn's rows are as wide as the list. VirtualFlow widens all rows to the widest pref, so a
-    // long subtitle would push a trailing time or badge out of view. The height is snapped the same way the cell snaps
-    // its row height. Otherwise the next cell would cover the last line of the row, where an iOS row draws its divider.
+    // In UITableView and LazyColumn the rows are as wide as the list. VirtualFlow widens all rows to the widest pref,
+    // so a long subtitle would push a trailing time or badge out of view. The height is snapped the same way the cell
+    // snaps the row height. Otherwise the next cell would cover the last line of the row, where an iOS row draws the
+    // divider.
     @Override
     protected void resizeCell(T cell) {
         if (cell == null || !isVertical()) {
@@ -258,8 +260,8 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         return getWidth() - (bar.isVisible() && !TOUCH ? snapSizeX(bar.prefWidth(-1)) : 0);
     }
 
-    // VirtualFlow keeps cells only for its viewport and clips at its end. So the rows after its last one are this
-    // flow's own cells.
+    // VirtualFlow keeps cells only for the viewport and clips at the end of it. The rows after the last cell therefore
+    // use the additional cells in this class.
     private void showBelowViewport() {
         var container = getSheet().getParent();
         if (clip == null) {
@@ -314,7 +316,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     }
 
     // The first row that starts in view, as LazyColumn keeps its first visible item. A row added above it by a scroll
-    // may grow in the next layout, which must not push the rows below down.
+    // may grow in the next layout. This must not push the rows below down.
     private T findFirstFullRow() {
         var row = getFirstVisibleCell();
         while (row != null && getStart(row) < 0 && getVisibleCell(row.getIndex() + 1) != null) {
@@ -346,7 +348,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
                 }
             }
         }
-        // and no gap above the first row
+        // avoid a gap above the first row
         var first = getFirstVisibleCell();
         if (first != null && first.getIndex() == 0 && getStart(first) > 0.5) {
             super.scrollPixels(getStart(first));
@@ -364,8 +366,8 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
             return;
         }
         var cell = getVisibleCell(last);
-        // VirtualFlow adds the rows below as it scrolls, so a last row just below comes in. This also works where a
-        // jump to it would place it below again from the same estimates.
+        // VirtualFlow adds the rows below as it scrolls, so this brings in a last row that is just below. It also works
+        // where a jump to the row would place it below again from the same estimates.
         if (cell == null && scrollPixels(getViewportLength()) != 0) {
             cell = getVisibleCell(last);
         }
@@ -425,7 +427,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     }
 
     /**
-     * [px] scrolled from the top, estimated from the cells that show, as if all had their average length
+     * [px] scrolled from the top, estimated as if all cells had the average length of the visible cells
      */
     double getScrollOffset() {
         var first = getFirstVisibleCell();
@@ -483,22 +485,22 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     private Node sheet;
     // [px] see setEndInset
     private double endInset;
-    // in place of the clipped container's own, taller by the inset
+    // replaces the clip of the clipped container, taller by the inset
     private Rectangle clip;
     private final List<T> below = new ArrayList<>();
     private Runnable onCellsMoved;
     private Runnable onUserScroll;
     private Runnable onAtEnd;
-    // whether the next scroll is the user's, see scrollByUser
+    // whether the next scroll comes from the user, see scrollByUser
     private boolean byUser;
     private boolean stackFromEnd;
     // see isAtEnd
     private boolean atEnd = true;
     // whether the app scrolled to a row since the last layout, which decides whether the end shows
     private boolean jumped;
-    // the row it scrolled to, -1 for a bar's drag
+    // the row that the app scrolled to, -1 for a drag of the scroll bar
     private int jumpedTo = -1;
-    // the row to keep where it shows, -1 for none, and [px] where
+    // the row to keep in place, -1 for none, and the offset in px
     private int kept = -1;
     private double keptOffset;
     // where the last layout or scroll left the flow, see placed

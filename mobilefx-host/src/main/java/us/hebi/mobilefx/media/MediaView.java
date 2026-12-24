@@ -79,7 +79,7 @@ public class MediaView extends NativeView {
         mediaPlayer.set(value);
     }
 
-    /** The player whose video shows here, null for none. A player without a view plays only its audio */
+    /** The player of the video, or null for none. A player without a view only plays the audio. */
     public final ObjectProperty<MediaPlayer> mediaPlayerProperty() {
         return mediaPlayer;
     }
@@ -106,9 +106,11 @@ public class MediaView extends NativeView {
     }
 
     /**
-     * The platform's own controls over the video, false by default: play, seek, fullscreen and the caption and track
-     * menu, with picture in picture and AirPlay on iOS only. They need setInteractive(true) to take taps: without it
-     * Android's controls show once and never come back
+     * Whether the view shows the controls of the platform, false by default. The controls can play, seek, enter
+     * fullscreen, and select captions and tracks. On iOS they also have picture in picture and AirPlay.
+     * <p>
+     * The controls only get taps with setInteractive(true). Without it, the controls on Android show once and never
+     * come back.
      */
     public final BooleanProperty nativeControlsProperty() {
         return nativeControls;
@@ -144,14 +146,15 @@ public class MediaView extends NativeView {
     }
 
     /**
-     * The video shows over the whole screen, entered by enterFullscreen or the platform's controls and left by them or
-     * back, as the platform reports it a moment later. Never on the desktop, false again after close()
+     * Whether the video shows in fullscreen. The app, the controls of the platform, and navigating back can change
+     * this. The value changes a moment after a call, once the platform reports it. It is always false on the desktop
+     * and after close().
      */
     public final ReadOnlyBooleanProperty fullScreenProperty() {
         return fullScreen.getReadOnlyProperty();
     }
 
-    /** Closes the native view, never the player, later calls do nothing */
+    /** Closes the native view. The player stays open, and later calls do nothing. */
     @Override
     public void close() {
         FxThread.checkThread();
@@ -200,7 +203,8 @@ public class MediaView extends NativeView {
         }
     }
 
-    // the first fill's color over black for the bars if it is a plain color, else black
+    // sends the color of the bars, which is the first background fill over black, or black if the fill is not a plain
+    // color
     private void pushBarColor() {
         Background background = getBackground();
         Color color = background != null && !background.getFills().isEmpty()
@@ -229,7 +233,7 @@ public class MediaView extends NativeView {
         return shown == null ? 0 : shown.getVideoHeight();
     }
 
-    // the player bound here, whose video size this view follows
+    // the player that is currently shown, null for none. The listeners for the video size are on this player
     private MediaPlayer shown;
     // the fit and media size last sent, -1 before the first
     private int sentMode = -1, sentWidth = -1, sentHeight = -1;
@@ -288,7 +292,7 @@ public class MediaView extends NativeView {
 
     // ================== UPCALLS ==================
 
-    // On the OS's main thread, which is the FX thread on iOS: 1 entered, 0 left
+    // Called on the main thread of the OS, which is the FX thread on iOS. 1 for entered, 0 for left
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onFullscreen(IsolateThread thread, ObjectHandle handle, int fullscreen) {
@@ -296,7 +300,7 @@ public class MediaView extends NativeView {
         FxThread.runOnFx(() -> view[0].handleFullScreenChanged(fullscreen != 0));
     }
 
-    // the native close's last step
+    // the last step of the native close
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onUnregister(IsolateThread thread, ObjectHandle handle) {
@@ -315,7 +319,8 @@ public class MediaView extends NativeView {
         MobileNatives.requireLinked();
     }
 
-    // fits (0), crops (1) or stretches (2) a video of that size to the view's frame, 0 by 0 while unknown
+    // Fits (0), crops (1), or stretches (2) a video of that size to the frame of the view. The size is 0 by 0 while
+    // unknown.
     private static void setFit0(int view, int mode, int width, int height) {
         MobileNatives.requireLinked();
     }
@@ -324,7 +329,7 @@ public class MediaView extends NativeView {
         MobileNatives.requireLinked();
     }
 
-    // shows (1) or hides (0) the platform's controls over the video
+    // shows (1) or hides (0) the controls of the platform over the video
     private static void setControls0(int view, int shown) {
         MobileNatives.requireLinked();
     }

@@ -40,10 +40,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Native Camera demo: the desktop says it runs on the phone, the viewfinder has the camera's view under the grid,
- * the level and the controls, which fit a phone's width, the grid, fill, Photo | Video and the microphone toggle, the
- * level turns with gravity and turns yellow with one haptic tick when level, and leaving closes the view and stops the
- * accelerometer, nothing redraws at rest
+ * The Native Camera demo. The desktop says that it runs on the phone. The viewfinder shows the camera under the grid,
+ * the level, and the controls, and the top bar fits the width of a phone. The grid, fill, Photo | Video, and the
+ * microphone can be switched. The level turns with gravity, and it turns yellow with one haptic tick when level.
+ * Leaving closes the view and stops the accelerometer, and nothing redraws at rest.
  *
  * @author Florian Enner
  * @since 25 Nov 2026
@@ -118,7 +118,7 @@ public class CameraPageTest {
         assertFalse(page.getMic().isVisible());
     }
 
-    // close, the grid, fill, the look and the intro on the iPhone 14 Pro and the S20 in portrait
+    // close, grid, fill, look, and info on the iPhone 14 Pro and the S20 in portrait
     @Test
     public void theTopBarFitsAPhonesWidth() throws Exception {
         try {
@@ -161,7 +161,7 @@ public class CameraPageTest {
         assertTrue(isLevel(page), "level upright");
         assertEquals(1, haptics.get(), "one tick on getting level");
 
-        // tilted by 30 degrees, the horizon turned back the other way to stay with the real one
+        // tilted by 30 degrees, so the horizon turns the other way to stay with the real one
         for (int i = 0; i < 90; i++) {
             page.updateHorizon(4.9, 8.5, 0);
         }
@@ -170,7 +170,7 @@ public class CameraPageTest {
         assertFalse(isLevel(page));
         assertEquals(1, haptics.get());
 
-        // within a degree of level after the tick it stays level without another
+        // stays level within a degree after the tick, without another tick
         for (int i = 0; i < 60; i++) {
             page.updateHorizon(0, 9.81, 0);
         }
@@ -198,7 +198,7 @@ public class CameraPageTest {
         for (int i = 0; i < 60; i++) {
             page.updateHorizon(4.9, 8.5, 0);
         }
-        // settled, the same samples change neither the rotate nor the text
+        // at rest the same samples change neither the rotation nor the text
         var rotate = page.getHorizon().rotateProperty();
         var text = page.getReadout().textProperty();
         var changes = new AtomicInteger();
@@ -241,7 +241,7 @@ public class CameraPageTest {
         var demo = Samples.getAll().stream().filter(page -> page.getName().equals("Native Camera")).findFirst().orElseThrow();
         var shell = FxTestToolkit.runAndWait(() -> demo.openDemo(root.getContent()));
         FxTestToolkit.waitForEvents();
-        // in a light theme, the intro and the look menu's sheet both dark as the controls they open from
+        // the theme is light, but the intro and the sheet of the look menu are dark like the controls that open them
         for (String button : List.of(".info-button", ".look-menu")) {
             FxTestToolkit.runAndWait(() -> {
                 var page = (CameraPage) shell.getCurrentPage();

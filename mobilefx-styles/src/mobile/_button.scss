@@ -3,9 +3,10 @@
 @use "config" as cfg;
 @use "icons";
 
-// UIButton's gray style with the tint as text on iOS, Material's filled tonal button on Android, filled
-// for default, success and danger, text only for flat. No border, focus ring or hover, a touch leaves
-// :hover on the last tapped button.
+// On iOS a button looks like the gray style of UIButton, and on Android like the filled tonal button of Material. The
+// default, success, and destructive buttons are filled, and flat buttons are text only. There is no border and no focus
+// ring. There is also no hover look, because a touch leaves :hover on the last tapped button. $button-fg in
+// _controls.scss sets the label color of the ordinary buttons.
 // the colors that differ by platform, iOS's by default
 $fg: -color-primary !default;
 

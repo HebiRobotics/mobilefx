@@ -23,8 +23,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * An image that covers its region and is cut around the middle or fits inside it, without a size of its own, with the
- * corners of the background's radius, and the background until the image has a size
+ * An image covers the region and is cropped around the middle, or it fits inside. It does not give the region a size.
+ * The corners follow the radius of the background, which shows until the image has a size.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -89,7 +89,7 @@ public class ImageRegionTest {
             assertEquals(25, fill.getWidth(), 1e-9);
             assertEquals(100, fill.getHeight(), 1e-9);
 
-            // the corners are the image's own
+            // the corners round the image, not the region
             landscape.setBackground(new Background(new BackgroundFill(Color.GRAY, new CornerRadii(100), Insets.EMPTY)));
             landscape.requestLayout();
             landscape.layout();
@@ -194,7 +194,7 @@ public class ImageRegionTest {
             var region = sized(new ImageRegion(), 100, 100);
             assertFalse(region.getFillRectangle().isVisible(), "no image");
 
-            // one that failed to load, which has no size as one that is still loading
+            // an image that failed to load has no size, like one that is still loading
             region.setImage(new Image("file:/no/such/picture.png"));
             assertEquals(0, region.getImage().getWidth());
             region.layout();
@@ -224,7 +224,7 @@ public class ImageRegionTest {
         });
     }
 
-    // a picture that outlives its pages, e.g. a static placeholder, of which a shown region draws a copy
+    // A picture that outlives its pages, e.g. a static placeholder. A shown region draws a copy of it.
     @FxTest
     public void sharedImageDoesNotKeepTheRegionAlive() throws Exception {
         var shared = resource("picture-300x200.png");
@@ -293,7 +293,7 @@ public class ImageRegionTest {
                 stage.setRenderScaleX(1);
                 stage.setRenderScaleY(1);
                 root.layout();
-                // the visible 200 x 200 of the picture at the fill's pixels
+                // the visible 200 x 200 px of the picture, scaled to the pixels of the fill
                 assertEquals(50, pattern(first).getImage().getWidth(), 1e-9, "at 1x");
                 assertEquals(50, pattern(first).getImage().getHeight(), 1e-9, "at 1x");
                 stage.setRenderScaleX(2);
@@ -335,7 +335,7 @@ public class ImageRegionTest {
 
     @FxTest
     public void drawsEachSizeFromItsOwnCopy() throws Exception {
-        // a large avatar laid out before a medium one and one in a group, of the same image
+        // a large avatar that is laid out before a medium one and one in a group, all with the same image
         var picture = resource("picture-300x200.png");
         var large = new ImageRegion(picture);
         large.setPrefSize(64, 64);

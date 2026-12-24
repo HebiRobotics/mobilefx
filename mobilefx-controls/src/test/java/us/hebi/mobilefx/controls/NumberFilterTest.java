@@ -25,9 +25,9 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The editor of a Spinner of integers or doubles keeps typed and pasted text to the characters of its
- * number. A paste is the editor's replaceSelection, which is what its paste() calls with the clipboard's
- * text, so that the tests leave the system's clipboard alone.
+ * The editor of a Spinner of integers or doubles limits typed and pasted text to the characters of a number. The tests
+ * paste with replaceSelection of the editor, which is what paste() calls with the clipboard text. This leaves the
+ * system clipboard alone.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

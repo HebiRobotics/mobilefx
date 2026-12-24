@@ -19,8 +19,7 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 import java.util.List;
 
 /**
- * Material 3's floating label of a text input skin, as in {@link MaterialTextFieldSkin}, with its rest position
- * overridable.
+ * The floating label of Material 3 for the skin of a text field or a text area, see {@link MaterialTextFieldSkin}
  *
  * @author Florian Enner
  * @since 25 Nov 2026
@@ -64,13 +63,14 @@ class FloatingLabel {
         return control.getStyleClass().contains("filled") ? (control.getHeight() - labelHeight) / 2 : y + (height - labelHeight) / 2;
     }
 
-    // CSS cannot see the prompt. A field without one is as tall as its outline
+    // CSS can't see whether there is a prompt, and a field without one is only as tall as the outline
     void updateLabeled() {
         String text = label.getText();
         control.pseudoClassStateChanged(LABELED, text != null && !text.isEmpty());
     }
 
-    // the floating label's text when the prompt is a placeholder, null for the prompt, empty for no label
+    // Sets the text of the floating label if the prompt is a placeholder. Null uses the prompt, and an empty text shows
+    // no label.
     void setLabelText(String text) {
         labelText.set(text);
         control.pseudoClassStateChanged(PLACEHOLDER, text != null);
@@ -112,7 +112,7 @@ class FloatingLabel {
         label.setScaleY(scale);
         double translateX = -label.getWidth() * (1 - scale) / 2;
         if (!Double.isNaN(floatX.get())) {
-            // the label's text at floatX, with the label's padding before the text as in the field
+            // the text starts at floatX, after the padding of the label, as in the field
             translateX += (floatX.get() - label.snappedLeftInset() - control.getLayoutX() - label.getLayoutX()) * progress;
         }
         label.setTranslateX(translateX);
@@ -122,9 +122,10 @@ class FloatingLabel {
     private final TextInputControl control;
     private final List<Node> children;
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme;
-    // from the field's top to its outline, where the floated label's middle sits
+    // from the top of the field to the outline, where the middle of the floating label sits
     private final StyleableDoubleProperty overhang;
-    // where the floated label's text starts in the field's parent, NaN at the field's text
+    // where the text of the floating label starts in the parent of the field, or NaN for the start of the text in the
+    // field
     private final StyleableDoubleProperty floatX;
     final Label label = new Label();
     private final StringProperty labelText = new SimpleStringProperty();
@@ -133,7 +134,7 @@ class FloatingLabel {
 
     // bodySmall over bodyLarge
     private static final double FLOATING_SCALE = 12.0 / 16;
-    // measured on the S20 and the Android 16 phone, emphasized in about 403 ms both ways
+    // measured on Android 13 and 16, emphasized in about 403 ms both ways
     private static final Duration MOVE = Duration.millis(400);
     private static final double PRECISION = 0.001;
     private static final PseudoClass LABELED = PseudoClass.getPseudoClass("labeled");

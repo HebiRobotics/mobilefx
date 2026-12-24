@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The projection round trips coordinates at any zoom, honors padding, bearing and the antimeridian, and the corner
- * homography reproduces the untilted projection and a hand-built perspective
+ * The projection converts coordinates back and forth at any zoom, and honors the padding, the bearing, and the
+ * antimeridian. The homography of the corners matches the untilted projection and a hand-built perspective.
  *
  * @author Florian Enner
  * @since 23 Nov 2026

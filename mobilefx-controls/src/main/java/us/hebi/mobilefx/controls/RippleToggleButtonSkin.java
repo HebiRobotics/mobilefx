@@ -6,8 +6,8 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * ToggleButton's own skin with Android's touch ripple ({@link Ripple}), as {@link RippleButtonSkin}
- * gives it to Button. Public for the stylesheet, not API.
+ * The stock skin of ToggleButton with the touch ripple of Android ({@link Ripple}), the same as
+ * {@link RippleButtonSkin} for a Button. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

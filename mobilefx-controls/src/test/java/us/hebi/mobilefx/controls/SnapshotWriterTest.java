@@ -46,7 +46,10 @@ import java.util.zip.ZipInputStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Snapshots land in the directory set at the time, named with the scale as JavaFX names scaled images, as opaque RGB, a scene's root cut to the scene, a wide node cut to its scene's width, a large node in bands with the bytes of a whole one, in a tree or a reproducible zip
+ * Snapshots go to the directory that is set when they are written, as opaque RGB and with the scale in the name like
+ * for scaled images in JavaFX. The root of a scene is cut to the scene, and a wide node to the width of its scene. A
+ * large node is written in bands with the same bytes as a whole one. The output is a directory tree or a reproducible
+ * zip.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -145,7 +148,7 @@ public class SnapshotWriterTest {
                 });
                 view.setPrefSize(10, 10);
                 view.relocate(10, 5);
-                // the desktop's hole is transparent, red shows where it would cut
+                // the hole is transparent on the desktop, so a red fill shows where it would cut
                 hole[0] = (Rectangle) view.getChildrenUnmodifiable().getFirst();
                 hole[0].setFill(Color.RED);
                 hole[0].setWidth(10);
@@ -158,7 +161,8 @@ public class SnapshotWriterTest {
             });
         }
         var pixels = new Image(ROOT.resolve("native-view/page.png").toUri().toString()).getPixelReader();
-        // no hole where it was, the view's or the page's background, whichever an earlier test's theme gave them
+        // The hole is not in the snapshot. The color is the background of the view or the page, depending on the theme
+        // of an earlier test.
         var where = pixels.getColor(15, 10);
         assertNotEquals(Color.RED, where);
         assertEquals(1, where.getOpacity());

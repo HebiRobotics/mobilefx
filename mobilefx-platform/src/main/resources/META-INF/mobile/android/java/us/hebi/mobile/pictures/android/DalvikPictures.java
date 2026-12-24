@@ -32,25 +32,27 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * The Android API calls of MobilePictures, called by the image through JNI (mobile_pictures.c):
- * the camera app for one picture. Since Android 7 a camera app cannot write to a file URI, so
- * this is also the provider that gives it a content URI for the file of its picture (the support
- * library's FileProvider is not in the app). Not exported, so the camera gets a write grant for
- * that URI, and no other file is served. Declared by the module's android-manifest.xml.
+ * The Android API calls of MobilePictures, called by the image through JNI (mobile_pictures.c). They open the camera
+ * app for one picture.
+ * <p>
+ * Since Android 7 a camera app cannot write to a file URI, so this class is also the content provider that gives the
+ * camera app a content URI for the file of the picture. The app does not include the FileProvider of the support
+ * library. The provider is not exported, so the camera app gets a write grant for that URI, and no other file is
+ * served. It is declared in pictures.xml.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
  */
 public final class DalvikPictures extends ContentProvider {
 
-    // An activity may be missing all the same: seeing it needs a <queries> entry since Android 11, which is the app's
+    // There may still be no camera app. Since Android 11 finding one needs a <queries> entry, which is left to the app
     static boolean isAvailable(Context context) {
         return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);
     }
 
     /**
-     * The camera app writes into the file through this provider. A picture for a directory
-     * outside the app's data directory is taken in the cache and moved
+     * The camera app writes into the file through this provider. If the target is outside of the data
+     * directory of the app, the picture is taken in the cache and then moved.
      *
      * @return false when no camera is shown. In that case nativePicture is not called
      */
@@ -142,7 +144,7 @@ public final class DalvikPictures extends ContentProvider {
         return declared != null && Arrays.asList(declared).contains(Manifest.permission.CAMERA);
     }
 
-    // Never over a file that appeared meanwhile
+    // Does not overwrite a file that appeared in the meantime
     private static boolean move(File captured, File target) {
         try {
             if (!target.createNewFile()) {
@@ -191,7 +193,7 @@ public final class DalvikPictures extends ContentProvider {
         return true;
     }
 
-    // In whatever mode the camera asks for, since the file is its own
+    // Allows any mode that the camera asks for, since the file only exists for this picture
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         return ParcelFileDescriptor.open(toFile(uri), ParcelFileDescriptor.parseMode(mode));
@@ -249,7 +251,7 @@ public final class DalvikPictures extends ContentProvider {
 
     private static final String TAG = "mobile-pictures";
 
-    // the provider's authority in android-manifest.xml is the application id plus this
+    // the authority of the provider in pictures.xml is the application id plus this
     private static final String AUTHORITY_SUFFIX = ".mobile.pictures";
 
     // cameras that are up, one at most

@@ -8,12 +8,13 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 
 /**
- * Keeps a second stage, such as a stock Dialog's, at its own bounds and the app's stage at the screen's.
- * When the surface is redrawn after a resume or a rotation, monocle makes the focused window full
- * screen (MonocleWindowManager.repaintFromNative). While a dialog is open, that is the dialog's window.
- * A view that closes in full screen then takes the focused window out of full screen instead of its own
- * (MonocleView._exitFullscreen). By then the focused window is the app's, which went back to its bounds
- * before the first redraw.
+ * Keeps the bounds of a second stage, such as a stock Dialog, and keeps the stage of the app at the size of the screen.
+ * <p>
+ * When the surface is redrawn after a resume or a rotation, monocle makes the focused window full screen
+ * (MonocleWindowManager.repaintFromNative). While a dialog is open, this is the window of the dialog. When a
+ * full-screen view closes, it takes the focused window out of full screen instead of the window that it belongs to
+ * (MonocleView._exitFullscreen). At that point the window of the app has the focus, so it goes back to the bounds that
+ * it had before the first redraw.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -28,8 +29,8 @@ final class AndroidStageBounds {
         });
     }
 
-    // Window.getWindows() adds a window each time it shows. JavaFX does not tell which stage is the primary, so
-    // the first one that shows is taken for it
+    // Window.getWindows() adds a window each time it shows. JavaFX does not tell which stage is the primary, so the
+    // first one that shows is used
     private static void addListeners(Window window) {
         if (!(window instanceof Stage stage)) {
             return;
@@ -39,7 +40,8 @@ final class AndroidStageBounds {
         } else if (stage != app && stage.getProperties().putIfAbsent(AndroidStageBounds.class, true) == null) {
             stage.fullScreenProperty().addListener((property, old, fullScreen) -> {
                 if (fullScreen) {
-                    // monocle gives the window the screen's bounds after it told the view, so not from here
+                    // monocle notifies the view before it gives the window the bounds of the screen, so this has to
+                    // wait
                     Platform.runLater(() -> restore(stage));
                 }
             });
@@ -48,7 +50,7 @@ final class AndroidStageBounds {
 
     private static void restore(Stage stage) {
         stage.setFullScreen(false);
-        // the redraw after a rotation resized the stage that had the focus, not the app's
+        // the redraw after a rotation resized the stage that had the focus instead of the stage of the app
         Rectangle2D screen = Screen.getPrimary().getBounds();
         if (app.isShowing() && !screen.equals(new Rectangle2D(app.getX(), app.getY(), app.getWidth(), app.getHeight()))) {
             app.setX(screen.getMinX());

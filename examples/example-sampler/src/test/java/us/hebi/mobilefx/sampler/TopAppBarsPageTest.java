@@ -25,9 +25,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Top app bars page opened from the catalog: the bars' buttons named in the row below each, the selection's count,
- * the pushed pages under a transparent bar and under the system bars, and the menu and the sheet of its dark area. The
- * pushed pages with a contextual bar and a subtitle from the Bars, rows and fields test page.
+ * The Top app bars page opened from the catalog. A button of a bar shows the name of its action in the row below, and
+ * the title of the selection bar counts the selected rows. The pushed pages, the menu, and the sheet of the dark area
+ * open without errors. The pages with a contextual bar and a subtitle are pushed from the Bars, rows, and fields test
+ * page.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -82,7 +83,7 @@ public class TopAppBarsPageTest {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(platform));
                 var checks = CatalogPageTest.startSampler(393, 852);
-                CatalogPageTest.openCheck(checks, "Bars, rows and fields");
+                CatalogPageTest.openCheck(checks, "Bars, rows, and fields");
                 var shell = (Shell) checks.getContent();
                 Node content = FxTestToolkit.runAndWait(() -> shell.getCurrentPage().getContent());
 
@@ -181,7 +182,7 @@ public class TopAppBarsPageTest {
                 .map(BottomSheet.class::cast).findFirst().orElseThrow();
     }
 
-    // the modal sheet that holds it takes the class
+    // the dark-scheme class is on the modal wrapper that holds the sheet
     private static boolean inDarkScheme(Node overlay) {
         for (Node node = overlay; node != null; node = node.getParent()) {
             if (node.getStyleClass().contains("dark-scheme")) {

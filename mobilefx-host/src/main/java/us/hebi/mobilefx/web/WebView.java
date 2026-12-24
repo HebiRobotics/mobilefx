@@ -36,17 +36,24 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * A web page in the scene, WKWebView on iOS and android.webkit.WebView on Android, with the style classes native-view
- * and web-view. The page fills the whole node, and padding does not inset it. Create and use it on the FX thread only.
- * Other threads get an IllegalStateException. The view is its own engine, as on both platforms. Loading, progress, and
- * the page handlers follow the load, and canGoBack, canGoForward, goBack, and goForward the history. close() frees the
- * native view. An unclosed WebView stays alive with its web content process, timers, and audio running. Only pageFill
- * is CSS styleable. The page's prefers-color-scheme follows the app's light or dark appearance on both platforms. On
- * the desktop it shows NativeView's placeholder and loads nothing. Its loads fire LOAD_FAILED on onError, and its
- * scripts complete exceptionally with UnsupportedOperationException. On Android a page comes back after its activity
- * is recreated, without its form and script state.
+ * Shows a web page in the scene, using WKWebView on iOS and android.webkit.WebView on Android. The page fills the whole
+ * node and ignores the padding. The style classes are native-view and web-view. Of the properties in this class, only
+ * pageFill can be set in CSS.
  * <p>
- * Back goes into the page's history when the owning Page overrides onBack():
+ * A WebView has to be created and used on the FX thread. Other threads get an IllegalStateException. There is no
+ * separate engine object as in JavaFX, so the view also has the methods and properties for loading, the history, and
+ * the page handlers.
+ * <p>
+ * close() frees the native view. A WebView that is not closed stays alive together with the web content process,
+ * timers, and audio.
+ * <p>
+ * The light or dark mode of the page (prefers-color-scheme) follows the appearance of the app. On Android a page comes
+ * back after the activity was recreated, but without the form and script state.
+ * <p>
+ * On the desktop the view only shows the placeholder of NativeView. Every load reports LOAD_FAILED to onError, and
+ * scripts complete exceptionally with an UnsupportedOperationException.
+ * <p>
+ * A Page can override onBack() to let the back action go through the history of the web page:
  * <pre>{@code
  * if (webView.canGoBack()) {
  *     webView.goBack();
@@ -54,9 +61,12 @@ import java.util.concurrent.CompletableFuture;
  * }
  * return false;
  * }</pre>
- * Cleartext http is up to the app. On Android it needs android:usesCleartextTraffic="true" or a network security
- * config on the application. On iOS it needs NSAppTransportSecurity with NSAllowsArbitraryLoadsInWebContent or
- * NSAllowsLocalNetworking, plus the local network usage description for devices on the LAN.
+ * Unencrypted http needs a setting in the app:
+ * <ul>
+ * <li>Android: android:usesCleartextTraffic="true" or a network security config on the application</li>
+ * <li>iOS: NSAppTransportSecurity with NSAllowsArbitraryLoadsInWebContent or NSAllowsLocalNetworking. Devices on the
+ * local network also need the local network usage description.</li>
+ * </ul>
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -80,87 +90,108 @@ public class WebView extends NativeView {
         setNativeAccessibility(true);
     }
 
-    /** Loads the page at the url, null or empty for an empty page */
+    /** Loads the page at the url. Null or empty loads an empty page. */
     public final void load(String url) {
         load(url, null);
     }
 
-    /** Loads the page at the url with the headers on its own request only, null or empty for none */
+    /** Loads the page at the url. The headers are only sent with the request for this url, null or empty for none. */
     public final void load(String url, Map<String, String> headers) {
         engine.load(url, headers);
     }
 
-    /** Posts the body to the url as a form, application/x-www-form-urlencoded, null for an empty one */
+    /** Posts the body to the url as a form (application/x-www-form-urlencoded). A null body is sent as an empty one. */
     public final void post(String url, byte[] body) {
         engine.post(url, body);
     }
 
-    /** Loads the html as the page, which needs a viewport meta tag or renders at desktop width */
+    /** Loads the html as a page. Without a viewport meta tag the page renders at desktop width. */
     public final void loadContent(String content) {
         loadContent(content, "text/html", null);
     }
 
     /**
-     * Loads the content as a page of the type. On iOS, as WKWebView's loadHTMLString, the page keeps no history of its
-     * own (pushState adds no entry) and reload() does not bring it back
+     * Loads the content as a page of the given type. On iOS such a page has no history (pushState adds no entry), and
+     * reload() does not bring the page back. This is how loadHTMLString works in WKWebView.
      *
-     * @param contentType the content's MIME type, null for text/html
-     * @param baseUrl what relative links of the content resolve against, null for none
+     * @param contentType the MIME type of the content, null for text/html
+     * @param baseUrl the url that relative links in the content are resolved against, null for none
      */
     public final void loadContent(String content, String contentType, String baseUrl) {
         engine.loadContent(content, contentType, baseUrl);
     }
 
     /**
-     * Loads the current page again, or repeats the last load if it failed before showing a page. Does nothing
-     * without either. On iOS a page from loadContent goes blank or becomes its base URL from the network, so load the
-     * content again instead
+     * Loads the current page again. If the last load failed before it showed a page, that load is repeated. Does
+     * nothing if there is neither a page nor a load.
+     * <p>
+     * On iOS a page from loadContent goes blank or turns into the page at the base URL from the network, so load the
+     * content again instead.
      */
     public final void reload() {
         engine.reload();
     }
 
-    /** Stops the current page's load, which then fires nothing more */
+    /** Stops loading the current page. The stopped load does not fire any more events. */
     public final void stopLoading() {
         engine.stopLoading();
     }
 
     /**
-     * Runs the script in the page's global scope, asynchronously as the platforms' web views do. Completes on the FX
-     * thread with its result: null, Boolean, Integer when whole and in int range else Double, String, List, or Map in
-     * key order. A script exception completes exceptionally with its message, and a new load or close cancels the
-     * pending calls. The values are what JSON.stringify gives, so undefined and functions are null, DOM nodes are empty
-     * maps, and dates are strings.
-     * On the desktop it completes exceptionally at once with UnsupportedOperationException. The future's get and join
-     * throw IllegalStateException on the FX thread before completion, since they would wait forever. The scroll
-     * position comes from onScrollChanged, and window.scrollTo(0, y) sets it.
+     * Runs the script in the global scope of the page. The script runs asynchronously, and the returned future
+     * completes on the FX thread.
+     * <p>
+     * The result is converted in the same way as by JSON.stringify:
+     * <ul>
+     * <li>null, undefined, and functions are null</li>
+     * <li>numbers are an Integer if they are whole and in the int range, otherwise a Double</li>
+     * <li>booleans are a Boolean, and strings and dates are a String</li>
+     * <li>arrays are a List, and objects are a Map in the order of the keys. DOM nodes are empty maps.</li>
+     * </ul>
+     * If the script throws, the future completes exceptionally with the message. A new load or closing the view cancels
+     * the pending calls. On the desktop the future completes exceptionally right away with an
+     * UnsupportedOperationException.
+     * <p>
+     * Calling get or join on the FX thread before the future has completed throws an IllegalStateException, because the
+     * call would wait forever.
+     * <p>
+     * window.scrollTo(0, y) scrolls the page, and onScrollChanged reports the scroll position.
      */
     public final CompletableFuture<Object> executeScript(String script) {
         return engine.executeScript(script);
     }
 
     /**
-     * Offers the function to pages, which call it with await app.name(arg). The page's window.app is defined at
-     * document start, in the main frame only, and only while at least one function is registered. So changes take
-     * effect for pages loaded afterwards. Every page loaded in the main frame can call the functions, so an app that
-     * shows foreign pages checks getUrl() in the function. The function takes exactly one argument. A call without one
-     * passes null, and a call with more rejects with a TypeError. Values map as in executeScript, in both directions.
-     * The function runs on the FX thread, and a returned CompletionStage answers once it completes. A thrown exception
-     * or an exceptional stage rejects with an Error of its message. So does a return value other than null, Boolean,
-     * Number, String, List, or Map, which is also logged.
+     * Makes a function available to the JavaScript of the pages, which call it with await app.name(arg).
+     * <p>
+     * The object window.app is defined at the start of a document if at least one function is registered, and only in
+     * the main frame. Changes therefore only affect pages that are loaded afterwards. Every page in the main frame can
+     * call the functions, so apps that show foreign pages should check getUrl() in the function.
+     * <p>
+     * The function takes exactly one argument. A call without an argument passes null, and a call with more than one
+     * rejects with a TypeError. The argument and the return value are converted as in executeScript.
+     * <p>
+     * The function runs on the FX thread. If it returns a CompletionStage, the page gets the answer once the stage
+     * completes. If the function throws or the stage fails, the call rejects with an Error that has the message of the
+     * exception. The call also rejects if the return value is not null, Boolean, Number, String, List, or Map. This
+     * case is logged as well.
      *
-     * @param name a JavaScript identifier, IllegalArgumentException otherwise. An existing name is replaced
+     * @param name a JavaScript identifier, otherwise an IllegalArgumentException is thrown. A function that already has
+     * this name is replaced.
      */
     public final void addFunction(String name, Callback<Object, Object> function) {
         engine.addFunction(name, function);
     }
 
-    /** Removes the function from pages loaded afterwards. Does nothing for an unknown name */
+    /** Removes the function for pages that are loaded afterwards. Does nothing for an unknown name. */
     public final void removeFunction(String name) {
         engine.removeFunction(name);
     }
 
-    /** Whether a page is loading, from the call that requests it until it finishes, fails, or stops, also for links */
+    /**
+     * Whether a page is loading. This starts with the call that requests the page or with a link in the page, and ends
+     * once the load finishes, fails, or is stopped.
+     */
     public final ReadOnlyBooleanProperty loadingProperty() {
         return loading.getReadOnlyProperty();
     }
@@ -169,7 +200,7 @@ public class WebView extends NativeView {
         return loading.get();
     }
 
-    /** How far the current page's load is, 0 to 1 */
+    /** The progress of the current load from 0 to 1 */
     public final ReadOnlyDoubleProperty progressProperty() {
         return progress.getReadOnlyProperty();
     }
@@ -191,7 +222,7 @@ public class WebView extends NativeView {
         onPageStarted.set(value);
     }
 
-    /** Called with the url when a page has loaded, not for a failed or stopped load */
+    /** Called with the url once a page has loaded. It is not called for a load that failed or was stopped. */
     public final ObjectProperty<EventHandler<WebPageEvent>> onPageFinishedProperty() {
         return onPageFinished;
     }
@@ -222,12 +253,12 @@ public class WebView extends NativeView {
         return canGoForward.get();
     }
 
-    /** Goes to the previous page. Does nothing when there is none */
+    /** Goes to the previous page. Does nothing when there is none. */
     public final void goBack() {
         engine.goBack();
     }
 
-    /** Goes to the next page. Does nothing when there is none */
+    /** Goes to the next page. Does nothing when there is none. */
     public final void goForward() {
         engine.goForward();
     }
@@ -241,7 +272,7 @@ public class WebView extends NativeView {
         return url.get();
     }
 
-    /** The current page's title, null for none */
+    /** The title of the current page, null for none */
     public final ReadOnlyStringProperty titleProperty() {
         return title.getReadOnlyProperty();
     }
@@ -264,9 +295,11 @@ public class WebView extends NativeView {
     }
 
     /**
-     * Whether media plays without a tap, false by default. On iOS a change recreates the native web view. The new
-     * view loads the current page again (the app's own last load as it was made, or a page reached from it by its url)
-     * and starts its history over, so set autoplay before the first load
+     * Whether media can play without a tap. The default is false.
+     * <p>
+     * On iOS a change recreates the native web view, so set this before the first load. The new view starts with an
+     * empty history and loads the current page again. If the app loaded this page itself, the same call is repeated,
+     * e.g. with the headers. If the user followed links to the page, only the url is loaded.
      */
     public final BooleanProperty autoplayProperty() {
         return autoplay;
@@ -281,13 +314,18 @@ public class WebView extends NativeView {
     }
 
     /**
-     * The classpath folder served at getAssetOrigin(), such as /us/hebi/app/web, null by default for none. Its files
-     * must be in the image, as with @Reachable(resources = ...). They are sent with the MIME type of their extension,
-     * and text as UTF-8. Paths that are missing or leave the folder get a 404. So does a folder's path, which gets no
-     * index.html of its own. Files are sent whole without Range requests, so audio and video belong in a MediaPlayer
-     * or at a file or network url. The classpath root throws IllegalArgumentException. On iOS a change recreates the
-     * native web view, which loads the current page again and starts its history over, so set the folder before the
-     * first load
+     * The classpath folder that is served at getAssetOrigin(), such as /us/hebi/app/web. The default is null for no
+     * folder. The classpath root throws an IllegalArgumentException.
+     * <p>
+     * The files have to be part of the native image, for example with @Reachable(resources = ...). The MIME type
+     * depends on the file extension, and text is sent as UTF-8. Missing files and paths outside of the folder return a
+     * 404. The path of a folder also returns a 404, because it does not fall back to index.html.
+     * <p>
+     * Files are always sent completely, without support for Range requests. Audio and video should therefore be played
+     * with a MediaPlayer or loaded from a file or network url.
+     * <p>
+     * On iOS a change recreates the native web view, so set the folder before the first load. The new view starts with
+     * an empty history and loads the current page again.
      */
     public final StringProperty assetFolderProperty() {
         return assetFolder;
@@ -302,16 +340,19 @@ public class WebView extends NativeView {
     }
 
     /**
-     * The origin of the assets' files, so a page loads as getAssetOrigin() + "/index.html":
-     * https://appassets.androidplatform.net on Android and app://localhost on iOS, where WKWebView cannot serve https
-     * itself. Null on the desktop, which loads nothing
+     * The origin of the files in the assets folder, so a page loads as getAssetOrigin() + "/index.html". Null on the
+     * desktop, which loads nothing.
+     * <ul>
+     * <li>Android: https://appassets.androidplatform.net</li>
+     * <li>iOS: app://localhost, because WKWebView does not let apps serve https</li>
+     * </ul>
      */
     public final String getAssetOrigin() {
         return MobilePlatform.isAndroid() ? "https://appassets.androidplatform.net"
                 : MobilePlatform.isIos() ? "app://localhost" : null;
     }
 
-    /** The user agent the pages are loaded with, null by default for the platform's own */
+    /** The user agent that pages are loaded with. The default is null for the user agent of the platform. */
     public final StringProperty userAgentProperty() {
         return userAgent;
     }
@@ -325,8 +366,9 @@ public class WebView extends NativeView {
     }
 
     /**
-     * Answers the page's alert, confirm, and prompt, which wait for the event's answer, now or later. A handler that
-     * throws cancels. Without a handler an alert titled with the page's host shows
+     * Called when the page opens an alert, confirm, or prompt. The page waits until the app answers the event, which
+     * can also happen later. If the handler throws, the dialog is canceled. Without a handler, the view shows a native
+     * alert with the host of the page in the title.
      */
     public final ObjectProperty<EventHandler<WebDialogEvent>> onDialogProperty() {
         return onDialog;
@@ -341,11 +383,13 @@ public class WebView extends NativeView {
     }
 
     /**
-     * Allows or denies the page's main-frame navigations. FALSE denies, TRUE or null allows, and a handler that throws
-     * denies. It is asked for links, script navigations, GET form submits, and every redirect hop. It is not asked for
-     * the view's own loads, reloads, and history moves, nor for anything but GET. On Android an allowed navigation is
-     * loaded again as a plain load of its url. A typical handler returns false for mailto:, tel:, and foreign hosts
-     * and opens them elsewhere
+     * Allows or denies navigations of the page in the main frame. FALSE denies, and TRUE or null allows. A handler that
+     * throws denies. A typical handler returns false for mailto:, tel:, and foreign hosts, and opens them elsewhere.
+     * <p>
+     * The handler is called for links, script navigations, forms that are submitted with GET, and every redirect. It is
+     * not called for the loads of the app, reloads, and moves in the history, or for any request other than GET.
+     * <p>
+     * On Android an allowed navigation is started again as a plain load of the url.
      */
     public final ObjectProperty<Callback<WebNavigationRequest, Boolean>> navigationHandlerProperty() {
         return navigationHandler;
@@ -362,15 +406,15 @@ public class WebView extends NativeView {
     /**
      * Called for three types of errors:
      * <ul>
-     * <li>LOAD_FAILED, a main-frame load that failed, but not one that was stopped or replaced by another. This
-     * includes a certificate failure with Reason CERTIFICATE, whose load is cancelled without a way to proceed.</li>
-     * <li>HTTP_ERROR, a main-frame document with a status of 400 or more. Its load still succeeds with the server's
-     * page.</li>
-     * <li>PROCESS_TERMINATED, the web content process gone with the page, which ends a running load. The page stays
-     * gone until reload() or load(). A page from loadContent has to be loaded again, and on Android the history starts
-     * over.</li>
+     * <li>LOAD_FAILED: a load in the main frame failed. This includes invalid certificates (Reason CERTIFICATE), which
+     * can't be accepted. A load that was stopped or replaced by another one is not reported.</li>
+     * <li>HTTP_ERROR: the document in the main frame has a status of 400 or more. The load still succeeds with the page
+     * that the server sent.</li>
+     * <li>PROCESS_TERMINATED: the web content process is gone together with the page, which also ends a running load.
+     * The page stays gone until reload() or load(). A page from loadContent has to be loaded again, and on Android the
+     * history starts over.</li>
      * </ul>
-     * On the desktop every load fails at once with LOAD_FAILED
+     * On the desktop every load fails right away with LOAD_FAILED.
      */
     public final ObjectProperty<EventHandler<WebErrorEvent>> onErrorProperty() {
         return onError;
@@ -385,10 +429,13 @@ public class WebView extends NativeView {
     }
 
     /**
-     * Called when a navigation turns out to be a file, from android.webkit.DownloadListener and a WKNavigationResponse
-     * that WebKit cannot show. Nothing is downloaded and the page stays. The app handles it with MobilePlatform.openUrl
-     * or its own HTTP client. blob: and data: urls arrive too, and they are of no use outside the page. PDFs show
-     * inline on iOS and are downloads on Android
+     * Called when a navigation leads to a file instead of a page. The current page stays, and nothing is downloaded.
+     * The app can pass the url to MobilePlatform.openUrl or download the file with an HTTP client. The url can also
+     * start with blob: or data:, which is of no use outside of the page.
+     * <p>
+     * PDF files are shown in the page on iOS, but they are downloads on Android.
+     * <p>
+     * Similar to android.webkit.DownloadListener and to a WKNavigationResponse that WebKit cannot show.
      */
     public final ObjectProperty<EventHandler<WebDownloadEvent>> onDownloadProperty() {
         return onDownload;
@@ -403,9 +450,9 @@ public class WebView extends NativeView {
     }
 
     /**
-     * Called when the page wants the camera, microphone, or location. Answer with grant() or deny() on the event,
-     * now or later. A handler that throws denies. Without a handler each platform does what its web view does by
-     * default: Android denies, and iOS asks the user itself
+     * Called when the page asks for the camera, the microphone, or the location (Android only). Answer with grant() or
+     * deny() on the event, now or later. If the handler throws, the request is denied. Without a handler, Android
+     * denies the request, and iOS asks the user.
      */
     public final ObjectProperty<EventHandler<WebPermissionEvent>> onPermissionRequestProperty() {
         return onPermissionRequest;
@@ -420,10 +467,14 @@ public class WebView extends NativeView {
     }
 
     /**
-     * Called when a server wants a user and password (HTTP basic or digest). Answer with proceed() or cancel() on the
-     * event, now or later. A handler that throws cancels. Without a handler the login is cancelled, which shows the
-     * server's page for it. After a rejected login the platform asks again, so an app that answers from stored
-     * credentials should cancel on a repeat
+     * Called when a server asks for a user and password (HTTP basic or digest). Answer with proceed() or cancel() on
+     * the event, now or later. If the handler throws, the login is canceled.
+     * <p>
+     * Without a handler the login is canceled as well, which shows the page that the server sends without a login. iOS
+     * first tries a login that it remembers.
+     * <p>
+     * The platform asks again after a rejected login, so apps that answer with stored credentials should cancel the
+     * second request.
      */
     public final ObjectProperty<EventHandler<WebAuthEvent>> onHttpAuthRequestProperty() {
         return onHttpAuthRequest;
@@ -438,9 +489,11 @@ public class WebView extends NativeView {
     }
 
     /**
-     * Called for the page's console.log, debug, info, warn, and error, with the types of WebConsoleEvent, and for
-     * uncaught errors as ERROR. Only the message is passed, since iOS has no source or line. Android reports
-     * console.info as LOG. iOS has no API for it, so a script wraps the main frame's console
+     * Called when the page logs with console.log, debug, info, warn, or error, which are the types of WebConsoleEvent.
+     * Uncaught errors are reported as ERROR. The event only has the message, because iOS has no source or line.
+     * <p>
+     * Android reports console.info as LOG. iOS has no API for the console, so a script wraps the console of the main
+     * frame.
      */
     public final ObjectProperty<EventHandler<WebConsoleEvent>> onConsoleMessageProperty() {
         return onConsoleMessage;
@@ -455,8 +508,8 @@ public class WebView extends NativeView {
     }
 
     /**
-     * Called when the page scrolls, with its offset in CSS pixels as window.scrollX and scrollY, about once per frame
-     * while it moves
+     * Called about once per frame while the page scrolls. The offset is in CSS pixels, the same as window.scrollX and
+     * window.scrollY in the page.
      */
     public final ObjectProperty<EventHandler<WebScrollEvent>> onScrollChangedProperty() {
         return onScrollChanged;
@@ -471,8 +524,8 @@ public class WebView extends NativeView {
     }
 
     /**
-     * Lets Safari's Web Inspector and chrome://inspect attach to the pages of every WebView, off by default and meant
-     * for debug builds. Android's switch is for the whole process, iOS's needs 16.4
+     * Lets Safari's Web Inspector and chrome://inspect attach to the pages of every WebView. This is off by default and
+     * meant for debug builds. On Android the setting applies to the whole process, and iOS needs version 16.4 or later.
      */
     public static void setInspectable(boolean value) {
         FxThread.checkThread();
@@ -493,8 +546,8 @@ public class WebView extends NativeView {
     }
 
     /**
-     * The text scale, exact as setTextZoom on Android, and as a text-size-adjust style on iOS. NaN and values of zero
-     * or less are ignored
+     * The scale of the text. The default is 1, and NaN and values of zero or less are ignored. Android applies the
+     * exact scale with setTextZoom, and iOS sets the text-size-adjust style of the page.
      */
     public final DoubleProperty fontScaleProperty() {
         return fontScale;
@@ -509,9 +562,11 @@ public class WebView extends NativeView {
     }
 
     /**
-     * The color behind the page, which a page's own background covers. Transparent shows what is behind the native
-     * view, and null is white. -mobile-page-fill in a stylesheet. The theme sets it to the page background (UIKit's
-     * systemBackground, Material's surface) in light and dark
+     * The color behind the page, which is covered if the page has a background. Transparent shows what is behind the
+     * native view, and null is white.
+     * <p>
+     * The name in a stylesheet is -mobile-page-fill. The theme sets it to the page background in light and dark mode,
+     * which is systemBackground in UIKit and surface in Material.
      */
     public final ObjectProperty<Color> pageFillProperty() {
         return pageFill;
@@ -526,7 +581,7 @@ public class WebView extends NativeView {
         return CSS_META_DATA;
     }
 
-    /** Closes and removes the native view, and cancels the load. Later calls and events do nothing */
+    /** Closes and removes the native view, and cancels the load. Later calls and events do nothing. */
     @Override
     public void close() {
         FxThread.checkThread();
@@ -542,7 +597,7 @@ public class WebView extends NativeView {
         return engine;
     }
 
-    // a page's size for layouts that go by the pref size
+    // the size of a page for layouts that use the pref size
     @Override
     protected double computePrefWidth(double height) {
         return 800;

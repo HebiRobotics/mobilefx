@@ -22,9 +22,9 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Material 3's exitAlways bottom app bar: the whole bar, its FAB and the safe area's padding along, goes down 1:1 with
- * the page's scroll down and comes back 1:1 on any scroll up, and settles whole after the gesture. The page runs on
- * under it into the room it leaves, and the pinned default and iOS stay as they were.
+ * The exitAlways bottom app bar of Material 3. The whole bar, including the FAB and the padding of the safe area, moves
+ * down 1:1 as the page scrolls down, and comes back 1:1 on any scroll up. After the gesture it is either fully shown or
+ * hidden. The page extends into the room that the bar leaves. Bars with the pinned default and on iOS do not move.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -52,7 +52,8 @@ public class BottomAppBarExitAlwaysTest {
             assertEquals(HEIGHT - height - 16, Nodes.getSceneBounds(page.fab).getMaxY(), "the FAB above the bar");
             double viewportTop = Nodes.getSceneBounds(page.scroll.lookup(".viewport")).getMinY();
 
-            // [px] scrolled to, the bar's offset after it: down hides, up shows at once, wherever the page is
+            // [px] the scroll position and the bar offset after it. Scrolling down hides the bar, and scrolling up
+            // shows it immediately at any position of the page.
             double h = height;
             double[][] steps = {{30, -30}, {400, -h}, {380, 20 - h}, {370, 30 - h}, {500, -h}, {450, 50 - h},
                     {300, 0}, {340, -40}, {10, 0}, {0, 0}};
@@ -107,8 +108,8 @@ public class BottomAppBarExitAlwaysTest {
         });
     }
 
-    // a release with the bar part way snaps the bar alone to its nearer end on the scheme's fast spatial spring, the
-    // standard one's with the Views scheme, and jumps there without motion
+    // A bar that is released part way moves alone to the nearer end, on the fast spatial spring of the scheme. The
+    // Views scheme uses the spring of the standard scheme. Without motion the bar jumps to the end.
     @FxTest
     public void snapsToTheNearerEndAtRest() {
         FxTestToolkit.runAndWait(() -> {
@@ -143,8 +144,8 @@ public class BottomAppBarExitAlwaysTest {
         });
     }
 
-    // the bar alone: as far as the spline takes the speed, then to the nearer end, or at once without motion, and a
-    // scroll of the content takes it over again
+    // The bar moves alone. A fling carries it as far as the spline goes for the speed, and then it snaps to the nearer
+    // end. Without motion it jumps there at once. A scroll of the content takes the bar over again.
     @FxTest
     public void barMovesAloneAfterAFling() {
         FxTestToolkit.runAndWait(() -> {
@@ -189,8 +190,8 @@ public class BottomAppBarExitAlwaysTest {
         });
     }
 
-    // a fling that the page's end stops with the bar part way, here after the bar came back whole near the end, hands
-    // the speed it had left to the bar, which goes on alone and stops hidden
+    // The bar is fully shown again near the end of the page here, so the end stops the fling while the bar is part way.
+    // The bar takes over the remaining speed, goes on alone, and stops hidden.
     @FxTest
     public void takesOnAFlingThatTheEndStopped() {
         FxTestToolkit.runAndWait(() -> {
@@ -221,8 +222,9 @@ public class BottomAppBarExitAlwaysTest {
         });
     }
 
-    // a page that scrolls less than the bar is high, dragged past its end and let go, settles the bar whole with its
-    // FAB, as Compose's onPostFling after the stretch (AppBar.kt:2585-2596, Scrollable.kt:720-736)
+    // A page that scrolls less than the height of the bar is dragged past its end and released. The bar and its FAB
+    // then end fully shown or hidden, as in Compose's onPostFling after the stretch (AppBar.kt:2585-2596,
+    // Scrollable.kt:720-736).
     @FxTest
     public void endsFullyShownOrHiddenAtTheEndOfAShortPage() {
         FxTestToolkit.runAndWait(() -> {
@@ -266,7 +268,7 @@ public class BottomAppBarExitAlwaysTest {
         });
     }
 
-    // the pinned default stays below the page, iOS's toolbar where it was
+    // the page ends above a bar with the pinned default, and the toolbar on iOS stays in place
     @FxTest
     public void pinnedAndIosStay() {
         FxTestToolkit.runAndWait(() -> {
@@ -300,7 +302,7 @@ public class BottomAppBarExitAlwaysTest {
         });
     }
 
-    // a bar that hid goes back in place when it turns pinned, below the page again, and follows again from there
+    // a hidden bar goes back in place below the page when it becomes pinned, and follows the scroll again after that
     @FxTest
     public void behaviorChangesInPlace() {
         FxTestToolkit.runAndWait(() -> {
@@ -354,8 +356,8 @@ public class BottomAppBarExitAlwaysTest {
         fire(row, MouseEvent.MOUSE_RELEASED, y + 20 + down);
     }
 
-    // a snackbar 16 above the FAB as the FAB goes down with the bar, since Scaffold puts both on the bar's height
-    // (Scaffold.kt:234-253)
+    // the snackbar stays 16 above the FAB while the FAB goes down with the bar, since Scaffold places both by the
+    // height of the bar (Scaffold.kt:234-253)
     @FxTest
     public void snackbarGoesWithTheBar() {
         FxTestToolkit.runAndWait(() -> {
@@ -370,8 +372,8 @@ public class BottomAppBarExitAlwaysTest {
         });
     }
 
-    // a FAB swapped in while the bar is out takes the old one's place, and the bar no longer moves the old one, nor any
-    // FAB once the bar goes
+    // A FAB that is swapped in while the bar is hidden takes the place of the old one. The bar no longer moves the old
+    // FAB, and once the bar is removed, it moves no FAB at all.
     @FxTest
     public void fabSwappedAndBarRemovedWhileOut() {
         FxTestToolkit.runAndWait(() -> {
@@ -396,7 +398,7 @@ public class BottomAppBarExitAlwaysTest {
         });
     }
 
-    // a tab with the page on a phone's screen below its status bar and above its gesture area, under reduced motion
+    // a tab with the page on a phone screen, below the status bar and above the gesture area, under reduced motion
     private static Shell phone(MobileOs platform, Page page) {
         var shell = new Shell();
         shell.addTab("One", Icons.CHECK, page);

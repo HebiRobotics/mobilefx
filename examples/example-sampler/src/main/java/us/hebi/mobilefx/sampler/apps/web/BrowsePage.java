@@ -22,9 +22,9 @@ import us.hebi.mobilefx.web.WebView;
 
 
 /**
- * HEBI's site in a web view. The top bar shows the page's title, goes back and forward through the history, and
- * reloads. A thin bar along the top shows the progress while a load runs, and the overflow menu sets the text size. A
- * failed load shows the platform's message and a button to try again.
+ * The website of HEBI in a web view. The top bar shows the title of the page and has buttons to go back, forward, and
+ * to reload. A thin bar along the top shows the progress of a load. The overflow menu sets the text size and can open
+ * the page in the browser. If a load fails, the page shows the error message and a button to try again.
  */
 public final class BrowsePage extends Page {
 
@@ -49,7 +49,7 @@ public final class BrowsePage extends Page {
                 () -> webView.getUrl() == null || !webView.getUrl().startsWith("http"), webView.urlProperty()));
         bar.getOverflowItems().addAll(createPercentMenu("Text size", webView.fontScaleProperty()), open);
 
-        // never indeterminate, nothing turns at rest
+        // the progress is never indeterminate, so nothing animates while the bar is hidden
         progress.progressProperty().bind(webView.progressProperty());
         progress.visibleProperty().bind(webView.loadingProperty());
         progress.setManaged(false);
@@ -114,7 +114,7 @@ public final class BrowsePage extends Page {
         return menu;
     }
 
-    // back goes through the site's history first
+    // navigating back first goes through the history of the site
     @Override
     public boolean onBack() {
         if (webView.canGoBack()) {

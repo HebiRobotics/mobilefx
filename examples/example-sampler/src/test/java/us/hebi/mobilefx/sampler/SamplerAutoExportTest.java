@@ -19,9 +19,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static us.hebi.mobilefx.sampler.SamplerExportTest.*;
 
 /**
- * At the start, the catalog's and the test pages in every style at each text size it is set to into the zip set by the
- * property, once. Every text size in the app, two here. Its own class, so a second test JVM runs it beside the other
- * export tests
+ * The export at the start writes the pages of the catalog and the test pages in every style and text size into the zip
+ * set by the property. It runs only once per zip. The app uses five text sizes, and this test only two. The class is
+ * separate, so a second test JVM can run it beside the other export tests.
  *
  * @author Florian Enner
  * @since 11 Dec 2026

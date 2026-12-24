@@ -11,9 +11,10 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * EmptyState as UIContentUnavailableConfiguration, which Compose has no component for: a centered icon, title and
- * one line of explanation for a screen with nothing to show yet, and under them an action such as a button to try
- * again
+ * Placeholder for a screen that has nothing to show yet, such as an empty list. It shows a centered icon, a title, and
+ * a short explanation. An optional action below the text lets users do something about it, e.g., a button to try again.
+ * <p>
+ * Similar to UIContentUnavailableConfiguration in UIKit. Compose does not have a component for this.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -27,12 +28,12 @@ public class EmptyState extends VBox {
         titleLabel.setWrapText(true);
         textLabel.getStyleClass().add("text");
         textLabel.setWrapText(true);
-        // the wrapped lines in full where a parent squeezes it, such as a card in a fit-to-height scroll pane. A
-        // scroll instead of an ellipsis
+        // Show all lines of the text even if the parent is too small, e.g., a card in a fit-to-height scroll pane. The
+        // page then scrolls instead of cutting the text off with an ellipsis.
         setMinHeight(USE_PREF_SIZE);
         getChildren().addAll(titleLabel, textLabel);
         icon.addListener((obs, old, value) -> {
-            // the old icon or loading()'s spinner
+            // the old icon or the spinner of loading()
             if (getChildren().getFirst() != titleLabel) {
                 getChildren().removeFirst();
             }
@@ -50,8 +51,8 @@ public class EmptyState extends VBox {
     }
 
     /**
-     * UIContentUnavailableConfiguration.loading(): a spinner over the words for loading, which turns while it shows.
-     * The app swaps it for its content when that arrives
+     * Creates a placeholder with a spinner and a loading text. The app needs to replace it once the content has
+     * arrived. Similar to UIContentUnavailableConfiguration.loading().
      */
     public static EmptyState loading() {
         var state = new EmptyState();
@@ -61,8 +62,8 @@ public class EmptyState extends VBox {
     }
 
     /**
-     * UIContentUnavailableConfiguration.search(): the search glyph over "no results" for the query, or without a
-     * query, and a hint to search again
+     * Creates a placeholder for a search without results. The title includes the query unless the query is null or
+     * empty. Similar to UIContentUnavailableConfiguration.search().
      */
     public static EmptyState search(String query) {
         String title = query == null || query.isEmpty()
@@ -96,7 +97,7 @@ public class EmptyState extends VBox {
     }
 
     /**
-     * The explanation under the title
+     * The explanation below the title
      */
     public final StringProperty textProperty() {
         return textLabel.textProperty();
@@ -111,8 +112,7 @@ public class EmptyState extends VBox {
     }
 
     /**
-     * A node under the text, such as a flat Button to try again, as UIContentUnavailableConfiguration's button. Null
-     * for none
+     * Optional node below the text, such as a flat button to try again. The default is null.
      */
     public final ObjectProperty<Node> actionProperty() {
         return action;

@@ -34,9 +34,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler's catalog: what a page opened goes away with it, the overlays with the page's
- * own root and a dialog on the sampler's root when the next page takes its place, and the page bar's look sheet, which
- * sets the platform, the appearance, the accent and the text size and follows them while it shows
+ * No page of the sampler leaves an overlay on the root, and a dialog on the root closes when the next page shows. The
+ * look sheet from the bar of a page sets the platform, the appearance, the accent, and the text size, and follows them
+ * while it shows.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -51,7 +51,7 @@ public class SamplerPageSwitchTest {
             var root = new MobileRoot();
             stage = new Stage();
             stage.setScene(new Scene(root, 420, 900));
-            // without the app's saved appearance, which would write the desktop's settings
+            // without the saved appearance of the app, which would write the settings of the desktop
             new Sampler(MobileOs.current()).start(root);
             stage.show();
         });
@@ -76,7 +76,7 @@ public class SamplerPageSwitchTest {
             FxTestToolkit.waitForEvents();
             FxTestToolkit.runAndWait(() -> {
                 assertSame(frame, stage.getScene().lookup(".mobile-root"), page + " in the sampler's frame");
-                // the frame's layers above its content
+                // the layers of the frame above its content
                 assertEquals(List.of(), overlays(frame), page + " and the page before it");
             });
         }
@@ -95,12 +95,13 @@ public class SamplerPageSwitchTest {
                 assertEquals(1, overlays(frame).size(), button + " over the page");
                 open("Buttons");
             });
-            // which it leaves by its motion
+            // the dialog closes with an animation
             FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> overlays(frame).isEmpty()));
         }
     }
 
-    // the look's sheet has the platform, the appearance and the accent as segments, both ways with the theme while it shows
+    // the segments of the look sheet set the platform, appearance, and accent, and follow the theme while the sheet
+    // shows
     @Test
     public void theLookSheetSetsAndFollowsThePlatformTheAppearanceAndTheAccent() {
         FxTestToolkit.runAndWait(() -> {
@@ -139,7 +140,8 @@ public class SamplerPageSwitchTest {
         });
     }
 
-    // a step keeps its place on the other platform and takes that platform's size, System the system's
+    // A step is kept when the platform changes, and uses the size of the new platform. System uses the size of the
+    // system.
     @Test
     public void theLookSheetSetsTheTextSizeOnEitherPlatform() {
         FxTestToolkit.runAndWait(() -> {
@@ -167,7 +169,7 @@ public class SamplerPageSwitchTest {
         });
     }
 
-    // a stock button's text in the theme as it is
+    // the font size of a stock button in the current theme
     private static double buttonFontSize() {
         var button = new Button("Button");
         new Scene(new StackPane(button));
@@ -202,14 +204,14 @@ public class SamplerPageSwitchTest {
         CatalogPageTest.open(split, name);
     }
 
-    // what shows on the layers above the frame's content
+    // what shows on the layers above the content of the frame
     private static List<Node> overlays(MobileRoot frame) {
         return frame.getChildrenUnmodifiable().stream().skip(1)
                 .flatMap(layer -> ((Parent) layer).getChildrenUnmodifiable().stream())
                 .filter(node -> !(node instanceof SystemBarsPreview)).toList();
     }
 
-    // the windows that the sampler's own owns
+    // the number of open windows that belong to the window of the sampler
     private static long dialogs() {
         return Window.getWindows().stream()
                 .filter(window -> window instanceof Stage owned && owned.getOwner() == stage && owned.isShowing()).count();

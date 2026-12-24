@@ -1,6 +1,6 @@
-// The notification center's delegate of MobileNotifications and MobilePush, linked into an image that uses either.
-// mobile_platform_observe sets it before the launch ends, so the tap that started the app reaches the image as well.
-// From then on the remote notifications of the app delegate come here.
+// The delegate of the notification center for MobileNotifications and MobilePush, linked into an image that uses either
+// one. mobile_platform_observe sets it before the launch ends, so the image also gets the tap that started the app. It
+// also makes the remote notifications of the app delegate arrive here.
 
 #import <UIKit/UIKit.h>
 #import <UserNotifications/UserNotifications.h>
@@ -11,7 +11,7 @@
 static MobileCenterHandler handlers[MOBILE_CENTER_KINDS];
 static NSMutableArray<NSArray *> *kept[MOBILE_CENTER_KINDS]; // identifier (NSNull for none), userInfo, visible per kind
 static void (^registration)(NSData *token, NSError *error);
-static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT; // guards the three
+static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT; // guards the three variables above
 
 // Main thread
 static void passEvent(int kind, NSString *identifier, NSDictionary *userInfo) {
@@ -49,8 +49,8 @@ static MobileNotificationCenterDelegate *centerDelegate; // kept for the process
 
 @implementation MobileNotificationCenterDelegate
 
-// iOS shows nothing over the app in front unless asked to. A push message goes to MobilePush instead once it listens,
-// and a background one goes through the app delegate
+// By default iOS shows nothing while the app is in front, so this asks for a banner. If MobilePush listens, a push
+// message goes there and nothing is shown. Background pushes are skipped here, because the app delegate gets them
 - (void)userNotificationCenter:(UNUserNotificationCenter *)center willPresentNotification:(UNNotification *)notification
          withCompletionHandler:(void (^)(UNNotificationPresentationOptions))completionHandler {
     if (isRemote(notification) && isListening(MOBILE_CENTER_REMOTE)) {
@@ -101,8 +101,8 @@ static void onRemoteNotification(NSDictionary *userInfo) {
     passEvent(MOBILE_CENTER_REMOTE, nil, userInfo);
 }
 
-// Called by mobile_platform_observe on the main thread, before the launch ends when the host starts the image in
-// didFinishLaunching. An app that sets a delegate of its own afterwards takes over the taps and the banners in front
+// Called by mobile_platform_observe on the main thread. This is before the launch ends if the host starts the image in
+// didFinishLaunching. If an app sets a custom delegate later, that one gets the taps and decides about the banners
 void mobile_platform_observe_notifications(void) {
     centerDelegate = [MobileNotificationCenterDelegate new];
     UNUserNotificationCenter.currentNotificationCenter.delegate = centerDelegate;

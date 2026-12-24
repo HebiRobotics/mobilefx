@@ -5,8 +5,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * UIScrollView's decay against what was measured on iOS 27 and the spline against Scroller's own
- * formulas, and that either takes a given way from the speed of the release to a stop on its end
+ * Compares the decay of UIScrollView with measurements on iOS 27 and the spline with the formulas of Scroller. Both
+ * cover a given distance from the speed of the release to a stop at the end.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -72,7 +72,7 @@ public class FlingTest {
         assertFlingOver(fling, -34);
     }
 
-    // goes the way without turning back, is there after its time and takes longer for a longer way
+    // covers the distance without turning back, has arrived after the time, and takes longer for a longer distance
     private static void assertFlingOver(Fling fling, double way) {
         double seconds = fling.computeDuration(way);
         assertEquals(0, fling.computePosition(way, 0), 1E-9);

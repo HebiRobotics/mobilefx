@@ -11,14 +11,15 @@ import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
- * The functions a view offers its pages as window.app, the shim that defines them and the calls they get
+ * The functions that a WebView offers to the pages as window.app. Creates the script that defines them and handles the
+ * calls of the pages.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
  */
 final class WebFunctions {
 
-    /** Adds the function or replaces the one of that name */
+    /** Adds the function or replaces the one with the same name */
     void put(String name, Callback<Object, Object> function) {
         if (name == null || !IDENTIFIER.matcher(name).matches()) {
             throw new IllegalArgumentException("not a JavaScript identifier: " + name);
@@ -56,9 +57,10 @@ final class WebFunctions {
     }
 
     /**
-     * Runs the function of the page's request and passes the reply to the consumer, later for a CompletionStage
+     * Runs the function that the page requested and passes the reply to the consumer. For a CompletionStage the reply
+     * follows once the stage completes.
      *
-     * @param message {"c":call,"f":name,"a":argument} with the argument absent for null
+     * @param message {"c":call,"f":name,"a":argument}
      */
     void call(String message, Consumer<String> reply) {
         String call;

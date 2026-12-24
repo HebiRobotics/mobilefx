@@ -3,9 +3,9 @@ package us.hebi.mobilefx.controls.motion;
 import javafx.animation.Interpolator;
 
 /**
- * How something keeps moving by itself after the finger lifts, in pixels: the distance for a release velocity, the
- * duration of a distance, and the position at a time on it. Asking for the distance first lets a wheel pick the row
- * next to its end and take the same curve onto that row.
+ * Describes how content keeps moving after the finger lifts: the distance for a release velocity, the duration for a
+ * distance, and the position at a given time. All distances are in pixels. The distance is known before the motion
+ * starts, so a wheel can pick the row closest to the end and use the same curve to stop exactly on that row.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -13,14 +13,14 @@ import javafx.animation.Interpolator;
 public abstract class Fling {
 
     /**
-     * UIScrollView's deceleration: the speed falls to 1/e in the time constant, and the motion ends once it is down to
-     * the end speed
+     * Creates a fling with an exponential decay, like the deceleration of UIScrollView. The speed falls to 1/e within
+     * the time constant, and the motion ends once the speed is down to the end speed.
      */
     public static Fling decay(double timeConstantSeconds, double endPixelsPerSecond) {
         if (!(timeConstantSeconds > 0) || !(endPixelsPerSecond > 0)) {
             throw new IllegalArgumentException("time constant " + timeConstantSeconds + " s, end " + endPixelsPerSecond + " px/s");
         }
-        // the way the end speed would still cover
+        // the distance that is still left at the end speed
         double tail = timeConstantSeconds * endPixelsPerSecond;
         return new Fling() {
             @Override
@@ -47,17 +47,18 @@ public abstract class Fling {
     }
 
     /**
-     * The fling of Android's Scroller and OverScroller (AOSP). Distance and duration grow with a power of the speed.
-     * The way follows the spline of their SPLINE_POSITION table, which starts at the speed of the release
+     * Creates the fling of Scroller and OverScroller in Android (AOSP). The distance and the duration grow with a power
+     * of the speed. The position follows a spline that matches the SPLINE_POSITION table of these classes and starts at
+     * the release speed.
      *
-     * @param friction           ViewConfiguration's scroll friction
-     * @param maxPixelsPerSecond a faster release counts as this fast
+     * @param friction           the scroll friction, see ViewConfiguration
+     * @param maxPixelsPerSecond the maximum speed, faster releases are limited to it
      */
     public static Fling spline(double friction, double maxPixelsPerSecond) {
         if (!(friction > 0) || !(maxPixelsPerSecond > 0)) {
             throw new IllegalArgumentException("friction " + friction + ", max " + maxPixelsPerSecond + " px/s");
         }
-        // [px/s2] Scroller's mFlingFriction * mPhysicalCoeff
+        // [px/s2] mFlingFriction * mPhysicalCoeff in Scroller
         double deceleration = friction * GRAVITY_INCHES * PIXELS_PER_INCH * PHYSICAL_TUNING;
         return new Fling() {
             @Override
@@ -86,12 +87,12 @@ public abstract class Fling {
     }
 
     /**
-     * @return [px] how far a release at the speed goes on, with the sign of the speed
+     * @return [px] the distance that a release at the given speed covers, with the sign of the speed
      */
     public abstract double computeDistance(double pixelsPerSecond);
 
     /**
-     * @return how long a way of the pixels takes, either sign
+     * @return the duration for a distance, which can be positive or negative
      */
     public abstract double computeDuration(double pixels);
 
@@ -104,7 +105,8 @@ public abstract class Fling {
     private Fling() {
     }
 
-    // Scroller.java: DECELERATION_RATE, INFLEXION, and the Bezier that START_TENSION 0.5 and END_TENSION 1 make of it
+    // Scroller.java: DECELERATION_RATE, INFLEXION, and the Bezier curve that results from START_TENSION 0.5 and
+    // END_TENSION 1
     private static final double DECELERATION_RATE = Math.log(0.78) / Math.log(0.9);
     private static final double INFLEXION = 0.35;
     private static final Interpolator SPLINE = Interpolator.SPLINE(0.5 * INFLEXION, 0.5, INFLEXION, 1);

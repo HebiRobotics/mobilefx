@@ -8,10 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The gestures of FxView that go to a native view of MobileNativeViews. That is a gesture whose first touch goes
- * down where JavaFX picks the hole of an interactive native view, as reported by HostBridge in the image. A gesture
- * that starts over the frame of a shown interactive view waits for the pick, which answers on the FX thread, and then
- * goes in full to the view or to JavaFX. Every other gesture goes to JavaFX at once.
+ * Sends each gesture on the FxView either to JavaFX or to a native view of MobileNativeViews. A gesture goes to a
+ * native view if the first touch is on the hole of an interactive native view that JavaFX picks. HostBridge in the
+ * image does this pick on the FX thread, so a gesture that starts over the frame of a shown interactive view waits for
+ * the answer. The whole gesture then goes to the view or to JavaFX. Every other gesture goes to JavaFX immediately.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -70,7 +70,7 @@ final class DalvikNativeTouch {
         if (view == null) {
             activity.sendTouch(event);
         } else {
-            // from the FxView's coordinates into the view's
+            // from the coordinates of the FxView to the coordinates of the native view
             activity.view.getLocationInWindow(fxLocation);
             view.getLocationInWindow(viewLocation);
             MotionEvent moved = MotionEvent.obtain(event);

@@ -34,7 +34,7 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createFlow;
 import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
- * Check boxes, switches, segments, chips and tabs
+ * Check boxes, radio buttons, switches, segments, tabs, and chips
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -83,13 +83,13 @@ final class SelectionPage {
                     && input.getText().equals(text))));
         }
         tokens.getChildren().add(new AssistChip(Icons.ADD, "Assist", () -> {}));
-        // null for all, on from the start as in a filter
+        // null stands for all, which is selected from the start like in a filter
         var group = new ChipGroup<>(Arrays.asList(null, "One", "Two", "Three"),
                 choice -> choice == null ? "All" : choice);
         // the elevated chips of Compose on Android, the same capsules as above on iOS
         var elevated = new FlowPane(8, 8, createFilterChip("Selected", true), createFilterChip("Elevated", false), new AssistChip(Icons.REFRESH, "Assist", () -> {}));
         elevated.getChildren().forEach(chip -> chip.getStyleClass().add(Styles.ELEVATED));
-        // Compose's filter chip with a drop-down menu, its text the chosen size
+        // the filter chip of Compose with a drop-down menu. The text shows the chosen size.
         var size = new MenuChip("Any size");
         for (String text : List.of("Small", "Medium", "Large")) {
             var item = new CheckMenuItem(text);

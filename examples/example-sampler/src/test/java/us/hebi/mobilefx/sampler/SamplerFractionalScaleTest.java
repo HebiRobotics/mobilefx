@@ -16,8 +16,8 @@ import java.util.ArrayList;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The catalog beside each component's page at a desktop's fractional scale, where a page that lays out again on every
- * pulse redraws its pane at rest
+ * The page of each component beside the catalog at a fractional desktop scale. A page that lays out again on every
+ * pulse would redraw the pane at rest.
  *
  * @author Florian Enner
  * @since 23 Nov 2026

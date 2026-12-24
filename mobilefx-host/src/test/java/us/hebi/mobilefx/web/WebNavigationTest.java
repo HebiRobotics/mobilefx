@@ -12,8 +12,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The navigation handler allows on TRUE, null or none, denies on FALSE or a throw, and leaves the load to the natives.
- * Back and forward follow the natives' flags until close
+ * A navigation is allowed if the handler returns TRUE or null, or if there is no handler. FALSE or an exception denies
+ * it. The natives do the load, and back and forward follow their flags until the close.
  *
  * @author Florian Enner
  * @since 20 Nov 2026

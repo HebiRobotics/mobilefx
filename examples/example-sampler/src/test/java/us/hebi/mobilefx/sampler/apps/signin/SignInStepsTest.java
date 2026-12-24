@@ -19,8 +19,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Sign in demo: Continue waits for a plausible email, 000000 signs in and any other code shows the error, the resend countdown
- * ends in a button and leaves the scene at rest, and Start over returns to an empty first step
+ * The Sign in demo. Continue needs a plausible email. The code 000000 signs in, and any other code shows the error. The
+ * resend countdown ends in a button and leaves the scene at rest. Start over returns to the first step with the demo
+ * email.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -28,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class SignInStepsTest {
 
-    // back to the first page, so that no code page's countdown runs on into the next test class
+    // back to the first page, so the countdown of a code page does not run on into the next test class
     @AfterEach
     public void hideWaitingSnackbars() {
         FxTestToolkit.runAndWait(() -> {
@@ -81,7 +82,7 @@ public class SignInStepsTest {
         });
     }
 
-    // the used code is no step to go back to
+    // back skips the page with the used code
     @Test
     public void backFromTheWelcomeIsTheFirstStep() throws Exception {
         var shell = show();

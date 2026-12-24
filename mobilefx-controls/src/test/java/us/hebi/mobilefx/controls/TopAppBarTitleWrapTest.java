@@ -13,8 +13,8 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The bar's title on two lines at Android's largest font scale, as Compose's TopAppBar on the S20 at 2.0 ("Module
- * settings" at 35 sp in a bar that grows for it, its 40 dp icon buttons as they were)
+ * The title of the bar wraps to two lines at the largest font scale of Android, as in TopAppBar in Compose on the S20
+ * at 2.0. For "Module settings" at 35 sp the bar grows, and its 40 dp icon buttons keep their size.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -40,7 +40,7 @@ public class TopAppBarTitleWrapTest {
         });
     }
 
-    // the third line and on cut, so a long title leaves the page its room
+    // cut after the second line, so a long title leaves room for the page
     @FxTest
     public void twoLinesAtMost() {
         FxTestToolkit.runAndWait(() -> {
@@ -54,7 +54,7 @@ public class TopAppBarTitleWrapTest {
         });
     }
 
-    // above a subtitle the title keeps its one line, cut at the end of what fits as before
+    // with a subtitle the title stays on one line and is cut at the end
     @FxTest
     public void oneLineAboveASubtitle() {
         FxTestToolkit.runAndWait(() -> {

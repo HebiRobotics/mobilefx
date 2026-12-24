@@ -5,16 +5,16 @@ import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
 /**
- * Gets MobilePush's messages and new tokens from Firebase, also in a process started by Firebase for a message
- * without the image. There DalvikPush keeps the messages until the image listens. Declared by push.xml
+ * Receives the messages and new tokens for MobilePush from Firebase. Firebase may start the process for a message
+ * without the image. In that case DalvikPush keeps the message until the image listens. Declared in push.xml.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
  */
 public final class DalvikPushService extends FirebaseMessagingService {
 
-    // Firebase needs its app before it passes on a new token, and the app's start did not create one without the
-    // image. Damaged options would end the process for every message, so they are only logged
+    // Firebase has to be initialized before it can pass on a new token, and without the image nothing else does it.
+    // Exceptions are only logged, because damaged options would otherwise end the process on every message
     @Override
     public void onCreate() {
         try {

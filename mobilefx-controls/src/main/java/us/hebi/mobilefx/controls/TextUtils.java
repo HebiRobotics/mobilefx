@@ -9,8 +9,9 @@ import javafx.scene.text.TextBoundsType;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Measures text like a Text that is not in a scene. It uses the shared text layout of JavaFX's skins where JavaFX
- * exports their package to mobilefx, such as on the class path. Otherwise it uses one reused Text.
+ * Measures text with the same result as a Text that is not in a scene. If JavaFX exports the package of the skin
+ * utilities to mobilefx, such as on the class path, this uses their shared text layout. Otherwise it reuses a single
+ * Text.
  *
  * @author Florian Enner
  * @since 21 Dec 2026
@@ -21,16 +22,16 @@ final class TextUtils {
     }
 
     /**
-     * @return [px] of the widest line of the text in the font. Null counts as empty
+     * @return [px] the width of the widest line of the text. Null counts as empty.
      */
     static double getWidth(Font font, String text) {
         return FAST ? JfxUtils.computeTextWidth(font, text) : computeTextWidth(font, text);
     }
 
     /**
-     * @param text not empty. For an empty text a reused layout keeps the cache key of the previous one
-     *             (PrismTextLayout.java:146), and with it the line metrics of another bounds type
-     * @return [px] of all lines of the text in the font
+     * @param text not empty. With an empty text a reused layout keeps the cache key of the previous text
+     *             (PrismTextLayout.java:146), and also the line metrics of a different bounds type
+     * @return [px] the height of all lines of the text
      */
     static double getHeight(Font font, String text, double lineSpacing, TextBoundsType boundsType) {
         // the skin utilities cannot measure visual bounds
@@ -67,7 +68,7 @@ final class TextUtils {
         return measure.getLayoutBounds();
     }
 
-    // the only use of the internal package, loaded only where JavaFX exports it
+    // the only class that uses the internal package, so it is only loaded if JavaFX exports the package
     static final class JfxUtils {
 
         static double computeTextWidth(Font font, String text) {
@@ -80,7 +81,7 @@ final class TextUtils {
 
     }
 
-    // created on the first fallback measure, so this class holds no node before that
+    // created on the first use of the fallback, so that TextUtils does not hold a node before that
     private static final class Shared {
         static final Text TEXT = new Text();
     }

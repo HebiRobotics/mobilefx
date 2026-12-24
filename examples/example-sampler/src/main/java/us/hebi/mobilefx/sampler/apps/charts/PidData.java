@@ -1,8 +1,8 @@
 package us.hebi.mobilefx.sampler.apps.charts;
 
 /**
- * The traces of the Live Charts' PID mode: the setpoint and state of the simulated position loop over the last 5 s at
- * 200 Hz
+ * The traces of the PID mode of the Live Charts: the setpoint and the state of the simulated position loop over the
+ * last 5 s at 200 Hz
  *
  * @author Florian Enner
  * @since 27 Nov 2026
@@ -21,7 +21,7 @@ final class PidData {
         return state;
     }
 
-    // a finished run of the settings, the setpoint left where it is
+    // fills the traces with a finished run of the current settings, and restores the setpoint that auto flip changes
     void loadPreview() {
         double setpoint = simulation.getTarget();
         reset();
@@ -41,7 +41,7 @@ final class PidData {
         state.clear();
     }
 
-    // the steps up to the elapsed time, published once per frame
+    // runs the simulation up to the elapsed time and publishes the new points. Called once per frame.
     void advanceTo(double elapsed) {
         while (simulation.getTime() + DT <= elapsed) {
             simulation.step(DT);
@@ -57,7 +57,7 @@ final class PidData {
     private static final int WINDOW_SAMPLES = 5 * HZ;
 
     private final Simulation simulation = new Simulation();
-    // by style class, charts.css colors them
+    // charts.css sets the colors by style class
     private final Trace target = new Trace("Setpoint", WINDOW_SAMPLES).addStyleClasses("setpoint");
     private final Trace state = new Trace("State", WINDOW_SAMPLES).addStyleClasses("state");
 

@@ -1,13 +1,13 @@
-// The lens over the text under a finger (Magnifier): UIKit's loupe on iOS, a capsule over a dragged end of a
-// selection and over a held finger, Android's Magnifier, a small rounded rectangle over a held finger and a
-// dragged handle. Its place is its lower edge on the top of the line (iOS) or on its middle (Android), from
-// where the gap lifts it.
-// -color-text-magnifier-bg is the lens, the surface of a text field.
+// The lens that shows the text below a finger (Magnifier).
+// iOS: the loupe of UIKit, a capsule above a held finger and above the dragged end of a selection
+// Android: the Magnifier of the platform, a small rounded rectangle above a held finger and above a dragged handle
+// Magnifier puts the lower edge of the lens at the top (iOS) or the middle (Android) of the line, and the gap moves it
+// up from there. -color-text-magnifier-bg is the fill of the lens, the surface color of a text field.
 
 $width: 100px !default;
 $height: 48px !default;
 $radius: 2px !default;
-// from the line's top (iOS) or middle (Android) up to the lens's lower edge
+// from the top (iOS) or the middle (Android) of the line up to the lower edge of the lens
 $gap: 19px !default;
 $highlight-opacity: 0.2 !default;
 $shadow-radius: 8px !default;

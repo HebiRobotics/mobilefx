@@ -12,8 +12,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * No chip on from the start, a tap on another chip moving the choice and a tap on the selected chip keeping the choice,
- * the value bound both ways, and bound one way a tap that only fires the action
+ * ChipGroup: no chip is selected at the start, a tap selects another chip, and a tap on the selected chip keeps it. The
+ * value can be bound both ways. If it is bound one way, a tap only fires the action.
  *
  * @author Florian Enner
  * @since 13 Nov 2026

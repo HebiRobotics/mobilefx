@@ -45,14 +45,17 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleFunction;
 
 /**
- * The Live Charts demo: a 48 kHz microphone waveform, a random walk of 1M points, live PID tuning, and the gyroscope.
- * <p>
- * The waveform needs a phone that allows the microphone. The desktop and a refused permission show why it is missing
- * instead. The walk streams at up to 500 kHz and zooms down to single samples. PID steps the position loop of
- * hebi-charts' example 05 at 200 Hz over the last 5 s. A segmented control below the chart picks its gains, target, or
- * plant. IMU charts the gyroscope's x, y, and z, and its segment shows only where the phone has one. All but IMU open
- * on a preview. Each runs only when started, and stops its thread, capture or sensor, and its timer when paused,
- * switched, or hidden.
+ * The Live Charts demo with a segmented control for the modes:
+ * <ul>
+ * <li>Audio shows the 48 kHz waveform and the spectrogram of the microphone. This needs a phone that allows the
+ * microphone, so the desktop and a refused permission show the reason instead.
+ * <li>RNG shows a random walk of 1M points that streams at up to 500 kHz and zooms down to single samples.
+ * <li>PID simulates the position loop of example 05 in hebi-charts at 200 Hz and shows the last 5 s. A segmented
+ * control below the chart selects the gains, the target, or the plant.
+ * <li>IMU shows x, y, and z of the gyroscope. It is only available on phones that have one.
+ * </ul>
+ * All modes except IMU open with a preview. A mode only runs after the user has started it. The thread, capture, or
+ * sensor and the timer stop when the user pauses, switches the mode, or leaves the page.
  */
 @Reachable(resources = "charts.css")
 @Reachable(condition = io.fair_acc.chartfx.Chart.class, classes = {
@@ -80,8 +83,8 @@ import java.util.function.DoubleFunction;
         Spectrogram.ImageRenderer.class,
 }, resources = {
         "/io/fair_acc/chartfx/chart.css",
-        // TODO: remove when chart-fx's Zoomer no longer builds its hidden toolbar's icons. ikonli loads every pack's
-        // font
+        // TODO: remove when the Zoomer of chart-fx no longer builds the icons of its hidden toolbar. ikonli loads the
+        // fonts of all packs.
         "/META-INF/resources/ikonli/0.0.0/fonts/ikonli.ttf",
         "/META-INF/resources/fontawesome/4.7.0/fonts/fontawesome-webfont.ttf",
         "/META-INF/resources/fontawesome5/5.15.3/fonts/fa-brands-400.ttf",
@@ -129,7 +132,7 @@ public final class ChartsPage extends Page {
             each.canRunProperty().addListener((obs, old, value) -> updateRunDisabled());
         }
 
-        // in landscape Start sits at the top of the controls, where the floating one would cover a slider
+        // in landscape Start is at the top of the controls, because the floating button would cover a slider
         columnRun.getStyleClass().add(Styles.FILLED);
         columnRun.setMaxWidth(Double.MAX_VALUE);
         columnRun.textProperty().bind(run.textProperty());
@@ -151,21 +154,21 @@ public final class ChartsPage extends Page {
 
         HBox.setHgrow(chartsPane, Priority.ALWAYS);
         VBox.setVgrow(chartsPane, Priority.ALWAYS);
-        // in portrait the charts take the height the controls leave, down to their minimum, below which the page
-        // scrolls
+        // in portrait the charts take the height that the controls leave. Below their minimum height, the page scrolls.
         scroll.setFitToHeight(true);
 
         chartsPane.getChildren().setAll(getCurrentMode().getChart());
         column.getChildren().setAll(chartsPane, controls);
 
         layout.layoutBoundsProperty().addListener((obs, old, bounds) -> {
-            // a phone's half in split screen is wider than tall but too narrow for the controls beside the chart
+            // in split screen, half of a phone can be wider than tall, but it is too narrow for the controls beside the
+            // chart
             boolean nowLandscape = bounds.getWidth() > bounds.getHeight() && bounds.getWidth() >= LANDSCAPE_MIN_WIDTH;
             if (nowLandscape != landscape) {
                 landscape = nowLandscape;
                 applyOrientation(layout);
             }
-            // a phone in landscape, where the two audio cards need every pixel of height for their plots
+            // on a phone in landscape the two audio cards need every pixel of height for their plots
             layout.pseudoClassStateChanged(SHORT, bounds.getHeight() < SHORT_HEIGHT);
         });
         HBox.setHgrow(scroll, Priority.ALWAYS);
@@ -272,13 +275,13 @@ public final class ChartsPage extends Page {
         return imu.getImuData();
     }
 
-    // IMU after PID in the mode picker, where the phone has a gyroscope
+    // adds IMU after PID to the mode picker, only for phones with a gyroscope
     void addImuMode() {
         mode.getSegments().add(new ToggleButton("IMU"));
     }
 
     private void switchMode(int index) {
-        // a switch pauses
+        // switching the mode pauses
         wanted = false;
         stop();
         updateRunButton();
@@ -287,7 +290,7 @@ public final class ChartsPage extends Page {
         chartsPane.getChildren().setAll(selected.getChart());
         var listCard = selected == pid || selected == imu;
         chartsPane.pseudoClassStateChanged(LIST_CARD, listCard);
-        // in portrait PID's and IMU's charts keep their height so the y axis keeps its ticks, and the page scrolls
+        // in portrait the charts of PID and IMU keep their height so the y axis keeps its ticks, and the page scrolls
         scroll.setFitToHeight(!listCard);
         controls.getChildren().set(1, selected.controlsProperty().getValue());
         updateSelected();
@@ -326,12 +329,12 @@ public final class ChartsPage extends Page {
         layout.pseudoClassStateChanged(LANDSCAPE, landscape);
     }
 
-    // Start in landscape
+    // shows the Start button of the controls, which is only used in landscape
     private void updateColumnRun() {
         Nodes.setShown(columnRun, landscape);
     }
 
-    // Start disabled where the mode cannot run, as Audio without the microphone
+    // disables Start if the mode cannot run, such as Audio without the microphone
     private void updateRunDisabled() {
         run.setDisable(!getCurrentMode().canRunProperty().getValue());
         columnRun.setDisable(run.isDisable());
@@ -401,11 +404,12 @@ public final class ChartsPage extends Page {
         return addZoomer(chart, mode, () -> false);
     }
 
-    // fixedRanges restores the axes fixed at creation to their current full ranges, true where one was zoomed
+    // Restores auto ranging for the axes that had it at creation. fixedRanges restores the full ranges of the other
+    // axes, and returns true if one of them was zoomed.
     static Zoomer addZoomer(XYChart chart, AxisMode mode, BooleanSupplier fixedRanges) {
         var autoRanging = chart.getAxes().stream().filter(Axis::isAutoRanging).toList();
         var zoomer = new Zoomer(mode) {
-            // the oldest zoom only has the axes of the first drag's mode
+            // the oldest zoom only has the axes that the first drag zoomed, so this resets all of them
             @Override
             public boolean zoomOrigin() {
                 boolean zoomed = super.zoomOrigin();
@@ -428,7 +432,7 @@ public final class ChartsPage extends Page {
         plot.setTriggerDistance(0);
         // uses the pane of the canvas, because the plot area can only be picked on its children
         Gestures.installUnstyled(chart.getCanvas().getParent()).onDoubleTap(at -> zoomer.zoomOrigin()).onLongPress(at -> {
-            // ends the zoom band that began with the press, which would otherwise follow the finger
+            // The press started a zoom band that would follow the finger, so this ends it
             Event.fireEvent(plot, new MouseEvent(MouseEvent.MOUSE_RELEASED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
                     false, false, false, false, false, false, false, false, false, true, null));
             zoomer.zoomOrigin();
@@ -451,7 +455,7 @@ public final class ChartsPage extends Page {
     private final WalkMode walk;
     private final PidMode pid;
     private final ImuMode imu;
-    // in the mode picker's order
+    // in the same order as the mode picker
     private final List<ChartMode> modes;
     private final VBox chartsPane = new VBox();
 

@@ -1,5 +1,5 @@
-// iOS natives of MapView, linked into the image: MapKit's map, light or dark as the app's theme, whatever the
-// window or the phone shows.
+// iOS natives of MapView, linked into the image. The map of MapKit is light or dark like the theme of the app,
+// independent of the window and the phone.
 
 #import <UIKit/UIKit.h>
 #import <MapKit/MapKit.h>
@@ -70,8 +70,8 @@ static OnMarker onMarker;
 - (void)sendPointOf:(CLLocationCoordinate2D)position request:(int64_t)request;
 - (void)sendPositionAt:(CGPoint)point request:(int64_t)request;
 - (void)sendSnapshot:(int64_t)request;
-// the markers in their order, the first lowest, and their icons, whose clicks and drags go through
-// onMarker until the close
+// The markers in drawing order and their icons, starting with the lowest marker. Clicks and drags go through onMarker
+// until the close.
 - (void)addMarker:(int)marker at:(CLLocationCoordinate2D)position index:(int)index;
 - (void)removeMarker:(int)marker;
 - (void)selectMarker:(int)marker;
@@ -79,7 +79,7 @@ static OnMarker onMarker;
 - (void)setMarker:(int)marker property:(int)property text:(NSString *)text;
 - (void)addIcon:(int)icon image:(UIImage *)image;
 - (void)removeIcon:(int)icon;
-// the shapes, drawn above the roads in their order, the first lowest
+// The shapes in drawing order, starting with the lowest shape. They are drawn above the roads
 - (void)addShape:(int)shape kind:(int)kind at:(int)index;
 - (void)removeShape:(int)shape;
 - (void)setShape:(int)shape points:(NSData *)latLon ringSizes:(NSData *)ringSizes;
@@ -109,8 +109,8 @@ static BOOL isInTouch(NSArray<UIGestureRecognizer *> *recognizers) {
     return YES;
 }
 
-// Checks the touch's point against the frames of the visible annotations, which catches the presses that touch.view
-// missed on iOS 27, and the accessible views over the map under the touch, such as the compass
+// Refuses touches on visible annotations and on accessible views over the map, such as the compass. The annotations are
+// checked by their frames, because touch.view missed some presses on iOS 27.
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveTouch:(UITouch *)touch {
     MKMapView *map = (MKMapView *) recognizer.view;
     for (UIView *view = touch.view; view != nil && view != map; view = view.superview) {
@@ -130,7 +130,8 @@ static BOOL isInTouch(NSArray<UIGestureRecognizer *> *recognizers) {
 
 @end
 
-// The tap waits for MapKit's double-tap recognizers on the view and its subviews, so a double-tap zoom is not a tap
+// The tap waits for the double-tap recognizers of MapKit on the view and its subviews, so a double-tap zoom does not
+// count as a tap
 static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     for (UIGestureRecognizer *recognizer in view.gestureRecognizers) {
         if ([recognizer isKindOfClass:[UITapGestureRecognizer class]]
@@ -168,7 +169,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     double _pitch;
     int64_t _pendingSequence; // the sequence of the move that waits for a size
     int64_t _sequence; // the sequence of the last move applied, 0 before any
-    int _quiet; // inside the steps of a move, whose region changes are not the camera's
+    int _quiet; // above 0 inside the steps of a move, whose region changes are not sent
     BOOL _moving; // between a move started and its idle
     BOOL _dragging; // between the start and end of a marker drag, whose touch is not a press on the map
     CADisplayLink *_dragFrames; // sends the position of the dragged marker on every frame, nil without a drag
@@ -179,7 +180,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     int _type; // 0 standard, 1 imagery, 2 hybrid, else standard
     BOOL _traffic;
     BOOL _hidesPointsOfInterest;
-    double _minZoom; // NaN for MapKit's own
+    double _minZoom; // NaN for the limit of MapKit
     double _maxZoom;
     NSMutableDictionary<NSNumber *, MobileFxMarker *> *_markers;
     NSMutableArray<NSNumber *> *_markerOrder; // the marker ids, starting with the lowest marker
@@ -237,7 +238,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// 0 clicked, 1 long pressed. Nothing beside the map or once closed
+// 0 clicked, 1 long pressed. Does nothing if the point shows no map or once the map is closed
 - (void)sendPress:(int)type at:(CGPoint)point {
     if (_closed) {
         return;
@@ -252,14 +253,14 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// The center of the area inside the padding, where Google's camera target sits
+// The center of the area inside the padding, which is the camera target in Google Maps
 - (CGPoint)paddedCenter {
     CGRect padded = UIEdgeInsetsInsetRect(self.bounds, self.layoutMargins);
     return CGPointMake(CGRectGetMidX(padded), CGRectGetMidY(padded));
 }
 
-// The camera's zoom as Google's, from the meters per point across the target, which the heading does not change.
-// Zoom 0 is 156543.03392 * cos(latitude) [m] per point
+// The zoom level of the camera as in Google Maps, computed from the meters per point across the target. The heading
+// does not change this distance. Zoom 0 is 156543.03392 * cos(latitude) [m] per point.
 - (double)currentZoom {
     CGPoint center = [self paddedCenter];
     CLLocationCoordinate2D left = [self convertPoint:center toCoordinateFromView:self];
@@ -268,8 +269,9 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     return log2(156543.03392 * cos(left.latitude * M_PI / 180) / metersPerPoint);
 }
 
-// The corners of the area inside the padding, as Google's, through the camera's heading and pitch: near left, near
-// right, far left and far right as x [pt], y [pt], latitude and longitude [deg]. Whether each corner shows the map
+// The corners of the area inside the padding as in Google Maps, including the heading and pitch: near left, near right,
+// far left, and far right, each with x [pt], y [pt], latitude [deg], and longitude [deg]. Returns whether every corner
+// shows the map.
 - (BOOL)paddedCorners:(double *)values {
     CGRect padded = UIEdgeInsetsInsetRect(self.bounds, self.layoutMargins);
     CGFloat left = CGRectGetMinX(padded), right = CGRectGetMaxX(padded);
@@ -289,9 +291,9 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     return YES;
 }
 
-// The camera as Google's, with the sequence of the last move applied and the padded corners, none where one shows no
-// map. 0 move started, 1 move, 2 idle, 3 a move applied. Nothing while a move waits for a size, while the target
-// shows no map, or once closed
+// Sends the camera as in Google Maps, with the sequence of the last applied move and the corners inside the padding, or
+// no corners if one of them shows no map. Types: 0 move started, 1 move, 2 idle, 3 a move applied. Does nothing while a
+// move waits for a size, while the target shows no map, or once closed.
 - (void)sendCamera:(int)type gesture:(BOOL)gesture {
     CGSize size = self.bounds.size;
     if (_closed || _pending || _quiet > 0 || size.width <= 0 || size.height <= 0) {
@@ -313,8 +315,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// A gesture as react-native-maps detects it: a recognizer in a touch on the map's first subview, or on the map
-// itself where iOS versions moved them
+// Detects a gesture like react-native-maps: a recognizer is in a touch on the first subview of the map, or on the map
+// itself, because some iOS versions have moved the recognizers
 - (void)mapView:(MKMapView *)mapView regionWillChangeAnimated:(BOOL)animated {
     if (_moving || _pending || _quiet > 0) {
         return;
@@ -408,11 +410,11 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
                                                           maxCenterCoordinateDistance:farthest] animated:NO];
 }
 
-// The zoom as a map rect over the area inside the padding, which MapKit fits the rect into. A point spans
-// 2^(20 - zoom) map points, since the world's 2^28 map points are 256 points at zoom 0. MapKit only rotates and tilts
-// a camera, so a flat camera takes the rect first. The heading [deg] and pitch [deg] go on a copy of it, and the copy
-// shifts by the target's offset from the padded center, since the camera did not turn about it. The applied move's
-// sequence goes out with the camera read back right after
+// Turns the zoom into a map rect that MapKit fits into the area inside the padding. A point spans 2^(20 - zoom) map
+// points, because the 2^28 map points of the world are 256 points at zoom 0. MapKit can only rotate and tilt a camera,
+// so a flat camera takes the rect first. The heading [deg] and pitch [deg] are then set on a copy of this camera. The
+// copy did not turn around the target, so it gets shifted by the offset between the target and the padded center. The
+// camera is read back right after and sent with the sequence of the move.
 - (void)moveToCenter:(CLLocationCoordinate2D)center zoom:(double)zoom heading:(double)heading pitch:(double)pitch
             animated:(BOOL)animated sequence:(int64_t)sequence {
     CGSize size = self.bounds.size;
@@ -469,7 +471,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 
 // ================== QUERIES ==================
 
-// The numbers that answer the request, none for count 0. Nothing once closed
+// Sends the numbers that answer the request, or an empty answer if count is 0. Does nothing once the map is closed
 - (void)sendAnswer:(int64_t)request values:(const double *)values count:(int)count {
     if (_closed) {
         return;
@@ -480,15 +482,15 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// Whether the map has its size and its camera, which a move waits for
+// Whether the map has a size and no move is waiting for it
 - (BOOL)hasSize {
     CGSize size = self.bounds.size;
     return !_pending && size.width > 0 && size.height > 0;
 }
 
-// The points of the map in the corners of the area inside the padding, as Google's, through the camera's heading and
-// pitch: near left, near right, far left and far right as latitude and longitude [deg]. None without a size or where a
-// corner shows no map
+// Answers with the points of the map in the corners of the area inside the padding as in Google Maps, including the
+// heading and pitch: near left, near right, far left, and far right as latitude and longitude [deg]. The answer is
+// empty without a size or if a corner shows no map.
 - (void)sendVisibleRegion:(int64_t)request {
     if (![self hasSize]) {
         [self sendAnswer:request values:NULL count:0];
@@ -530,8 +532,9 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     [self sendAnswer:request values:values count:2];
 }
 
-// MKMapSnapshotter's image of the map's camera, size, look, and configuration at the screen's scale. It draws no
-// annotations and overlays. None without a size or when the snapshot fails
+// Answers with an image from MKMapSnapshotter, which uses the camera, size, look, and configuration of the map at the
+// scale of the screen. It does not include annotations and overlays. The answer is empty without a size or if the
+// snapshot fails.
 - (void)sendSnapshot:(int64_t)request {
     if (![self hasSize]) {
         [self sendImage:nil request:request];
@@ -540,7 +543,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     MKMapSnapshotOptions *options = [[MKMapSnapshotOptions alloc] init];
     options.camera = [self.camera copy];
     options.size = self.bounds.size;
-    options.traitCollection = self.traitCollection; // the look and the screen's scale
+    options.traitCollection = self.traitCollection; // the look and the scale of the screen
     if (@available(iOS 17.0, *)) {
         options.preferredConfiguration = self.preferredConfiguration;
     } else {
@@ -556,7 +559,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }];
 }
 
-// The image's pixels as premultiplied BGRA, freed once the image has copied them. None for nil. Nothing once closed
+// Sends the pixels as premultiplied BGRA and frees them after the upcall has copied them. Sends no pixels for nil. Does
+// nothing once closed.
 - (void)sendImage:(UIImage *)image request:(int64_t)request {
     if (_closed) {
         return;
@@ -589,8 +593,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 
 // ================== MARKERS ==================
 
-// A new marker at the position [deg] and the index of the markers, with Google's defaults: MapKit's pin anchored at
-// its bottom center, shown
+// Adds a marker at the position [deg] and the index in the markers. The defaults are the same as in Google Maps: a
+// visible pin with the anchor at the bottom center.
 - (void)addMarker:(int)marker at:(CLLocationCoordinate2D)position index:(int)index {
     [self removeMarker:marker];
     MobileFxMarker *annotation = [[MobileFxMarker alloc] init];
@@ -614,7 +618,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// The z-priority of each marker's view as its position, after an add or remove
+// Updates the z-priority of each marker view to the index of the marker, after an add or remove
 - (void)orderMarkers {
     for (NSUInteger i = 0; i < _markerOrder.count; i++) {
         MobileFxMarker *annotation = _markers[_markerOrder[i]];
@@ -623,7 +627,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// The marker's annotation selected with its callout open, which MapKit skips for one without a view. None for 0
+// Selects the annotation of the marker and opens the callout. MapKit does not open it if the annotation has no view.
+// The id 0 closes the open callout.
 - (void)selectMarker:(int)marker {
     if (marker == 0) {
         for (id<MKAnnotation> annotation in self.selectedAnnotations) {
@@ -641,8 +646,9 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// 0 position [deg] and 1 anchor in a and b, 2 draggable and 3 visible for a not 0, 4 the icon with the id a, MapKit's
-// pin for 0. Both change the marker's view in place. Only a change between pin and icon needs another view
+// 0 position [deg] and 1 anchor in a and b, 2 draggable and 3 visible if a is not 0, 4 the id of the icon in a, or 0
+// for the default pin. Changes apply to the existing view of the marker. Only a change between pin and icon needs
+// another view.
 - (void)setMarker:(int)marker property:(int)property a:(double)a b:(double)b {
     MobileFxMarker *annotation = _markers[@(marker)];
     if (annotation == nil) {
@@ -672,7 +678,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// 5 title, whose label VoiceOver reads too, and 6 snippet, both in the callout, nil for none
+// 5 title, which is also the label for VoiceOver, and 6 snippet. Both show in the callout, nil for none.
 - (void)setMarker:(int)marker property:(int)property text:(NSString *)text {
     MobileFxMarker *annotation = _markers[@(marker)];
     if (annotation == nil) {
@@ -733,8 +739,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// MapKit's pin for a marker without an icon, its image for one with an icon, and MapKit's own view for the user's
-// location
+// The view of a marker, which is the default pin or the image of the icon. The location of the user gets the default
+// view of MapKit.
 - (MKAnnotationView *)mapView:(MKMapView *)mapView viewForAnnotation:(id<MKAnnotation>)annotation {
     if (![annotation isKindOfClass:[MobileFxMarker class]]) {
         return nil;
@@ -758,23 +764,24 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     return view;
 }
 
-// A click, which opens the callout too, but not a selection from the app
+// Sends a click unless the app selected the marker. MapKit also opens the callout.
 - (void)mapView:(MKMapView *)mapView didSelectAnnotationView:(MKAnnotationView *)view {
     if (!_selecting) {
         [self sendMarker:0 of:view.annotation];
     }
 }
 
-// A deselection by the user, another selection or the app, whose callout closes, but not a marker's new view
+// Sends a deselection by the user, by another selection, or by the app, which also closes the callout. Replacing the
+// view of a marker does not count.
 - (void)mapView:(MKMapView *)mapView didDeselectAnnotationView:(MKAnnotationView *)view {
     if (!_reshowing) {
         [self sendMarker:4 of:view.annotation];
     }
 }
 
-// The drag as MapKit's states: started, ended, or canceled, which MapKit needs set back to none. A plain view moves
-// on to dragging itself, as MapKit's pin does. The drags per frame come from the view's position, since MapKit's
-// single dragging state only moves the marker on the drop
+// Tracks the drag states of MapKit. After an ended or canceled drag, MapKit needs the state to be set back to none. The
+// pin of MapKit switches to dragging by itself, but a plain view has to do it here. MapKit only has a single dragging
+// state and moves the marker on the drop, so the drags per frame come from the position of the view.
 - (void)mapView:(MKMapView *)mapView annotationView:(MKAnnotationView *)view
         didChangeDragState:(MKAnnotationViewDragState)newState fromOldState:(MKAnnotationViewDragState)oldState {
     switch (newState) {
@@ -833,7 +840,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     [_dragFrames addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
 }
 
-// Nothing for a view no longer dragging the dragged marker, such as a reused one
+// Does nothing if the view is no longer dragging the dragged marker, such as a reused view
 - (void)sendDragOf:(MKAnnotationView *)view {
     if (view == nil || view.superview == nil || view.dragState == MKAnnotationViewDragStateNone
             || view.annotation != _dragged) {
@@ -849,19 +856,19 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// The position under the view's anchor, which sits centerOffset away from its center
+// The position under the anchor of the view. The center of the view is centerOffset away from the anchor
 - (CLLocationCoordinate2D)anchorOf:(MKAnnotationView *)view {
     CGPoint point = CGPointMake(view.center.x - view.centerOffset.x, view.center.y - view.centerOffset.y);
     return [self convertPoint:point toCoordinateFromView:view.superview];
 }
 
-// 0 clicked, 1 drag started, 3 drag ended, 4 deselected at the marker's position [deg]
+// Sends the marker event at the position of the marker [deg]: 0 clicked, 1 drag started, 3 drag ended, 4 deselected
 - (void)sendMarker:(int)type of:(id<MKAnnotation>)annotation {
     [self sendMarker:type of:annotation at:annotation.coordinate];
 }
 
-// The marker event of the type at the position, 2 for a drag. Nothing for the user's location, a removed marker, or
-// once closed
+// Sends the marker event of the type at the position, 2 for a drag. Does nothing for the location of the user, a
+// removed marker, or once closed.
 - (void)sendMarker:(int)type of:(id<MKAnnotation>)annotation at:(CLLocationCoordinate2D)position {
     if (_closed || ![annotation isKindOfClass:[MobileFxMarker class]]) {
         return;
@@ -899,7 +906,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     [_shapeOrder removeObject:@(shape)];
 }
 
-// A polyline's one ring or a polygon's outline and then its holes, as latitude, longitude pairs [deg]
+// Sets the points as latitude and longitude pairs [deg]. A polyline has one ring. A polygon has the outline first and
+// then the holes.
 - (void)setShape:(int)shape points:(NSData *)latLon ringSizes:(NSData *)ringSizes {
     MobileFxShape *holder = _shapes[@(shape)];
     NSUInteger rings = ringSizes.length / sizeof(int);
@@ -931,7 +939,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     free(coordinates);
 }
 
-// A circle's center [deg] and radius [m]
+// Sets the center [deg] and the radius [m] of a circle
 - (void)setShape:(int)shape center:(CLLocationCoordinate2D)center radius:(double)radius {
     MobileFxShape *holder = _shapes[@(shape)];
     if (holder != nil && holder.kind == 2) {
@@ -939,7 +947,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// The style on the shape's live renderer, which draws again
+// Sets the style of the shape and redraws the existing renderer
 - (void)setShape:(int)shape stroke:(int)stroke width:(double)width fill:(int)fill {
     MobileFxShape *holder = _shapes[@(shape)];
     if (holder == nil) {
@@ -996,7 +1004,7 @@ static UIColor *color(int argb) {
     renderer.fillColor = color(holder.fill);
 }
 
-// The renderer of a shape's overlay in the shape's style
+// The renderer for the overlay of a shape, in the style of the shape
 - (MKOverlayRenderer *)mapView:(MKMapView *)mapView rendererForOverlay:(id<MKOverlay>)overlay {
     MKOverlayPathRenderer *renderer;
     if ([overlay isKindOfClass:[MKPolyline class]]) {
@@ -1024,8 +1032,8 @@ int mobilefx_maps_available(void) {
     return 1;
 }
 
-// Called by MapView.create0 from any thread: the id of a new map, dark for 1, that calls back with handle. Closing it
-// drops the delegate and the presses before the view goes, and ends with the unregister of handle
+// Called by MapView.create0 from any thread: the id of a new map that calls back with handle, dark for 1. Closing the
+// map removes the delegate and stops the presses before the view goes away, and ends with the unregister of handle.
 int mobilefx_maps_create(void *handle, int dark, OnCamera cameraUpcall, OnPress pressUpcall,
         OnUnregister unregisterUpcall, OnQuery queryUpcall, OnSnapshot snapshotUpcall, OnMarker markerUpcall) {
     onCamera = cameraUpcall;
@@ -1053,8 +1061,10 @@ int mobilefx_maps_create(void *handle, int dark, OnCamera cameraUpcall, OnPress 
     });
 }
 
-// Called by MapView.moveCamera0 from any thread, after the add's block. Animated for a duration [ms] above 0, in
-// MapKit's own time. The sequence is echoed with the camera once applied. Nothing once the map is closed
+// Called by MapView.moveCamera0 from any thread. The move runs on the main thread, after the block that adds the map. A
+// duration [ms] above 0 animates
+// the move, but MapKit chooses the duration. The sequence is sent back with the camera once the move is applied. Does
+// nothing once the map is closed.
 void mobilefx_maps_move_camera(int viewId, double latitudeDeg, double longitudeDeg, double zoom, double bearingDeg,
         double tiltDeg, int durationMs, int64_t sequence) {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -1080,8 +1090,8 @@ void mobilefx_maps_set_dark(int viewId, int dark) {
     });
 }
 
-// Called by MapView.setPadding0 from any thread: the map's legal label and compass inside the insets
-// [pt] from its edges, which replace its safe area
+// Called by MapView.setPadding0 from any thread: keeps the legal label and the compass inside the insets [pt], which
+// replace the safe area of the map
 void mobilefx_maps_set_padding(int viewId, double top, double right, double bottom, double left) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MKMapView *map = (MKMapView *) mobile_platform_native_view_get(viewId);
@@ -1090,8 +1100,8 @@ void mobilefx_maps_set_padding(int viewId, double top, double right, double bott
     });
 }
 
-// Called by MapView.showUserLocation0 from any thread: MapKit's dot for 1 once the location is
-// permitted, none for 0
+// Called by MapView.showUserLocation0 from any thread. 1 shows the location dot of MapKit once the location is
+// permitted, and 0 hides it
 void mobilefx_maps_show_user_location(int viewId, int shown) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MKMapView *map = (MKMapView *) mobile_platform_native_view_get(viewId);
@@ -1119,8 +1129,7 @@ void mobilefx_maps_set_option(int viewId, int option, int on) {
     });
 }
 
-// Called by MapView.setZoomRange0 from any thread: the zoom levels the camera stays in, NaN for
-// MapKit's own
+// Called by MapView.setZoomRange0 from any thread: the zoom range of the camera, NaN for the limit of MapKit
 void mobilefx_maps_set_zoom_range(int viewId, double min, double max) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
@@ -1128,8 +1137,8 @@ void mobilefx_maps_set_zoom_range(int viewId, double min, double max) {
     });
 }
 
-// Called by MapView.setCameraBounds0 from any thread: the region [deg] the camera's center stays in,
-// east of west across the 180th meridian, anywhere for NaN
+// Called by MapView.setCameraBounds0 from any thread: the region [deg] that the center of the camera can't leave, NaN
+// for no limit. A west above east means that the region crosses the 180th meridian.
 void mobilefx_maps_set_camera_bounds(int viewId, double south, double west, double north, double east) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MKMapView *map = (MKMapView *) mobile_platform_native_view_get(viewId);
@@ -1145,7 +1154,7 @@ void mobilefx_maps_set_camera_bounds(int viewId, double south, double west, doub
     });
 }
 
-// Called by MapView.setDescription0 from any thread: the map's label for VoiceOver, none for empty
+// Called by MapView.setDescription0 from any thread. Sets the VoiceOver label of the map, and an empty text removes it
 void mobilefx_maps_set_description(int viewId, const char *text) {
     NSString *label = mobile_platform_copy_string(text);
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -1156,7 +1165,8 @@ void mobilefx_maps_set_description(int viewId, const char *text) {
 
 // ================== QUERIES ==================
 
-// Called by MapView.visibleRegion0 from any thread, answered on the main thread, nothing once closed
+// Called by MapView.visibleRegion0 from any thread. The answer arrives on the main thread. Does nothing once the map is
+// closed
 void mobilefx_maps_visible_region(int viewId, int64_t request) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
@@ -1164,7 +1174,8 @@ void mobilefx_maps_visible_region(int viewId, int64_t request) {
     });
 }
 
-// Called by MapView.toLocal0 from any thread, answered on the main thread, nothing once closed
+// Called by MapView.toLocal0 from any thread. The answer arrives on the main thread. Does nothing once the map is
+// closed
 void mobilefx_maps_to_local(int viewId, int64_t request, double latitude, double longitude) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
@@ -1172,8 +1183,8 @@ void mobilefx_maps_to_local(int viewId, int64_t request, double latitude, double
     });
 }
 
-// Called by MapView.fromLocal0 from any thread with the point in points, which are scene px. Answered
-// on the main thread, nothing once closed
+// Called by MapView.fromLocal0 from any thread, with x and y in points, which are the same as scene px. The answer
+// arrives on the main thread. Does nothing once the map is closed
 void mobilefx_maps_from_local(int viewId, int64_t request, double x, double y) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
@@ -1181,8 +1192,8 @@ void mobilefx_maps_from_local(int viewId, int64_t request, double x, double y) {
     });
 }
 
-// Called by MapView.snapshot0 from any thread, answered on the main thread once MapKit drew it,
-// nothing once closed
+// Called by MapView.snapshot0 from any thread. The answer arrives on the main thread once MapKit has drawn the image.
+// Does nothing once the map is closed
 void mobilefx_maps_snapshot(int viewId, int64_t request) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
@@ -1192,8 +1203,8 @@ void mobilefx_maps_snapshot(int viewId, int64_t request) {
 
 // ================== MARKERS ==================
 
-// Called by MapView.addMarker0 from any thread: the marker with the id at the position [deg] and the index
-// of the markers, the first lowest. Nothing once closed
+// Called by MapView.addMarker0 from any thread. Adds a marker at the position [deg] and at the index in the drawing
+// order, where 0 is the lowest. Does nothing once the map is closed
 void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double longitude, int index) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
@@ -1201,7 +1212,7 @@ void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double lo
     });
 }
 
-// Called by MapView.removeMarker0 from any thread, nothing once closed
+// Called by MapView.removeMarker0 from any thread. Does nothing once the map is closed
 void mobilefx_maps_remove_marker(int viewId, int marker) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
@@ -1209,8 +1220,8 @@ void mobilefx_maps_remove_marker(int viewId, int marker) {
     });
 }
 
-// Called by MapView.selectMarker0 from any thread: selects the marker with the id, 0 for none. Nothing
-// once closed
+// Called by MapView.selectMarker0 from any thread. Selects the marker with the id, and 0 closes the open callout. Does
+// nothing once the map is closed
 void mobilefx_maps_select_marker(int viewId, int marker) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
@@ -1235,8 +1246,8 @@ void mobilefx_maps_set_marker_text(int viewId, int marker, int property, const c
     });
 }
 
-// Called by MapView.addIcon0 from any thread with non-premultiplied ARGB pixels, copied before it
-// returns, into an image of scale pixels per point, which are scene px
+// Called by MapView.addIcon0 from any thread with non-premultiplied ARGB pixels, which are copied before it returns.
+// The scale is the number of pixels per point, and a point is the same as a scene px.
 void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width, int height, double scale) {
     if (argb == NULL || width <= 0 || height <= 0) {
         return;
@@ -1269,8 +1280,8 @@ void mobilefx_maps_remove_icon(int viewId, int icon) {
 
 // ================== SHAPES ==================
 
-// Called by MapView.addShape0 from any thread: a new shape with the id and kind (0 polyline, 1 polygon,
-// 2 circle) at the index of the shapes, the first lowest. Nothing once closed
+// Called by MapView.addShape0 from any thread. Adds a shape of the kind (0 polyline, 1 polygon, 2 circle) at the index
+// in the drawing order, where 0 is the lowest. Does nothing once the map is closed
 void mobilefx_maps_add_shape(int viewId, int shape, int kind, int index) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
@@ -1278,7 +1289,7 @@ void mobilefx_maps_add_shape(int viewId, int shape, int kind, int index) {
     });
 }
 
-// Called by MapView.removeShape0 from any thread, nothing once closed
+// Called by MapView.removeShape0 from any thread. Does nothing once the map is closed
 void mobilefx_maps_remove_shape(int viewId, int shape) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
@@ -1286,8 +1297,8 @@ void mobilefx_maps_remove_shape(int viewId, int shape) {
     });
 }
 
-// Called by MapView.setShapePoints0 from any thread: latitude, longitude pairs [deg] of all rings in a
-// row, ringSizes[r] points in ring r, copied before it returns, nothing once closed
+// Called by MapView.setShapePoints0 from any thread with latitude and longitude pairs [deg] of all rings in a row, and
+// ringSizes[r] points in ring r. The arrays are copied before it returns. Does nothing once closed.
 void mobilefx_maps_set_shape_points(int viewId, int shape, const double *latLon, const int *ringSizes, int rings) {
     size_t points = 0;
     for (int r = 0; r < rings; r++) {
@@ -1301,7 +1312,8 @@ void mobilefx_maps_set_shape_points(int viewId, int shape, const double *latLon,
     });
 }
 
-// Called by MapView.setCircle0 from any thread: the center [deg] and radius [m], nothing once closed
+// Called by MapView.setCircle0 from any thread. Sets the center [deg] and the radius [m]. Does nothing once the map is
+// closed
 void mobilefx_maps_set_circle(int viewId, int shape, double latitude, double longitude, double radius) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);
@@ -1309,8 +1321,8 @@ void mobilefx_maps_set_circle(int viewId, int shape, double latitude, double lon
     });
 }
 
-// Called by MapView.setShapeStyle0 from any thread: colors as 0xAARRGGBB, alpha 0 for none, and the
-// stroke's width [pt], which are scene px, nothing once closed
+// Called by MapView.setShapeStyle0 from any thread. Colors are 0xAARRGGBB with an alpha of 0 for none, and the stroke
+// width is in points, which are the same as scene px. Does nothing once closed.
 void mobilefx_maps_set_shape_style(int viewId, int shape, int stroke, double strokeWidth, int fill) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobileFxMapView *map = (MobileFxMapView *) mobile_platform_native_view_get(viewId);

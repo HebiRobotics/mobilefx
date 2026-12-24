@@ -11,8 +11,8 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * iOS's Pagination shows 8 px page dots only, which depends on PaginationSkin sizing its buttons
- * from the arrow's font
+ * On iOS the Pagination only shows page dots of 8 px. This depends on PaginationSkin, which sizes the buttons from the
+ * font of the arrow.
  *
  * @author Florian Enner
  * @since 11 Oct 2026

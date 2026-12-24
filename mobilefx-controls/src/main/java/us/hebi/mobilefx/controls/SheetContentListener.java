@@ -3,9 +3,9 @@ package us.hebi.mobilefx.controls;
 import javafx.scene.Node;
 
 /**
- * Stored under its own class in the properties of a {@link ModalSheet}'s or {@link Popover}'s content. It lets the
- * content itself learn whether it shows and when it has gone, as BottomSheet and ActionSheet do, which show through
- * one of those.
+ * Tells the content of a {@link ModalSheet} or {@link Popover} whether it shows and when it is gone. The listener is
+ * stored in the properties of the content with this class as the key. BottomSheet and ActionSheet use it, because they
+ * show through a ModalSheet or a Popover.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -17,23 +17,24 @@ interface SheetContentListener {
     }
 
     /**
-     * The sheet or popover that holds it changed whether it shows
+     * The sheet or popover has opened or has started to close
      */
     void onShownChanged();
 
     /**
-     * The sheet or popover that held it has gone, after its exit motion
+     * The sheet or popover is gone, after the exit animation
      */
     void onRemoved();
 
     /**
-     * The user closed the sheet or popover that holds it, by a drag, a tap beside it or back
+     * The user closed the sheet or popover by a drag, a tap outside of it, or back
      */
     default void onDismissed() {
     }
 
     /**
-     * The sheet that held it has gone while a new one shows it again, which is not a hide for the app
+     * A new sheet shows the content again and has replaced the previous sheet. For the app the content was never
+     * hidden.
      */
     default void onHandedOver() {
     }

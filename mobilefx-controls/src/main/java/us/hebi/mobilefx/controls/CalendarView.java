@@ -15,12 +15,15 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 
 /**
- * A month of days to pick a date from, with one implementation for both platforms. On iOS it is like UICalendarView and
- * the inline UIDatePicker. On Android it is like Material 3's date picker. The chevrons and a sideways swipe change the
- * month. A tap on the month and year shows wheels for both on iOS and a grid of the years on Android. Every month has
- * the same height, which on iOS follows the width up to 391 as UIDatePicker's does. Named after UICalendarView and
- * Android's CalendarView. The stock DatePicker is the field that opens one in its popup
- * ({@link CalendarDatePickerSkin}).
+ * Calendar that shows one month and lets users pick a date. The arrows and a sideways swipe change the month. A tap
+ * on the month and year shows wheels for both on iOS, and a grid of years on Android. In the mobile themes the
+ * DatePicker of JavaFX is a field that opens this calendar ({@link CalendarDatePickerSkin}).
+ * <p>
+ * Every month has the same height. On iOS the height grows with the width, up to a width of 391 px like in
+ * UIDatePicker.
+ * <p>
+ * Similar to UICalendarView and the inline UIDatePicker in UIKit, and to the date picker of Material 3. The name comes
+ * from UICalendarView and from CalendarView on Android.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -29,7 +32,7 @@ import java.time.YearMonth;
 public class CalendarView extends Control {
 
     /**
-     * Today
+     * Creates a calendar with today as the picked date
      */
     public CalendarView() {
         this(LocalDate.now());
@@ -67,7 +70,7 @@ public class CalendarView extends Control {
     }
 
     /**
-     * The first day that can be picked, null for none. The days before it show disabled.
+     * The first day that can be picked, null for no limit. Earlier days are disabled.
      */
     public final ObjectProperty<LocalDate> minProperty() {
         return min;
@@ -82,7 +85,7 @@ public class CalendarView extends Control {
     }
 
     /**
-     * The last day that can be picked, null for none
+     * The last day that can be picked, null for no limit. Later days are disabled.
      */
     public final ObjectProperty<LocalDate> maxProperty() {
         return max;
@@ -97,7 +100,8 @@ public class CalendarView extends Control {
     }
 
     /**
-     * The month on screen, which is the month of the value until the user changes it
+     * The visible month. Users can switch to other months, and a change of {@link #valueProperty()} shows the month of
+     * the new date.
      */
     public final ObjectProperty<YearMonth> displayedMonthProperty() {
         return displayedMonth;
@@ -112,7 +116,8 @@ public class CalendarView extends Control {
     }
 
     /**
-     * Called when the user picks a day, also the one already picked, for example to close the popup it is in
+     * Called when the user picks a day, including the day that is already picked. This can be used to close a popup,
+     * for example.
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
         return onAction;
@@ -126,7 +131,7 @@ public class CalendarView extends Control {
         onAction.set(handler);
     }
 
-    // the skin's, which has square cells on iOS
+    // the cells are square on iOS, so the height depends on the width
     @Override
     public Orientation getContentBias() {
         return getSkin() instanceof CalendarViewSkin skin ? skin.getContentBias() : null;

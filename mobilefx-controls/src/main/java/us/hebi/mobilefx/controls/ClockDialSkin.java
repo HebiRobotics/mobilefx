@@ -24,11 +24,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The dial ("face") of a {@link ClockDial} with its numbers ("number") on a ring, at Compose's 101 of 256 dp from the
- * middle. The hours 12 to 23 of a 24 hour clock sit on the inner ring at 69 of 256. The selector lies over them: the
- * track ("track") from the dot in the middle ("center") to the handle ("handle"), where the numbers show in the
- * handle's text color ("selected-numbers"). The hours and the minutes cross-fade. The selector springs to the picked
- * value and follows a dragging finger, without a tick for the values it passes, as in Compose.
+ * Skin for a {@link ClockDial}. The numbers ("number") are on a ring of the dial ("face"), at a radius of 101 of 256 dp
+ * like in Compose. On a 24-hour clock the hours 12 to 23 are on an inner ring at 69 of 256 dp.
+ * <p>
+ * The selector is on top of the numbers. It has a track ("track") from the dot in the middle ("center") to the handle
+ * ("handle"). The numbers under the handle show in the text color of the handle ("selected-numbers").
+ * <p>
+ * The hours and the minutes cross-fade. The selector springs to a picked value and follows the finger during a drag. As
+ * in Compose, there is no haptic tick for the values that it passes.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -113,7 +116,7 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
         return topInset + face.prefHeight(-1) + bottomInset;
     }
 
-    // the face's size, which the number targets of a small dial overhang
+    // the size of the face, because the touch targets of the numbers stick out of a small dial
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
@@ -145,7 +148,7 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
         layoutHand();
     }
 
-    // CircularLayout: the numbers from 12 o'clock on, clockwise, centered on the ring
+    // like CircularLayout in Compose, the numbers are centered on the ring and go clockwise from 12 o'clock
     private void place(Label number, double radius, int index, int count) {
         double angle = 2 * Math.PI * index / count;
         double numberWidth = Math.max(number.minWidth(-1), number.prefWidth(-1));
@@ -154,7 +157,7 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
                 numberWidth, numberHeight);
     }
 
-    // drawSelector: the track ends at the handle's rim
+    // like drawSelector in Compose, the track ends at the edge of the handle
     private void layoutHand() {
         double angle = Math.toRadians(hand.get());
         double radius = ringRadius();
@@ -188,14 +191,14 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
         hours.selected.setOpacity(1 - minutesShown);
         minutes.numbers.setOpacity(minutesShown);
         minutes.selected.setOpacity(minutesShown);
-        // the hidden ring takes no screen reader's touch
+        // screen readers can't reach the hidden ring
         hours.numbers.setVisible(minutesShown < 1);
         minutes.numbers.setVisible(minutesShown > 0);
     }
 
-    // The value at a point of the dial, by Compose's rule (onTap, rotateTo, moveSelector). It is the nearest hour, on
-    // the inner ring within 74 of 256 dp of the middle on a 24 hour clock. For minutes it is the nearest five minutes
-    // for a tap and any minute for a drag, then the nearest of the minute step
+    // Picks the value at a point of the dial by the rules of Compose (onTap, rotateTo, moveSelector). For hours it is
+    // the nearest hour. On a 24-hour clock the inner ring is within 74 of 256 dp of the middle. For minutes a tap picks
+    // the nearest multiple of five, and a drag picks any minute. Both are then rounded to the minute step.
     private void pick(Point2D local, boolean tap) {
         var control = getSkinnable();
         double degrees = computeDegrees(local);
@@ -266,7 +269,7 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
             for (int i = 0; i < each.values.size(); i++) {
                 int value = each.values.get(i);
                 boolean inner = each.ofHours && i >= 12;
-                // ClockText's toLocalString without padding, 12 for the first hour of a 12 hour clock
+                // like toLocalString of ClockText without padding, with 12 for the first hour of a 12-hour clock
                 String text = String.format("%d", each.ofHours && !use24Hour && value == 0 ? 12 : value);
                 var number = each.labels.get(i);
                 number.setText(text);
@@ -280,8 +283,8 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
         }
     }
 
-    // Compose's isTheSelectedValue: the hour, on a 12 hour clock in either half of the day, and the nearest five
-    // minutes
+    // Like isTheSelectedValue in Compose. For hours it is the hour, which can be in either half of the day on a 12-hour
+    // clock. For minutes it is the nearest multiple of five.
     private boolean isSelected(boolean hoursFace, int value) {
         var control = getSkinnable();
         if (!hoursFace) {
@@ -290,7 +293,7 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
         return control.isUse24Hour() ? value == control.getHour() : value == control.getHour() % 12;
     }
 
-    // A tap on a value for a screen reader, which reads the value as "9 o'clock" and whether that value is picked
+    // A tap on a value with a screen reader, which reads the value as "9 o'clock" and whether it is picked.
     private void fire(boolean hoursFace, int value) {
         var control = getSkinnable();
         picking = true;
@@ -384,13 +387,13 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
     private final PauseTransition switchSoon = new PauseTransition(SWITCH_DELAY);
     private Point2D press;
     private boolean dragging;
-    // the skin sets the value and moves the selector itself
+    // whether the skin is setting the value, because it then moves the selector itself
     private boolean picking;
     private double size;
     private double centerX;
     private double centerY;
 
-    // Compose's OuterCircleToSizeRatio, InnerCircleToSizeRatio and MaxDistance of the 256 dp dial
+    // OuterCircleToSizeRatio, InnerCircleToSizeRatio, and MaxDistance of the 256 dp dial in Compose
     private static final double OUTER_RATIO = 101.0 / 256;
     private static final double INNER_RATIO = 69.0 / 256;
     private static final double MAX_DISTANCE_RATIO = 74.0 / 256;

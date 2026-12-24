@@ -36,11 +36,14 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
 
 /**
- * MobileBluetooth: asks for the permission, shows and watches the adapter's state, and scans for all devices nearby. It
- * lists the first twenty found. A tap on a device connects to it and shows its services. Read reads the first readable
- * characteristic. Subscribe counts the packets of the first characteristic that notifies or indicates and accepts the
- * subscription, leaving out Service Changed. The count is polled ten times a second. Everything stops when the page
- * leaves the scene.
+ * Shows the calls of {@code MobileBluetooth}. It asks for the permission, shows the state of the adapter, and scans for
+ * all devices nearby. The page lists the first twenty devices, and a tap connects to a device and shows its services.
+ * <ul>
+ * <li>Read reads the first readable characteristic.
+ * <li>Subscribe tries the characteristics that notify or indicate, except for Service Changed, until one accepts the
+ * subscription. It counts the packets, which are polled ten times a second.
+ * </ul>
+ * Everything stops when the page leaves the scene.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -127,8 +130,8 @@ class BluetoothPage extends VBox {
         scan.setText("Scan");
     }
 
-    // The FX thread: a button per device in the order found. It stays where it is, so a tap reaches it, and only its
-    // text follows the results.
+    // Runs on the FX thread. Every device has a button in the order in which the devices were found. The buttons never
+    // move, so that they are easy to tap. Only the text gets updated with new results.
     private void onResult(ScanResult result) {
         String id = result.getDeviceId();
         if (heard.put(id, result) == null && devices.getChildren().size() < 20) {
@@ -156,7 +159,7 @@ class BluetoothPage extends VBox {
         connecting = MobileBluetooth.connect(device.getDeviceId());
         connecting.whenCompleteAsync((opened, failure) -> {
             if (failure instanceof CancellationException) {
-                return; // the page disconnected meanwhile
+                return; // the page has disconnected in the meantime
             }
             connecting = null;
             if (failure != null) {
@@ -176,7 +179,7 @@ class BluetoothPage extends VBox {
         }, Platform::runLater);
     }
 
-    // Tries the candidates from the index on until one accepts the subscription
+    // tries the candidates, starting at the index, until one accepts the subscription
     private void subscribe(int index) {
         BleConnection subscribing = connection;
         UUID[] candidate = notifiable.get(index);
@@ -205,7 +208,7 @@ class BluetoothPage extends VBox {
         }, Platform::runLater);
     }
 
-    // Of the current connection only, as an earlier one's result may still be on its way
+    // Results of an earlier connection can still arrive after a new one was opened, so they are ignored.
     private void showServices(BleConnection discovered, List<BleService> found, Throwable failure) {
         if (discovered != connection) {
             return;
@@ -222,7 +225,7 @@ class BluetoothPage extends VBox {
                 if (readable == null && characteristic.canRead()) {
                     readable = new UUID[]{service.getUuid(), characteristic.getUuid()};
                 }
-                // Service Changed indicates, but its CCCD belongs to the system's stack
+                // Service Changed indicates as well, but its CCCD belongs to the Bluetooth stack of the system
                 if ((characteristic.canNotify() || characteristic.canIndicate())
                         && !characteristic.getUuid().equals(SERVICE_CHANGED)) {
                     notifiable.add(new UUID[]{service.getUuid(), characteristic.getUuid()});
@@ -236,7 +239,7 @@ class BluetoothPage extends VBox {
                 + (readable == null ? ", none readable" : "") + (notifiable.isEmpty() ? ", none notifies" : ""));
     }
 
-    // The FX thread, every 100 ms while subscribed: drains what came since
+    // Runs on the FX thread every 100 ms while subscribed, and reads the packets that have arrived since the last call.
     private void poll() {
         int read;
         while (connection != null && (read = connection.readNotifications(buffer.clear(), 0, TimeUnit.MILLISECONDS)) > 0) {
@@ -247,7 +250,7 @@ class BluetoothPage extends VBox {
         }
     }
 
-    // Closes the connection or ends the attempt, without a word
+    // closes the connection or cancels the attempt, without a message
     private void disconnect() {
         if (connecting != null) {
             connecting.cancel(false);
@@ -316,9 +319,9 @@ class BluetoothPage extends VBox {
     private ScanSession session;
     private CompletableFuture<BleConnection> connecting;
     private BleConnection connection;
-    private UUID[] readable; // service and characteristic, null for none
-    private final List<UUID[]> notifiable = new ArrayList<>(); // in the order discovered
-    private UUID[] notifying; // the subscribed one
+    private UUID[] readable; // service and characteristic, or null if there is none
+    private final List<UUID[]> notifiable = new ArrayList<>(); // in the order they were discovered
+    private UUID[] notifying; // the one with the subscription
     private long packets;
 
     private static final int PACKET_ID = 1;

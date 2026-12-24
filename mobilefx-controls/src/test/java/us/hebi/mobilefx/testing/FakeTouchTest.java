@@ -81,7 +81,7 @@ public class FakeTouchTest {
         });
     }
 
-    // e.g. a photo viewer's zoom, whose handler sees the second click
+    // e.g. the zoom of a photo viewer, whose handler sees the second click
     @FxTest
     public void doubleTapCountsTwoClicks() {
         FxTestToolkit.runAndWait(() -> {
@@ -96,7 +96,7 @@ public class FakeTouchTest {
         });
     }
 
-    // e.g. a swipe action's Delete under the row
+    // e.g. the Delete button of a swipe action under the row
     @FxTest
     public void tapOnACoveredNodeFails() {
         FxTestToolkit.runAndWait(() -> {
@@ -117,7 +117,7 @@ public class FakeTouchTest {
         });
     }
 
-    // e.g. a menu row's label
+    // e.g. the label of a menu row
     @FxTest
     public void tapOnAMouseTransparentNodeGoesToItsParent() {
         FxTestToolkit.runAndWait(() -> {
@@ -140,7 +140,7 @@ public class FakeTouchTest {
         });
     }
 
-    // e.g. a viewer's hidden chrome over its photo
+    // e.g. the hidden chrome of a viewer over the photo
     @FxTest
     public void tapInsideAMouseTransparentParentFails() {
         FxTestToolkit.runAndWait(() -> {
@@ -157,7 +157,7 @@ public class FakeTouchTest {
         });
     }
 
-    // the drags and the release go to the node the finger went down on, also once it left it
+    // the drags and the release go to the node under the press, even after the finger left the node
     @FxTest
     public void dragStaysWithThePress() {
         FxTestToolkit.runAndWait(() -> {
@@ -204,7 +204,7 @@ public class FakeTouchTest {
         });
     }
 
-    // e.g. a form's Save below the fold
+    // e.g. the Save button of a form below the visible part
     @FxTest
     public void revealAndTapScrollsToTheNode() {
         FxTestToolkit.runAndWait(() -> {
@@ -226,7 +226,7 @@ public class FakeTouchTest {
         });
     }
 
-    // e.g. a row's button that came with the data
+    // e.g. a button in a row that came with the data
     @FxTest
     public void tapLaysOutANodeAddedSinceThePulse() {
         FxTestToolkit.runAndWait(() -> {
@@ -241,7 +241,7 @@ public class FakeTouchTest {
         });
     }
 
-    // e.g. a menu's popup, out from under the bar that covers it before
+    // e.g. the popup of a menu, which moves out from under a bar that covered it
     @FxTest
     public void tapHitsANodePlacedByAPostLayoutListener() {
         FxTestToolkit.runAndWait(() -> {
@@ -257,7 +257,7 @@ public class FakeTouchTest {
         });
     }
 
-    // e.g. a 3D view's overlay, at the button's point in the sub scene
+    // e.g. the overlay of a 3D view, at the point of the button in the sub scene
     @FxTest
     public void tapHitsANodeInsideASubScene() {
         FxTestToolkit.runAndWait(() -> {
@@ -276,7 +276,8 @@ public class FakeTouchTest {
         });
     }
 
-    // as from glass and JavaFX's zoom recognizer: the touches, the first finger's mouse and the zoom from start to end
+    // as from glass and the zoom recognizer of JavaFX: the touches, the mouse events of the first finger, and the zoom
+    // from start to end
     @FxTest
     public void pinchSendsTouchesMouseAndZoom() {
         FxTestToolkit.runAndWait(() -> {
@@ -341,7 +342,7 @@ public class FakeTouchTest {
     public void swipeOnlyInAFxTest() {
         var scroll = FxTestToolkit.runAndWait(FakeTouchTest::scrollPane);
         var error = assertThrows(IllegalStateException.class, () -> FakeTouch.swipe(scroll, 0, -200, Duration.seconds(1)));
-        assertEquals("steps the time of a @FxTest only", error.getMessage());
+        assertEquals("this method only works in a @FxTest, because it steps the time", error.getMessage());
     }
 
     @Test

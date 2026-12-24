@@ -13,24 +13,29 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * The platform views behind NativeViewHandle in the image. A module's Android class adds a view and passes
- * the id to its Java side, and the image places the view in dp. Each view sits where the host's Parent puts it,
- * by default in the activity's content frame after its existing children. A view that goes away with its
- * activity is created again in the app's next one, a Maps view at the position of its factory.
+ * The Android views behind NativeViewHandle in the image. The Android class of a module adds a view and passes the id
+ * to the Java side of the module. The image then places the view in dp.
+ * <p>
+ * Each view goes where the {@link Parent} of the host puts it. By default that is the content frame of the activity,
+ * after the existing children. A view that goes away with its activity is created again in the next activity of the
+ * app.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
  */
 public final class MobileNativeViews {
 
-    /** Creates the view on the UI thread, again in the next activity when the view went away with its activity */
+    /** Creates the view on the UI thread. Called again in the next activity if the view went away with its activity. */
     public interface Factory {
 
         View create(Activity activity);
 
     }
 
-    /** Tears down the view (null if never created) on the UI thread when its id closes, before it leaves its parent */
+    /**
+     * Cleans up the view on the UI thread when the id is closed, before the view leaves its parent. The view is null if
+     * there is none, e.g., because the app has no activity.
+     */
     public interface Closer {
 
         void close(View view);
@@ -51,16 +56,17 @@ public final class MobileNativeViews {
 
     }
 
-    /** Where views created from now on go. On the UI thread, before the image adds any */
+    /** Sets where new views go. Must be called on the UI thread, before the image adds any. */
     public static void setParent(Parent parent) {
         MobileNativeViews.parent = parent;
     }
 
     /**
-     * Adds a view that the factory creates on the UI thread once the app has an activity, right away
-     * when called on the UI thread. The closer, null for none, runs once when the id is closed. On any thread.
+     * Adds a view, which the factory creates on the UI thread once the app has an activity. If there already is one, a
+     * call on the UI thread creates the view immediately. The closer runs once when the id is closed, and can be null.
+     * Can be called from any thread and does not wait for the view.
      *
-     * @return the view's id at once, which starts at 1 and is never reused
+     * @return the id of the view. Ids start at 1 and are never reused.
      */
     public static int add(final Factory factory, final Closer closer) {
         final int id = lastId.incrementAndGet();
@@ -77,13 +83,13 @@ public final class MobileNativeViews {
         return id;
     }
 
-    /** The view of an id, null for none and before its factory ran. On the UI thread */
+    /** The view of an id. Null if there is none or if the factory has not run yet. Must be called on the UI thread. */
     public static View get(int id) {
         Entry entry = entries.get(id);
         return entry == null ? null : entry.view;
     }
 
-    /** Whether the frame of a shown interactive view holds a point, in dp of the content frame. On the UI thread */
+    /** Whether a point is on a shown interactive view, in dp of the content frame. Must be called on the UI thread. */
     public static boolean isInteractiveAt(double x, double y) {
         for (Entry entry : entries.values()) {
             double[] frame = entry.frame;
@@ -165,7 +171,7 @@ public final class MobileNativeViews {
         }
     }
 
-    // Creates the view when there is an activity for it, then applies the frame and shown
+    // Creates the view if there is an activity for it, then applies the frame and the visibility
     private static void update(final int id, Entry entry) {
         if (entry.view == null) {
             Activity activity = MobileHost.getCurrentActivity();
@@ -173,7 +179,7 @@ public final class MobileNativeViews {
                 return; // waits for a later call
             }
             entry.view = entry.factory.create(activity);
-            // the view goes away with its activity's window, and the entry waits for the next activity
+            // the view goes away with the window of its activity, and the entry waits for the next activity
             entry.view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override
                 public void onViewAttachedToWindow(View view) {
@@ -190,7 +196,7 @@ public final class MobileNativeViews {
                         gone.closer.onLost(view);
                     }
                     gone.view = null;
-                    update(id, gone); // at once when another activity resumed before this one went, else on the next
+                    update(id, gone); // creates the view immediately if another activity has already resumed, otherwise once the next one resumes
                 }
             });
             // the whole content size until the first frame, since a WebView that lays its page out at 1x1 keeps it
@@ -240,7 +246,7 @@ public final class MobileNativeViews {
         }
     }
 
-    // One view's state, its factory and the frame in dp, null until set
+    // The state of a view with its factory and its frame. The frame is in dp and null until it is set
     private static final class Entry {
         Factory factory;
         Closer closer;

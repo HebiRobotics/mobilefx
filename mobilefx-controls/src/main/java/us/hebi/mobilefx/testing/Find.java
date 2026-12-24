@@ -14,9 +14,12 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * Looks up the nodes a user sees: in a scene, visible with all their parents, and of some size. Each byX returns the
- * one such node, and throws with the matches for none or several. Each allByX lists them in the scene graph's order.
- * Each lays out the scene first, as a pulse does before a touch. FX thread only.
+ * Finds the nodes that a user can see. A node has to be in a scene, it has to be visible together with all parents, and
+ * it needs a width and a height.
+ * <p>
+ * The byX methods return the only node that matches, and throw an exception with the candidates if there is none or
+ * more than one. The allByX methods return all matches in the order of the scene graph. Every method first runs the CSS
+ * and layout of the scene, as a pulse would do before a touch. FX thread only.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -24,7 +27,7 @@ import java.util.function.Predicate;
 public final class Find {
 
     /**
-     * The Labeled or Text whose own text it is, not the Text a Labeled's skin shows it in
+     * Finds the Labeled or the Text with this text. The internal Text node in the skin of a Labeled does not count.
      */
     public static Node byText(Node root, String text) {
         return byText(root, text, Node.class);
@@ -35,7 +38,7 @@ public final class Find {
     }
 
     /**
-     * Of the type only, such as the Button and not a Label with the same text
+     * Finds only nodes of the given type, e.g., the Button and not a Label with the same text
      */
     public static <T extends Node> T byText(Node root, String text, Class<T> type) {
         return getOnlyMatch(root, type, "text \"" + text + "\"", findMatches(layOut(root), hasText(text)));
@@ -54,7 +57,7 @@ public final class Find {
     }
 
     /**
-     * By a CSS selector of {@link Node#lookupAll}, such as ".action-sheet .destructive"
+     * Finds a node by a CSS selector such as ".action-sheet .destructive", see {@link Node#lookupAll}
      */
     public static Node byStyle(Node root, String selector) {
         return byStyle(root, selector, Node.class);
@@ -81,8 +84,10 @@ public final class Find {
     }
 
     /**
-     * By {@link Node#getAccessibleText()}. A button without one, such as an icon button, is found by the text a screen
-     * reader reads
+     * Finds a node by the {@link Node#getAccessibleText() accessible text}. An
+     * {@link us.hebi.mobilefx.controls.IconButton} or another node with the role BUTTON that has no accessible text is
+     * found by the text that a screen reader reads. This does not apply to a Labeled, which can be found with
+     * {@link #byText(Node, String)}.
      */
     public static Node byAccessibleText(Node root, String text) {
         return byAccessibleText(root, text, Node.class);
@@ -109,7 +114,7 @@ public final class Find {
     }
 
     /**
-     * True for a node in a scene that is visible with all its parents and has a width and height
+     * Whether the node is in a scene, is visible together with all parents, and has a width and a height
      */
     public static boolean isShowing(Node node) {
         if (node.getScene() == null) {
@@ -172,8 +177,8 @@ public final class Find {
                 + (laidOut != null && laidOut.isNeedsLayout() ? ", not laid out" : "");
     }
 
-    // the scene's CSS and layout as a pulse runs them before a touch, so a node added since the last pulse has its
-    // bounds
+    // Runs the CSS and layout of the scene, as a pulse would do before a touch. A node that was added since the last
+    // pulse then has its bounds.
     private static Node layOut(Node root) {
         checkFxThread();
         if (root.getScene() != null) {

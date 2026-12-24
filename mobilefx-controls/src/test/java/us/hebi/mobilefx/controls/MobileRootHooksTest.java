@@ -15,9 +15,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The root's hooks around the CSS and layout passes of every pulse in the order they were added, the pre-layout ones
- * also when the root gets a scene, changes to the hooks while they run, and LayoutHooks on the root above a node, on
- * the scene without one and on the next scene or root after a move
+ * The hooks of the root run around the CSS and layout passes of every pulse, in the order they were added. The
+ * pre-layout hooks also run when the root gets a scene, and hooks can change while they run. LayoutHooks uses the root
+ * above a node, or the scene if there is none, and follows the node to another scene or root.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -140,7 +140,7 @@ public class MobileRootHooksTest {
         FxTestToolkit.waitForEvents();
         FxTestToolkit.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout", "post"), events.subList(0, 5)));
 
-        // into the root in the same scene, off the scene's listeners
+        // moved into the root in the same scene, so the scene no longer has the listener
         FxTestToolkit.runAndWait(() -> {
             events.clear();
             node.setStyle("-fx-padding: 2");
@@ -151,7 +151,7 @@ public class MobileRootHooksTest {
         FxTestToolkit.waitForEvents();
         FxTestToolkit.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout", "post"), events.subList(0, 5)));
 
-        // into another scene, off the first scene's root
+        // moved into another scene, so the root of the first scene no longer has the hooks
         var other = FxTestToolkit.runAndWait(() -> new Scene(new StackPane()));
         FxTestToolkit.runAndWait(() -> {
             events.clear();
@@ -171,7 +171,7 @@ public class MobileRootHooksTest {
         });
     }
 
-    // a node gets its scene before the root above it, which then runs its hooks
+    // A node gets its scene before the root above it. The hooks still run only once, together with those of the root.
     @FxTest
     public void layoutHooksOnceWithTheRoot() throws Exception {
         var events = new ArrayList<String>();
@@ -196,7 +196,7 @@ public class MobileRootHooksTest {
         }
     }
 
-    // its CSS pass, by the padding that a style sets, and its layout pass among the hooks
+    // records its CSS pass (a style changes the padding) and its layout pass between the hooks
     private static final class Recording extends Region {
 
         Recording(List<String> events) {

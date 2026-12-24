@@ -36,12 +36,13 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Maps demo: the map fills the page under the system bars, the search bar with the platform's back glyph, the
- * look's palette and the gear, the map type menu and the my location button float over it out of them, a touch beside
- * them goes to the map, and the menu checks the type picked last. Its switches keep the map inside the safe area and
- * swap the platform's compass for the page's own. The zoom buttons move the camera a level. Without a location, as on
- * the desktop, the my location button says so in a snackbar. Each place has a marker, a circle goes around the office
- * with HEBI's label below it, and without a map the menu's queries say so in a snackbar
+ * The Maps demo. The map fills the page under the system bars. The search bar, the map type menu, and the my location
+ * button float over it inside the safe area, and a touch next to them goes to the map. The search bar has the back
+ * glyph of the platform, the palette of the look menu, and the gear. The menu checks the type that was picked last. Its
+ * switches keep the map inside the safe area and replace the compass of the platform with one from the page. The zoom
+ * buttons change the zoom by one level. The desktop has no location and no map, so the my location button and the
+ * queries in the menu say so in a snackbar. Each place has a marker, and a circle goes around the office with a label
+ * below it.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -74,7 +75,8 @@ public class MapsPageTest {
             for (Bounds bar : new Bounds[]{search, types, myLocation}) {
                 assertTrue(Nodes.getSceneBounds(page.getMap()).contains(bar), "over the map: " + bar);
             }
-            // the platform's compass and camera below the search bar, its logo above the home indicator
+            // keeps the compass and the camera of the platform below the search bar, and its logo above the home
+            // indicator
             assertEquals(new Insets(search.getMaxY(), 0, 34, 0), page.getMap().getMapPadding());
             var preview = Nodes.getSceneBounds(page.getPreview());
             assertEquals(16, preview.getMinX(), 1e-9, "the snapshot at the start");
@@ -152,7 +154,7 @@ public class MapsPageTest {
         });
     }
 
-    // the intro's gear at the top right, the end of the search bar on the phones
+    // the gear that opens the intro is at the top right, which is the end of the search bar on the phones
     @Test
     public void theGearEndsTheSearchBar() throws Exception {
         var page = show(SAFE_AREA);
@@ -211,7 +213,7 @@ public class MapsPageTest {
         });
     }
 
-    // the desktop's map takes each camera at once
+    // the map on the desktop applies each camera at once
     @Test
     public void theZoomButtonsMoveTheCameraALevel() throws Exception {
         var page = show(SAFE_AREA);
@@ -411,7 +413,7 @@ public class MapsPageTest {
     private static MobileRoot root;
     private static final double WIDTH = 393;
     private static final double HEIGHT = 852;
-    // the iPhone 14 Pro's in portrait
+    // the safe area of the iPhone 14 Pro in portrait
     private static final Insets SAFE_AREA = new Insets(59, 0, 34, 0);
 
 }

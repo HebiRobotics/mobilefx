@@ -10,12 +10,14 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The speed at the lift of finger tracks: steady, speeding up after a rest, slowing down, handled
- * in bunches with holes in between as the phones deliver the drags of a turning wheel, and the
- * swipes logged on the iPhone 14 Pro and the S20 (wheel-drags.txt) against what the platform made
- * of them. Then the same tracks as the system's own samples, which give the slope at the end of
- * VelocityTracker's parabola on Android, the line through the last 40 ms on iOS and none 40 ms
- * after the last move.
+ * The speed of a finger when it lifts, estimated from the JavaFX drag events or from the touch samples of the system.
+ * <p>
+ * The tests with drag events cover a steady finger, one that speeds up after a rest, one that slows down, and drags
+ * that arrive in bunches, as on the phones while a wheel turns. Swipes logged on the iPhone 14 Pro and the S20 are
+ * compared to the reference speeds in wheel-drags.txt.
+ * <p>
+ * For the touch samples, Android uses the slope at the end of the parabola from VelocityTracker, and iOS uses the line
+ * through the last 40 ms. The speed is 0 if the last move was more than 40 ms before the lift.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -41,8 +43,8 @@ public class DragVelocityTest {
 
     @FxTest
     public void swipeAfterARest() {
-        // pressed for 50 ms, then 100 px in 100 ms from a standstill: 2000 px/s at the lift, 1600 px/s over the
-        // last 40 ms, 1000 px/s over the move
+        // Pressed for 50 ms, then 100 px in 100 ms from a standstill. This is 2000 px/s at the lift, 1600 px/s over the
+        // last 40 ms, and 1000 px/s over the whole move.
         var accelerating = new DragVelocity(Orientation.VERTICAL);
         accelerating.press(0, 0, true);
         for (double moved : new double[]{8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 100}) {
@@ -51,7 +53,7 @@ public class DragVelocityTest {
         assertEquals(1647, accelerating.getReleaseVelocity(millis(150), Motion.Style.IOS), 1, "the line through the last 40 ms");
         assertEquals(1101, accelerating.getReleaseVelocity(millis(150), Motion.Style.ANDROID), 1, "the line through the move");
 
-        // the same press, then 100 px in 32 ms: the press lies in the window and is no part of the move
+        // The same press, then 100 px in 32 ms. The press is inside the time window, but it does not count as a move.
         var fast = new DragVelocity(Orientation.VERTICAL);
         fast.press(0, 0, true);
         for (int i = 1; i <= 4; i++) {
@@ -64,8 +66,8 @@ public class DragVelocityTest {
 
     @FxTest
     public void slowingFinger() {
-        // 1120 px/s that fall to 750 px/s over the last 40 ms, as the finger of the iPhone's test drags. In that test
-        // UIPickerView coasted from 903 to 940 pt/s
+        // Slows down from 1120 px/s to 750 px/s over the last 40 ms, like the finger in the test drags on the iPhone.
+        // UIPickerView started to coast at 903 to 940 pt/s there.
         var finger = new DragVelocity(Orientation.VERTICAL);
         finger.press(0, 0, true);
         for (int i = 1; i <= 15; i++) {
@@ -81,8 +83,8 @@ public class DragVelocityTest {
     @FxTest
     public void bunchedDrags() {
         for (Motion.Style style : Motion.Style.values()) {
-            // 600 px/s as a turning wheel had its drags on the phones: two a millisecond apart, the second with where
-            // the finger is a millisecond later, and nothing for 31 ms, once for 43.4 ms
+            // 600 px/s with the drags as they arrived on the phones while a wheel turned. Two drags come a millisecond
+            // apart, and the next two start 31 ms after the first one, in one case 43.4 ms.
             var bunched = new DragVelocity(Orientation.VERTICAL);
             bunched.press(0, 0, true);
             double t = 60;
@@ -93,7 +95,7 @@ public class DragVelocityTest {
             }
             assertEquals(600, bunched.getReleaseVelocity(millis(t - 30), style), 1E-6, style + " over a hole of 43.4 ms");
 
-            // the last two samples 25.8 ms apart at the same place are no rest
+            // The last two samples are at the same place, but 25.8 ms are too short to count as a rest.
             var flat = new DragVelocity(Orientation.VERTICAL);
             flat.press(0, 0, true);
             flat.addSample(millis(30), 10);
@@ -102,8 +104,8 @@ public class DragVelocityTest {
             flat.addSample(millis(115.8), 50);
             assertEquals(493, flat.getReleaseVelocity(millis(117), style), 1, style + " with a flat pair at the end");
 
-            // a finger at 1000 px/s that the screen reports every 4 ms, three of them handled back to back, at
-            // the same time or microseconds apart
+            // A finger at 1000 px/s with a sample every 4 ms. Three samples at a time are handled together, either at
+            // the same time or 20 microseconds apart.
             for (long gap : new long[]{0, 20_000}) {
                 var queued = new DragVelocity(Orientation.VERTICAL);
                 queued.press(0, 0, true);
@@ -114,7 +116,8 @@ public class DragVelocityTest {
                 assertEquals(1000, queued.getReleaseVelocity(millis(144) + gap, style), 1E-6, style + ", " + gap + " ns apart");
             }
 
-            // a whole drag that queued up tells no speed of its own, only the way since the press
+            // If the whole drag was queued up and handled at once, only the distance from the press is known, not the
+            // speed.
             var stalled = new DragVelocity(Orientation.VERTICAL);
             stalled.press(0, 0, true);
             for (int i = 1; i <= 10; i++) {
@@ -178,7 +181,7 @@ public class DragVelocityTest {
             assertEquals(1000, computeReleaseVelocity(style, 144 + 30, track), 1E-6, style + " lifted 30 ms after the last move");
             assertEquals(0, computeReleaseVelocity(style, 144 + 50, track), 0, style + " rested for 50 ms before the lift");
 
-            // meanwhile half as fast to the left
+            // the same finger also moves to the left at half the speed
             var touch = touch(144, track);
             for (int i = 0; i < touch.x.length; i++) {
                 touch.x[i] = 200 - 4 * i;
@@ -191,8 +194,8 @@ public class DragVelocityTest {
 
     @FxTest
     public void systemSamplesOfASwipeAfterARest() {
-        // as swipeAfterARest: 2000 px/s at the lift, 1600 px/s over the last 40 ms. The press is 58 ms before the
-        // first move, so it is no part of either
+        // Same finger as in swipeAfterARest, with 2000 px/s at the lift and 1600 px/s over the last 40 ms. The press is
+        // 58 ms before the first move, so it does not count for either speed.
         double[] moved = {8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 100};
         double[] accelerating = new double[2 + 2 * moved.length];
         for (int i = 0; i < moved.length; i++) {
@@ -209,7 +212,7 @@ public class DragVelocityTest {
 
     @FxTest
     public void systemSamplesOfASlowingFinger() {
-        // as slowingFinger, where UIPickerView coasted from 903 to 940 pt/s
+        // same finger as in slowingFinger, where UIPickerView started to coast at 903 to 940 pt/s
         double[] track = new double[2 * 16];
         for (int i = 1; i <= 15; i++) {
             double t = 8 * i, slowing = Math.max(0, t - 80);
@@ -237,7 +240,8 @@ public class DragVelocityTest {
 
     @FxTest
     public void systemSamplesAfterAStop() {
-        // VelocityTracker forgets what came before 40 ms without a move, and the line on iOS does not reach that far
+        // After 40 ms without a move, VelocityTracker drops all earlier samples. The line on iOS only covers the last
+        // 40 ms.
         for (Motion.Style style : Motion.Style.values()) {
             assertEquals(0, computeReleaseVelocity(style, 81, 0, 0, 8, 40, 16, 80, 24, 120, 32, 160, 40, 200, 81, 201), 0,
                     style + " with the one move since the stop");
@@ -248,8 +252,9 @@ public class DragVelocityTest {
 
     @FxTest
     public void systemSamplesInWholeMilliseconds() {
-        // adb's swipes of wheel-drags.txt [dp/s, ms] as the S20 samples a finger, 240 times a second. Before
-        // Android 14 a MotionEvent tells its times in whole milliseconds, wherever in one the sample fell
+        // The adb swipes from wheel-drags.txt [dp/s, ms], sampled at 240 Hz like a finger on the S20. Before Android
+        // 14 the times of a MotionEvent are whole milliseconds, so every swipe is tested at several offsets within a
+        // millisecond.
         double[][] swipes = {{150, 1000}, {167, 600}, {333, 300}, {667, 150}, {1333, 75}, {3000, 50}};
         for (double[] swipe : swipes) {
             for (double phase = 0; phase < 1; phase += 0.125) {
@@ -268,9 +273,9 @@ public class DragVelocityTest {
 
     @FxTest
     public void swipeLoggedAtTheScreensRate() throws Exception {
-        // G350 is the one swipe of wheel-drags.txt whose drags were handled as the screen sent them, 8 ms apart,
-        // as its wheel sat at the end and was not drawn. Its times stand in for the touches' own. Those of the
-        // other swipes do not: drags are missing and the rest were handled in bunches.
+        // G350 is the only swipe in wheel-drags.txt that can replace the touch samples of the system. The wheel was at
+        // the end and did not get redrawn, so the drags were handled every 8 ms, as the screen sent them. In the other
+        // swipes some drags are missing and the rest were handled in bunches.
         double[] track = null;
         double lifted = 0;
         try (var reader = new BufferedReader(new InputStreamReader(
@@ -296,7 +301,7 @@ public class DragVelocityTest {
 
     @FxTest
     public void systemSamplesInPlaceOfTheHandlersTimes() {
-        // a finger at 1000 px/s whose drags were all handled long after the press and at once, which tells no speed
+        // A finger at 1000 px/s. All drags were handled at once and long after the press, so they contain no speed.
         var finger = new DragVelocity(Orientation.VERTICAL);
         finger.press(0, 0, true);
         double[] track = new double[2 * 19];
@@ -328,10 +333,10 @@ public class DragVelocityTest {
     }
 
     /**
-     * The system's samples of a finger that moved along y and lifted
+     * Creates the touch samples of the system for a finger that moved along y and lifted
      *
-     * @param liftMillis         since the press
-     * @param millisAndPositions since the press and [px] from it, of the press and of every move
+     * @param liftMillis         [ms] from the press to the lift
+     * @param millisAndPositions pairs of [ms] and [px] relative to the press, for the press and every move
      */
     private static TouchSamples touch(double liftMillis, double... millisAndPositions) {
         int samples = millisAndPositions.length / 2;
@@ -350,7 +355,7 @@ public class DragVelocityTest {
         return Math.round(millis * 1E6);
     }
 
-    // the system's clock for touches when the finger went down, a day and a half after the phone started
+    // when the finger went down on the clock of the system for touches, about a day and a half after the phone started
     private static final long UPTIME_NANOS = 123_456_789_000_000L;
 
 }

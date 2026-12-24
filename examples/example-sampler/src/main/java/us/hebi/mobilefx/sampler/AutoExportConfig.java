@@ -1,7 +1,7 @@
 package us.hebi.mobilefx.sampler;
 
 /**
- * The zip that the sampler exports its pages into at the start, when the phone image was built with it. See
+ * The name of the zip that the sampler exports the pages to at the start, if the phone image was built with one. See
  * {@link SamplerExport#startAutoExport}.
  *
  * @author Florian Enner

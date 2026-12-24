@@ -19,8 +19,8 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createColumn;
 import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
- * The on-screen keyboard for each KeyboardType layout at the page's width. The return key picker and what they type are above
- * them.
+ * The on-screen keyboard for each KeyboardType, spanning the whole width of the page. The top of the page shows
+ * the typed text and a picker for the return key.
  *
  * @author Florian Enner
  * @since 24 Nov 2026
@@ -43,7 +43,7 @@ final class OnScreenKeyboardPage {
             keyboard.setOnType(key -> typed.setText("Typed: " + text.append(key)));
             keyboard.setOnDelete(() -> typed.setText("Typed: " + text.delete(Math.max(0, text.length() - 1), text.length())));
             keyboard.setOnReturn(() -> typed.setText("Typed: " + text.delete(0, text.length())));
-            // the page's whole width, as at the bottom of a phone
+            // the whole width of the page, like at the bottom of a phone
             VBox.setMargin(keyboard, new Insets(0, -16, 0, -16));
             nodes.add(createSectionTitle(getTitle(keys), "KeyboardType." + keys.name()));
             nodes.add(keyboard);

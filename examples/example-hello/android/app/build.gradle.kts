@@ -15,7 +15,7 @@ android {
         manifestPlaceholders["label"] = providers.gradleProperty("label").get()
     }
 
-    // Java 8 like :mobile, as Gradle on GraalVM cannot build the JDK image of a higher level
+    // Java 8 like :mobile, because Gradle on GraalVM can't build the JDK image for a higher level
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8

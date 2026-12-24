@@ -30,13 +30,13 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The sampler's settings as a phone's settings screen:
+ * The settings of the sampler, similar to a settings screen on a phone:
  * <ul>
- * <li>the look and the motion, as values that open their platform's choice,
- * <li>the host's frame counter and the slow path outlines ({@link SlowPathOutlines}),
- * <li>in dev mode the test pages opened by the tests and the device scripts,
- * <li>and the app's version and what it is, with its open source licenses and the export of the pages and of this one
- * ({@link SamplerExport}).
+ * <li>the look and the motion, as rows that open the choices in the style of the platform,
+ * <li>the frame counter of the host and the outlines of the slow paths ({@link SlowPathOutlines}),
+ * <li>in dev mode the test pages that the tests and the device scripts open,
+ * <li>and the version, a description of the app, the open source licenses, and the export of all pages including this
+ * one ({@link SamplerExport}).
  * </ul>
  *
  * @author Florian Enner
@@ -87,7 +87,7 @@ final class SettingsPage extends Page {
         setContent(Page.createGroupedScrollPane(rows));
     }
 
-    // the whole page for the export, which the scroll would cut to what shows
+    // the whole page for the export, because the scroll pane would cut it to the visible part
     VBox getRows() {
         return rows;
     }
@@ -101,7 +101,7 @@ final class SettingsPage extends Page {
         return ListItem.toggle("Frame counter", MobileFx.frameCounterVisibleProperty());
     }
 
-    // the test pages in a catalog of their own, pushed on the tab. Its rows push their pages.
+    // the test pages in a separate catalog that is pushed on the tab. The rows push the test pages.
     private ListItem createChecksRow(List<SamplerPage> pages) {
         return ListItem.disclosure("Test pages", () -> {
             var catalog = new CatalogPage("Test pages", pages);
@@ -110,7 +110,7 @@ final class SettingsPage extends Page {
         });
     }
 
-    // the store build's version and build number, none on the desktop outside a jar
+    // the version and the build number of the store build. The desktop has none outside of a jar.
     private static ListItem createVersionRow() {
         var row = new ListItem();
         row.setTitle("Version");
@@ -145,7 +145,7 @@ final class SettingsPage extends Page {
         return build < 0 ? version : version.substring(0, build);
     }
 
-    // the library's licenses, then the sampler's
+    // the licenses of the library, followed by the ones of the sampler
     private ListItem createLicensesRow() {
         return ListItem.disclosure("Open source licenses", () -> {
             var page = new LicensesPage("MobileFX Sampler", getVersionText(), "© 2026 HEBI Robotics");
@@ -162,7 +162,7 @@ final class SettingsPage extends Page {
 
     private final VBox rows;
 
-    // HEBI's brand color
+    // the brand color of HEBI
     static final Color FIELD_ORANGE = Color.web("#E96E38");
 
 }

@@ -26,17 +26,17 @@ import java.util.Timer;
 import java.util.TimerTask;
 
 /**
- * Passes the {@link AccessibleTree} of the showing windows to VoiceOver and TalkBack while the system's screen reader
- * runs, and runs the actions the reader requests on an element. The host reports when the reader starts and stops,
- * and only then are the scenes watched. After a pulse that laid them out, the tree is built again a moment later,
- * and sent when it changed. One call in MobileFxLauncher.
+ * Passes the {@link AccessibleTree} of the showing windows to VoiceOver and TalkBack, and runs the actions that the
+ * reader requests on an element. The host reports when a screen reader starts and stops, and the scenes are only
+ * watched while it runs. After a pulse with a layout, the tree is created again with a short delay and gets sent if it
+ * changed. Installed by MobileFxLauncher.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
  */
 final class ScreenReader {
 
-    // The host's reports come once the toolkit runs, after the first window
+    // The host can only send reports once the toolkit runs, so this waits for the first window
     static void install() {
         Window.getWindows().addListener(new ListChangeListener<>() {
             @Override
@@ -75,8 +75,8 @@ final class ScreenReader {
         lastPane = 0;
     }
 
-    // Window.getWindows() adds a window each time it shows. A new scene of a window is taken at the next change of
-    // the windows
+    // Window.getWindows() adds a window each time it shows. A new scene in a window that is already open is only
+    // watched after the window shows again
     private static void addListeners(Window window) {
         Scene scene = window.getScene();
         if (scene != null && scene.getProperties().putIfAbsent(ScreenReader.class, PULSE) == null) {
@@ -84,7 +84,7 @@ final class ScreenReader {
         }
     }
 
-    // Not on the pulse itself, so an animation builds a tree a few times a second, not in every frame
+    // Delayed so that an animation does not create a tree on every frame, but at most 10 times per second
     private static void scheduleUpdate() {
         if (scheduled || timer == null) {
             return;
@@ -148,7 +148,7 @@ final class ScreenReader {
     }
 
     private static void send(String encoded) {
-        // the empty tree too, for which a pinned array of no elements has no address
+        // a pinned array needs at least one element to have an address, and an empty tree has to be sent too
         char[] chars = encoded.isEmpty() ? new char[1] : encoded.toCharArray();
         try (PinnedObject pinned = PinnedObject.create(chars)) {
             setReaderTree0(pinned.addressOfArrayElement(0), encoded.length());
@@ -170,8 +170,8 @@ final class ScreenReader {
         }
     }
 
-    // -Dmobilefx.screenReader=true keeps the tree going without a reader, for an element check with
-    // XCUITest, Accessibility Inspector or uiautomator
+    // -Dmobilefx.screenReader=true keeps the tree active without a reader, so the elements can be checked with
+    // XCUITest, Accessibility Inspector, or uiautomator
     @CEntryPoint(name = "mobilefx_host_reader")
     static void onReader(IsolateThread thread, int on) {
         Platform.runLater(() -> {
@@ -183,8 +183,8 @@ final class ScreenReader {
         });
     }
 
-    // iOS asks on the FX thread, which is its main thread, and reads the element again when the call returns, so the
-    // tree goes out at once
+    // iOS calls this on the FX thread, which is also its main thread. It reads the element again right after the call,
+    // so the tree is sent immediately
     @CEntryPoint(name = "mobilefx_host_reader_action")
     static void onReaderAction(IsolateThread thread, int id, int action) {
         if (Platform.isFxApplicationThread()) {
@@ -198,11 +198,11 @@ final class ScreenReader {
     private ScreenReader() {
     }
 
-    private static final int INCREMENT = 1; // mobilefx_host.m and FxActivity, 0 activates
+    private static final int INCREMENT = 1; // in mobilefx_host.m and DalvikAccessibilityProvider, 0 activates
     private static final int DECREMENT = 2;
-    private static final int SCROLL_FORWARD = 3; // of the element's scroller, not sent by the hosts yet
+    private static final int SCROLL_FORWARD = 3; // for the scroller of the element, not sent by the hosts yet
     private static final int SCROLL_BACKWARD = 4;
-    private static final int ESCAPE = 5; // mobilefx_host.m, VoiceOver's two-finger scrub on any element
+    private static final int ESCAPE = 5; // in mobilefx_host.m, for the two-finger scrub of VoiceOver on any element
     private static final long DELAY_MILLIS = 100;
     private static final boolean FORCED = Boolean.getBoolean("mobilefx.screenReader");
     private static final Runnable PULSE = ScreenReader::scheduleUpdate;
@@ -217,7 +217,7 @@ final class ScreenReader {
     private static Timer timer; // while the reader runs
     private static boolean scheduled;
     private static String last = "";
-    private static int lastPane; // of the first element of the last tree sent, 0 for none
+    private static int lastPane; // the pane of the first element in the last tree, 0 for none
 
     // ================== NATIVE SECTION ==================
 

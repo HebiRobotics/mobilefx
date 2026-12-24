@@ -25,8 +25,8 @@ import java.util.concurrent.ExecutionException;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * What the keyboard sees and does through a real TextField on JavaFX's headless platform: its text and
- * selection, the composed text, iOS's inline prediction and the callback for changes.
+ * What the system keyboard sees and changes in a real TextField on the headless platform of JavaFX: the text, the
+ * selection, the composed text, the inline prediction of iOS, and the callback for changes.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -74,7 +74,7 @@ public class ControlTextTest {
         assertEquals(9, fx(text::getSelectionEnd));
     }
 
-    // The window around the caret is cut from this by the platform, so it has to be all of it with the caret in it
+    // The platform cuts the window around the caret from this text, so it has to be the whole text with the caret in it
     @Test
     public void longTextComesWithItsCaretAtStartMiddleAndEnd() {
         var longText = "0123456789".repeat(500);
@@ -170,7 +170,8 @@ public class ControlTextTest {
         assertTrue(fx(() -> TextInput.needsSelection(text, all, 0, 4)), "a selection of text the node took as it is");
     }
 
-    // Digits in groups of four, the whole text again with the caret after the same digit, as InputMasks does it
+    // Puts the digits in groups of four like InputMasks. It replaces the whole text and keeps the caret after the same
+    // digit
     private static TextFormatter.Change groupsOfFour(TextFormatter.Change change) {
         if (!change.isContentChange()) {
             return change;
@@ -359,7 +360,8 @@ public class ControlTextTest {
             }
             stage.setScene(scene);
             stage.show();
-            // now, as the scene's first pulse would focus it later and select all over the test's selection
+            // focused now, because the first pulse of the scene would do it later and select all text over the
+            // selection of the test
             field.requestFocus();
             field.applyCss();
             return field;

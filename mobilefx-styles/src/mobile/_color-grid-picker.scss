@@ -1,8 +1,8 @@
 // ColorGridPicker, the same on both platforms: square swatches, the picked one in a ring
 $swatch-size: 28px !default;
-// of the ring and of the gap inside it
+// the width of the ring and of the gap inside it
 $ring-width: 2px !default;
-// of the line around the swatches, so white and black show on a page of their color
+// the width of the line around the swatches, so white and black are visible on a page of the same color
 $outline-width: 1px !default;
 
 .color-grid-picker > .outline {

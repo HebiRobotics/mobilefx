@@ -1,5 +1,5 @@
-// Android natives of MobileSensors, linked into the image: the NDK's sensor queue, on the looper of
-// the pulling thread in the image. A sample does not pass through Dalvik.
+// Android natives of MobileSensors, linked into the image. They use the sensor queue of the NDK on the looper of the
+// pulling thread, so the samples do not pass through Dalvik.
 
 #include <jni.h>
 #include <pthread.h>
@@ -16,7 +16,8 @@
 #define MAX_EVENTS 64
 #define KILOPASCALS_PER_HECTOPASCAL 0.1
 
-// Linear acceleration first, since the S20's is a fusion that sets the accelerometer of the same connection to 100 Hz
+// Linear acceleration first. On a Galaxy S20 it is a fusion sensor that otherwise sets the accelerometer of the same
+// connection to 100 Hz
 static const int REGISTRATION_ORDER[MOBILE_SENSORS_KINDS] = {
         MOBILE_SENSORS_LINEAR_ACCELERATION,
         MOBILE_SENSORS_ACCELEROMETER,
@@ -26,7 +27,7 @@ static const int REGISTRATION_ORDER[MOBILE_SENSORS_KINDS] = {
         MOBILE_SENSORS_PRESSURE
 };
 
-// The game rotation vector ignores the magnetometer, as CoreMotion's xArbitraryZVertical does
+// The game rotation vector ignores the magnetometer, like xArbitraryZVertical in CoreMotion
 static const int SENSOR_TYPES[MOBILE_SENSORS_KINDS] = {
         [MOBILE_SENSORS_ACCELEROMETER] = ASENSOR_TYPE_ACCELEROMETER,
         [MOBILE_SENSORS_LINEAR_ACCELERATION] = ASENSOR_TYPE_LINEAR_ACCELERATION,
@@ -44,7 +45,7 @@ static ALooper *looper;
 static ASensorEventQueue *queue;
 static int appliedMicros[MOBILE_SENSORS_KINDS];
 
-// The manager needs the app's package name, which Dalvik knows. Queried once
+// The manager needs the package name of the app, which only Dalvik knows. Queried once
 static ASensorManager *sensorManager(void) {
     static ASensorManager *manager;
     if (manager != NULL) {
@@ -203,7 +204,7 @@ int mobile_sensors_read(mobile_sensors_record *records, int capacity) {
     return count;
 }
 
-// Pulling thread, before it ends. The next pulling thread makes its own queue on its own looper
+// Pulling thread, before it ends. The next pulling thread creates a new queue on its looper
 void mobile_sensors_close(void) {
     if (queue == NULL) {
         return;

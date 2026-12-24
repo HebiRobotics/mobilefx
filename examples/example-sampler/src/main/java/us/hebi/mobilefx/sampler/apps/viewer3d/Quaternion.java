@@ -3,7 +3,7 @@ package us.hebi.mobilefx.sampler.apps.viewer3d;
 import javafx.geometry.Point3D;
 
 /**
- * A rotation as a unit quaternion, w first, so that the 3D tilt can follow the phone in any pose
+ * A rotation as a unit quaternion with w first, so the 3D tilt can follow the phone in any pose
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -68,7 +68,8 @@ final class Quaternion {
         return Math.toDegrees(2 * Math.acos(dot));
     }
 
-    // [1] the cosine of half the angle below which the two are interpolated in a straight line
+    // [1] the cosine of half the angle between two rotations. Above this value, they are interpolated in a straight
+    // line.
     private static final double NEARLY_PARALLEL = 0.9995;
 
     private final double w;

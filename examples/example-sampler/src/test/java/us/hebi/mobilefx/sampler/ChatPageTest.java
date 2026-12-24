@@ -32,9 +32,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Chat demo: it opens at the newest message, a sent one is delivered and read and Support answers it after typing,
- * with the list at its end throughout, and a blank one sends nothing. Older days load at the top, with the rows in view
- * where they are.
+ * The Chat demo opens at the newest message. A sent message is delivered and read, and Support answers after typing,
+ * while the list stays at the end. A blank message is not sent. Older days load at the top without moving the visible
+ * rows.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -68,7 +68,7 @@ public class ChatPageTest {
             double flowY = page.getList().lookup(".virtual-flow").localToScene(0, 0).getY();
             assertEquals(flowY, cell(page, top).localToScene(0, 0).getY(), 0.5, "the first row where the jump put it");
         });
-        // a day each time the start shows
+        // one more day loads each time the start of the list shows
         FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> {
             page.getList().scrollTo(0);
             return page.getList().getItems().stream().filter(row -> row.kind() == Kind.DAY).count() == 6;
@@ -122,7 +122,8 @@ public class ChatPageTest {
         });
     }
 
-    // one line while empty as in Google Messages, the pill as tall as the send button beside it, and growing with text
+    // The empty field has one line as in Google Messages, so the pill is as tall as the send button beside it. It grows
+    // with the text.
     @Test
     public void theEmptyFieldIsOneLine() throws Exception {
         MobileOs before = FxTestToolkit.runAndWait(MobileTheme::getPlatform);
@@ -146,8 +147,8 @@ public class ChatPageTest {
         }
     }
 
-    // the add button and the send button on one line while the field is empty, on Android also with the field, whose
-    // height on iOS follows the system font's line
+    // While the field is empty, the add and send buttons are centered on the same line. On Android the field is
+    // centered on it as well. On iOS the height of the field follows the line height of the system font.
     @Test
     public void theComposerIsCentered() throws Exception {
         MobileOs before = FxTestToolkit.runAndWait(MobileTheme::getPlatform);
@@ -176,8 +177,8 @@ public class ChatPageTest {
         }
     }
 
-    // as iOS 27 Messages: the field 16 pt from the edge and 15 pt above the bottom, a gray waveform 6 pt inside its
-    // border while empty, and with text a 38 x 28 capsule 6 pt inside its corner
+    // As in Messages on iOS 27. The field is 16 pt from the edge and 15 pt above the bottom. While it is empty, it has
+    // a gray waveform 6 pt inside the border. With text it has a 38 x 28 capsule 6 pt inside the corner.
     @Test
     public void theIosComposerIsMessages() throws Exception {
         var page = show();
@@ -211,8 +212,9 @@ public class ChatPageTest {
         });
     }
 
-    // as Google Messages: "+" in the pill at its start, a 56 dp pill and round button 8 dp apart and from the edges,
-    // the button tonal with a waveform while empty and filled with the send arrow with text, which hides the gallery
+    // As in Google Messages. The "+" is at the start of the pill. The pill and the round button are 56 dp tall, with
+    // 8 dp between them and to the edges. The button is tonal with a waveform while the field is empty, and filled with
+    // a send arrow with text. The text also hides the gallery button.
     @Test
     public void theAndroidComposerIsGoogleMessages() throws Exception {
         try {

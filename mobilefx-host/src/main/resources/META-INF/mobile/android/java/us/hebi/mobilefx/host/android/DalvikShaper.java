@@ -18,22 +18,26 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Runs of complex text shaped for AndroidShaper in the image by Android's own shaper (Android 12), with the app's font
- * first and the system's fallback chain after it. Every other font a glyph comes from gets a handle once. Called once
- * per run whenever its text changes, from the FX thread.
+ * Shapes runs of complex text with the shaper of Android 12 and later, for AndroidShaper in the image. It uses the font
+ * of the app first and then the fallback chain of the system. Any other font that a glyph comes from gets a handle
+ * once.
+ * <p>
+ * Called for runs that are not in the cache of AndroidShapedLayout, usually on the FX thread. The render thread lays
+ * out text too.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
  */
 final class DalvikShaper {
 
-    // GlyphSource in the image: BOLD and ITALIC are Typeface's styles
+    // same values as GlyphSource in the image, BOLD and ITALIC are the styles of Typeface
     private static final int STYLE = Typeface.BOLD_ITALIC;
 
     /**
-     * The number of glyphs, -1 below Android 12. When they fit, ints gets each glyph's font, 0 for the app's font
-     * file and odd for a color font, then the glyph ids, then the char each glyph's cluster starts at. floats gets x
-     * and y of each glyph at the size, y down, then the advance. Glyphs are in visual order.
+     * Returns the number of glyphs, or -1 on Android 11 and older. The arrays are only filled if all glyphs fit. ints
+     * gets the fonts, then the glyph ids, and then the first char of the cluster of each glyph. A font is 0 for the
+     * font file of the app and odd for a color font. floats gets x and y of each glyph with y down, and then the
+     * advance. The glyphs are in visual order.
      */
     static int shape(String text, boolean rtl, String fontFile, float size, int style, int[] ints, float[] floats) {
         if (Build.VERSION.SDK_INT < 31) {
@@ -52,7 +56,8 @@ final class DalvikShaper {
             prefixes[k] = paint.getRunAdvance(chars, 0, chars.length, 0, chars.length, rtl, starts[k]);
         }
         float advance = glyphs.getAdvance();
-        // A glyph's cluster is the grapheme under a point just right of its left edge, which a mark's is over its base
+        // The cluster of a glyph is the grapheme at a point just right of the left edge. For a mark this point is over
+        // the base
         float inside = size / 64;
         for (int i = 0; i < count; i++) {
             float x = glyphs.getGlyphX(i);
@@ -63,8 +68,8 @@ final class DalvikShaper {
             floats[2 * i + 1] = glyphs.getGlyphY(i);
         }
         floats[2 * count] = advance;
-        // with AndroidShapedLayout's key for its runs and the thread, which tell why a run is shaped again. The line
-        // has the text, so it is logged only after adb shell setprop log.tag.mobilefx-host VERBOSE
+        // contains the key that AndroidShapedLayout uses for its runs and the thread, which show why a run is shaped
+        // again. The line includes the text, so it is only logged after adb shell setprop log.tag.mobilefx-host VERBOSE
         if (Log.isLoggable(TAG, Log.VERBOSE)) {
             Log.v(TAG, "shaped " + chars.length + " chars into " + count + " glyphs, " + rtl + " " + size + " " + style
                     + " " + fontFile + " " + text + " on " + Thread.currentThread().getName());

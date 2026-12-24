@@ -50,24 +50,29 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * The Google maps of the image's map views, called by the image through JNI (mobilefx_maps.c) on any thread. They get
- * their activity's lifecycle as MapView asks. A flat surface instead when the app has no API key
- * (com.google.android.geo.API_KEY in its manifest) or the device has no Play services.
+ * The Google maps behind the map views in the image. The image calls these methods on any thread through JNI
+ * (mobilefx_maps.c).
+ * <p>
+ * The methods with the id of a map do their work on the UI thread, wait until the map is ready, and do nothing after
+ * the map was closed. If the view is created again in a new activity, it gets the last state. MapView has to get the
+ * lifecycle events of the activity, so each view passes them on.
+ * <p>
+ * A map is only a plain surface if the app has no API key (com.google.android.geo.API_KEY in the manifest) or if the
+ * device has no Play services. Most methods have no visible effect on a plain surface.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
  */
 public final class DalvikMapView {
 
-    // Whether a new map is Google's rather than the plain surface: the app has an API key, and the device has Play
-    // services
+    // Whether a new map is a Google map and not a plain surface. This requires an API key and Play services
     static boolean isAvailable(Context context) {
         return hasApiKey(context) && GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
                 == ConnectionResult.SUCCESS;
     }
 
-    // A new map, light or dark. Returns the id of its NativeViewHandle in the image, whose upcalls pass the image's
-    // handle
+    // Creates a light or dark map and returns the id of the NativeViewHandle in the image. The calls back into the
+    // image pass the handle
     static int create(long handle, boolean dark) {
         final State state = new State(handle, dark);
         int id = MobileNativeViews.add(new MobileNativeViews.Factory() {
@@ -102,7 +107,7 @@ public final class DalvikMapView {
                 state.forgetShapes();
             }
         });
-        // on the UI thread ahead of the id's later calls, which post there too
+        // on the UI thread before any later call with the id, since those are posted there too
         if (Looper.myLooper() == Looper.getMainLooper()) {
             STATES.put(id, state);
         } else {
@@ -111,9 +116,9 @@ public final class DalvikMapView {
         return id;
     }
 
-    // Moves the camera of the map of the id once it is ready, on any thread, animated for a duration [ms] above 0, the
-    // tilt within Google's 0 to 90 [deg], then sends the camera as type 3 with the move's sequence. Nothing for a
-    // surface or once closed
+    // Moves the camera. A duration [ms] above 0 animates the move. The tilt is limited to the range of Google Maps from
+    // 0 to 90 [deg]. The camera is then sent as type 3 with the sequence of the move. Nothing is sent for a plain
+    // surface
     static void moveCamera(int id, double latitudeDeg, double longitudeDeg, double zoom,
             double bearingDeg, double tiltDeg, int durationMs, long sequence) {
         runWithState(id, state -> {
@@ -143,8 +148,7 @@ public final class DalvikMapView {
         });
     }
 
-    // Shows the map of the id as the type once it is ready, on any thread: 1 satellite, 2 hybrid, 3 terrain, else
-    // normal. Nothing for a surface or once closed
+    // Sets the map type: 1 satellite, 2 hybrid, 3 terrain, and normal for any other value
     static void setType(final int id, final int type) {
         runWhenReady(id, "type", new OnMapReadyCallback() {
             @Override
@@ -156,7 +160,7 @@ public final class DalvikMapView {
         });
     }
 
-    // Shows the map of the id light or dark once it is ready, a surface at once, on any thread. Nothing once closed
+    // Switches the map between light and dark. A plain surface changes the color immediately
     static void setDark(int id, boolean dark) {
         runWithState(id, state -> {
             state.dark = dark;
@@ -197,13 +201,12 @@ public final class DalvikMapView {
         });
     }
 
-    // Keeps the logo, attribution, and controls of the map of the id inside the insets [dp] once it is ready, on any
-    // thread. Nothing for a surface or once closed
+    // Keeps the logo, the attribution, and the controls inside the insets [dp]
     static void setPadding(final int id, final double top, final double right, final double bottom, final double left) {
         runWhenReady(id, "padding", new OnMapReadyCallback() {
             @Override
             public void onMapReady(GoogleMap map) {
-                View view = MobileNativeViews.get(id); // the current view in a replay
+                View view = MobileNativeViews.get(id); // the current view, also if the change is applied again
                 State state = STATES.get(id);
                 if (view == null || state == null) {
                     return;
@@ -218,9 +221,8 @@ public final class DalvikMapView {
         });
     }
 
-    // Turns an option of the map of the id on or off once it is ready, on any thread: 0 compass, 1 buildings, 2
-    // traffic, 3 points of interest (as a style that hides them), 4 scroll, 5 zoom, 6 rotate and 7 tilt gestures.
-    // Nothing for a surface or once closed
+    // Turns an option on or off: 0 compass, 1 buildings, 2 traffic, 3 points of interest (hidden by a style), and the
+    // gestures 4 scroll, 5 zoom, 6 rotate, and 7 tilt
     static void setOption(final int id, final int option, final boolean on) {
         runWhenReady(id, "option" + option, new OnMapReadyCallback() {
             @Override
@@ -240,8 +242,7 @@ public final class DalvikMapView {
         });
     }
 
-    // Keeps the camera of the map of the id within the zoom levels once it is ready, on any thread, NaN for Google's
-    // own. Nothing for a surface or once closed
+    // Limits the zoom levels of the camera, NaN for the default limit of Google Maps
     static void setZoomRange(final int id, final double min, final double max) {
         runWhenReady(id, "zoomRange", new OnMapReadyCallback() {
             @Override
@@ -257,8 +258,7 @@ public final class DalvikMapView {
         });
     }
 
-    // Keeps the camera's target of the map of the id within the bounds [deg] once it is ready, on any thread, anywhere
-    // for NaN. Nothing for a surface or once closed
+    // Limits the target of the camera to the bounds [deg], NaN for no limit
     static void setCameraBounds(final int id, final double south, final double west, final double north,
             final double east) {
         runWhenReady(id, "cameraBounds", new OnMapReadyCallback() {
@@ -270,8 +270,7 @@ public final class DalvikMapView {
         });
     }
 
-    // Describes the map of the id to screen readers once it is ready, on any thread, empty for none. Nothing for a
-    // surface or once closed
+    // Sets the description of the map for screen readers, empty for none
     static void setDescription(final int id, final String text) {
         runWhenReady(id, "description", new OnMapReadyCallback() {
             @Override
@@ -283,9 +282,8 @@ public final class DalvikMapView {
 
     // ================== MARKERS ==================
 
-    // Adds a marker of the id at the point [deg] and the index of the markers, the first lowest, with Google's defaults
-    // to the map of the id, on any thread, kept with its options for a view created again. Nothing for a surface or
-    // once closed
+    // Adds a marker at the position [deg] with the defaults of Google Maps. The index is the position in the drawing
+    // order, with the lowest marker first. The marker and its options are kept for a view that is created again
     static void addMarker(int id, int marker, double latitude, double longitude, int index) {
         runWithState(id, state -> {
             MarkerOptions options = new MarkerOptions().position(new LatLng(latitude, longitude));
@@ -296,7 +294,6 @@ public final class DalvikMapView {
         });
     }
 
-    // Removes the marker of the id from the map of the id, on any thread. Nothing once closed
     static void removeMarker(int id, int marker) {
         runWithState(id, state -> {
             state.markerOptions.remove(marker);
@@ -313,8 +310,8 @@ public final class DalvikMapView {
         });
     }
 
-    // Opens the info window of the marker of the id on the map of the id, on any thread, 0 closes the open one. A
-    // marker not on a ready map yet opens once it is added. Nothing once closed
+    // Opens the info window of a marker, and 0 closes the open one. If the marker is not on the map yet, the window
+    // opens once the marker is added
     static void selectMarker(int id, int marker) {
         runWithState(id, state -> {
             Marker previous = state.markers.get(state.selected);
@@ -374,8 +371,7 @@ public final class DalvikMapView {
         });
     }
 
-    // Sets the 5 title or 6 snippet of the marker of the id on the map of the id, on any thread, null for none.
-    // Nothing once closed
+    // Sets the title (5) or the snippet (6) of a marker, null for none
     static void setMarkerText(final int id, final int marker, final int property, final String text) {
         changeMarker(id, marker, new MarkerChange() {
             @Override
@@ -392,14 +388,14 @@ public final class DalvikMapView {
                     }
                 }
                 if (googleMarker != null && marker == state.selected) {
-                    googleMarker.showInfoWindow(); // Google draws an open window once
+                    googleMarker.showInfoWindow(); // Google draws the content of an open window only once
                 }
             }
         });
     }
 
-    // Keeps the pixels as the icon of the id for the markers of the map of the id, on any thread, scaled from scale
-    // pixels per dp to the screen's density. Nothing once closed
+    // Stores the pixels as an icon for the markers of the map. The image has scale pixels per dp and is scaled to the
+    // density of the screen
     static void addIcon(int id, int icon, int[] argb, int width, int height, double scale) {
         float density = Resources.getSystem().getDisplayMetrics().density;
         Bitmap pixels = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888);
@@ -408,7 +404,7 @@ public final class DalvikMapView {
         runWithState(id, state -> state.icons.put(icon, bitmap));
     }
 
-    // Drops the icon of the id of the map of the id, which no marker shows anymore, on any thread
+    // Removes an icon that no marker uses anymore
     static void removeIcon(int id, int icon) {
         runWithState(id, state -> {
             state.icons.remove(icon);
@@ -416,8 +412,8 @@ public final class DalvikMapView {
         });
     }
 
-    // The change to the options of the marker of the id on the map of the id and to its Google marker, null until the
-    // map is ready, on the UI thread. Nothing once closed or for a removed marker
+    // Applies a change to the options of a marker and to the Google marker, which is null until the map is ready. Does
+    // nothing for a removed marker
     private static void changeMarker(int id, int marker, MarkerChange change) {
         runWithState(id, state -> {
             MarkerOptions options = state.markerOptions.get(marker);
@@ -447,7 +443,7 @@ public final class DalvikMapView {
         });
     }
 
-    // On the UI thread later: the action with the state of the map of the id. Nothing once closed
+    // Runs the action later on the UI thread with the state of the map. Does nothing after the map was closed
     private static void runWithState(int id, Consumer<State> action) {
         MAIN.post(() -> {
             State state = STATES.get(id);
@@ -459,8 +455,8 @@ public final class DalvikMapView {
 
     // ================== SHAPES ==================
 
-    // Adds a shape of the id, 0 polyline, 1 polygon or 2 circle, at the index of the shapes of the map of the id, the
-    // first lowest, with Google's defaults, on any thread, kept for a view created again. Nothing once closed
+    // Adds a shape with the defaults of Google Maps: 0 polyline, 1 polygon, or 2 circle. The index is the position in
+    // the drawing order, with the lowest shape first. The shape is kept for a view that is created again
     static void addShape(int id, int shape, int kind, int index) {
         runWithState(id, state -> {
             Shape added = new Shape(kind);
@@ -471,7 +467,6 @@ public final class DalvikMapView {
         });
     }
 
-    // Removes the shape of the id from the map of the id, on any thread. Nothing once closed
     static void removeShape(int id, int shape) {
         runWithState(id, state -> {
             Shape removed = state.shapes.remove(shape);
@@ -484,9 +479,8 @@ public final class DalvikMapView {
         });
     }
 
-    // Sets the points of the polyline or polygon of the id on the map of the id, on any thread: latitude, longitude
-    // pairs [deg] of all rings in a row, ringSizes[r] points in ring r, the outline first, then each hole. Nothing once
-    // closed
+    // Sets the points of a polyline or polygon. latLon contains the latitude and longitude [deg] of the points in all
+    // rings, and ringSizes contains the number of points in each ring. The outline comes first, followed by the holes
     static void setShapePoints(final int id, final int shape, double[] latLon, int[] ringSizes) {
         final List<List<LatLng>> rings = new ArrayList<>();
         int point = 0;
@@ -505,8 +499,7 @@ public final class DalvikMapView {
         });
     }
 
-    // Sets the center [deg] and radius [m] of the circle of the id on the map of the id, on any thread. Nothing once
-    // closed
+    // Sets the center [deg] and the radius [m] of a circle
     static void setCircle(final int id, final int shape, final double latitude, final double longitude,
             final double radius) {
         changeShape(id, shape, new ShapeChange() {
@@ -518,8 +511,7 @@ public final class DalvikMapView {
         });
     }
 
-    // Sets the stroke and fill colors (0xAARRGGBB) and stroke width [dp] of the shape of the id on the map of the id,
-    // on any thread. Nothing once closed
+    // Sets the stroke and fill colors (0xAARRGGBB) and the stroke width [dp] of a shape
     static void setShapeStyle(final int id, final int shape, final int stroke, final double strokeWidth,
             final int fill) {
         changeShape(id, shape, new ShapeChange() {
@@ -533,8 +525,7 @@ public final class DalvikMapView {
         });
     }
 
-    // The change to the shape of the id on the map of the id, then shown on its Google shape once the map is ready, on
-    // the UI thread. Nothing once closed or for a removed shape
+    // Applies a change to a shape, and updates the Google shape if the map is ready. Does nothing for a removed shape
     private static void changeShape(int id, int shape, ShapeChange change) {
         runWithState(id, state -> {
             Shape changed = state.shapes.get(shape);
@@ -551,15 +542,15 @@ public final class DalvikMapView {
 
     }
 
-    // A shape's kind, geometry and style, kept current for a view created again, and its Google shape once a map is
-    // ready, on the UI thread
+    // The kind, geometry, and style of a shape, which are kept for a view that is created again. Contains the Google
+    // shape once a map is ready. UI thread only
     private static final class Shape {
 
         Shape(int kind) {
             this.kind = kind;
         }
 
-        // the Google shape of the kind on the map at the z-index
+        // adds the Google shape to the map
         void add(GoogleMap map, int zIndex, float density) {
             this.map = map;
             this.zIndex = zIndex;
@@ -567,8 +558,8 @@ public final class DalvikMapView {
             update();
         }
 
-        // The geometry and style on the Google shape once it is on a map, the stroke width scaled by the density. A
-        // polygon without points has none, since Google rejects it
+        // Updates the geometry and style of the Google shape if it is on a map. The stroke width is scaled by the
+        // density. A polygon without points has no Google shape, since Google Maps rejects it
         void update() {
             float width = strokeWidth * density;
             List<LatLng> outline = rings.isEmpty() ? new ArrayList<LatLng>() : rings.get(0);
@@ -615,7 +606,7 @@ public final class DalvikMapView {
             }
         }
 
-        // the z-index of the Google shape once it is on a map
+        // also sets the z-index of the Google shape if it is on a map
         void setZIndex(int zIndex) {
             this.zIndex = zIndex;
             if (google instanceof Polyline) {
@@ -627,7 +618,7 @@ public final class DalvikMapView {
             }
         }
 
-        // the Google shape off its map
+        // removes the Google shape from the map
         void remove() {
             if (google instanceof Polyline) {
                 ((Polyline) google).remove();
@@ -644,12 +635,12 @@ public final class DalvikMapView {
         private List<List<LatLng>> rings = new ArrayList<>(); // polyline and polygon: the outline, then each hole
         private LatLng center = new LatLng(0, 0); // circle
         private double radius; // circle [m]
-        private boolean styled; // Google's defaults until set
+        private boolean styled; // false for the defaults of Google Maps
         private int stroke; // 0xAARRGGBB
         private float strokeWidth; // [dp]
         private int fill; // 0xAARRGGBB
-        private Object google; // the Polyline, Polygon or Circle, null until a map is ready and once its view went
-        private GoogleMap map; // the ready map the shape is on, null before and once removed
+        private Object google; // Polyline, Polygon, or Circle, null until a map is ready and after the view is gone
+        private GoogleMap map; // the map with the shape, null until it is ready and after a removal
         private int zIndex;
         private float density = 1; // [px/dp] of the view the map is in
 
@@ -757,13 +748,13 @@ public final class DalvikMapView {
         });
     }
 
-    // A question to a ready Google map, on the UI thread
+    // A query for a Google map that is ready, on the UI thread
     private abstract static class Query {
         abstract double[] answer(GoogleMap map, float density);
     }
 
-    // The view starts in the activity's current state, resumed, and follows it until it leaves its window, which a
-    // close does, or the activity is destroyed
+    // Starts the view as resumed, which is the current state of the activity. The view then follows the activity until
+    // it is removed from the window, e.g. by a close, or until the activity is destroyed
     private static void startLifecycle(final Activity activity, final MapView view, final State state) {
         view.onCreate(null);
         view.onStart();
@@ -801,9 +792,9 @@ public final class DalvikMapView {
         return dark ? 0xFF141218 : 0xFFFEF7FF;
     }
 
-    // What the setters last set on a map and the camera last read back, which a view created again in the next activity
-    // starts with, and the listeners of each view's Google map, which read its camera, taps and long presses back into
-    // the image until the map's close. On the UI thread
+    // The state of a map, which is kept when the view is created again in the next activity. It contains the last
+    // values from the setters and the last camera. It is also the listener of the Google map and sends the camera,
+    // taps, and long presses to the image until the map is closed. UI thread only
     private static final class State implements OnMapReadyCallback, GoogleMap.OnCameraMoveStartedListener,
             GoogleMap.OnCameraMoveListener, GoogleMap.OnCameraIdleListener, GoogleMap.OnMapClickListener,
             GoogleMap.OnMapLongClickListener, GoogleMap.OnMarkerClickListener, GoogleMap.OnMarkerDragListener,
@@ -847,7 +838,7 @@ public final class DalvikMapView {
             map.setOnMarkerDragListener(this);
             addMarkers(map);
             addShapes(map);
-            if (lost || unapplied) { // a view gets the setters' callbacks from the setters, unless it came after them
+            if (lost || unapplied) { // only if the view was created again or the setters ran before it
                 unapplied = false;
                 for (OnMapReadyCallback change : changes.values()) {
                     change.onMapReady(map);
@@ -877,7 +868,7 @@ public final class DalvikMapView {
         @Override
         public void onMapClick(LatLng point) {
             if (!closed) {
-                deselect(); // a marker without a title has no window that Google would close
+                deselect(); // a marker without a title has no info window that Google would close
                 nativePress(handle, 0, point.latitude, point.longitude);
             }
         }
@@ -962,7 +953,7 @@ public final class DalvikMapView {
             }
         }
 
-        // the selected marker deselected, nothing without one
+        // deselects the selected marker if there is one
         private void deselect() {
             if (selected == 0) {
                 return;
@@ -974,7 +965,8 @@ public final class DalvikMapView {
             }
         }
 
-        // 0 clicked, 1 drag started, 2 drag, 3 drag ended, 4 deselected, a drag's position kept in the options
+        // 0 clicked, 1 drag started, 2 drag, 3 drag ended, 4 deselected. The position of a drag is also stored in the
+        // options
         private void sendMarker(int type, Marker marker) {
             Object id = marker.getTag();
             MarkerOptions options = id instanceof Integer ? markerOptions.get(id) : null;
@@ -988,7 +980,7 @@ public final class DalvikMapView {
             nativeMarker(handle, type, (Integer) id, position.latitude, position.longitude);
         }
 
-        // The markers of the options on the map that is ready, all of them again on a view created again
+        // Adds all markers to a map that is ready, also after the view was created again
         private void addMarkers(GoogleMap map) {
             markerMap = map;
             for (Map.Entry<Integer, MarkerOptions> options : markerOptions.entrySet()) {
@@ -996,7 +988,7 @@ public final class DalvikMapView {
             }
         }
 
-        // the marker of the id on the map once it is ready, with its icon
+        // adds the marker and its icon if the map is ready
         void addMarker(int id, MarkerOptions options) {
             if (markerMap == null) {
                 return;
@@ -1025,7 +1017,7 @@ public final class DalvikMapView {
             return descriptor;
         }
 
-        // the z-index of each marker's options and marker as its position, after an add or remove
+        // sets the z-index of each marker to its position in the order, called after a marker was added or removed
         void orderMarkers() {
             for (int i = 0; i < markerOrder.size(); i++) {
                 markerOptions.get(markerOrder.get(i)).zIndex(i);
@@ -1036,7 +1028,7 @@ public final class DalvikMapView {
             }
         }
 
-        // the view's markers went with it, the next one adds them from the options
+        // the markers were removed together with the view. The next view adds them again from the options
         void forgetMarkers() {
             markerMap = null;
             markers.clear();
@@ -1045,7 +1037,7 @@ public final class DalvikMapView {
 
         // shapes
 
-        // The shapes on the map that is ready in their order, all of them again on a view created again
+        // Adds all shapes in order to a map that is ready, also after the view was created again
         private void addShapes(GoogleMap map) {
             shapeMap = map;
             for (int i = 0; i < shapeOrder.size(); i++) {
@@ -1053,7 +1045,7 @@ public final class DalvikMapView {
             }
         }
 
-        // the shape on the map once it is ready, ordered by orderShapes
+        // adds the shape if the map is ready. orderShapes sets the z-index afterwards
         void addShape(Shape shape) {
             if (shapeMap != null) {
                 shape.add(shapeMap, 0, getDensity());
@@ -1065,14 +1057,14 @@ public final class DalvikMapView {
             return (view == null ? Resources.getSystem() : view.getResources()).getDisplayMetrics().density;
         }
 
-        // the z-index of each shape as its position, after an add or remove
+        // sets the z-index of each shape to its position in the order, called after a shape was added or removed
         void orderShapes() {
             for (int i = 0; i < shapeOrder.size(); i++) {
                 shapes.get(shapeOrder.get(i)).setZIndex(i);
             }
         }
 
-        // the view's shapes went with it, the next one adds them again
+        // the shapes were removed together with the view. The next view adds them again
         void forgetShapes() {
             shapeMap = null;
             for (Shape shape : shapes.values()) {
@@ -1081,7 +1073,7 @@ public final class DalvikMapView {
             }
         }
 
-        // The close hook: no upcall passes the handle after the unregister
+        // Called when the map is closed. Nothing may use the handle after the unregister
         void close() {
             closed = true;
             map = null;
@@ -1090,31 +1082,31 @@ public final class DalvikMapView {
 
         private final long handle;
         private GoogleMap map;
-        private boolean loaded; // the current map's tiles have loaded, which snapshots wait for
-        private final List<GoogleMap.SnapshotReadyCallback> snapshots = new ArrayList<>(); // asked before it loaded
+        private boolean loaded; // whether the tiles of the current map have loaded. Snapshots wait for this
+        private final List<GoogleMap.SnapshotReadyCallback> snapshots = new ArrayList<>(); // requested before it loaded
         private boolean closed;
-        private boolean lost; // a view went with its activity
-        private boolean unapplied; // a change recorded while no view was there
-        private boolean locationRefused; // the dot waits for the permission
+        private boolean lost; // a view was removed together with its activity
+        private boolean unapplied; // a change was recorded while there was no view
+        private boolean locationRefused; // the location dot waits for the permission
         private boolean dark;
         private CameraPosition camera; // set by moveCamera, then read back
-        private long sequence; // the last move applied, sent with every camera
+        private long sequence; // of the last applied move, sent with every camera
         private MapView view; // the current view, null for a surface
         private int paddingLeft; // [px], as last set
         private int paddingTop; // [px]
         private int paddingRight; // [px]
         private int paddingBottom; // [px]
-        private final double[] corners = new double[16]; // reused, JNI copies it inside each send
-        private final Map<String, OnMapReadyCallback> changes = new LinkedHashMap<>(); // the setters' last, by key
-        private GoogleMap markerMap; // the map the markers are on, null until it is ready and once its view went
+        private final double[] corners = new double[16]; // reused, since JNI copies it inside each send
+        private final Map<String, OnMapReadyCallback> changes = new LinkedHashMap<>(); // the last change of each key
+        private GoogleMap markerMap; // the map with the markers, null until it is ready and after the view was removed
         private final Map<Integer, MarkerOptions> markerOptions = new LinkedHashMap<>(); // by marker id, kept current
         private final Map<Integer, Integer> markerIcons = new HashMap<>(); // icon ids by marker id, none for the pin
-        private final Map<Integer, Marker> markers = new HashMap<>(); // markerMap's, by marker id
+        private final Map<Integer, Marker> markers = new HashMap<>(); // on markerMap, by marker id
         private final List<Integer> markerOrder = new ArrayList<>(); // marker ids, the lowest first
         private int selected; // the marker whose info window is open, 0 for none
         private final Map<Integer, Bitmap> icons = new HashMap<>(); // by icon id
-        private final Map<Integer, BitmapDescriptor> descriptors = new HashMap<>(); // markerMap's, by icon id
-        private GoogleMap shapeMap; // the map the shapes are on, null until it is ready and once its view went
+        private final Map<Integer, BitmapDescriptor> descriptors = new HashMap<>(); // for markerMap, by icon id
+        private GoogleMap shapeMap; // the map with the shapes, null until it is ready and after the view was removed
         private final Map<Integer, Shape> shapes = new HashMap<>(); // by shape id
         private final List<Integer> shapeOrder = new ArrayList<>(); // shape ids, the lowest first
 
@@ -1199,7 +1191,8 @@ public final class DalvikMapView {
             destroy();
         }
 
-        // Once, from the state the view is in: after a close in it, after the activity's destroy stopped
+        // Runs only once. Pauses and stops the view first if that has not happened yet, e.g. when the map is closed
+        // while the activity is resumed
         private void destroy() {
             if (destroyed) {
                 return;
@@ -1229,27 +1222,27 @@ public final class DalvikMapView {
     private DalvikMapView() {
     }
 
-    // 0 move started, 1 move, 2 idle, 3 a move applied, gesture only for a start by the user's gesture, with the last
-    // move's sequence and the 16 numbers of the corners, none for null
+    // 0 move started, 1 move, 2 idle, 3 a move was applied. gesture is only true for type 0, if the user started the
+    // move with a gesture. sequence is the one of the last move, and corners contains 16 numbers or is null
     private static native void nativeCamera(long handle, int type, double latitude, double longitude, double zoom,
             double bearing, double tilt, boolean gesture, long sequence, double[] corners);
 
-    // 0 clicked, 1 long pressed, at the point of the map under the finger
+    // 0 clicked, 1 long pressed, with the position on the map under the finger
     private static native void nativePress(long handle, int type, double latitude, double longitude);
 
-    // markers: 0 clicked, 1 drag started, 2 drag, 3 drag ended, 4 deselected, at the marker's position
+    // 0 clicked, 1 drag started, 2 drag, 3 drag ended, 4 deselected, with the position of the marker
     private static native void nativeMarker(long handle, int type, int marker, double latitude, double longitude);
 
-    // The close's last step: the image releases the handle
+    // The last step of a close, where the image releases the handle
     private static native void nativeUnregister(long handle);
 
-    // The numbers that answer the request, none for null
+    // The values that answer the request, or null for none
     private static native void nativeQuery(long handle, long request, double[] values);
 
-    // The ARGB pixels that answer the request, none for null
+    // The ARGB pixels that answer the request, or null for none
     private static native void nativeSnapshot(long handle, long request, int[] pixels, int width, int height);
 
-    private static final Map<Integer, State> STATES = new HashMap<>(); // by id, until the close, UI thread only
+    private static final Map<Integer, State> STATES = new HashMap<>(); // by id until the map is closed, UI thread only
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final String TAG = "mobilefx-maps";
     private static final String NO_POINTS_OF_INTEREST =

@@ -11,9 +11,12 @@ import us.hebi.mobile.incubator.notifications.LocalNotification;
 import java.time.Instant;
 
 /**
- * MobileNotifications: asks for the permission and schedules a notification in ten seconds, inexact or exact and on a
- * channel of its own. It lists and cancels the pending ones, and opens Android's page for exact alarms. A tap on a
- * notification prints its payload, also the one that started the app, and the page shows them when it opens.
+ * Shows the calls of {@code MobileNotifications}. It asks for the permission and schedules a notification in ten
+ * seconds. The notification can be inexact, exact, or on a separate channel. It also lists and cancels the pending
+ * notifications, and opens the settings page for exact alarms on Android.
+ * <p>
+ * A tap on a notification prints the payload, including the tap that started the app. The page shows all previous taps
+ * when it opens.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -51,7 +54,7 @@ class NotificationsPage extends VBox {
         getChildren().addAll(new FlowPane(12, 12, permission, later, exact, alert, pending, cancel, settings), said);
     }
 
-    // The tap that started the app, then each tap
+    // gets the tap that started the app, and listens for all later taps
     static void addListeners() {
         taps = "launch tap " + MobileNotifications.getAndClearLaunchTap();
         System.out.println("services: " + taps);

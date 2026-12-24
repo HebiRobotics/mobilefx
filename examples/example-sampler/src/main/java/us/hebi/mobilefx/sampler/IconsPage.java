@@ -13,7 +13,7 @@ import us.hebi.mobilefx.controls.TextRole;
 import java.util.Locale;
 
 /**
- * Every glyph of {@link Icons} over its name, four to a row at phone width
+ * Every icon of {@link Icons} with the name below. A phone shows four icons in a row.
  *
  * @author Florian Enner
  * @since 23 Oct 2026

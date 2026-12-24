@@ -17,7 +17,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Which of the incubator's metadata entries an image includes, from reached types and methods
+ * Checks which metadata entries of the incubator an image includes for the types and methods that are reached
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -144,7 +144,7 @@ public class IncubatorMetadataSelectionTest {
         assertTrue(both.getIosUsageDescriptions().containsKey("NSMicrophoneUsageDescription"));
     }
 
-    // This module's own metadata, with one type and one method reached
+    // The metadata of this module, with one type and one method reached
     private static MobileMetadataSelection selectIncubator(String type, String method) throws IOException {
         return selectIncubator(type, method::equals);
     }
@@ -155,7 +155,7 @@ public class IncubatorMetadataSelectionTest {
         return new MobileMetadataSelection(classPath, name -> load(name) != null, IncubatorMetadataSelectionTest::methodExists, type::equals, methods);
     }
 
-    // A module's META-INF/mobile as the jar of that name would carry it
+    // The META-INF/mobile folder of a module, as it would be in the jar with that name
     private static MobileMetadataSelection.ClassPathEntry classPathEntry(String source, Path mobile) throws IOException {
         Set<String> files;
         try (Stream<Path> walk = Files.walk(mobile)) {

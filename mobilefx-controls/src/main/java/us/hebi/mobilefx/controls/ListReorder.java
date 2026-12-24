@@ -24,12 +24,16 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
- * Row reorder as UITableView's reorder control on iOS. A reorderable ListView shows a grip at the trailing edge of each
- * row (style class reorder-grip, {@link ReorderListCellSkin}). Dragging the grip lifts the row over the others (style
- * class lifted), and the rows between make way. The list scrolls by itself near its top or bottom edge. The release
- * drops the row into the gap, and the item moves in the list's items by a remove and an add. Compose ships no reorder,
- * so Android shows the same drag handle in Material's form, as the common reorderable lists of Material 3 do. A
- * canceled touch ({@link Gestures#CANCELED}) or a list that stops being reorderable puts the row back.
+ * Lets users reorder the rows of a ListView. A reorderable list shows a grip at the trailing edge of each row (style
+ * class "reorder-grip", {@link ReorderListCellSkin}).
+ * <p>
+ * Dragging the grip lifts the row (style class "lifted"), and the other rows make way. The list scrolls automatically
+ * near the top and bottom edges. At the release the row drops into the gap, and the item is moved by removing it from
+ * the items of the list and adding it again. The row goes back if the touch is canceled ({@link Gestures#CANCELED}) or
+ * if the list stops being reorderable.
+ * <p>
+ * Similar to the reorder control of UITableView in UIKit. Compose has no reorder, so Android shows a Material drag
+ * handle like the common reorderable lists for Material 3.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -38,8 +42,9 @@ import java.util.function.Supplier;
 public final class ListReorder<T> {
 
     /**
-     * Shows the grips of the list's rows and lets a finger drag the rows, as UITableView in its editing state, and sets
-     * the pseudo-class reorderable. The drop removes and adds the item, so the list's items must be a modifiable list.
+     * Shows the grips and lets users drag the rows, like a UITableView in the editing state. This also sets the
+     * pseudo-class reorderable. The items have to be a modifiable list, because a drop removes the item and adds it
+     * again.
      */
     public static void setReorderable(ListView<?> list, boolean value) {
         if (value) {
@@ -85,9 +90,9 @@ public final class ListReorder<T> {
         if (cell == null) {
             return;
         }
-        // the grip's own, neither a selection nor a scroll
+        // a press on the grip neither selects nor scrolls
         event.consume();
-        // the flow's filter never sees the press, which would stop a fling elsewhere on the list
+        // A press normally stops a running fling of the list, but the filter of the flow never sees this one
         scrolling.get().stop();
         touching = true;
         source = cell.getIndex();
@@ -151,7 +156,7 @@ public final class ListReorder<T> {
         }
     }
 
-    // the lifted row under the finger within the flow, and the gap opened at its place
+    // moves the lifted row with the finger inside the flow and opens the gap at its place
     private void placeLiftedRow() {
         double top = Math.max(getFlowTop(), Math.min(getFlowTop() + flow.getHeight() - height, finger - grab));
         lifted.setTranslateY(top - lifted.getLayoutY());
@@ -163,7 +168,7 @@ public final class ListReorder<T> {
     }
 
     /**
-     * Scrolls the list while the lifted row is near an edge, by how far the finger is into the band there
+     * Scrolls the list while the lifted row is near an edge. The speed increases the closer the row gets to the edge.
      */
     void scrollNearEdge() {
         long now = nanoTime.getAsLong();
@@ -292,7 +297,7 @@ public final class ListReorder<T> {
         slideLiftedRow(true);
     }
 
-    // the lifted row back to its place
+    // moves the lifted row back to where it came from
     private void dropBack() {
         stopAutoScroll();
         if (target != source) {
@@ -307,7 +312,7 @@ public final class ListReorder<T> {
         autoScroll.stop();
     }
 
-    // into the gap at the target
+    // moves the lifted row into the gap at the target
     private void slideLiftedRow(boolean move) {
         double slot = computeSlotTop();
         if (!Motion.isAnimated(list) || Double.isNaN(slot)) {
@@ -347,11 +352,11 @@ public final class ListReorder<T> {
         placed.clear();
         var items = list.getItems();
         if (move && target != source && source < items.size()) {
-            // none in a list whose rows open pages
+            // null in a list whose rows open pages
             var selection = list.getSelectionModel();
             boolean selected = selection != null && selection.isSelected(source);
             var item = items.remove(source);
-            // the items may have shrunk under the finger
+            // the items may have shrunk during the drag
             int at = Math.min(target, items.size());
             items.add(at, item);
             if (selected) {
@@ -403,7 +408,7 @@ public final class ListReorder<T> {
     private final ListView<T> list;
     private final VirtualFlow<ListCell<T>> flow;
     private final ObservableList<Node> children;
-    // the skin's, which installs a new flow when the orientation changes
+    // from the skin, which installs a new scroller when the orientation changes
     private final Supplier<FingerScroller> scrolling;
     private final Map<ListCell<?>, ShiftedCell> placed = new HashMap<>();
     private final EventHandler<MouseEvent> onPress = this::onMousePressed;
@@ -417,21 +422,21 @@ public final class ListReorder<T> {
             scrollNearEdge();
         }
     };
-    // the ControlClock's, a test's own clock in its place
+    // the ControlClock, or the clock of a test
     LongSupplier nanoTime = ControlClock::nanos;
     private ListCell<T> lifted;
     private boolean touching;
     private Timeline dropping;
     private int source;
     private int target;
-    // [px] of the lifted row, from its top to the finger, and the finger in the list
+    // [px] the height of the lifted row, the distance from its top to the finger, and the finger position in the list
     private double height;
     private double grab;
     private double finger;
     private boolean autoScrolling;
     private long frameNanos;
 
-    // [px/s] at the edge, about UITableView's from memory, not measured
+    // [px/s] at the edge, about the speed of UITableView from memory, not measured
     private static final double AUTO_SCROLL_SPEED = 1000;
     private static final PseudoClass REORDERABLE = PseudoClass.getPseudoClass("reorderable");
     static final String GRIP = "reorder-grip";

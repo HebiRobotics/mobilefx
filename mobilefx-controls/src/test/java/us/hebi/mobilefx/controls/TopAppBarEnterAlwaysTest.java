@@ -22,9 +22,9 @@ import us.hebi.mobilefx.testing.FakeTouch;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Material 3's enterAlways top app bar: the bar's row hides 1:1 with the page's scroll down and shows again 1:1 on
- * any scroll up, also far from the top, up to the safe area's padding, which stays. The content's top follows the
- * row, a pull past the top leaves it, and the pinned default and iOS stay as they were.
+ * The enterAlways top app bar of Material 3. The row of the bar hides 1:1 as the page scrolls down, and shows again 1:1
+ * on any scroll up, even far from the top. The padding of the safe area stays. The top of the content follows the row,
+ * and pulling the page past its top does not move the row. Bars with the pinned default and on iOS stay in place.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -48,7 +48,8 @@ public class TopAppBarEnterAlwaysTest {
             double viewportTop = Nodes.getSceneBounds(page.scroll.lookup(".viewport")).getMinY();
             assertEquals(STATUS_BAR + 64, viewportTop);
 
-            // [px] scrolled to, the bar's offset after it: down hides, up shows at once, wherever the page is
+            // [px] the scroll position and the bar offset after it. Scrolling down hides the bar, and scrolling up
+            // shows it immediately at any position of the page.
             double[][] steps = {{30, -30}, {64, -64}, {400, -64}, {380, -44}, {370, -34}, {500, -64}, {450, -14},
                     {420, 0}, {300, 0}, {340, -40}, {10, 0}, {0, 0}};
             for (double[] step : steps) {
@@ -153,7 +154,7 @@ public class TopAppBarEnterAlwaysTest {
         });
     }
 
-    // a bar that hid goes back in place when the page turns pinned, and follows again from there
+    // a hidden bar goes back in place when it becomes pinned, and follows the scroll again after that
     @FxTest
     public void behaviorChangesInPlace() {
         FxTestToolkit.runAndWait(() -> {
@@ -173,7 +174,7 @@ public class TopAppBarEnterAlwaysTest {
         });
     }
 
-    // a transparent bar stays put as its large title does, and follows again once it has its background
+    // a transparent bar stays in place like its large title, and follows the scroll again once it has a background
     @FxTest
     public void transparentStays() {
         FxTestToolkit.runAndWait(() -> {
@@ -197,13 +198,14 @@ public class TopAppBarEnterAlwaysTest {
         });
     }
 
-    // a release with the bar part way springs the page, and the bar with it 1:1, to the bar's nearer end, from rest on
-    // the scheme's effects spring, with the Views scheme as Views' AppBarLayout, and jumps to that end without motion
+    // A bar that is released part way moves to its nearer end, and the page moves with it 1:1. Both start from rest on
+    // the effects spring of the scheme. The Views scheme moves like AppBarLayout in Views, and without motion both jump
+    // to the end.
     @FxTest
     public void snapsToTheNearerEndAtRest() {
         FxTestToolkit.runAndWait(() -> {
             for (var scheme : new String[]{"standard", "views", "off"}) {
-                // [px] the bar's offset at the release, where it rests, [ms] Views' (distance / 90 px + 1) * 150
+                // [px] the offset of the bar at the release and at rest, [ms] in Views (distance / 90 px + 1) * 150
                 for (double[] snap : new double[][]{{-20, 0, 183}, {-40, -64, 190}}) {
                     var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
                     page.scroll.setStyle("-mobile-motion-scheme: " + (scheme.equals("views") ? "views" : "standard") + ";");
@@ -244,7 +246,7 @@ public class TopAppBarEnterAlwaysTest {
         });
     }
 
-    // a bar at an end, pinned and iOS's stay where the release left them, with full motion
+    // a bar at an end, a pinned bar, and a bar on iOS stay where the release left them, even with full motion
     @FxTest
     public void staysAtAnEndAfterTheRelease() {
         FxTestToolkit.runAndWait(() -> {
@@ -305,8 +307,8 @@ public class TopAppBarEnterAlwaysTest {
         return scrolling;
     }
 
-    // :scrolled for Material's container color once the content is under the bar, pinned or not, also with the bar
-    // scrolled away
+    // :scrolled, for the container color in Material, is set once content is under the bar. This is the same for every
+    // scroll behavior, and also while the bar is scrolled away.
     @FxTest
     public void setsScrolledWhileContentIsUnderTheBar() {
         FxTestToolkit.runAndWait(() -> {
@@ -316,7 +318,7 @@ public class TopAppBarEnterAlwaysTest {
                 var shell = phone(MobileOs.ANDROID, page);
                 var bar = page.getTopAppBar();
                 assertFalse(bar.getPseudoClassStates().contains(scrolled), behavior + " at the top");
-                // [px] scrolled to, whether the bar tells it
+                // [px] scrolled to, 1 if the bar is :scrolled
                 double[][] steps = {{0.5, 0}, {10, 1}, {400, 1}, {0.5, 0}, {0, 0}};
                 for (double[] step : steps) {
                     scrollTo(shell, page.scroll, step[0]);
@@ -326,8 +328,8 @@ public class TopAppBarEnterAlwaysTest {
         });
     }
 
-    // a fling that the page's end stops with the bar part way, here after the window grew taller, hands the speed it
-    // had left to the bar, which goes on alone over the content and stops hidden
+    // The window grew taller here, so the end of the page stops the fling while the bar is part way. The bar takes over
+    // the remaining speed, goes on alone over the content, and stops hidden.
     @FxTest
     public void takesOnAFlingThatTheEndStopped() {
         FxTestToolkit.runAndWait(() -> {
@@ -360,8 +362,8 @@ public class TopAppBarEnterAlwaysTest {
         });
     }
 
-    // the bar alone: as far as the spline takes the speed, then to the nearer end from rest, or at once without motion,
-    // and a scroll of the content takes it over again
+    // The bar moves alone. A fling carries it as far as the spline goes for the speed, and then it snaps to the nearer
+    // end from rest. Without motion it jumps there at once. A scroll of the content takes the bar over again.
     @FxTest
     public void barMovesAloneAfterAFling() {
         FxTestToolkit.runAndWait(() -> {
@@ -405,7 +407,7 @@ public class TopAppBarEnterAlwaysTest {
         });
     }
 
-    // Views' AppBarLayout snaps in (distance / height + 1) * 150 ms, at most 600, the bar alone too
+    // AppBarLayout in Views snaps in (distance / height + 1) * 150 ms, at most 600 ms, also when the bar moves alone
     @FxTest
     public void snapsInViewsTimeWithTheViewsScheme() {
         FxTestToolkit.runAndWait(() -> {
@@ -433,8 +435,8 @@ public class TopAppBarEnterAlwaysTest {
         });
     }
 
-    // A snackbar at the top 16 under the bar as the bar goes up and comes back with the scroll. Laid out without the
-    // root's CSS pass, which would restyle the bars' safe area and lay the shell out by itself
+    // A snackbar at the top stays 16 below the bar while the bar scrolls away and comes back. The test skips the CSS
+    // pass of the root, because it would restyle the safe area of the bars and lay the shell out by itself.
     @FxTest
     public void snackbarAtTheTopGoesWithTheBar() {
         FxTestToolkit.runAndWait(() -> {
@@ -443,7 +445,7 @@ public class TopAppBarEnterAlwaysTest {
             var snackbar = new Snackbar("Saved");
             snackbar.setStyle("-mobile-snackbar-side: top");
             snackbar.show(shell);
-            // [px] scrolled to, the bar's offset after it
+            // [px] the scroll position and the bar offset after it
             double[][] steps = {{0, 0}, {30, -30}, {400, -64}, {380, -44}, {0, 0}};
             for (double[] step : steps) {
                 page.scroll.setVvalue(step[0] / range(page.scroll));
@@ -455,11 +457,11 @@ public class TopAppBarEnterAlwaysTest {
         });
     }
 
-    // a tab with the page on a phone's screen below its status bar, under reduced motion
+    // a tab with the page on a phone screen, below the status bar and under reduced motion
     private static Shell phone(MobileOs platform, Page page) {
         var shell = new Shell();
         shell.addTab("One", Icons.CHECK, page);
-        // a second tab, whose bar shows
+        // a second tab, so the tab bar is visible
         shell.addTab("Two", Icons.REFRESH, new Page("Two", new StackPane()));
         var scene = new Scene(new MobileRoot(shell), WIDTH, HEIGHT);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));

@@ -27,9 +27,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * iOS's inline prediction as the host's TextInput hands it to a text control: composed text whose rest after
- * the caret is the prediction, without an underline, drawn in another color than the text while the
- * control's selection, handles and caret stay a caret's
+ * The host passes the inline prediction of iOS to a text control as composed text. The part after the caret is the
+ * prediction. It has no underline and another color than the text. Selection, handles, and caret look the same as
+ * without a prediction.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -62,14 +62,14 @@ public class PredictionPainterTest {
                 assertNotEquals(text.getFill(), text.getSelectionFill(), name + " not in the text's color");
                 assertFalse(handle(control, "start").isVisible() || handle(control, "end").isVisible(), name + " without handles");
                 assertEquals(1, caret(control).getOpacity(), name + " the caret shows");
-                // the typed part's dashed line ends before the prediction
+                // the dashed line under the typed part ends before the prediction
                 List<Line> lines = lines(control);
                 assertEquals(1, lines.size(), name + " one underline");
                 double predictionX = text.localToScene(text.rangeShape(3, 4)[0] instanceof MoveTo move ? move.getX() : 0, 0).getX();
                 assertTrue(lines.get(0).localToScene(lines.get(0).getEndX(), 0).getX() <= predictionX, name + " no underline under the prediction");
             });
 
-            // TextAreaSkin sets the text's range again with every layout
+            // TextAreaSkin sets the selection range of the text again with every layout
             FxTestToolkit.runAndWait(() -> {
                 control.requestLayout();
                 control.getScene().getRoot().layout();
@@ -127,7 +127,7 @@ public class PredictionPainterTest {
         });
     }
 
-    // as ControlText does for iOS's marked text: the composed word with the caret behind the typed part
+    // like ControlText does for marked text on iOS: the composed word with the caret after the typed part
     private static void predict(TextInputControl control, String typed, String predicted) {
         int start = control.getSelection().getStart();
         var runs = List.of(new InputMethodTextRun(typed, InputMethodHighlight.UNSELECTED_RAW), new InputMethodTextRun(predicted, null));

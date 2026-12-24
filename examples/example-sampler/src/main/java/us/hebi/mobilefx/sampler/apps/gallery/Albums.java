@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * The Gallery's albums: the sampler's robots, then HEBI's press photos (assets/README.md), and last the bundled clip.
- * Each picture has a thumbnail for the grid, and its full size loads the first time the viewer asks for it.
+ * The albums of the Gallery: the robots of the sampler, press photos of HEBI (assets/README.md), and the bundled video
+ * clip. Each picture has a thumbnail for the grid. The full size loads the first time the viewer asks for it.
  *
  * @author Florian Enner
  * @since 17 Nov 2026

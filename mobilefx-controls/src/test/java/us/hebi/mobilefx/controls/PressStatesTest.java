@@ -31,12 +31,16 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The pressed and selected states of Hyperlink and ToggleButton as the themes compute them: on iOS a
- * link without an underline and both in their pressed colors like a button, fading back after the release,
- * on Android an underlined link and the ripple on the plain toggle button but not on chips and segments,
- * a state layer around a pressed check box or radio button and on a split button, and Material's fades
- * of a check box and a radio button. No visited color. On iOS a radio button's mark at the trailing edge
- * of its row.
+ * The pressed and selected states of links, toggles, and menu buttons with the styles of both themes.
+ * <p>
+ * iOS: A link has no underline. Links and toggle buttons change to a pressed color like a button and fade back after
+ * the release. The mark of a radio button is at the trailing edge of the row.
+ * <p>
+ * Android: A link is underlined. A plain toggle button has a ripple, but chips and segments don't. Check boxes, radio
+ * buttons, and split buttons show a state layer while they are pressed. Check boxes and radio buttons fade like in
+ * Material.
+ * <p>
+ * Visited links have no separate color on either platform.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -134,8 +138,9 @@ public class PressStatesTest {
         });
     }
 
-    // A transition fades fill by fill, so the box has its state layer, outline and fill in every state. The radio's
-    // dot waits unseen and as large as the ring's inside, from where it shrinks to its size when selected.
+    // A transition fades each fill separately, so the box needs a state layer, an outline, and a fill in every state.
+    // The dot of an unselected radio button is invisible and fills the inside of the ring. It shrinks when it gets
+    // selected.
     @FxTest
     public void androidFillsOfCheckBoxAndRadioButtonForTheirTransitions() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -167,8 +172,8 @@ public class PressStatesTest {
         });
     }
 
-    // Material's CheckBox as measured on the S20, Android's Views scheme: the fill fades in about 50 ms, the mark
-    // comes in about 65 ms and goes with the fill, a press shows at once
+    // The Views scheme of Android, measured on the CheckBox of Material on the S20. The fill fades in about 50 ms. The
+    // mark fades in within about 65 ms and fades out together with the fill. A press shows immediately.
     @FxTest
     public void androidCheckBoxFades() throws Exception {
         var check = new CheckBox("check");
@@ -212,8 +217,9 @@ public class PressStatesTest {
         }
     }
 
-    // Compose's Checkbox and RadioButton with its springs, in the themes' transitions: the box in on DefaultEffects and
-    // out on FastEffects, the mark with it, the radio's color on DefaultEffects and its dot on FastSpatial
+    // The springs that Compose uses for Checkbox and RadioButton. The box and the mark fade in with DefaultEffects and
+    // out with FastEffects. The color of the radio button uses DefaultEffects, and the size of the dot uses
+    // FastSpatial.
     @FxTest
     public void androidCheckBoxAndRadioButtonOnSprings() throws Exception {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
@@ -252,9 +258,10 @@ public class PressStatesTest {
         }
     }
 
-    // Material's RadioButton as measured on the S20, Android's Views scheme: the ring thickens until it is solid in about 110 ms, here by
-    // a fade of its inside, holds, and the gap between ring and dot opens in about 125 ms, about 330 ms in all.
-    // The one that loses the selection changes at once.
+    // The Views scheme of Android, measured on the RadioButton of Material on the S20. The ring gets thicker until it
+    // is solid after about 110 ms, which the theme does by fading in the inside. After a pause, the gap between the
+    // ring and the dot opens in about 125 ms. The whole animation takes about 330 ms. The button that loses the
+    // selection changes immediately.
     @FxTest
     public void androidRadioButtonFillsUpBeforeItsGapOpens() throws Exception {
         var first = new RadioButton("first");
@@ -288,7 +295,7 @@ public class PressStatesTest {
             assertEquals(Motion.RADIO_FILL, ended(events, dot, "-fx-opacity"), "the ring's inside fills up");
             assertEquals(Motion.RADIO_GAP, ended(events, dot, "-fx-scale-x"), "the gap opens");
             assertEquals(Motion.RADIO_GAP, ended(events, dot, "-fx-scale-y"), "the gap opens");
-            // no earlier, however late the pulses come
+            // a late pulse can delay the gap, but it may never open early
             assertTrue(gapOpens[0] - selected >= Motion.RADIO_GAP_DELAY.toMillis() * 1_000_000, "holds while solid");
             assertEquals(1, dot.getScaleX());
             assertTrue(events.stream().allMatch(event -> event.getTarget() == dot), "the other one changes at once");
@@ -313,7 +320,7 @@ public class PressStatesTest {
         });
     }
 
-    // a touch held past iOS's long press leaves :hover on the box
+    // on iOS, :hover stays on the box after a touch that is held longer than a long press
     @FxTest
     public void iosCheckBoxHasNoHoverLook() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -375,8 +382,8 @@ public class PressStatesTest {
         });
     }
 
-    // UIKit draws the chevron and the line of a split button in the label's color, also while pressed, and a touch
-    // leaves :hover behind
+    // UIKit draws the chevron and the line of a split button in the color of the label, also while pressed. The test
+    // sets :hover because it stays on the button after a touch.
     @FxTest
     public void iosSplitButtonLineAndChevronTakeThePressedColor() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -410,13 +417,14 @@ public class PressStatesTest {
                 marked.getStyleClass().add("arrow");
                 var combo = new ComboBox<String>();
                 layOut(platform, menu, split, bare, marked, combo);
-                // UIKit's pull-down button is a plain capsule unless the style class arrow marks its menu
+                // on iOS a menu button is a plain capsule like in UIKit, and the style class arrow adds the arrow
                 assertEquals(platform.isAndroid(), hasArrow(menu), platform.name());
                 assertTrue(hasArrow(marked) && hasArrow(split), platform.name());
                 assertFalse(hasArrow(bare), platform.name() + " no-arrow");
                 assertNull(glyph(bare), platform.name() + " no-arrow");
                 assertEquals(glyph(marked), glyph(split), platform.name());
-                // Material's caret as the exposed dropdown's, UIKit's chevron.down unlike the pop-up button's
+                // Material uses the same caret for menus and dropdowns. UIKit uses chevron.down for menus and a
+                // different arrow for pop-up buttons.
                 assertEquals(platform.isAndroid(), glyph(marked).equals(glyph(combo)), platform.name());
                 glyphs.add(glyph(marked));
             });
@@ -457,7 +465,8 @@ public class PressStatesTest {
                 content.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
                 return content;
             }, 393, 600);
-            // once shown, where a MobileTheme that another test installed gives the scene its own
+            // set after the scene is shown, because a MobileTheme installed by another test sets the level when it
+            // shows
             FxTestToolkit.runAndWait(() -> MotionScenes.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL));
             FxTestToolkit.waitForEvents();
             for (ButtonBase control : controls) {
@@ -469,14 +478,14 @@ public class PressStatesTest {
                 FxTestToolkit.runAndWait(() -> {
                     assertNotEquals(rest, control.getTextFill(), control.getText() + " takes its pressed color at once");
                     control.addEventHandler(TransitionEvent.ANY, onTransition);
-                    // as ButtonTouch at a lift
+                    // like ButtonTouch when the finger lifts
                     control.pseudoClassStateChanged(ButtonTouch.RELEASED, true);
                     control.disarm();
                 });
                 if (reducedMotion) {
                     FxTestToolkit.waitForEvents();
                 } else {
-                    // a tap as short as this one still plays the whole fade, also once :released is gone
+                    // even a short tap plays the whole fade, also after :released is gone
                     FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !events.isEmpty()));
                     FxTestToolkit.runAndWait(() -> control.pseudoClassStateChanged(ButtonTouch.RELEASED, false));
                     FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> events.stream()
@@ -497,7 +506,8 @@ public class PressStatesTest {
         }
     }
 
-    // UIButton's selection and isEnabled set by code change in one frame, measured on iOS 27
+    // If the app sets the selection or isEnabled of a UIButton, the color changes within one frame (measured on iOS
+    // 27).
     @FxTest
     public void iosColorsSetByCodeChangeAtOnce() throws Exception {
         var button = new Button("button");
@@ -535,24 +545,24 @@ public class PressStatesTest {
         return node.lookup(".ripple");
     }
 
-    // the path of the arrow's shape, null without one
+    // the SVG path of the arrow, or null without an arrow
     private static String glyph(Node control) {
         return ((Region) control.lookup(".arrow-button").lookup(".arrow")).getShape() instanceof SVGPath path ? path.getContent() : null;
     }
 
-    // the arrow's part of the button is shown and has a width
+    // whether the part of the button with the arrow is visible and has a width
     private static boolean hasArrow(Node control) {
         var button = (Region) control.lookup(".arrow-button");
         return button.isVisible() && button.getWidth() > 0;
     }
 
-    // of the box with the fills that reach beyond it
+    // the width of the box including fills that reach beyond it
     private static double layerWidth(Region box) {
         var outsets = box.getBackground().getOutsets();
         return box.getWidth() + outsets.getLeft() + outsets.getRight();
     }
 
-    // in a showing scene with the Android theme, where CSS transitions run
+    // shows the nodes in a window with the Android theme, because CSS transitions only run on visible nodes
     private static Scene showAndroid(Node... nodes) throws Exception {
         return FxTestToolkit.showScene(() -> {
             var content = new Scene(new VBox(nodes), 393, 600);
@@ -565,7 +575,7 @@ public class PressStatesTest {
         return ended(events, node, "-fx-background-color");
     }
 
-    // how long the node's transition of the CSS property took, null while it has not ended
+    // the duration of the finished transition of a CSS property, or null if it has not ended yet
     private static Duration ended(List<TransitionEvent> events, Node node, String property) {
         return events.stream()
                 .filter(event -> event.getEventType() == TransitionEvent.END && event.getTarget() == node

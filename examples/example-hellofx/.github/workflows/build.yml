@@ -1,6 +1,6 @@
 # Compiles the app and builds an Android debug apk and an iOS simulator app, with the same commands as a local build.
-# The phone jobs need android/ and ios/ committed, which the first local build of each writes. No signing or store upload.
-# It needs the MobileFX libraries on Maven Central, which has them from the 0.1 release on.
+# The phone jobs need the directories android/ and ios/ in the repository. The first local build for Android and for iOS creates them. No signing or store upload.
+# The build needs the MobileFX libraries from Maven Central, where they are available from the 0.1 release on.
 name: build
 
 on:
@@ -66,7 +66,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The image's default is Xcode 16
+      # The default on the runner is Xcode 16
       - name: Select Xcode
         run: |
           sudo xcode-select -s "/Applications/Xcode_$XCODE_VERSION.app"

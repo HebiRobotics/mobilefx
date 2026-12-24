@@ -14,9 +14,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The texture upload cost of the spectrogram in a real window, fed a sweep in real time: render and FX thread CPU and
- * allocations per frame of {@link Spectrogram}'s uploads. Runs alone in its JVM, since it starts the desktop
- * toolkit rather than the headless one.
+ * Logs the cost of the texture uploads of a {@link Spectrogram} in a real window: the CPU time and the allocations per
+ * frame on the render thread and on the FX thread. The spectrogram gets a sweep in real time. The test runs alone in a
+ * JVM, since it starts the desktop toolkit instead of the headless one.
  */
 @EnabledIfSystemProperty(named = "mobilefx.benchmarks", matches = "true")
 public class SpectrogramUploadTest {
@@ -25,7 +25,7 @@ public class SpectrogramUploadTest {
     public void logsUploadCostPerFrame() throws Exception {
         var result = new CompletableFuture<String>();
         Platform.startup(() -> {
-            // the app's theme and stylesheets, which set the grid and the axes' ticks
+            // the theme and the stylesheets of the app, which set the grid and the ticks of the axes
             MobileTheme.install();
             var view = new Spectrogram();
             var chart = view.createChart();
@@ -75,7 +75,7 @@ public class SpectrogramUploadTest {
                 fxBytes = threads.getCurrentThreadAllocatedBytes();
                 renderCpu = threads.getThreadCpuTime(renderer);
                 renderBytes = threads.getThreadAllocatedBytes(renderer);
-                // the wall clock, the tests' animation clock steps 1/60 s per pulse
+                // the wall clock, because the animation clock of the tests steps 1/60 s per pulse
                 measureStart = System.nanoTime();
             } else if (renderer >= 0 && elapsed > WARMUP + MEASURE) {
                 stop();

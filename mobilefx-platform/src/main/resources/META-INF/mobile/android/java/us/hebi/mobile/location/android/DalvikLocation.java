@@ -13,9 +13,10 @@ import android.os.Looper;
 import android.util.Log;
 
 /**
- * The Android API calls of MobileLocation, called by the image through JNI (mobile_location.c):
- * LocationManager without Play services, about once a second. Its fused provider at high accuracy
- * where the phone has one (Android 12), and GPS or the network before.
+ * The Android API calls of MobileLocation, called by the image through JNI (mobile_location.c). They use the
+ * LocationManager without Play services and get about one fix per second. Android 12 and later use the fused provider
+ * at high accuracy if the phone has one. Otherwise the fixes come from GPS, or from the network if the user only
+ * allowed the approximate location.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -27,7 +28,7 @@ public final class DalvikLocation {
                 && context.getSystemService(Context.LOCATION_SERVICE) != null;
     }
 
-    // The settings' switch, which isLocationEnabled reports only from Android 9
+    // The location switch in the settings. isLocationEnabled only reports it since Android 9
     static boolean isEnabled(Context context) {
         LocationManager manager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
         if (manager == null) {
@@ -58,7 +59,7 @@ public final class DalvikLocation {
                 : LocationManager.NETWORK_PROVIDER;
         try {
             if (fused) {
-                // the plain call asks for balanced power, which the S20 served from the network alone
+                // The plain call asks for balanced power. A Galaxy S20 served this from the network alone
                 LocationRequest request = new LocationRequest.Builder(INTERVAL_MILLIS)
                         .setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
                         .build();

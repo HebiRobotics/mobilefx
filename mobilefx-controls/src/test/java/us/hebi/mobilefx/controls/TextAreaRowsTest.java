@@ -18,8 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * A text area with {@link InputTraits#setMaxRows} grows with its text from its pref row count to the max rows, typed a
- * character at a time as on the phones, and shrinks back as the text goes
+ * A text area with {@link InputTraits#setMaxRows} grows with the text from the pref row count to the max rows and
+ * shrinks when the text is deleted. The text is typed one character at a time like on the phones.
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -74,7 +74,8 @@ public class TextAreaRowsTest {
         }
     }
 
-    // the stock min height is the inner scroll pane's, which can be taller than one row and depends on earlier layouts
+    // The stock min height comes from the inner scroll pane. It can be taller than one row and depends on earlier
+    // layouts.
     @FxTest
     public void oneRowIsLaidOutAtItsPrefHeight() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -98,7 +99,8 @@ public class TextAreaRowsTest {
         }
     }
 
-    // a wrapped text never shows the horizontal scroll bar, whose room the stock pref height keeps under the last row
+    // Wrapped text never shows the horizontal scroll bar, but the stock pref height still leaves room for it below the
+    // last row.
     @FxTest
     public void oneRowIsOneLineTall() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -117,7 +119,7 @@ public class TextAreaRowsTest {
         }
     }
 
-    // Arial has a line gap, which goes between the lines, so four rows are taller than four times one
+    // Arial has a gap between the lines, so four rows are taller than four times one row
     @FxTest
     public void maxRowsFitTheLinesOfAFontWithALineGap() throws Exception {
         Path file = Path.of("C:/Windows/Fonts/arial.ttf");
@@ -148,7 +150,7 @@ public class TextAreaRowsTest {
         assertEquals(four, area.getHeight(), 0.5, "capped at four lines");
     }
 
-    // TextAreaSkin's own row height varied with earlier measures, so the sampler's area was shorter in some exports
+    // the row height of the stock TextAreaSkin varies with earlier measurements, so an area could end up shorter
     @FxTest
     public void rowsAreAsTallWithoutMaxRows() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -171,8 +173,8 @@ public class TextAreaRowsTest {
         }
     }
 
-    // EditText clips its scrolled text flat at the padding (S20), so on Android the viewport ends where the text starts
-    // at rest and the lines above stay out of the padding. iOS keeps the padding in the content that scrolls.
+    // On Android an EditText clips the scrolled text at the padding, so the viewport starts at the first line and
+    // scrolled lines never show in the padding. On iOS the padding is part of the content and scrolls with the text.
     @FxTest
     public void scrolledTextClipsAtThePaddingOnAndroid() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

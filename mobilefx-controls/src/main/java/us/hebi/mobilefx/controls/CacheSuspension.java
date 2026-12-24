@@ -7,18 +7,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Holds that keep the library's own caches off above a node while they last: the viewport cache of a scroll pane and
- * a card's shadow cache. For example above a native view's hole, which inside a cached texture would only erase the
- * texture. Counted per node, so several holds need as many releases. A hold can also be taken before a pane has its
- * skin.
+ * Turns off the built-in caches above a node for a while: the viewport cache of a scroll pane and the shadow cache of a
+ * card. For example, the hole of a native view inside a cached texture would only erase the texture. The suspensions
+ * are counted per node, so each one needs a separate resume. A pane can also be suspended before it has a skin.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
  */
 final class CacheSuspension {
 
-    // every scroll pane and card at or above the node, kept by the caller, since the node may have left them by the
-    // release
+    // Suspends every scroll pane and card at or above the node. The caller keeps the list for the resume, because the
+    // node may be somewhere else by then.
     static List<Node> suspendCaches(Node node) {
         var suspended = new ArrayList<Node>();
         for (Node parent = node; parent != null; parent = parent.getParent()) {

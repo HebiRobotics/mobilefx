@@ -74,7 +74,7 @@ public final class SamplerTests {
     }
 
     /**
-     * The text of all labels and texts in the page's content, without chart-fx's hidden style nodes.
+     * The text of all labels and texts in the content of the page, without the hidden style nodes of chart-fx.
      */
     public static List<String> texts(Page page) {
         var texts = new ArrayList<String>();

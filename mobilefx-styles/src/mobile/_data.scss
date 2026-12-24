@@ -25,26 +25,21 @@ $header-size-normal: 40px;
 $cell-size-normal: 3em;
 $cell-padding-x:   0.5em;
 
-// .tree-cell doesn't support -fx-cell-size,
-// its height should be set via vertical paddings
+// .tree-cell does not support -fx-cell-size, so the vertical padding determines the height
 $tree-cell-padding-x:        0.5em;
 $tree-cell-padding-y-normal: 0.5em;
 
-// This variable is for '-fx-indent' manipulation. Ideally, each descendant disclosure
-// node should be aligned with its ancestor text (graphic) start position. Like this:
+// The value for '-fx-indent'. Ideally, each nested disclosure node would be aligned with the start of the text or
+// graphic of its parent:
 //
 // > ⬛ foo
 //   > ⬛ bar
 //     > ⬛ baz
 //
-// Sadly, JavaFX doesn't do this programmatically and with CSS it's not possible
-// to define universal indentation size that would look perfect with any disclosure
-// icon or cell graphic icon, because any icon have its own margins or you may not
-// use icon at all.
-//
-// If you feel that your tree cell content isn't aligned properly, play with
-// '-fx-indent' and left '.tree-cell' padding.
-$tree-cell-indent: 1.2em; // default JavaFX values is 18px
+// However, JavaFX does not align them, and CSS can't define an indentation that fits every disclosure icon and cell
+// graphic, because icons have different margins and some cells have no icon. If the content of a tree cell isn't
+// aligned properly, change '-fx-indent' and the left padding of '.tree-cell'.
+$tree-cell-indent: 1.2em; // the default in JavaFX is 18px
 
 @mixin _base() {
 
@@ -86,7 +81,7 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
 // individual cell selection (cellSelectionEnabled = true)
 .table-view>.virtual-flow>.clipped-container>.sheet>.table-row-cell .table-cell:selected {
   -fx-background-color: -color-cell-border, -color-cell-bg-selected;
-  // a margin to show bottom .table-row-cell border,
+  // the inset shows the bottom border of the .table-row-cell
   -fx-background-insets: 0, 0 0 1 0;
 }
 .table-view:focused>.virtual-flow>.clipped-container>.sheet>.table-row-cell .table-cell:selected {
@@ -94,18 +89,15 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-//  Customised CSS for controls placed directly within cells                 //
+//  Customized CSS for controls placed directly within cells                 //
 ///////////////////////////////////////////////////////////////////////////////
 
-// nested controls supposed to have nor background nor borders
+// nested controls have no background and no borders
 .cell {
 
-  // NOTE:
-  // The controls inside .tree-cell _with graphic_ will be wrapped into additional
-  // container that don't use hgrow and adjusts its width after showing popup.
-  // It looks rather ugly, but there's nothing could be fixed with CSS.
-  // That's also why we don't use child combinator here.
-  // #javafx-bug
+  // The controls inside a .tree-cell with a graphic are wrapped into another container. It does not use hgrow, and its
+  // width changes after a popup was shown, which can't be fixed with CSS. The additional container is also why there is
+  // no child combinator here. #javafx-bug
 
   .text-input {
     -fx-background-color: transparent;
@@ -143,12 +135,12 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
   }
 }
 
-// The styles for focused editable cells. For now only TextFieldTableCell is supported,
-// because all other editable cells are bugged. #javafx-bug
+// The styles for focused editable cells. Only TextFieldTableCell is supported, because the other editable cells have
+// bugs. #javafx-bug
 // - ChoiceBoxTableCell - does not support :focus-within
 // - ComboBoxTableCell - inconsistently activates :focus-within after popup is shown (virtually useless)
 // - TextFieldListCell - activates :focus-within when TextField is not in editable state (same as focused, virtually useless)
-// .. too lazy check further, generally all editable cells is a compilation of bugs.
+// The remaining editable cells were not checked.
 .table-view>.virtual-flow>.clipped-container>.sheet>.table-row-cell .text-field-table-cell:focus-within {
   -fx-background-insets: 0, 1, 2;
   -fx-background-color: -color-list-cell, -color-primary, -color-list-cell;
@@ -167,8 +159,7 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
     -fx-text-fill: -color-cell-fg;
     -fx-padding: 0 $cell-padding-x 0 $cell-padding-x;
 
-    // there's no ":first" or ":last" cell pseudo classes,
-    // so we can't avoid double border at the bottom
+    // there are no ":first" or ":last" pseudo classes for cells, so the double border at the bottom can't be avoided
     -fx-border-width: 0 0 1 0;
     -fx-border-color: transparent;
   }
@@ -191,10 +182,9 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
     -fx-background-color: -color-cell-border, -color-header-bg;
     -fx-background-insets: 0, 0 0 1 0;
 
-    // there's also
-    // .nested-column-header { }
+    // there is also .nested-column-header
 
-    // columns headers can be nested, so there's no child combinator here
+    // column headers can be nested, so there is no child combinator here
     .column-header {
       -fx-background-color: transparent;
       -fx-background-insets: 0;
@@ -258,10 +248,7 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
       -fx-border-width: 0 0 1 0;
       -fx-cursor: hand;
 
-      // NOTE:
-      // If you want to increase right margin you should take into account
-      // that it's harder than it looks. E.g. paddings, transparent insets or borders
-      // aren't working. Just be sure you have enough time to tackle this problem.
+      // It is hard to increase the right margin, because paddings, transparent insets, and borders have no effect.
 
       >.show-hide-column-image {
         -fx-background-color: -color-header-fg;
@@ -277,20 +264,20 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
     -fx-padding: 0 1 0 1;
   }
 
-  // when a column is being dragged to be placed in a different position, there is a region
-  // that follows along the column header area to indicate where the column will be dropped
+  // while a column is dragged to a different position, a region follows along the column header area to show where the
+  // column will be dropped
   .column-drag-header {
-    // -color-inverse-primary must be RGBA color for this to work, because
-    // applying opacity to the whole pane makes label text unreadable
+    // The region is only see-through if this is a translucent color, because an opacity on the whole pane makes the
+    // text of the label unreadable.
     -fx-background-color: $color-drag-header;
   }
 
-  // semi-transparent overlay to indicate the column that is currently being moved
+  // overlay for the column that is currently being moved
   .column-overlay {
     -fx-background-color: $color-drag-overlay;
   }
 
-  // this is shown when the table has no rows and/or no columns
+  // this is shown when the table has no rows or no columns
   .placeholder>.label {
     -fx-font-size: cfg.$font-title-4;
   }
@@ -341,8 +328,8 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
   }
 }
 
-// when in constrained resize mode, the right-most visible cell should not have a right-border,
-// as it is not possible to get this cleanly out of view without introducing horizontal scrollbars
+// In constrained resize mode, the right-most visible cell has no right border, because it can't be moved out of view
+// without causing a horizontal scroll bar.
 .table-view:constrained-resize>.virtual-flow>.clipped-container>.sheet>.table-row-cell>.table-cell:last-visible {
   -fx-border-color: transparent;
 }
@@ -366,8 +353,8 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
   @include _base();
 }
 
-// no native table or tree, so disabled rows take a disabled list cell's text and disclosure (-color-content-disabled),
-// the column headers keep their color as headers do
+// There is no native table or tree, so disabled rows have the text and disclosure color of a disabled list cell
+// (-color-content-disabled). The column headers keep their color like other headers.
 .table-view:disabled .table-row-cell > .table-cell, .tree-view:disabled .tree-cell {
   -fx-text-fill: -color-content-disabled;
 }
@@ -382,13 +369,9 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
   -fx-padding: $tree-cell-padding-y-normal 0 $tree-cell-padding-y-normal 0;
   -fx-indent: $tree-cell-indent;
 
-  // NOTE:
-  // Instead of simply applying vertical alignment programmatically the TreeView
-  // expects you will do the same thing by adjusting .tree-disclosure-node
-  // paddings manually ¯\_(ツ)_/¯. The below values are adjusted for the theme
-  // default font size (14px). If you change the font size, you're supposed to
-  // re-adjust paddings as well. Also learn about TreeCellSkin#maxDisclosureWidthMap.
-  // #javafx-bug
+  // TreeView does not center the disclosure node vertically, so the padding of .tree-disclosure-node has to do it. The
+  // values are for the default font size of AtlantaFX (14px) and have to change together with the font size. See also
+  // TreeCellSkin#maxDisclosureWidthMap. #javafx-bug
   >.tree-disclosure-node {
     -fx-padding: 0.35em $tree-cell-padding-x 0 $tree-cell-padding-x;
     -fx-background-color: transparent;

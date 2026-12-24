@@ -40,10 +40,14 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * The frame of a {@link Shell} around its pages. It holds the tab bar or a page's bottom bar, below the pages or
- * floating over their end with a fade behind as UIKit's does. It also holds Material's navigation rail with the tabs
- * or the drawer's items, the iPad's tab sidebar on that rail and its tiled drawer, the FAB or its copies in the
- * toolbar and the rail, and their paddings for the safe area
+ * The frame of a {@link Shell} around the pages. It shows the following parts and pads them for the safe area:
+ * <ul>
+ * <li>the tab bar or the bottom bar of a page, either below the pages or floating over their end with a fade behind the
+ * bar, as in UIKit</li>
+ * <li>Material's navigation rail with the tabs or the items of the drawer</li>
+ * <li>the tab sidebar of the iPad, which uses the same rail, and the tiled drawer of the iPad</li>
+ * <li>the FAB, or its copies in the toolbar and in the rail</li>
+ * </ul>
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -69,7 +73,7 @@ class Chrome {
         body.getChildren().addAll(pages, edgeFade, listEdgeFade, floating);
         frame.setCenter(body);
         tabBar.getStyleClass().add("tab-bar");
-        // only what the theme draws of it. The page takes the touches beside and below UITabBar's capsule
+        // only picked where the theme draws it, so the page gets the touches beside and below the capsule of UITabBar
         tabBar.setPickOnBounds(false);
         frame.setBottom(tabBar);
         // the first item of the tab bar at the top
@@ -78,7 +82,7 @@ class Chrome {
         sidebarShow.setOnAction(event -> shell.setSidebarExpanded(true));
         Nodes.setShown(sidebarShow, false);
         tabBar.getChildren().add(sidebarShow);
-        // then hidden as without the fade
+        // the tab bar is hidden after the fade
         tabBarFade.setOnFinished(e -> {
             tabBarFading = false;
             shell.applyChrome();
@@ -91,7 +95,7 @@ class Chrome {
         railContent.getChildren().addListener((ListChangeListener<Node>) change -> updateRailContentVisibility());
         Nodes.setShown(railContent, false);
         railItems.getStyleClass().add("items");
-        // 24 dp from the rail's start as in NavigationRailSamples.kt. The header's padding is the FAB's 20
+        // 24 dp from the start of the rail as in NavigationRailSamples.kt. The header has a padding of 20 for the FAB.
         VBox.setMargin(railMenu, new Insets(0, 0, 0, 4));
         railMenu.setIcon(Icons.MENU);
         railMenu.setOnAction(event -> shell.setSidebarExpanded(!shell.isSidebarExpanded()));
@@ -115,7 +119,7 @@ class Chrome {
         // the rail and the scrim take the touches, and the pages beside them the rest
         railSlot.setPickOnBounds(false);
         railSlot.getChildren().addAll(railScrim, rail);
-        // the scrim over the whole frame, also when only the frame's width changes and the slot keeps its size
+        // the scrim covers the whole frame, also when only the width of the frame changes and the slot keeps its size
         frame.widthProperty().addListener(obs -> railSlot.requestLayout());
         frame.heightProperty().addListener(obs -> railSlot.requestLayout());
         railRow.addListener(obs -> {
@@ -127,7 +131,7 @@ class Chrome {
         frame.setLeft(railSlot);
     }
 
-    // off the page's scrollers, which outlive the shell of a page sheet
+    // stops following the scrollers of the pages, because the pages can outlive the shell of a page sheet
     void releaseScrollers() {
         edge.setScroller(null, null);
         listEdge.setScroller(null, null);
@@ -142,8 +146,8 @@ class Chrome {
         return body;
     }
 
-    // [px] how far the bar and the system's bar below it cover the end of the pages. 0 for a bar below them and for a
-    // tab bar over a page that hides the tab bar
+    // [px] how much the bar and the system bar below it cover the end of the pages. 0 for a bar below the pages, and
+    // for a tab bar over a page that hides the tab bar.
     double getFloatingHeight() {
         var bar = floating.getBottom();
         if (bar == null || !bar.isVisible() || bar == tabBar && tabBarOver) {
@@ -153,8 +157,8 @@ class Chrome {
         return floating.snapSizeY(bar.prefHeight(-1) + (margin == null ? 0 : margin.getBottom()));
     }
 
-    // UIKit's scroll edge effect under a bar that floats over the end of the page, from the bottom to
-    // EDGE_FADE_REACH above the bar. None while the keyboard takes the inset. Runs in the shell's layout.
+    // The scroll edge effect of UIKit under a bar that floats over the end of the page. It goes from the bottom to
+    // EDGE_FADE_REACH above the bar. There is none while the keyboard takes the inset. Runs in the layout of the shell.
     void sizeEdgeFade(double inset) {
         edgeFade.setPrefHeight(inset > 0 ? getFloatingHeight() + EDGE_FADE_REACH : 0);
         listEdgeFade.setPrefHeight(edgeFade.getPrefHeight());
@@ -183,8 +187,8 @@ class Chrome {
         tabBar.setMinimizeProgress(progress, selected);
     }
 
-    // UITabBarController's tab bar shows at once at the start of a swipe back to a page with it, held until the
-    // swipe ends. Takes effect with the next apply.
+    // Shows the tab bar at once at the start of a swipe back to a page that has it, and holds it until the swipe ends,
+    // as in UITabBarController. Takes effect with the next apply.
     void holdTabBar() {
         tabBarHeld = true;
     }
@@ -213,8 +217,8 @@ class Chrome {
         this.visible = visible;
     }
 
-    // The only place that shows or hides the bars and pads them for the safe area. A hidden bar's edge pads
-    // the frame instead. Also shows or hides the FAB or the rail's FAB.
+    // The only place that shows or hides the bars and pads them for the safe area. If a bar is hidden, the frame is
+    // padded at that edge instead. Also shows or hides the FAB or the copy of the FAB in the rail.
     void apply(Page page) {
         var panes = Shell.getPanes(page);
         var bottomBar = Shell.getBottomBarPage(page).getBottomAppBar();
@@ -223,8 +227,8 @@ class Chrome {
         boolean top = shell.isTabBarOnTop();
         Region bottom = bottomBar != null ? bottomBar : top ? null : tabBar;
         boolean material = shell.isMaterial();
-        // UIKit's bars float over the end of the page, which scrolls on under them, except in landscape. So does
-        // Material's bottom app bar that scrolls away
+        // In UIKit the bars float over the end of the page, which scrolls on under them, except in landscape. A bar of
+        // Material that moves away on scroll also floats.
         boolean compact = shell.compactHeightProperty().get();
         if (bottomBar != null) {
             bottomBar.setMaterial(material);
@@ -252,9 +256,9 @@ class Chrome {
         // one tab shows neither bar nor rail, as an app of one stack on both platforms. Neither does a drawer beside
         // the pages, whose items are the destinations
         boolean tabs = this.tabs.size() > 1 && tiledDrawer == null && drawerTabs == null;
-        // the tabs on Material's navigation rail from the medium width on, but not at a compact height, as in
-        // NavigationSuiteScaffold. On iOS they show as the iPad's tab sidebar on the rail from its width while it is
-        // not hidden
+        // From the medium width on, the tabs are on the navigation rail of Material, but not at a compact height, as in
+        // NavigationSuiteScaffold. On iOS the rail shows the tab sidebar of the iPad from the width of the sidebar on,
+        // while the sidebar is not hidden.
         boolean overlay = tabs && !material && shell.isSidebarOverlay();
         // over the pages it slides in, and out once closed, but not when the width changes
         boolean slide = overlay != railOver && Motion.isAnimated(shell) && (overlay || railShowing && !shell.isSidebarExpanded());
@@ -279,8 +283,8 @@ class Chrome {
             railTabs = onRail;
             railItems.getChildren().setAll(getButtons(onRail));
         }
-        // NavigationSuiteScaffold's ShortNavigationBarMedium replaces the rail at a compact height, with its items'
-        // icons at the start (NavigationSuiteScaffold.kt:1168-1180 and NavigationSuiteItem)
+        // At a compact height, a ShortNavigationBarMedium replaces the rail as in NavigationSuiteScaffold. The icons
+        // are at the start of its items (NavigationSuiteScaffold.kt:1168-1180 and NavigationSuiteItem).
         barRows = tabs && material && !showRail && shell.getWidthClass() != Shell.WidthClass.COMPACT;
         arrangeTabs();
         boolean bottomVisible = visible && (bottomBar != null || tabs && !top && !showRail && page.isTabBarVisible());
@@ -305,12 +309,12 @@ class Chrome {
         if (top) {
             Nodes.setShown(tabBar, visible && !sidebar);
         }
-        // UITabBarController's button that shows the sidebar where it can show
+        // the button of UITabBarController that shows the sidebar, where the sidebar can show
         Nodes.setShown(sidebarShow, top && (shell.canShowSidebarBeside() || shell.canShowSidebarAbove()));
         if (bottomBar != null) {
             bottomBar.moveFab();
         }
-        // the iPad's tab sidebar stays beside a pushed page that hides the tab bar, as UIKit keeps it
+        // the tab sidebar of the iPad stays beside a pushed page that hides the tab bar, as in UIKit
         boolean railVisible = visible && showRail && (page.isTabBarVisible() || sidebar);
         Nodes.setShown(rail, railVisible);
         Nodes.setShown(railSlot, railVisible);
@@ -319,7 +323,7 @@ class Chrome {
         // only where the show button has a place, else the sidebar could not come back
         boolean toggle = railVisible && sidebar && shell.hasSidebarButtonPlace();
         Nodes.setShown(sidebarToggle, toggle);
-        // the FAB in the rail's header, as a copy without the label. For a list beside its detail, the list's FAB
+        // The copy of the FAB in the header of the rail. If a list is beside its detail, this is the FAB of the list.
         var first = panes.getFirst();
         boolean fabInRail = showRail && !sidebar && first.getFab() != null && first.getBottomAppBar() == null;
         for (Page pane : panes) {
@@ -363,7 +367,7 @@ class Chrome {
         if (slide) {
             slideSidebar(slideFrom, overlay ? 1 : 0);
         }
-        // a tiled list's fade is separate from its detail's, as UIKit's edge effect belongs to each scroll view
+        // a tiled list and the detail have separate fades, since the edge effect in UIKit belongs to each scroll view
         boolean tiled = panes.size() > 1;
         var last = panes.getLast();
         listEdge.setScroller(tiled ? Shell.findScroller(first.getScroller()) : null, tiled ? first.getTopAppBar().getEdgeFade() : null);
@@ -375,16 +379,16 @@ class Chrome {
         }
         edge.setScroller(Shell.findScroller(last.getScroller()), last.getTopAppBar().getEdgeFade());
         edgeFade.pseudoClassStateChanged(Shell.GROUPED, last.isGrouped());
-        // the safe area the frame pads, below a page without the tab bar, in the page's grouped background
+        // the safe area that the frame pads below a page without the tab bar has the grouped background of the page
         frame.pseudoClassStateChanged(Shell.GROUPED, last.isGrouped());
 
         var insets = shell.getAppliedSafeArea();
-        // unknown, except in a page sheet, whose card may keep clear of all of it
+        // Empty insets count as unknown, except in a page sheet, where the card may be clear of the whole safe area.
         boolean none = insets == null || insets.equals(Insets.EMPTY) && !PageSheet.isInSheet(shell);
-        // a page under the system bars takes the whole window. Its bars, a FAB, and its scroller's ends keep out of
-        // them
+        // A page under the system bars takes the whole window. The bars of the page, a FAB, and the ends of the
+        // scroller stay clear of the system bars.
         boolean under = !none && page.isExtendsUnderSystemBars();
-        // a tab bar that only floats over the page, such as during a swipe back, leaves the page the insets it has at rest
+        // a tab bar that only floats over the page, such as during a swipe back, does not change the insets of the page
         boolean aboveBar = bottomVisible && !(tabBarOver && floats);
         boolean scrolls = panes.stream().allMatch(pane -> pane.getScroller() == pane.getContent() && Shell.findScroller(pane.getContent()) != null);
         // An undimmed sheet over the window docks at the bottom of the screen, as in UIKit. The area of the page stays
@@ -393,8 +397,8 @@ class Chrome {
         boolean padsAreas = !none && !under && !material && !aboveBar
                 && (panes.stream().anyMatch(pane -> pane.getBottomSheet() != null) || (tabBarOver || top) && !scrolls);
         areaBottom = padsAreas ? insets.getBottom() : 0;
-        // UIScrollView's content runs on under the home indicator below a page without the tab bar, with its end inset
-        // clear of it. Content that does not scroll ends above it
+        // Below a page without the tab bar, the content of a scroller continues under the home indicator, and an inset
+        // keeps the end clear of it, as in UIScrollView. Content that does not scroll ends above the home indicator.
         boolean scrollsUnder = visible && !none && !under && !material && !aboveBar && !padsAreas && scrolls;
         frame.setPadding(none || under ? Insets.EMPTY : new Insets(
                 visible ? 0 : insets.getTop(), insets.getRight(),
@@ -414,12 +418,11 @@ class Chrome {
         double safeTop = (none ? 0 : insets.getTop()) + row;
         var homeOnly = scrollsUnder ? new Insets(0, 0, bottomEdge, 0) : Insets.EMPTY;
         page.setSafeArea(under ? new Insets(barsShown ? 0 : safeTop, right, bottomEdge, left) : homeOnly);
-        // UIKit's bars float over the home indicator where the stylesheet puts them, the tab bar except in landscape.
-        // Android's navigation bar holds buttons at the bottom, so on an Android phone the bars float above the
-        // navigation bar.
+        // In UIKit the bars float over the home indicator where the stylesheet puts them, the tab bar except in
+        // landscape. The navigation bar of Android has buttons, so on an Android phone the bars float above it.
         var tabInset = none || floats && !material ? null : new Insets(0, 0, insets.getBottom(), 0);
         if (top) {
-            // at the top of the safe area. The stylesheet's padding holds the iPhone's where the platform has none
+            // At the top of the safe area. Without a safe area from the platform, the stylesheet pads for an iPhone.
             padForSafeArea(tabBar, none ? null : Insets.EMPTY);
             BorderPane.setMargin(tabBar, none ? null : new Insets(insets.getTop(), 0, 0, 0));
         } else {
@@ -444,7 +447,7 @@ class Chrome {
             if (pane != page) {
                 pane.setSafeArea(under ? new Insets(visible && pane.isTopAppBarVisible() ? 0 : safeTop, end, bottomEdge, start) : homeOnly);
             }
-            // the scroller's start below the status bar, which it scrolls on under, see ScrollingScrollPaneSkin
+            // the content starts below the status bar and scrolls on under it, see ScrollingScrollPaneSkin
             var safe = pane.getSafeArea();
             if (Shell.findScroller(pane.getScroller()) instanceof Region scroller && (under || scroller.getProperties().containsKey(SafeAreaPadding.class))) {
                 padForSafeArea(scroller, under && (safe.getTop() > 0 || safe.getRight() > 0 || safe.getLeft() > 0)
@@ -459,8 +462,8 @@ class Chrome {
                 StackPane.setMargin(toolbar, computeFloatingToolbarMargin(pane));
             }
         }
-        // out of the home indicator beside a page under the system bars or one that runs on under it, since the
-        // frame does not pad those
+        // the rail stays clear of the home indicator where the frame has no padding for it: beside a page under the
+        // system bars, a page with a padded area, and a page that scrolls under the home indicator
         double sideBottom = under || padsAreas || scrollsUnder ? insets.getBottom() : 0;
         padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, sideBottom, under ? insets.getLeft() : 0));
         // as the rail
@@ -470,7 +473,8 @@ class Chrome {
         }
     }
 
-    // the keyboard's lift taken off the home indicator that the areas keep out of, after Shell.padPages
+    // Updates how far the areas stay clear of the home indicator (areaBottom), after Shell.padPages has lifted the
+    // pages for the keyboard.
     void padPageAreas(Page page) {
         if (areaBottom == 0 || page == null) {
             return;
@@ -482,9 +486,9 @@ class Chrome {
         }
     }
 
-    // the content's area below the status bar in place of a hidden top bar, see Shell.fill. It also keeps out
-    // of the home indicator where the frame does not (areaBottom), less the keyboard's lift of the pages, which already
-    // keeps them out. Null for none.
+    // Keeps the area of the content below the status bar where the top bar is hidden, see Shell.fill. The area also
+    // stays clear of the home indicator where the frame does not (areaBottom), less the distance that the keyboard
+    // already lifts the pages. Null for none.
     private void padArea(Region area, Insets top) {
         padForSafeArea(area, top == null ? null : new Insets(top.getTop(), 0, Math.max(0, areaBottom - pages.getPadding().getBottom()), 0));
     }
@@ -512,15 +516,15 @@ class Chrome {
         return tabs.stream().<Node>map(tab -> tab.button).toList();
     }
 
-    // The drawer's content in the header slot of the expanded rail, above the gap to the items, as Compose's header
+    // the drawer content in the header slot of the expanded rail, above the gap to the items like the header in Compose
     private void updateRailContentVisibility() {
         Nodes.setShown(railContent, drawerTabs != null && rail.isVisible() && isRailExpanded() && !railContent.getChildren().isEmpty());
     }
 
-    // Shell's sidebarExpanded where the rail expands. The menu button's glyph, the rail's width, and its items' rows
-    // move on DefaultSpatial, the modal rail's width on FastSpatial, and its scrim on DefaultEffects
-    // (WideNavigationRail.kt:274-296, :541-546, :695-700). The rail's FAB becomes an extended FAB with its own motion.
-    // At once where it does not show.
+    // Follows sidebarExpanded of the shell on a rail that can expand. The menu button changes its icon at once. The
+    // width of the rail and the rows of the items move on DefaultSpatial. The width of a modal rail moves on
+    // FastSpatial, and its scrim on DefaultEffects (WideNavigationRail.kt:274-296, :541-546, :695-700). The FAB in the
+    // rail becomes an extended FAB with a separate motion. A rail that does not show changes at once.
     void animateRail() {
         boolean expanded = isRailExpanded();
         railMenu.setIcon(expanded ? MENU_OPEN : Icons.MENU);
@@ -537,7 +541,7 @@ class Chrome {
             railButton.setExpanded(expanded);
         }
         double target = expanded ? 1 : 0;
-        // Compose's motion also for the Views scheme, which has no rail of its own
+        // the motion of Compose also for the Views scheme, because Views has no rail
         var scheme = shell.getScheme() == MobileTheme.AndroidMotion.VIEWS ? MobileTheme.AndroidMotion.STANDARD : shell.getScheme();
         var row = Motion.Token.DEFAULT_SPATIAL.getSpring(scheme, shell);
         var width = railModal ? Motion.Token.FAST_SPATIAL.getSpring(scheme, shell) : row;
@@ -556,7 +560,7 @@ class Chrome {
         railMotion.playFromStart();
     }
 
-    // the app's sidebarExpanded on Material's rail, ignored by a rail that does not expand
+    // sidebarExpanded of the shell on the rail of Material, ignored by a rail that does not expand
     private boolean isRailExpanded() {
         return shell.isMaterial() && shell.isSidebarExpanded() && shell.isSidebarExpandable();
     }
@@ -570,7 +574,7 @@ class Chrome {
         boolean expanded = railShowing && isRailExpanded();
         railMotion.stop();
         railWidth.set(expanded ? 1 : 0);
-        // the sidebar's rows, which neither expand nor collapse
+        // the sidebar always has rows, which neither expand nor collapse
         railRow.set(expanded || railSidebar ? 1 : 0);
         // the sidebar over the pages shows whole
         boolean over = railModal && (expanded || railSidebar);
@@ -598,7 +602,7 @@ class Chrome {
         }
     }
 
-    // gone once it slid out
+    // removes the sidebar once it has moved off the screen
     private void endSlide() {
         if (railSliding) {
             railSliding = false;
@@ -614,19 +618,19 @@ class Chrome {
         railSlot.setViewOrder(shown ? -1 : 0);
     }
 
-    // The drawer's items on Material's rail in place of the tabs, as rail items made by the shell. Null for the tabs.
+    // the drawer items on the rail of Material in place of the tabs, as rail items made by the shell, null for the tabs
     void setRailItems(List<Shell.Tab> items) {
         drawerTabs = items;
     }
 
-    // where the drawer's content goes while its items are on the rail
+    // holds the drawer content while the drawer items are on the rail
     Pane getRailContent() {
         return railContent;
     }
 
-    // the iPad's drawer beside the pages in the rail's place, null for the rail
+    // the drawer of the iPad beside the pages in place of the rail, null for the rail
     void setTiledDrawer(SideSheet drawer) {
-        // hidden with the chrome, the modal one shows again
+        // the chrome may have hidden the drawer, but a modal drawer has to show again
         if (tiledDrawer != null) {
             Nodes.setShown(tiledDrawer, true);
         }
@@ -657,8 +661,9 @@ class Chrome {
         return new Insets(0, safe.getRight(), bottom + bar, safe.getLeft());
     }
 
-    // [px] of the bar over a page that scrolls on under it, less the part of Material's tab bar that has gone down as
-    // the tab bar exits, since Scaffold places them by the bar's height. A FAB in a bottom bar goes down on its own.
+    // [px] the height of the bar that floats over the end of a scrolling page. The part of the Material tab bar that
+    // has already moved down is subtracted, since Scaffold places the FAB and the toolbar by the height of the bar. A
+    // FAB above a bottom bar is moved by the bar instead (BottomAppBar.moveFab).
     private static double getFloatingBarHeight(Page page, boolean followBottomBar) {
         if (Shell.findScroller(page.getScroller()) == null) {
             return 0;
@@ -672,28 +677,29 @@ class Chrome {
         return Math.max(0, page.getBottomContentInset() + exited);
     }
 
-    // The panel reaches under the status bar and the bottom edge's bars. Its body stays out of them and out of a cutout
-    // on the panel's side
+    // The panel extends under the status bar and under the system bar at the bottom. The body of the panel stays clear
+    // of both, and of a cutout on the side of the panel.
     void padSideSheet(SideSheet side) {
         var insets = Shell.findSafeArea(shell);
         padForSafeArea(side.getPanel(), insets == null || insets.equals(Insets.EMPTY) ? null : new Insets(insets.getTop(),
                 side.isStart() ? 0 : insets.getRight(), insets.getBottom(), side.isStart() ? insets.getLeft() : 0));
     }
 
-    // At the bottom above the tab bar, the keyboard, or the gesture area, and above a FAB as Material anchors it, also
-    // without a safe area. At the top under the status bar, on Android also under the page's top app bar, as an app's
-    // SnackbarHost in the content of a Scaffold. Runs again in the shell's layout, with the sizes of its pulse.
+    // At the bottom a snackbar is above the tab bar, the keyboard, or the gesture area, and above a FAB as in Material,
+    // also without a safe area. At the top it is below the status bar. On Android it is also below the top app bar of
+    // the page, like a SnackbarHost in the content of a Scaffold. Runs again in the layout of the shell, with the sizes
+    // of that pulse.
     void padSnackbar(Snackbar snackbar) {
         var insets = Objects.requireNonNullElse(Shell.findSafeArea(shell), Insets.EMPTY);
         if (!snackbar.isTop()) {
             double below = insets.getBottom();
-            // Material's bar floats only while it scrolls away, the iPad's tab bar is at the top
+            // A bar of Material only floats if it moves away on scroll. The tab bar of the iPad is at the top.
             var bottom = (Region) (frame.getBottom() != null ? frame.getBottom() : floating.getBottom());
-            // where the page's area ends, above the frame's or its own padding or a bar in the frame, and under a
-            // floating one
+            // where the page area ends: above the padding of the frame or of the area and a bar in the frame, but under
+            // a floating bar
             double end = frame.getPadding().getBottom() + areaBottom;
             if (bottom != null && bottom.isVisible()) {
-                // less the part of an exiting bar that has gone down, since Scaffold places it by the bar's height
+                // less the part that has moved down, since Scaffold places the snackbar by the height of the bar
                 double exited = bottom instanceof BottomAppBar bar ? bar.getHeightOffset() : bottom == tabBar ? shell.getTabBarOffset() : 0;
                 below = bottom.prefHeight(-1) + exited;
                 end += bottom == frame.getBottom() ? below : 0;
@@ -706,13 +712,13 @@ class Chrome {
             if (page != null && page.getFab() != null && page.getFab().isVisible()) {
                 below += FAB_MARGIN + page.getFab().prefHeight(-1);
             }
-            // or above a floating toolbar's top, less the part that has gone down
+            // or above the top of a floating toolbar, less the part that has moved down
             var toolbar = page == null ? null : page.getFloatingToolbar();
             if (toolbar != null && toolbar.isVisible()) {
                 double top = computeFloatingToolbarMargin(page).getBottom() + toolbar.prefHeight(-1) + toolbar.getHeightOffset();
                 below = Math.max(below, end + Math.max(0, top));
             }
-            // its own padding above what is below it
+            // the snackbar keeps its padding above what is below it
             SafeAreaPadding.of(snackbar).set(new Insets(0, insets.getRight(), 0, insets.getLeft()), below);
         } else if (shell.isMaterial()) {
             double above = insets.getTop();
@@ -731,7 +737,8 @@ class Chrome {
         }
     }
 
-    // A pane's fade at the bottom and its top bar's, which show there is more content in its ScrollPane or ListView
+    // Shows the fades at the bottom of a pane and below its top bar while the ScrollPane or ListView has more content
+    // there
     private static final class ScrollEdge {
 
         ScrollEdge(Region fade) {
@@ -801,7 +808,7 @@ class Chrome {
         }
 
         private final Region fade;
-        // the fade of the pane's top bar, which the shell puts under the bar
+        // the fade below the top bar of the pane, which the shell puts there
         private Region topFade;
         private Parent scroller;
         private ScrollingVirtualFlow<?> flow;
@@ -820,7 +827,7 @@ class Chrome {
         return null;
     }
 
-    // Pads a snackbar without a shell as padSnackbar does, with the system's safe area in place of the shell's
+    // pads a snackbar without a shell like padSnackbar, but with the system safe area instead of the shell safe area
     static void padSnackbarAlone(Snackbar snackbar, Node from, boolean top, boolean material) {
         var insets = Objects.requireNonNullElse(Shell.findSafeArea(from), Insets.EMPTY);
         var sides = new Insets(0, insets.getRight(), 0, insets.getLeft());
@@ -833,15 +840,15 @@ class Chrome {
         }
     }
 
-    // Pads the node per side with the larger of the stylesheet's padding and the inset, which covers that edge. Null
-    // leaves the stylesheet's.
+    // Pads each side of the node with the larger one of the stylesheet padding and the inset, because the inset covers
+    // that edge. Null leaves the stylesheet padding.
     static void padForSafeArea(Region node, Insets inset) {
         SafeAreaPadding.of(node).set(inset, 0);
     }
 
-    // UITabBar's capsule, which TabBarScrollBehavior shrinks from the whole bar to the selected tab at the leading edge, as
-    // wide as it is high in the margins of its fill. The tabs keep their places in the whole bar. The selected one
-    // moves and narrows to a circle in the minimized capsule.
+    // The capsule of UITabBar. TabBarScrollBehavior shrinks it from the whole bar to the selected tab at the leading
+    // edge, where it is as wide as it is high within the margins of its fill. The tabs keep their places in the whole
+    // bar. Only the selected tab moves and narrows to a circle in the minimized capsule.
     private static final class TabBar extends HBox {
 
         TabBar() {
@@ -861,8 +868,8 @@ class Chrome {
             getChildren().addAll(previous, next);
         }
 
-        // UITabBarController's tab bar at the top, whose item area pages where the tabs do not fit. Made by the chrome,
-        // which also lays it out again for a tab selected from elsewhere
+        // The tab bar of UITabBarController at the top, where the item area has pages if the tabs do not fit. The
+        // chrome also calls this without a change, which requests a layout for a tab that was selected from elsewhere.
         void setPaged(boolean paged) {
             if (paged == this.paged) {
                 if (paged) {
@@ -1025,7 +1032,8 @@ class Chrome {
                     child.resizeRelocate(at.getMinX(), at.getMinY(), at.getWidth(), at.getHeight());
                     continue;
                 }
-                // its capsule, wider than the tab by the overlap, as a circle in the capsule's inset
+                // The capsule of the selected tab becomes a circle with the same gap to the capsule of the bar on each
+                // side. The circle is wider than the tab by the overlap.
                 double gap = at.getMinY() - fill.getTop();
                 double overlap = child instanceof Region region && region.getBackground() != null
                         && !region.getBackground().getFills().isEmpty()
@@ -1037,8 +1045,8 @@ class Chrome {
             }
         }
 
-        // The sidebar's show button, the back chevron on later pages, the page's tabs at their widths, and the forward
-        // chevron while there is a next page. The other tabs are hidden
+        // Places the show button of the sidebar, the back chevron on later pages, the tabs of the page at their widths,
+        // and the forward chevron while there is a next page. The other tabs are hidden.
         private void layOutPage() {
             var pages = computePages();
             int page = updateShownPage(pages);
@@ -1113,14 +1121,14 @@ class Chrome {
         private Node lastSelected;
         private Node onPage;
 
-        // [px] UITabBarController's item area at the top is at most 436 pt wide, measured with 10 tabs that overflow it
+        // [px] the item area at the top of UITabBarController is at most 436 pt wide, measured with 10 overflowing tabs
         private static final double PAGE_WIDTH = 436;
         private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
 
     }
 
-    // The rail in the frame's left and its scrim over the whole frame. At the medium width the rail expands over the
-    // pages as ModalWideNavigationRail's default does, and the collapsed one keeps its place
+    // The rail on the left of the frame, and its scrim over the whole frame. At the medium width the rail expands over
+    // the pages like the default of ModalWideNavigationRail, and the collapsed rail keeps its place
     // (WideNavigationRail.kt:622-643).
     private final class RailSlot extends Pane {
 
@@ -1167,8 +1175,8 @@ class Chrome {
 
     }
 
-    // WideNavigationRail's width from the collapsed one to the wider of its header and its items' rows within 220 and
-    // 360 dp (NavigationRailExpandedTokens, WideNavigationRail.kt's measure policy)
+    // The width of WideNavigationRail. It goes from the collapsed width to the wider one of the header and the item
+    // rows, between 220 and 360 dp (NavigationRailExpandedTokens, measure policy in WideNavigationRail.kt).
     private final class Rail extends VBox {
 
         @Override
@@ -1188,8 +1196,8 @@ class Chrome {
 
     }
 
-    // WideNavigationRail's items, from the stylesheet's spacing and least height to none and the row's height
-    // (WideNavigationRail.kt:286-296)
+    // The items of WideNavigationRail. As the rail expands, the spacing goes from the stylesheet value to 0, and the
+    // height of an item from the height of the column to the one of the row (WideNavigationRail.kt:286-296).
     private final class RailItems extends VBox {
 
         // [px] the widest item as collapsed
@@ -1261,10 +1269,11 @@ class Chrome {
 
     }
 
-    // A node's safe area, kept apart from the stylesheet's padding, which follows the platform and states such as
-    // :compact-height. :safe-area turns off the :ios rules that stand in for the iPhone 14 Pro's safe area. Each time CSS
-    // sets the padding, before the layout pass, it is taken as the stylesheet's and the safe area is applied over it
-    // again. That uses an inline style's origin, so the next pass that styles the node sets the stylesheet's again.
+    // The safe area of a node, kept apart from the stylesheet padding, which follows the platform and states such as
+    // :compact-height. :safe-area turns off the :ios rules that stand in for the safe area of an iPhone 14 Pro.
+    // Whenever CSS sets the padding, before the layout pass, the value is saved as the stylesheet padding, and the safe
+    // area is applied over it again. This uses the origin of an inline style, so the next CSS pass that styles the node
+    // sets the stylesheet padding again.
     private static final class SafeAreaPadding implements ChangeListener<Insets> {
 
         static SafeAreaPadding of(Region node) {
@@ -1285,8 +1294,9 @@ class Chrome {
             set(inset, false, 0, below);
         }
 
-        // For a snackbar at the top, which keeps the larger of the stylesheet's top and bottom padding from the edge,
-        // so Android's 16 px under the bar there too and an app's own larger top padding in its place. Above adds to it
+        // For a snackbar at the top. The distance to the edge is the larger one of the top and bottom padding in the
+        // stylesheet, so the 16 px at the bottom on Android also apply at the top. An app can set a larger top padding
+        // instead. Above is added to that.
         void setAtTop(Insets inset, double above) {
             set(inset, true, above, 0);
         }
@@ -1347,12 +1357,12 @@ class Chrome {
     private final StackPane pages;
     private final BorderPane frame = new BorderPane();
     private final StackPane body = new StackPane();
-    // holds the bottom bar while it floats over the pages, otherwise the frame's own slot holds it
+    // holds the bars that float over the pages, while other bars are in the frame
     private final BorderPane floating = new BorderPane();
     // between the pages and the floating bar, drawn by the stylesheet on iOS
     private final Region edgeFade = new Region();
     private final ScrollEdge edge = new ScrollEdge(edgeFade);
-    // the same over a tiled list, and the other beside it over the detail
+    // the same over a tiled list, while the first fade is only over the detail beside it
     private final Region listEdgeFade = new Region();
     private final ScrollEdge listEdge = new ScrollEdge(listEdgeFade);
     private final TabBar tabBar = new TabBar();
@@ -1370,8 +1380,8 @@ class Chrome {
     private final Rail rail = new Rail();
     private final VBox railHeader = new VBox();
     private final IconButton railMenu = new IconButton();
-    // hides the iPad's tab sidebar, as UITabBarController's button at the top of its sidebar does, and shows it again
-    // from the tab bar at the top
+    // The first button hides the tab sidebar of the iPad, like the one at the top of the sidebar in UITabBarController.
+    // The second one shows the sidebar again and is in the tab bar at the top.
     private final IconButton sidebarToggle = new IconButton();
     private final IconButton sidebarShow = new IconButton();
     private final StackPane railFab = new StackPane();
@@ -1379,32 +1389,33 @@ class Chrome {
     private final RailItems railItems = new RailItems();
     private final List<Shell.Tab> tabs = new ArrayList<>();
     private boolean visible = true;
-    // the tabs or the drawer's items on the rail, else none. The tabs in rows on the bar
+    // railTabs: the tabs or the drawer items on the rail, else none. barRows: the tabs are rows on the bar.
     private List<Shell.Tab> railTabs = List.of();
     private boolean barRows;
-    // the rail shows, with the rail's copy of the FAB or null
+    // whether the rail shows, and the copy of the FAB in the rail or null
     private boolean railShowing;
     private FloatingActionButton railButton;
     private Shell.WidthClass railWidthClass;
     private boolean railModal;
-    // the rail is the iPad's tab sidebar
+    // the rail is the tab sidebar of the iPad
     private boolean railSidebar;
-    // 0 collapsed, 1 expanded: the rail's width and its items' arrangement
+    // 0 collapsed, 1 expanded: the width of the rail and the arrangement of its items
     private final DoubleProperty railWidth = new SimpleDoubleProperty();
     private final DoubleProperty railRow = new SimpleDoubleProperty();
-    // 0 to 1 the modal rail's scrim
+    // 0 to 1, the scrim of the modal rail
     private final DoubleProperty railFade = new SimpleDoubleProperty();
     private final Timeline railMotion = new Timeline();
-    // the iPad's tab sidebar over the pages as of the last apply, sliding out after it closed, on railFade
+    // the tab sidebar of the iPad over the pages as of the last apply, sliding out after it closed, on railFade
     private boolean railOver;
     private boolean railSliding;
     private boolean railCrossFade;
     private final SpringTransition railSlide = new SpringTransition(SLIDE_PRECISION, railFade::set);
-    // in the frame's left in place of the rail, null while the drawer is modal
+    // on the left of the frame in place of the rail, null while the drawer is modal
     private SideSheet tiledDrawer;
-    // the drawer's items on the rail in place of the tabs, null for the tabs
+    // the drawer items on the rail in place of the tabs, null for the tabs
     private List<Shell.Tab> drawerTabs;
-    // [px] the home indicator as of the last apply where the pages' areas keep out of it instead of the frame, else 0
+    // [px] the height of the home indicator if the page areas stay clear of it instead of the frame, as of the last
+    // apply. Otherwise 0
     private double areaBottom;
 
     // Material's menu_open, the menu button of the expanded rail
@@ -1417,11 +1428,11 @@ class Chrome {
     // [px] FloatingToolbarDefaults.ScreenOffset (FloatingToolbar.kt:690, androidx-main 0fdef378)
     static final double SCREEN_OFFSET = 16;
     static final double IOS_TOOLBAR_INTO_SAFE_AREA = 6;
-    // [px] UIKit's ScrollEdgeEffectView at the top reaches 40 pt below the navigation bar's 113 (153 pt, iPhone 14 Pro,
-    // iOS 27), for the top bar's fade and also used for the bottom one
+    // [px] ScrollEdgeEffectView at the top reaches 40 pt below the 113 pt of the navigation bar in UIKit (153 pt,
+    // iPhone 14 Pro, iOS 27). Used for the fade of the top bar, and also for the one at the bottom.
     static final double EDGE_FADE_REACH = 40;
-    // [px] the row of the tab bar at the top, the library's iOS bar row ($bar-height), where UIKit's is 54 pt (T 86
-    // below a safe area of 32 on the iPad)
+    // [px] the row of the tab bar at the top, as high as an iOS bar row in the library ($bar-height). In UIKit it is
+    // 54 pt (T 86 below a safe area of 32 on the iPad).
     private static final double TOP_TAB_ROW = 44;
     private static final Insets BESIDE_LIST = new Insets(0, 0, 0, ListDetailPage.LIST_WIDTH);
     // a rail without a header, whose items start below the top space

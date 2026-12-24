@@ -10,16 +10,16 @@ import android.util.Log;
 import us.hebi.mobile.platform.android.MobileHost;
 
 /**
- * The Android API calls of MobileStore that need no Play library, called by the image through JNI (mobile_store.c):
- * the Play Store's page of the app. DalvikStoreReview has the review prompt.
+ * The Android API calls of MobileStore that work without a Play library, called by the image through JNI
+ * (mobile_store.c). They open the page of the app in the Play Store. The review prompt is in DalvikStoreReview.
  *
  * @author Florian Enner
  * @since 02 Dec 2026
  */
 public final class DalvikStore {
 
-    // Since Android 11, seeing the Play Store needs the <queries> entry of the module's store.xml. A disabled Play
-    // Store fails the request
+    // Android 11 and later need the <queries> entry in the store.xml of the module to see the Play Store. A disabled
+    // Play Store does not count, because a review request would fail
     static boolean isAvailable(Context context) {
         try {
             return context.getPackageManager().getApplicationInfo(PLAY_STORE, 0).enabled;
@@ -28,8 +28,8 @@ public final class DalvikStore {
         }
     }
 
-    // The Play Store's page, or its web page without the Play Store, on any thread. Otherwise another store app would
-    // take market://
+    // Opens the page in the Play Store, or the web page if there is no Play Store, from any thread. The intent sets the
+    // package, since another store app could otherwise open market://
     static void openListing(Context context) {
         String id = context.getPackageName();
         if (!open(context, new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + id)).setPackage(PLAY_STORE))) {

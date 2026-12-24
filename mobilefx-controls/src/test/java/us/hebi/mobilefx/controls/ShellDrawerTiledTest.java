@@ -22,10 +22,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The drawer's items beside the pages on a wide screen. On Android they are on Compose's wide rail from the medium
- * width on, as the expanded rail replaces the navigation drawer. On the iPad they are the tab sidebar from 1061 pt.
- * They take the place of the tabs, without menu buttons on the top bar, and are modal again when narrower or opted out.
- * Modal on Android as ModalWideNavigationRail with hideOnCollapse.
+ * The items of the drawer beside the pages on a wide screen. On Android they are on the wide rail of Compose from the
+ * medium width on, because the expanded rail replaces the navigation drawer. On the iPad they are the tab sidebar from
+ * 1061 pt. They take the place of the tabs, and the top bar has no menu button. The drawer is modal again if the screen
+ * gets narrower or the app opts out. On Android it is then a ModalWideNavigationRail with hideOnCollapse.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -198,9 +198,9 @@ public class ShellDrawerTiledTest {
         }
     }
 
-    // NavigationSuiteScaffold's drawer type at the expanded width as the expanded rail, which the app's state expands:
-    // the drawer's items in its rows with the badge at the icon and no title, as Compose's rail has none, one menu
-    // button, the rail's, which collapses it
+    // The drawer type of NavigationSuiteScaffold is the expanded rail at the expanded width, which the state of the app
+    // expands. Its rows are the items of the drawer with the badge at the icon. The rail has no title, as in Compose,
+    // and only one menu button, which collapses it.
     @FxTest
     public void expandedRailWithTheDrawersItems() {
         FxTestToolkit.runAndWait(() -> {
@@ -243,8 +243,9 @@ public class ShellDrawerTiledTest {
         });
     }
 
-    // the drawer's content in the expanded rail's header slot, above the 40 dp to the items, beside the pages and over
-    // them, not on the collapsed rail, and back in the modal drawer on a phone
+    // The content of the drawer is in the header of the expanded rail, 40 dp above the items. This is the same for a
+    // rail beside the pages and over them. The collapsed rail does not show the content, and on a phone it is back in
+    // the modal drawer.
     @FxTest
     public void drawerContentInTheExpandedRail() {
         for (double width : new double[]{1000, 700}) {
@@ -277,7 +278,7 @@ public class ShellDrawerTiledTest {
         }
     }
 
-    // the collapsed rail with the drawer's items at the medium width, which its menu button expands over the pages
+    // The collapsed rail with the items of the drawer at the medium width. Its menu button expands it over the pages.
     @FxTest
     public void mediumRailExpandsOverThePages() {
         FxTestToolkit.runAndWait(() -> {
@@ -305,9 +306,10 @@ public class ShellDrawerTiledTest {
         });
     }
 
-    // ModalWideNavigationRail with hideOnCollapse on a phone, from the top bar's menu button with the tab bar below: as
-    // wide as its rows, which hug their icon and label 20 dp from the start, a tap collapses it as
-    // DismissibleModalWideNavigationRailSample, as do the scrim and a drag past half its width
+    // ModalWideNavigationRail with hideOnCollapse on a phone. The menu button of the top bar opens it, and the tab bar
+    // stays below. It is as wide as its rows, which start 20 dp from the edge and fit their icon and label. A tap on a
+    // row collapses it, as in DismissibleModalWideNavigationRailSample. The scrim and a drag past half of its width
+    // also collapse it.
     @FxTest
     public void compactDrawerAsTheDismissibleModalRail() {
         FxTestToolkit.runAndWait(() -> {

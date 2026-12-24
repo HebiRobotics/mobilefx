@@ -10,7 +10,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The view closes the camera's preview once, and the next view gets a new one
+ * The view closes the camera preview once, and the next view gets a new one
  *
  * @author Florian Enner
  * @since 22 Nov 2026

@@ -21,10 +21,12 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The Chat pattern: a lab's questions to HEBI Support over three days (ChatScript), as bubbles in a list that stacks
- * from the end over a composer (chat.css). On iOS the pattern looks like iOS Messages. On Android it looks like Google
- * Messages and Signal. A sent message goes from pending to delivered to read, then Support types and answers. Older
- * days load as the list nears its top.
+ * The Chat pattern, where a lab asks HEBI Support questions over three days (ChatScript). The messages are bubbles in a
+ * list that stacks from the end, with a composer below (chat.css). The pattern looks like Messages on iOS, and like
+ * Google Messages and Signal on Android.
+ * <p>
+ * A sent message goes from pending to delivered to read. Afterwards, Support types and sends an answer. Older days load
+ * when the list gets close to the top.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -37,8 +39,8 @@ final class ChatPage extends Page {
     enum Delivery {PENDING, DELIVERED, READ}
 
     /**
-     * A message, own or Support's, with a text or a photo. Its day is relative to today, and its time is a minute of
-     * that day.
+     * A message with a text or a photo that was sent by the user (own) or by Support. The day is relative to today, and
+     * the time is the minute of the day.
      */
     record Message(int day, boolean own, int minute, String text, Image photo, Delivery delivery) {
 
@@ -49,8 +51,8 @@ final class ChatPage extends Page {
     }
 
     /**
-     * A line of the list: a day with the time of its first message, a message, or Support typing. A message knows
-     * whether it starts or ends its sender's run, and whether it shows the receipt of the last own message.
+     * A row of the list: a day with the time of the first message, a message, or Support typing. The flags of a message
+     * tell whether it is the first or the last one of a run, and whether it shows the receipt.
      */
     record Row(Kind kind, String text, String time, Message message, boolean first, boolean last, boolean receipt) {
     }
@@ -94,7 +96,7 @@ final class ChatPage extends Page {
         reply.playFromStart();
     }
 
-    // the day before the first that shows, as a messaging app loads its history at the top
+    // adds the previous day, like messaging apps load the history at the top
     private void loadOlder() {
         if (older < ChatScript.OLDER_DAYS) {
             messages.addAll(0, ChatScript.createOlderMessages(++older));
@@ -103,7 +105,7 @@ final class ChatPage extends Page {
         }
     }
 
-    // moves the own messages in one state on to the other
+    // moves the sent messages in one state to another state
     private void deliver(Delivery from, Delivery to) {
         messages.replaceAll(message -> message.own() && message.delivery() == from ? message.withDelivery(to) : message);
         updateRows();
@@ -166,7 +168,7 @@ final class ChatPage extends Page {
 
     private static final String STYLESHEET = ChatPage.class.getResource("chat.css").toExternalForm();
 
-    // the script's clock, a minute after its last message
+    // the current time in the script, a minute after the last message
     private static final int NOW = 15 * 60 + 25;
     private static final int RUN_MINUTES = 5;
     private static final String[] REPLIES = {"Anything else I can help with?",
@@ -181,7 +183,7 @@ final class ChatPage extends Page {
     private int replies;
     // number of days from ChatScript.createOlderMessages that are in the list
     private int older;
-    // delivered, read with Support typing, then Support's answer, again from the start for each message sent
+    // delivered, read while Support is typing, and then the answer. Starts over for each sent message.
     private final Timeline reply = new Timeline(
             new KeyFrame(Duration.millis(400), event -> deliver(Delivery.PENDING, Delivery.DELIVERED)),
             new KeyFrame(Duration.millis(1200), event -> {

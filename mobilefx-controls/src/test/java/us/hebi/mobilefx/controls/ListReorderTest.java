@@ -25,9 +25,9 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A reorderable list's grip lifts its row, the rows between make way while it moves, the release moves the item in
- * the list's items and a canceled touch puts the row back, on both platforms. Near the bottom edge the list scrolls on,
- * a grip press stops a fling, and a drop onto items that shrank under the finger lands at their end.
+ * Reordering a list on both platforms: a press on the grip lifts the row, the other rows make room, and the release
+ * moves the item. A canceled touch puts the row back. The list scrolls near the bottom edge, a press on a grip stops a
+ * fling, and the row goes to the end if the list became shorter than the drop position.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -150,7 +150,7 @@ public class ListReorderTest {
         }
     }
 
-    // as a press elsewhere on the list, the rows hold still under the lifted one
+    // the rows must not move under the lifted row, same as for a press anywhere else on the list
     @FxTest
     public void gripPressStopsAFling() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -204,8 +204,8 @@ public class ListReorderTest {
         }
     }
 
-    // the sampler's list on iOS, with a finger held past glass's long press, whose release LongPressRepair makes for the
-    // grip that scrolled out of the list on the way to its end
+    // The finger is held longer than the long press of glass, and the row with the grip scrolls out of the list on the
+    // way to the end. LongPressRepair has to deliver the release to that grip.
     @FxTest
     public void heldDropAfterTheSourceScrolledOut() throws Exception {
         // with LongPressRepair on the window, as in an app

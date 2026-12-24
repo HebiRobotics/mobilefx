@@ -23,9 +23,10 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Photos & Video demo: every picture is there, the grid shows the albums or all pictures and videos, and a tapped
- * thumbnail opens the viewer at its picture among its grid's pictures and videos, which pages on with its caption. A
- * video's poster has a play button that opens the VideoPage, back from which returns to the poster.
+ * The Photos & Video demo. Every picture exists, and the grid shows the albums or all pictures and videos. A tap on a
+ * thumbnail opens the viewer at that picture. The viewer pages through the pictures and videos of the same grid and
+ * shows their captions. The poster of a video has a play button that opens the VideoPage, and back returns to the
+ * poster.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -84,7 +85,7 @@ public class GalleryAppTest {
         });
     }
 
-    // the video is among the pictures in All, in the viewer too, as its poster
+    // All includes the video, and the viewer shows it as its poster
     @Test
     public void theViewerInAllHasTheVideos() throws Exception {
         var page = show();
@@ -150,7 +151,7 @@ public class GalleryAppTest {
         FxTestToolkit.runAndWait(() -> assertEquals("Tready", caption(page.getViewer())));
     }
 
-    // the grid, and the viewer on a placeholder, in the four themes, to look at
+    // pictures of the grid and the viewer in the four themes, to look at
     @Test
     public void writesSnapshots() throws Exception {
         try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots", "apps"))) {

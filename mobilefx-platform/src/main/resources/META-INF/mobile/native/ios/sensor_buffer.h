@@ -1,4 +1,4 @@
-// Records between the CoreMotion handlers and the image's pulling thread
+// Holds the records between the CoreMotion handlers and the pulling thread of the image
 #ifndef SENSOR_BUFFER_H
 #define SENSOR_BUFFER_H
 
@@ -7,7 +7,7 @@
 // Copies the record and wakes the wait, or drops and counts it when the buffer is full. Any thread
 void sensor_buffer_push(const mobile_sensors_record *record);
 
-// Ends a wait without a record, for a pulling thread that has to look at its sensors. Any thread
+// Ends a wait without a record, so that the pulling thread checks which sensors are still running. Any thread
 void sensor_buffer_wake(void);
 
 // Blocks until a record is pending, a wake, or the timeout

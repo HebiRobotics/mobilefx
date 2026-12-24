@@ -1,5 +1,6 @@
-/* Modena's looked-up colors as the roles of the mobilefx themes, for a library styled against Modena, best effort and
-   opt-in: an app adds it to the scene's stylesheets. Modena's derived shades follow these. */
+/* Maps the looked-up colors of Modena to the roles of the mobilefx themes, for libraries that are styled against
+   Modena. This is best effort and opt-in, so an app adds it to the stylesheets of the scene. The shades that Modena
+   derives follow these colors. */
 .root {
   -fx-base: -color-surface-container-highest;
   -fx-background: -color-surface;

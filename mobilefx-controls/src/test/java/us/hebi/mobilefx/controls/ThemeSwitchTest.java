@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * A switch of the appearance or the platform shows all its styles in one frame, also in popups and dialog windows, and
- * the states' transitions run again right after it
+ * the transitions of the states run again right after it
  *
  * @author Florian Enner
  * @since 23 Dec 2026
@@ -110,7 +110,8 @@ public class ThemeSwitchTest {
         }
     }
 
-    // a new tab's pill fades in on the rail, the switch finds it on its way. The old one's still fades out.
+    // the pill of the new tab is still fading in on the rail when the theme switches, and the pill of the old tab is
+    // still fading out
     @FxTest
     public void switchEndsRunningTransitions() throws Exception {
         var scene = show(MobileOs.ANDROID, 900);
@@ -209,7 +210,7 @@ public class ThemeSwitchTest {
         icon.getStyleClass().add("icon-button");
         var checked = new CheckBox("Checked");
         checked.setSelected(true);
-        // its separators beside the selection show on Android only
+        // the separators beside the selection only show on Android
         var segments = new SegmentedControl("Day", "Week", "Month");
         segments.setSelectedIndex(1);
         return new VBox(new ListGroup("Group", new ListItem("One"), new ListItem("Two")), new Button("Button"), icon, toggle,

@@ -11,15 +11,15 @@ import com.google.android.play.core.review.ReviewManagerFactory;
 import us.hebi.mobile.platform.android.MobileHost;
 
 /**
- * The review prompt of MobileStore, Play In-App Review, called by the image through JNI (mobile_store.c). Only an
- * app that asks for reviews has this class and the Play library, which the module's metadata adds with it.
+ * The review prompt of MobileStore, called by the image through JNI (mobile_store.c). It uses Play In-App Review. Only
+ * apps that ask for reviews include this class and the Play library. The metadata of the module adds both.
  *
  * @author Florian Enner
  * @since 02 Dec 2026
  */
 public final class DalvikStoreReview {
 
-    // Answers with nativeReviewed on the main thread, once. Play's tasks complete on it as well
+    // Answers once with nativeReviewed on the main thread. The tasks of Play complete on this thread as well
     static void requestReview(final long request) {
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             @Override

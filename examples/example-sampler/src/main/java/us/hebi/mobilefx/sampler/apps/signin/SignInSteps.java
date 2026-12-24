@@ -7,8 +7,9 @@ import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 
 /**
- * The Sign in demo, starting from its {@link EmailPage}: a work email, then a one-time code sent to it on a pushed
- * page, then a welcome in the code's place (signin.css). Only 000000 signs in, and nothing is sent anywhere.
+ * The Sign-in Flow pattern, which starts with the {@link EmailPage} (signin.css). It asks for a work email, then for a
+ * one-time code on a pushed page, and then shows a welcome that replaces the code page. Only 000000 signs in, and
+ * nothing is sent anywhere.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -30,7 +31,7 @@ final class SignInSteps {
     private SignInSteps() {
     }
 
-    // on each step's content, as the steps show in the sampler's own shell
+    // set on the content of each step, because the steps are shown in the shell of the sampler
     static final String STYLESHEET = SignInSteps.class.getResource("signin.css").toExternalForm();
     private static final int STEPS = 3;
 

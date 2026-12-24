@@ -8,8 +8,8 @@ import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
 
 /**
- * Moves the bar alone along a way on Android's fling spline, until the way is over or the bar stops at an end. Then
- * the bar snaps. For {@link TopAppBar} and {@link ExitAlwaysBehavior}.
+ * Moves only the bar with the fling spline of Android, until the bar has moved the whole distance or stops at an end.
+ * Then the bar snaps. Used by {@link TopAppBar} and {@link ExitAlwaysBehavior}.
  *
  * @author Florian Enner
  * @since 27 Nov 2026
@@ -17,9 +17,9 @@ import java.util.function.DoubleSupplier;
 final class BarFling extends Transition {
 
     /**
-     * @param heightOffset    [px] the bar's offset
-     * @param setHeightOffset clamps the offset to the bar's range
-     * @param snapBar         the bar to its nearer end
+     * @param heightOffset    [px] the current offset of the bar
+     * @param setHeightOffset sets the offset, limited to the range of the bar
+     * @param snapBar         moves the bar to the nearer end
      */
     BarFling(DoubleSupplier heightOffset, DoubleConsumer setHeightOffset, Runnable snapBar) {
         this.heightOffset = heightOffset;
@@ -43,7 +43,7 @@ final class BarFling extends Transition {
         double at = Motion.SCROLL_SPLINE.computePosition(distance, fraction * getCycleDuration().toSeconds());
         double before = heightOffset.getAsDouble();
         setHeightOffset.accept(before + at - done);
-        // as in Compose, which cancels once the bar moves half a pixel less than the step
+        // same as in Compose, which cancels once the bar moves half a pixel less than the step
         boolean stopped = Math.abs(at - done - (heightOffset.getAsDouble() - before)) > 0.5;
         done = at;
         if (stopped || fraction >= 1) {

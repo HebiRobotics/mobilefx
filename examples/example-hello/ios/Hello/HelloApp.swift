@@ -16,7 +16,7 @@ struct HelloApp: App {
     }
 }
 
-// Asked once and also printed, which is what devicectl --console shows of a phone
+// Read once and also printed, so devicectl --console shows it for a phone
 private let text: String = {
     let text = hello()
     print(text)
@@ -30,7 +30,7 @@ private let started: Bool = {
     return mobile_platform_start() != nil
 }()
 
-// Every thread calls with its own handle
+// mobile_platform_thread() returns the handle of the calling thread
 private func hello() -> String {
     guard started else {
         return "the isolate did not start"

@@ -5,7 +5,7 @@
 $padding-x: 1em;
 $padding-y: 1em;
 
-// no desktop icon in an Alert, a TextInputDialog or a ChoiceDialog, an app's own graphic stays
+// Alert, TextInputDialog, and ChoiceDialog have no desktop icon. A graphic set by the app stays.
 $image-info:    none;
 $image-warning: none;
 $image-error:   none;

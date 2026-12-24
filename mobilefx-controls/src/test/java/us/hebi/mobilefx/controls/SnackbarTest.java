@@ -46,14 +46,14 @@ public class SnackbarTest {
                 var host = new MobileRoot();
                 var scene = new Scene(host, 393, 600);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
-                // the first one goes at once
+                // the first one closes without an animation
                 scene.getPreferences().setReducedMotion(true);
                 var first = new Snackbar("First");
                 first.show(host);
                 var second = new Snackbar("Second").setAction("Undo", () -> {
                 });
                 second.show(host);
-                // which waits its turn
+                // the second one waits for this
                 first.hide();
                 host.layout();
                 assertEquals(List.of(second), shown(host), platform.name());
@@ -81,8 +81,8 @@ public class SnackbarTest {
         });
     }
 
-    // as wide as Compose's snackbar or the iPad's banner at most, centered in a wide window, and the width less its
-    // margins in a narrow one
+    // At most as wide as the snackbar in Compose or the banner on an iPad, and centered in a wide window. In a narrow
+    // window it is as wide as the window without its margins.
     @FxTest
     public void atMostThePlatformsWidthCentered() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -134,7 +134,7 @@ public class SnackbarTest {
             FxTestToolkit.runAndWait(() -> {
                 var shell = new Shell();
                 shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
-                // a second tab, whose bar shows
+                // a second tab, so the tab bar is visible
                 shell.addTab("Other", Icons.REFRESH, new Page("Other", new StackPane()));
                 var scene = new Scene(new MobileRoot(shell), 393, 700);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -221,7 +221,7 @@ public class SnackbarTest {
         }
     }
 
-    // without a shell Android's snackbar at the top keeps the 16 px it keeps from the bottom, iOS's banner its 8 px
+    // without a shell the gap at the top is 16 px on Android, the same as at the bottom, and 8 px for the banner on iOS
     @FxTest
     public void topWithoutAShellKeepsItsGap() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -258,8 +258,8 @@ public class SnackbarTest {
                         host.layout();
                         var bar = Nodes.getSceneBounds(snackbar.getBar());
                         String at = platform + " " + side;
-                        // with the stylesheet gap beyond the inset, as in a shell. On iOS the larger of both applies at
-                        // the top.
+                        // The gap of the stylesheet is added to the inset, as in a shell. At the top on iOS only the
+                        // larger of the two applies.
                         if (side.equals("top")) {
                             assertTrue(bar.getMinY() >= 47, at + " " + bar.getMinY());
                         } else {
@@ -299,8 +299,9 @@ public class SnackbarTest {
         });
     }
 
-    // a page that pans for its field lays no shell out, the snackbar moves with the keyboard all the same. No safe area,
-    // as runLayoutPulse restyles the whole root and the bars' safe area then lays the shell out in every pulse
+    // If a page pans for its field, the shell gets no layout, but the snackbar still has to move with the keyboard.
+    // There is no safe area here, since runLayoutPulse restyles the whole root and the safe area of the bars would then
+    // lay out the shell in every pulse.
     @FxTest
     public void aboveTheKeyboardOfAPageThatPans() throws Exception {
         for (boolean showFirst : new boolean[]{false, true}) {
@@ -339,7 +340,7 @@ public class SnackbarTest {
         }
     }
 
-    // Views' SnackbarManager with the Views scheme
+    // like SnackbarManager in Android Views, with the Views scheme
     @FxTest
     public void newestWaitsUntilTheOneShowingHasGone() throws Exception {
         var host = FxTestToolkit.runAndWait(() -> new MobileRoot());
@@ -359,7 +360,7 @@ public class SnackbarTest {
         });
         FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> shown(host).equals(List.of(second))));
         FxTestToolkit.runAndWait(() -> {
-            // the newest one takes the waiting place, a closed one that waits never shows
+            // The newest one replaces the one that waits. One that is closed while it waits never shows.
             third.show(host);
             first.show(host);
             first.hide();
@@ -393,7 +394,7 @@ public class SnackbarTest {
                 assertTrue(first.isShowing(), platform.name());
                 assertFalse(second.isShowing(), platform + ": a waiting one");
 
-                // a waiting one that closes never shows, the others in their order
+                // one that is closed while it waits never shows, and the others keep their order
                 third.hide();
                 first.hide();
                 assertEquals(List.of(second), shown(host), platform.name());
@@ -442,7 +443,8 @@ public class SnackbarTest {
         FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
-    // The iPhone: the timeout was a PauseTransition, which pulsed 120 times a second for the 4 s that the bar stood still
+    // The timeout used to be a PauseTransition, which pulsed 120 times a second on the iPhone for the 4 s that the bar
+    // stood still.
     @FxTest
     public void requestsNoPulsesWhileItShows() throws Exception {
         var host = FxTestToolkit.runAndWait(() -> new MobileRoot());
@@ -462,8 +464,8 @@ public class SnackbarTest {
         FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
-    // Compose's SnackbarResult, for an undo that deletes for good once it went without one, also with motion off where
-    // the snackbar left before its action ran
+    // Similar to SnackbarResult in Compose. For example, an app with an undo can delete for good once the snackbar is
+    // gone without one. The order is the same with motion off, where the snackbar leaves immediately.
     @FxTest
     public void reportsTheActionOnceAfterItRan() throws Exception {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
@@ -475,7 +477,7 @@ public class SnackbarTest {
             var action = snackbar.lookup(".action");
             action.executeAccessibleAction(AccessibleAction.FIRE);
             assertEquals(List.of("undo", "ACTION_PERFORMED"), events, level.name());
-            // a tap while it leaves, and a hide after it went
+            // a tap while it leaves and a hide() after it is gone do nothing
             action.executeAccessibleAction(AccessibleAction.FIRE);
             FxTestToolkit.waitForIdle();
             snackbar.hide();
@@ -484,7 +486,7 @@ public class SnackbarTest {
         }
     }
 
-    // the action's text and handler as properties, as FXML sets them
+    // the text and the handler of the action as properties, as FXML sets them
     @FxTest
     public void actionFollowsItsProperties() throws Exception {
         var host = host(MobileTheme.Animations.OFF, MobileTheme.AndroidMotion.STANDARD);
@@ -522,8 +524,8 @@ public class SnackbarTest {
         }
     }
 
-    // Compose's Snackbar(withDismissAction = true): the close at the end, also before an action added after it, whose
-    // tap reports DISMISSED without the action
+    // The close button of Snackbar(withDismissAction = true) in Compose. It is at the end, even if an action is added
+    // later, and a tap reports DISMISSED without running the action.
     @FxTest
     public void dismissActionReportsDismissed() throws Exception {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
@@ -543,7 +545,7 @@ public class SnackbarTest {
         }
     }
 
-    // the banner and the bar keep their height of one line with it
+    // the close button does not change the height of a banner or bar with one line
     @FxTest
     public void dismissActionKeepsTheHeight() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -569,7 +571,8 @@ public class SnackbarTest {
         }
     }
 
-    // UIKit's close button grows with the text, its target with it once the xmark outgrows the minimum
+    // As in UIKit, the close button grows with the text. Its touch target grows as well once the xmark is larger than
+    // the minimum.
     @FxTest
     public void iosDismissGrowsWithTheText() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -596,7 +599,7 @@ public class SnackbarTest {
         });
     }
 
-    // the one showing sent away and the one waiting dropped, Views' SnackbarManager
+    // like SnackbarManager in Android Views, the one that is showing leaves and the one that waits is dropped
     @FxTest
     public void replacedIsDismissed() throws Exception {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
@@ -617,8 +620,8 @@ public class SnackbarTest {
         }
     }
 
-    // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
-    // either.
+    // Shown from a page that has already left. Compose shows nothing if the scope is gone, and UIKit shows nothing for a
+    // view outside of the window.
     @FxTest
     public void nodeInNoSceneShowsNothing() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -631,7 +634,7 @@ public class SnackbarTest {
         });
     }
 
-    // one waiting on a page that has left meanwhile goes without its turn, and the next one shows
+    // one that waits is skipped if its page has left in the meantime, and the next one shows
     @FxTest
     public void waitingFromANodeThatLeftIsDismissed() throws Exception {
         var host = host(MobileTheme.Animations.OFF, MobileTheme.AndroidMotion.STANDARD);
@@ -666,7 +669,6 @@ public class SnackbarTest {
         return host;
     }
 
-    // on the root's snackbar layer
     private static Snackbar snackbar(String message, Duration duration) {
         var snackbar = new Snackbar(message);
         snackbar.setDuration(duration);

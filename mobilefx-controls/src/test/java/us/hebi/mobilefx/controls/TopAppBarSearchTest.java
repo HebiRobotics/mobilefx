@@ -14,9 +14,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A search bar in the top app bar. On Android it is in the title's place of a 64 dp row, as Compose's AppBarWithSearch.
- * On iOS it is below the large title as UINavigationItem's stacked search bar, 10 pt below the title and 10 pt above
- * the page (iPhone 14 Pro, iOS 27), scrolling away with the title and snapping with it at rest.
+ * A search bar in the top app bar. On Android it replaces the title in a 64 dp row, similar to AppBarWithSearch in
+ * Compose. On iOS it is below the large title, similar to the stacked search bar of UINavigationItem. It is 10 pt below
+ * the title and 10 pt above the page (iPhone 14 Pro, iOS 27), scrolls away with the title, and snaps with it at rest.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -144,7 +144,8 @@ public class TopAppBarSearchTest {
         });
     }
 
-    // Material's contextual bar replaces AppBarWithSearch while the selection lasts, the page's content stays
+    // the contextual bar of Material replaces AppBarWithSearch during a selection, and the content of the page does not
+    // move
     @FxTest
     public void contextualBarReplacesItOnAndroid() {
         FxTestToolkit.runAndWait(() -> {
@@ -176,7 +177,7 @@ public class TopAppBarSearchTest {
         });
     }
 
-    // UIKit's edit mode leaves the navigation item's search controller where it is
+    // the edit mode of UIKit leaves the search controller of the navigation item where it is
     @FxTest
     public void staysBelowTheTitleInSelectionOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -193,7 +194,7 @@ public class TopAppBarSearchTest {
         });
     }
 
-    // under a transparent bar it goes with the large title, and comes back with it
+    // hidden with the large title under a transparent bar, and shown again with it
     @FxTest
     public void hiddenWhileTransparentOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -223,7 +224,8 @@ public class TopAppBarSearchTest {
         scene.getPreferences().setReducedMotion(true);
         root.applyCss();
         root.layout();
-        // the shell's paddings and Material's bar once it has the scene, see Shell.applyChrome
+        // the second pass applies the paddings of the shell and the Material bar, which need the scene (see
+        // Shell.applyChrome)
         root.applyCss();
         root.layout();
         return shell;

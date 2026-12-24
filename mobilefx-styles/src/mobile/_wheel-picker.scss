@@ -1,18 +1,19 @@
-// WheelPicker, the same on both platforms: UIPickerView's rows with a rounded band behind the middle one
+// WheelPicker, the same on both platforms: the rows of UIPickerView with a rounded band behind the middle one
 @use "sass:math";
 @use "type" as *;
 @use "shape";
 @use "platform";
 
 $item-height: 32px !default;
-// of the band, which UIPickerView draws taller than its rows, also under the wheels of a date or time picker
+// the height of the band, which is taller than the rows in UIPickerView. Also used below the wheels of a date or time
+// picker.
 $band-height: 34px !default;
 $padding-x: 16px !default;
-// the text of the row in the band, the other rows' is the wheel role's, and how strong the rows outside of the
-// band show at most
+// the text size of the row in the band (the other rows have the size of the wheel role), and the maximum opacity of the
+// rows outside of the band
 $selected-font-size: size(wheel) !default;
 $item-opacity: 1 !default;
-// of the band's corners, also under the wheels of a date or time picker
+// the radius of the band, also used below the wheels of a date or time picker
 $selection-radius: shape.$radius-small !default;
 
 .wheel-picker {
@@ -22,13 +23,13 @@ $selection-radius: shape.$radius-small !default;
 
   > .selection {
     -fx-background-color: -color-wheel-picker-selection;
-    // the skin sizes it as a row
+    // the skin gives the band the height of a row, and the insets extend it to the band height
     -fx-background-insets: math.div($item-height - $band-height, 2) 0;
     -fx-background-radius: $selection-radius;
   }
 
   > .item, > .selected-items > .selected-item {
-    // at least a row, taller where a larger system text size needs it
+    // at least the height of a row, and taller if a larger system text size needs it
     -fx-min-height: $item-height;
     -fx-alignment: center;
     -fx-padding: 0 $padding-x;
@@ -38,8 +39,8 @@ $selection-radius: shape.$radius-small !default;
 }
 
 @if not platform.$ios {
-  // the rows in onSurface at 0.38 (ColorScheme.kt:1544), as a disabled list's text, Compose having no wheel, the
-  // band in onSurface at 0.12 as a disabled selected chip's container (FilterChipTokens.kt:65-68)
+  // Compose has no wheel. The rows are onSurface at 0.38 (ColorScheme.kt:1544) like the text of a disabled list, and
+  // the band is onSurface at 0.12 like the container of a disabled selected chip (FilterChipTokens.kt:65-68).
   .wheel-picker:disabled {
     -color-wheel-picker-selection: -color-container-disabled;
 
@@ -48,8 +49,8 @@ $selection-radius: shape.$radius-small !default;
     }
   }
 } @else {
-  // a disabled wheel at alpha 0.4 as UIPickerColumnView, the rows in their own color over the disabled label's,
-  // measured on the iPhone, iOS 27
+  // A disabled wheel has an alpha of 0.4 like UIPickerColumnView. The rows keep the normal text color instead of the
+  // one of a disabled label. Measured on the iPhone, iOS 27.
   .wheel-picker:disabled {
     -fx-opacity: 0.4;
 

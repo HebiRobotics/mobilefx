@@ -18,13 +18,19 @@ import java.util.ArrayList;
 import java.util.Objects;
 
 /**
- * ActionSheet: a choice among a few actions that follow from what the user just did. On iOS it is UIAlertController's
- * action sheet of iOS 27. On Android it is Material 3's modal bottom sheet. On iOS with a source ({@link #show}) it is
- * a popover pointing at the source without Cancel. The popover grows out of the source and shrinks back. Without a
- * source ({@link #centeredProperty()}) it is the alert's card in the middle with the title, the message, and the
- * actions as stacked capsules, with Cancel last. The card moves as the alert does. On Android it is the sheet with the
- * actions as rows and no Cancel either way. A tap on the scrim, a drag, or back dismisses it. A tapped action closes
- * the sheet and runs once the sheet has gone.
+ * Shows a choice among a few actions that follow from what the user just did. A tap on an action closes the sheet and
+ * runs the action once the sheet is gone. A tap outside of the sheet or navigating back dismisses it.
+ * <p>
+ * The look depends on the platform:
+ * <ul>
+ * <li>iOS: a popover without a Cancel button that points at the node given to {@link #show}. The popover grows out of
+ * the node and shrinks back. With {@link #centeredProperty()} the sheet is a card in the middle of the screen with the
+ * title, the message, and the actions as stacked capsules, with Cancel last. The card moves like an alert.</li>
+ * <li>Android: a modal bottom sheet with the actions as rows and without Cancel. Users can also dismiss the sheet by
+ * dragging it down.</li>
+ * </ul>
+ * <p>
+ * Similar to the action sheet of UIAlertController in iOS 27 and to the modal bottom sheet in Material 3.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -74,9 +80,11 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * Shows one action that confirms what the user just did. On iOS that is an action sheet from the node, as
-     * UIAlertController's. On Android it is {@link SceneDialog#confirm}, as Material has no action sheet. Android's
-     * alert uses the action's text as its title when there is neither a title nor a message.
+     * Asks the user to confirm with a single action. On iOS this is an action sheet that points at the node. Material
+     * has no action sheet, so on Android it is {@link SceneDialog#confirm}. The dialog uses the text of the action as
+     * the title when there is neither a title nor a message.
+     * <p>
+     * Similar to UIAlertController in UIKit.
      *
      * @param title   null for none
      * @param message null for none
@@ -143,8 +151,8 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * The actions in their order. The sheet shows their text and styles. A tapped one closes the sheet and runs once
-     * the sheet has gone.
+     * The actions in the order they are shown. The sheet only shows the text and the styles of an action. A tap closes
+     * the sheet and runs the action once the sheet is gone.
      */
     public final ObservableList<Action> getActions() {
         return actions;
@@ -178,7 +186,7 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * The text of the cancel button on iOS, UIKit's "Cancel" in the default locale's language by default
+     * The text of the cancel button on iOS. The default is UIKit's "Cancel" in the language of the default locale.
      */
     public final StringProperty cancelTextProperty() {
         return cancel.textProperty();
@@ -193,9 +201,9 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * Shows the sheet from the node it is about, such as the button that opened it. On iOS it is a popover pointing at
-     * that node. A centered one shows on the {@link MobileRoot} above the node, on iOS as the alert's card in the
-     * middle.
+     * Shows the sheet for a node, such as the button that was tapped. On iOS the sheet is a popover that points at the
+     * node. With {@link #centeredProperty()} it is a card in the middle of the {@link MobileRoot} that contains the
+     * node instead. On Android the sheet always slides up from the bottom.
      */
     public void show(Node from) {
         var root = MobileRoot.of(from);
@@ -214,8 +222,8 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * Without a source. On iOS {@link #show} then puts it in the alert's card in the middle instead of a popover.
-     * False by default.
+     * Whether the sheet is a card in the middle on iOS instead of a popover that points at a node. This has no effect
+     * on Android. The default is false.
      */
     public final BooleanProperty centeredProperty() {
         return centered;
@@ -238,7 +246,8 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * False once it closes, also while it leaves
+     * Whether the sheet is open. The value turns false as soon as the sheet starts to close, even if the animation is
+     * still running.
      */
     @Override
     public final boolean isShowing() {
@@ -254,7 +263,7 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * Called once it is on its layer, before its entrance motion ends
+     * Called once the sheet is open, before the entrance animation ends
      */
     public final ObjectProperty<Runnable> onShownProperty() {
         return overlayState.onShown;
@@ -269,7 +278,7 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * Called once it has gone, after its exit motion
+     * Called once the sheet is gone, after the exit animation
      */
     public final ObjectProperty<Runnable> onHiddenProperty() {
         return overlayState.onHidden;

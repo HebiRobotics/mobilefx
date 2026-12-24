@@ -26,12 +26,13 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Multi-touch for GTK glass in desktop Linux images. Glass selects no touch on its windows (GDK_FILTERED_EVENTS_MASK
- * in glass_general.h), so X turned the touchscreen into one pointer. A hook of glass_evloop.h selects touch on each
- * mapped window, in GDK and in X, and passes the touches to the view as Windows glass does, plus a mouse for the first
- * one as Monocle's MouseInputSynthesizer. The JVM keeps the pointer.
+ * Adds multi-touch to glass on GTK in desktop Linux images. Glass does not select touch on its windows
+ * (GDK_FILTERED_EVENTS_MASK in glass_general.h), so X turns the touchscreen into one pointer. A hook of glass_evloop.h
+ * selects touch on each mapped window, in GDK and in X. It passes the touches to the view as glass does on Windows, and
+ * adds mouse events for the first touch as MouseInputSynthesizer does in Monocle. The JVM keeps the single pointer.
  * <p>
- * Glass calls the hook only for enabled windows, so a window that maps while a modal disables it gets no touch.
+ * Glass calls the hook only for enabled windows, so a window that is mapped while a modal window disables it gets no
+ * touch.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -39,7 +40,7 @@ import java.util.Map;
 public final class GtkTouch {
 
     /**
-     * Before the launch, asks quantum for touch and its gestures as on the phones
+     * Asks quantum for touch and its gestures, as on the phones. Has to be called before the launch.
      */
     public static void setTouchProperties() {
         if (isGtkImage()) {
@@ -51,7 +52,8 @@ public final class GtkTouch {
     }
 
     /**
-     * On the FX thread before the first window maps, glass calls the hook on this thread
+     * Installs the hook. Has to be called on the FX thread before the first window is mapped. Glass calls the hook on
+     * the same thread.
      */
     public static void install() {
         if (isGtkImage()) {
@@ -151,8 +153,8 @@ public final class GtkTouch {
         return isInLinuxImage() && (glass == null || glass.equals("gtk") || glass.equals("linux"));
     }
 
-    // True only in desktop Linux images, see Target_us_hebi_mobilefx_host_internal_gtk_GtkTouch. Used instead of
-    // ImageInfo.inImageRuntimeCode, which the JVM can't call without the provided nativeimage jar
+    // True only in desktop Linux images, see Target_us_hebi_mobilefx_host_internal_gtk_GtkTouch. The JVM can't call
+    // ImageInfo.inImageRuntimeCode without the provided nativeimage jar, so this is used instead
     private static boolean isInLinuxImage() {
         return false;
     }
@@ -174,13 +176,13 @@ public final class GtkTouch {
 
     }
 
-    // The FX thread's alone
+    // FX thread only
     private static final Map<Long, Point> points = new LinkedHashMap<>();
     private static Point primary;
 
 }
 
-// Not in Android images, which are Linux too: ANDROID_AARCH64 is no LINUX_AARCH64
+// Not used in Android images. They are Linux as well, but ANDROID_AARCH64 is not a LINUX_AARCH64
 @Platforms({Platform.LINUX_AMD64.class, Platform.LINUX_AARCH64.class})
 @TargetClass(GtkTouch.class)
 final class Target_us_hebi_mobilefx_host_internal_gtk_GtkTouch {
@@ -206,7 +208,8 @@ final class GtkEvents {
         glassEvloopHookAdd(HOOK.getFunctionPointer(), CurrentIsolate.getCurrentThread());
     }
 
-    // From GlassApplication.cpp process_events before its switch, which drops touch, on the thread that installed it
+    // Called by process_events in GlassApplication.cpp before its switch, which drops touch. Runs on the thread that
+    // installed the hook
     @CEntryPoint
     static void hook(Pointer event, IsolateThread thread) {
         try {
@@ -239,7 +242,8 @@ final class GtkEvents {
         }
     }
 
-    // GDK keeps touch out of the window's XI selection (GTK 3.24.49 on Xwayland), so it is added to GDK's own
+    // GDK leaves touch out of the XI selection of the window (GTK 3.24.49 on Xwayland), so it is added to that
+    // selection
     private static void selectTouch(Pointer window, long xid) {
         Pointer display = gdkX11DisplayGetXdisplay(gdkWindowGetDisplay(window));
         CIntPointer count = StackValue.get(CIntPointer.class);

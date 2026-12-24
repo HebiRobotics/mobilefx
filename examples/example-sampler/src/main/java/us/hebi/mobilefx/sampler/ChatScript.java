@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.scene.image.Image;
 import us.hebi.mobilefx.sampler.ChatPage.Delivery;
 import us.hebi.mobilefx.sampler.ChatPage.Message;
 
@@ -8,8 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Chat demo's history: a lab with a Rosie and a Tready asking HEBI Support over three days, and the three days
- * before, which load at the top
+ * The history of the Chat demo. A lab with a Rosie and a Tready asks HEBI Support questions over three days. The three
+ * days before load at the top of the list.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -152,7 +151,7 @@ final class ChatScript {
     }
 
     /**
-     * The messages of a day before the first of messages(), 1 for the day just before, up to {@link #OLDER_DAYS}
+     * The messages of a day before messages(), from 1 for the day right before up to {@link #OLDER_DAYS}
      */
     static List<Message> createOlderMessages(int days) {
         return switch (days) {
@@ -215,7 +214,5 @@ final class ChatScript {
 
     private final List<Message> messages = new ArrayList<>();
     private int day;
-
-    private static Image unused;
 
 }

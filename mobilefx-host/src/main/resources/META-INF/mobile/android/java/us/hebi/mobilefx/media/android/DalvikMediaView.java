@@ -24,22 +24,27 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * The views of the image's media views, called by the image through JNI (mobilefx_media.c) on any thread. A view is
- * media3's PlayerView, which shows one player that DalvikMediaPlayer sets on it, fitted inside the frame the image lays
- * out over the bar color, zoomed past it to crop or stretched to it, with the player's captions styled by the system's
- * caption setting and a shutter in the bar color, black while fullscreen, until the player renders its first frame.
- * The view's controls show while they are on, toggled by a tap on the video, with the fullscreen button entering and
- * leaving the fullscreen as the image's calls do. The artwork and the auto-shown controls of a paused player are off.
- * Fullscreen fills the content frame with the view in place, as the view would be lost outside its window, hides the
- * views beside it and the system bars and turns the controls on, until back or the image leaves fullscreen, and tells
- * the image each enter and leave.
+ * Holds a PlayerView from media3 for each media view of the image. The image calls this class through JNI
+ * (mobilefx_media.c) on any thread. Each view shows one player, which DalvikMediaPlayer sets on it.
+ * <p>
+ * The video is fitted, cropped, or stretched to the frame that the image lays out, with the bar color behind it. A
+ * shutter covers the view until the player renders the first frame. It has the bar color, or black while fullscreen.
+ * Captions use the caption setting of the system. The artwork is off, and the controls do not show automatically for a
+ * paused player.
+ * <p>
+ * If the controls are on, a tap on the video toggles them. The fullscreen button does the same as the fullscreen calls
+ * of the image.
+ * <p>
+ * In fullscreen, the view stays in the same window, because it would be lost outside of it. The view fills the content
+ * frame, hides the system bars and the views beside it, and turns the controls on. Navigating back or a call from the
+ * image ends the fullscreen. The image is told about each enter and leave.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
  */
 public final class DalvikMediaView {
 
-    // A new media view that calls back with the handle, the id of its NativeViewHandle in the image
+    // Creates a media view that calls back with the handle. Returns the id of the NativeViewHandle in the image.
     static int create(long handle) {
         final State state = new State();
         state.handle = handle;
@@ -47,14 +52,14 @@ public final class DalvikMediaView {
             @Override
             public View create(Activity activity) {
                 PlayerView view = new PlayerView(activity) {
-                    // shown with its controls while they are on
+                    // a new player shows the controls if they are on
                     @Override
                     public void setPlayer(Player player) {
                         super.setPlayer(player);
                         applyControls(state);
                     }
 
-                    // the image's frame while fullscreen, applied when it leaves
+                    // the frame from the image is stored while fullscreen, and applied when it ends
                     @Override
                     public void setLayoutParams(ViewGroup.LayoutParams params) {
                         if (state.fullscreen && params instanceof FrameLayout.LayoutParams) {
@@ -64,8 +69,8 @@ public final class DalvikMediaView {
                         super.setLayoutParams(params);
                     }
 
-                    // hidden by the image leaves the fullscreen, which would show nothing, an enter before it showed
-                    // waits for it
+                    // A hidden view leaves the fullscreen, because it would show nothing. An enter that came before the
+                    // view was visible starts once it is.
                     @Override
                     public void setVisibility(int visibility) {
                         if (visibility != VISIBLE && state.fullscreen) {
@@ -121,7 +126,7 @@ public final class DalvikMediaView {
         return state.id;
     }
 
-    // Shows a player in the view, 0 for none. A player that another view shows moves here
+    // Shows a player in the view, 0 for none. The player moves here if another view shows it.
     static void setPlayer(int view, int player) {
         runWithState(view, state -> {
             if (state.player == player) {
@@ -133,7 +138,8 @@ public final class DalvikMediaView {
         });
     }
 
-    // Fits (0), crops (1) or stretches (2) the video to the view's frame. PlayerView takes the size from the player
+    // Fits (0), crops (1), or stretches (2) the video to the frame of the view. PlayerView takes the size from the
+    // player.
     static void setFit(int view, int mode, int width, int height) {
         runWithState(view, state -> {
             state.mode = mode;
@@ -160,7 +166,7 @@ public final class DalvikMediaView {
         });
     }
 
-    // Enters or leaves the fullscreen, an enter before the view shows once it does
+    // Enters or leaves the fullscreen. An enter before the view is visible waits until it is.
     static void setFullscreen(int view, boolean fullscreen) {
         runWithState(view, state -> {
             state.pendingFullscreen = fullscreen;
@@ -175,7 +181,7 @@ public final class DalvikMediaView {
         });
     }
 
-    // On the UI thread later: the action with the view's state, skipped once the view closed
+    // Runs the action later on the UI thread with the state of the view. Skipped if the view is closed by then
     private static void runWithState(int view, Consumer<State> action) {
         MAIN.post(() -> {
             State state = states.get(view);
@@ -185,9 +191,9 @@ public final class DalvikMediaView {
         });
     }
 
-    // On the UI thread: the view in black over its content frame, with the views beside it gone, as are the
-    // system bars until a swipe, and the controls on, until back. A view that is fullscreen leaves first, as back is a
-    // single override, and restores the bars it hid
+    // On the UI thread: fills the content frame with the view over black and turns the controls on, until back. The
+    // views beside it are hidden, and the system bars are hidden until a swipe. Another fullscreen view leaves first,
+    // because there is only one back override, and restores the bars that it hid.
     private static void enterFullscreen(final State state) {
         state.pendingFullscreen = false;
         if (state.fullscreen) {
@@ -223,8 +229,9 @@ public final class DalvikMediaView {
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController bars = window.getInsetsController();
             WindowInsets insets = window.getDecorView().getRootWindowInsets();
-            // each type on its own, as a mask is visible only when all are and a phone has no caption bar. The insets
-            // show the bars that the view before brings back only later
+            // Each type is checked separately, because a mask is only visible if all types are, and a phone has no
+            // caption bar. After another fullscreen view, use the bars that it had stored, because the insets only show
+            // the restored bars later.
             state.barsShown = barsShown;
             if (barsShown < 0) {
                 state.barsShown = 0;
@@ -252,8 +259,8 @@ public final class DalvikMediaView {
         nativeFullscreen(state.handle, true);
     }
 
-    // On the UI thread: the view back in the image's frame and its bar color, and the views, bars and controls as
-    // before
+    // On the UI thread: restores the frame from the image, the bar color, the hidden views, the system bars, and the
+    // controls
     private static void leaveFullscreen(State state) {
         if (!state.fullscreen) {
             return;
@@ -306,7 +313,7 @@ public final class DalvikMediaView {
         }
     }
 
-    // On the UI thread: fitted, cropped or stretched as PlayerView's resize modes
+    // On the UI thread: applies the fit, crop, or stretch as the resize mode of PlayerView
     private static void applyFit(State state) {
         if (state.view != null) {
             state.view.setResizeMode(state.mode == CROP ? AspectRatioFrameLayout.RESIZE_MODE_ZOOM
@@ -321,8 +328,8 @@ public final class DalvikMediaView {
         return state == null ? null : state.view;
     }
 
-    // On the UI thread: the controls on, shown with a player and toggled by a tap on the video, or off and hidden.
-    // Always on while fullscreen
+    // On the UI thread: turns the controls on or off. If they are on, they show with a player and a tap on the video
+    // toggles them. They are always on while fullscreen.
     private static void applyControls(State state) {
         if (state.view == null) {
             return;
@@ -342,10 +349,10 @@ public final class DalvikMediaView {
         }
     }
 
-    // One view's player, how it fits the video, its bar color, whether its controls are on and, once created, its
-    // PlayerView. While fullscreen the image's frame, the views it hid and the bars and back callback from before
+    // The state of a view, and the PlayerView once it is created. While fullscreen, it also has the frame from the
+    // image, the views that it hid, the previous state of the system bars, and the back callback.
     private static final class State {
-        long handle; // the image's, passed by every upcall
+        long handle; // the handle of the image, passed by every upcall
         int id;
         int player; // 0 for none
         int mode = FIT;
@@ -353,13 +360,13 @@ public final class DalvikMediaView {
         boolean controlsShown;
         PlayerView view;
         boolean fullscreen;
-        boolean pendingFullscreen; // entered before the view showed
+        boolean pendingFullscreen; // an enter that waits until the view is visible
         FrameLayout.LayoutParams frame;
         List<View> hidden;
         int barsShown; // the status and navigation bars shown before, Android 11 and later
         int barsBehavior; // Android 11 and later
         int immersive; // the IMMERSIVE flags set before, before Android 11
-        Runnable back; // the back that leaves the fullscreen
+        Runnable back; // the back callback that leaves the fullscreen
     }
 
     private DalvikMediaView() {
@@ -368,7 +375,7 @@ public final class DalvikMediaView {
     // Entered or left the fullscreen
     private static native void nativeFullscreen(long handle, boolean fullscreen);
 
-    // The close's last step: the image releases the handle
+    // The last step of a close, where the image releases the handle
     private static native void nativeUnregister(long handle);
 
     private static final int FIT = 0;

@@ -1,8 +1,7 @@
-// Popover: UIPopoverPresentationController's bubble with its arrow on iOS, about 13 pt corners and a
-// 26 x 13 pt arrow. On Android, where Material 3 has no popover, a menu's surface without the arrow
-// ($arrow-height 0). The layer's padding is the margin to the shell's edges, its scrim stays transparent.
-// -color-popover-bg fills the bubble and the arrow. At the compact width the content shows in a bottom
-// sheet ("popover-sheet") instead.
+// Popover: the bubble of UIPopoverPresentationController with the arrow on iOS, about 13 pt corners and a 26 x 13 pt
+// arrow. Material 3 has no popover, so Android uses the surface of a menu without the arrow ($arrow-height 0). The
+// padding of the layer is the margin to the edges of the shell, and the scrim is transparent. -color-popover-bg is the
+// fill of the bubble and the arrow. At the compact width the content shows in a bottom sheet ("popover-sheet") instead.
 $radius: 13px !default;
 $margin: 8px !default;
 $min-width: 200px !default;
@@ -12,7 +11,7 @@ $arrow-width: 26px !default;
 $arrow-height: 13px !default;
 $shadow-radius: 32px !default;
 $shadow-offset-y: 8px !default;
-// clear of the round corners, null where the padding is
+// keeps the scroll bar clear of the round corners, null if $padding already does
 $scroll-bar-padding: null !default;
 
 .scene-popover {
@@ -39,7 +38,7 @@ $scroll-bar-padding: null !default;
     -fx-padding: $scroll-bar-padding;
   }
 
-  // pointing up, Popover turns it to the anchor
+  // the shape points up, and Popover rotates it toward the anchor
   > .frame > .arrow {
     -fx-min-width: $arrow-width;
     -fx-pref-width: $arrow-width;

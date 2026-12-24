@@ -9,7 +9,8 @@ import org.graalvm.nativeimage.c.function.CFunctionPointer;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 
 /**
- * Function pointers to MobileCamera's upcalls for mobile_camera_start, so only an image that starts the camera has them
+ * Function pointers to the upcalls of MobileCamera for mobile_camera_start. They are in a separate class, so only an
+ * image that starts the camera includes them.
  *
  * @author Florian Enner
  * @since 30 Nov 2026

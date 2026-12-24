@@ -1,6 +1,5 @@
 // Android natives of MobileConnectivity, linked into the image. The default network callback is handled in Dalvik
-// (DalvikConnectivity in the dalvik directory). It reports on ConnectivityManager's thread, which calls back into
-// the image.
+// (DalvikConnectivity.java). It reports on the main thread, which calls back into the image.
 
 #include <jni.h>
 #include "mobile_platform.h"
@@ -32,7 +31,7 @@ void mobile_connectivity_stop(void) {
             mobile_platform_context());
 }
 
-// Called by Dalvik on ConnectivityManager's thread, so env is Dalvik's
+// Called by Dalvik on the main thread, so env belongs to Dalvik
 JNIEXPORT void JNICALL Java_us_hebi_mobile_network_android_DalvikConnectivity_nativeState(JNIEnv *env, jclass type,
         jint flags) {
     void *thread = mobile_platform_thread();

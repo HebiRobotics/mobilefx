@@ -10,18 +10,20 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The color tokens of an accent seed, as a stylesheet in a data: URI that {@link MobileTheme} adds to each scene.
- * Android takes Material 3's tonal spot scheme of the seed. The tones of the roles are those of
- * material-color-utilities' ColorSpec2021 at standard contrast, where its contrast curves leave them unchanged. iOS
- * tints only the primary and keeps the system's neutrals.
+ * Creates the color tokens for the seed of an accent color, as a stylesheet in a data: URI that {@link MobileTheme}
+ * adds to each scene.
+ * <p>
+ * Android uses the tonal spot scheme of Material 3, except that the primary keeps the chroma of the seed. The tones of
+ * the roles come from ColorSpec2021 in material-color-utilities at standard contrast, where the contrast curves leave
+ * them unchanged. iOS only tints the primary and keeps the neutral colors of the system.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
  */
 final class AccentStylesheet {
 
-    // the root in the scene's scheme, and the containers with dark-scheme or light-scheme in theirs. Null without a
-    // seed
+    // Colors the root in the scheme of the scene, and containers with dark-scheme or light-scheme in their scheme.
+    // Returns null without a seed.
     static String of(MobileOs platform, boolean dark, Color light, Color darkSeed) {
         if (light == null && darkSeed == null) {
             return null;

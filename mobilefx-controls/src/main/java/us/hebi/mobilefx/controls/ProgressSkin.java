@@ -4,8 +4,8 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.util.Duration;
 
 /**
- * Base of the progress skins: the endless cycle ({@link ProgressLoop}), and the parts placed in every layout, at a
- * change of the progress, and in every frame of the cycle. The pref size is the skin's.
+ * Base of the progress skins. It runs the endless cycle ({@link ProgressLoop}) and places the parts in every layout,
+ * when the progress changes, and in every frame of the cycle. Subclasses define the pref size.
  *
  * @author Florian Enner
  * @since 27 Nov 2026

@@ -19,11 +19,11 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A shaped run takes the shaper's glyphs, positions and cluster starts as they are: glyphs of the app's font as the
- * primary slot's, all others as codes of the fallback slot, one per font and glyph, in color only in a run of color
- * glyphs alone. Without a shaper a run is laid out per code point, right-to-left ones in visual order. An emoji
- * sequence is a complex run of its own. A run is shaped once per text, direction, font, size and style, of the last
- * 256 of all instances.
+ * A shaped run takes the glyphs, the positions, and the cluster starts from the shaper as they are. Glyphs of the app
+ * font use the primary slot. All other glyphs get a code in the fallback slot, one per font and glyph, and are only in
+ * color if the whole run consists of color glyphs. Without a shaper a run is laid out per code point, and a
+ * right-to-left run is in visual order. An emoji sequence is a separate complex run. A run is shaped once per text,
+ * direction, font, size, and style, and all instances share the last 256 runs.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -52,7 +52,7 @@ public class AndroidShapedLayoutTest {
 
     @Test
     public void clusterGlyphsShareTheirStart() {
-        // A base and two marks that the shaper made three glyphs of, then a letter
+        // A base with two marks, which the shaper turned into three glyphs, and then a letter
         shaper.next = shaped(new int[]{APP, APP, APP, APP}, new int[]{1, 2, 3, 4}, new float[]{0, 9, 9, 10}, 18,
                 new int[]{0, 0, 0, 3});
         TextRun run = layOut("a\u0301\u0302b", 0);

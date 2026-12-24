@@ -19,8 +19,9 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A tap on iOS's status bar scrolls the current page's ScrollPane or ListView back to its top on UIScrollView's
- * exponential, the same with Reduce Motion, at once with the animations off, and leaves a page under a sheet where it is
+ * A tap on the status bar on iOS scrolls the ScrollPane or ListView of the current page back to its top, on the
+ * exponential curve of UIScrollView. This is the same with Reduce Motion, and with the animations off the page jumps. A
+ * page under a sheet stays where it is.
  *
  * @author Florian Enner
  * @since 25 Oct 2026

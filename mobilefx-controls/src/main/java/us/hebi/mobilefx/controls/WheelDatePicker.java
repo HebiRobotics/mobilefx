@@ -10,11 +10,15 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.time.LocalDate;
 
 /**
- * WheelDatePicker as UIDatePicker's wheels, the iOS form, which Android copies. It shows a date on wheels for the
- * month, the day, and the year under one band, in the order of the format locale. On Android prefer DatePicker, which
- * opens Material 3's date picker. This is the compact alternative to the calendar of the stock DatePicker. The value
- * changes when a wheel comes to rest. A day past the end of the month moves to its last day, and a date outside the
- * range moves to its bound.
+ * Shows a date on wheels for the month, the day, and the year. The order of the wheels follows the format locale. The
+ * value changes when a wheel comes to rest. If the new month is too short for the selected day, the day moves to the
+ * end of the month. For a value outside of the range, the wheels show the nearest bound. The value itself only changes
+ * once a wheel is turned.
+ * <p>
+ * The wheels are a compact alternative to the calendar of a DatePicker. They also work on Android, but a DatePicker is
+ * the better choice there because it opens the date picker of Material 3.
+ * <p>
+ * Similar to UIDatePicker with date wheels in UIKit.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -23,7 +27,7 @@ import java.time.LocalDate;
 public class WheelDatePicker extends Control {
 
     /**
-     * Today
+     * Creates a picker with the current date
      */
     public WheelDatePicker() {
         this(LocalDate.now());
@@ -50,7 +54,7 @@ public class WheelDatePicker extends Control {
     }
 
     /**
-     * The first date on the wheels, 1 Jan 1900 by default and for null
+     * The first date on the wheels. The default is 1 Jan 1900, which is also used for null.
      */
     public final ObjectProperty<LocalDate> minProperty() {
         return min;
@@ -65,7 +69,7 @@ public class WheelDatePicker extends Control {
     }
 
     /**
-     * The last date on the wheels, 31 Dec 2100 by default and for null
+     * The last date on the wheels. The default is 31 Dec 2100, which is also used for null.
      */
     public final ObjectProperty<LocalDate> maxProperty() {
         return max;

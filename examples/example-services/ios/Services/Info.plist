@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- From examples/example-services/target/mobile/ios/Info.plist.sample, what the modules ask for. Xcode merges it with
-     the build settings' INFOPLIST_KEY_ entries -->
+<!-- Copied from examples/example-services/target/mobile/ios/Info.plist.sample, which has the keys that the modules ask
+     for. Xcode merges them with the INFOPLIST_KEY_ entries in the build settings. -->
 <plist version="1.0">
 <dict>
     <key>NSCameraUsageDescription</key>
@@ -27,7 +27,7 @@
             </array>
         </dict>
     </array>
-    <!-- Text files of other apps open in Services, whose file open listener gets them as copies -->
+    <!-- Services can open text files from other apps. The file open listener gets them as copies. -->
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>
@@ -43,7 +43,7 @@
             </array>
         </dict>
     </array>
-    <!-- The original with a security scope, without it the system leaves a copy in Documents/Inbox -->
+    <!-- The host gets the original with a security scope. Without this, the system leaves a copy in Documents/Inbox. -->
     <key>LSSupportsOpeningDocumentsInPlace</key>
     <true/>
     <key>CADisableMinimumFrameDurationOnPhone</key>

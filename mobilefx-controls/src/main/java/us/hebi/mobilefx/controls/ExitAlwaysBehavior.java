@@ -9,11 +9,12 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 /**
- * Material 3's exitAlways scroll behavior of a bar at the bottom, as Compose's exitAlwaysScrollBehavior (AppBar.kt,
- * androidx-main 80e15268 of 2026-09-25). The bar hides with the finger as the page scrolls down, and shows again with
- * the finger on any scroll up. At rest it shows or hides whole, whichever is nearer, after following a fling until the
- * page's end stopped it. For {@link BottomAppBar}, the shell's navigation bar, and {@link FloatingToolbar}.
- * end stopped it. For {@link BottomAppBar}, the shell's navigation bar, and {@link FloatingToolbar}.
+ * Hides a bar at the bottom as the page scrolls down. The bar moves with the finger and comes back with the finger on
+ * any scroll up. At rest the bar is either completely shown or completely hidden, whichever is closer. If the end of
+ * the page stops a fling, the bar continues with the remaining speed first.
+ * <p>
+ * Used by {@link BottomAppBar}, the navigation bar of the shell, and {@link FloatingToolbar}. Similar to
+ * exitAlwaysScrollBehavior in Compose.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -21,16 +22,17 @@ import java.util.function.DoubleSupplier;
 final class ExitAlwaysBehavior {
 
     /**
-     * @param bar   whose height it hides
+     * @param bar   the bar to hide
      * @param exits whether the bar follows the scroll right now
-     * @param moved after a change of the offset
+     * @param moved runs after a change of the offset
      */
     ExitAlwaysBehavior(Region bar, BooleanSupplier exits, Runnable moved) {
         this(bar, bar::getHeight, Motion.Token.FAST_SPATIAL, exits, moved);
     }
 
     /**
-     * @param distance [px] that it hides, which is the bar's height for a bar at the bottom
+     * @param distance [px] how far the bar moves until it is hidden, which is the height of the bar if it is at the
+     *                 bottom
      * @param snapping the spring to the nearer end, which is the fast spatial one for a bar at the bottom
      */
     ExitAlwaysBehavior(Region bar, DoubleSupplier distance, Motion.Token snapping, BooleanSupplier exits, Runnable moved) {
@@ -41,7 +43,7 @@ final class ExitAlwaysBehavior {
         this.moved = moved;
     }
 
-    // The page's ScrollPane that the bar follows, null for none. Another one starts with the bar shown.
+    // Sets the ScrollPane of the page that the bar follows, or null for none. A change shows the bar again.
     void setExitScroll(ScrollPane scroll) {
         if (scroll == this.scroll) {
             return;
@@ -66,8 +68,9 @@ final class ExitAlwaysBehavior {
         return scroll;
     }
 
-    // Compose's settleAppBarBottom once the page is done. The bar alone keeps moving with the speed left from a fling
-    // where the page's end stopped it, on Android's fling spline, and snaps from where that ends
+    // Compose's settleAppBarBottom (AppBar.kt, androidx-main 80e15268 of 2026-09-25), called once the page is at rest.
+    // If the end of the page stopped a fling, only the bar continues with the remaining speed, on Android's fling
+    // spline. The bar then snaps from the position where the fling ends.
     void settle(double velocity) {
         if (!isPartWay()) {
             return;
@@ -83,8 +86,9 @@ final class ExitAlwaysBehavior {
         }
     }
 
-    // the bar to its nearer end on BottomAppBarDefaults.snapAnimationSpec, the scheme's fast spatial spring, or on the
-    // given one. The Views scheme takes it from the standard scheme
+    // Moves the bar to the nearer end with the given spring. For a bar at the bottom this is
+    // BottomAppBarDefaults.snapAnimationSpec, the fast spatial spring of the scheme. The Views scheme uses the springs
+    // of the standard scheme.
     private void snapBar() {
         if (!isPartWay()) {
             return;
@@ -106,8 +110,8 @@ final class ExitAlwaysBehavior {
         return exits.getAsBoolean() && -heightOffset >= SETTLE_FRACTION * distance.getAsDouble() && heightOffset > -distance.getAsDouble();
     }
 
-    // [px] between minus the distance and 0, as Compose's BottomAppBarState.heightOffset, whose limit is the bar's
-    // measured height. The distance is the bar's whole height with the safe area's padding
+    // [px] between minus the distance and 0, like BottomAppBarState.heightOffset in Compose, where the limit is the
+    // measured height of the bar. The distance is the whole height of the bar, including the padding for the safe area.
     private void setHeightOffset(double offset) {
         boolean follows = exits.getAsBoolean() && scroll != null && scroll.getSkin() instanceof ScrollingScrollPaneSkin;
         double clamped = follows ? Math.min(0, Math.max(offset, -distance.getAsDouble())) : 0;
@@ -117,7 +121,7 @@ final class ExitAlwaysBehavior {
         }
     }
 
-    // within the bar's new height or behavior
+    // keeps the offset within the limits after the height or the behavior of the bar has changed
     void clamp() {
         setHeightOffset(heightOffset);
     }
@@ -147,9 +151,9 @@ final class ExitAlwaysBehavior {
     };
     private final InvalidationListener rangeChanged = obs -> scrollOffset = Scrolling.getVerticalOffset(scroll);
 
-    // of the bar hidden from which it hides at rest, Compose's collapsedFraction
+    // the hidden fraction of the bar from which it hides at rest, collapsedFraction in Compose
     private static final double SNAP_FRACTION = 0.5;
-    // of the bar hidden below which it counts as shown, Compose's collapsedFraction
+    // the hidden fraction below which the bar counts as shown, collapsedFraction in Compose
     private static final double SETTLE_FRACTION = 0.01;
     // [px]
     private static final double SNAP_PRECISION = 0.5;

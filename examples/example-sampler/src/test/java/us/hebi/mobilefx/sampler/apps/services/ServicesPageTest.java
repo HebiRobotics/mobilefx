@@ -39,7 +39,7 @@ public class ServicesPageTest {
         FxTestToolkit.resetTheme();
     }
 
-    // the snackbars still waiting go with the shell, their timers had shown them in a later class's theme
+    // hides the waiting snackbars, since their timers would show them in the theme of a later test class
     @AfterEach
     public void hideWaitingSnackbars() {
         FxTestToolkit.runAndWait(() -> {

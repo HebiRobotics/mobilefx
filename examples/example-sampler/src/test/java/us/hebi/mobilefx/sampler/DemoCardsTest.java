@@ -20,8 +20,8 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The catalog's demo cards in two columns from a 360 dp phone to landscape, and in one at the largest text size, where two columns
- * cut their titles short, and section titles that wrap at that size
+ * The demo cards of the catalog have two columns from a 360 dp phone to landscape. At the largest text size they have
+ * one column, because two would cut off the titles. The section titles wrap at the largest text size.
  *
  * @author Florian Enner
  * @since 29 Nov 2026
@@ -123,7 +123,7 @@ public class DemoCardsTest {
         }
     }
 
-    // the card's last label, its description
+    // the description, which is the last label of the card
     private static double textHeight(Node card) {
         return ((Parent) card).getChildrenUnmodifiable().getLast().lookup(".text").getLayoutBounds().getHeight();
     }

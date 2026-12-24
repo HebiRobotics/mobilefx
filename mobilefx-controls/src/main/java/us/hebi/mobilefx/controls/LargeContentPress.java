@@ -12,11 +12,15 @@ import javafx.util.Duration;
 import java.util.List;
 
 /**
- * The touch trigger for UIKit's Large Content Viewer of the shell's tab bar. On iOS from the first accessibility text
- * size (AX1) on, the tab labels keep their fixed size. There a finger that rests on a tab shows its icon and name
- * large in the middle of the root ({@link LargeContentViewer}). While the finger stays down the viewer shows the tab
- * under it, pressed, and the page and the selection stay. The lift selects that tab as its tap does. A tap selects as
- * at any size. Compose has no such viewer, since its labels scale, so Android shows none.
+ * Opens the {@link LargeContentViewer} for the tab bar of the shell. This only applies to iOS from the first
+ * accessibility text size (AX1) on, because the labels of the tabs do not grow with the text size.
+ * <p>
+ * If a finger rests on a tab, the viewer shows the icon and the name of the tab large in the middle of the root. While
+ * the finger moves over the tab bar, the viewer follows to the tab under the finger. The page and the selection do not
+ * change until the finger lifts, which selects that tab. A short tap selects a tab as usual.
+ * <p>
+ * Similar to the Large Content Viewer in UIKit. Compose does not have one because the labels scale, so nothing is shown
+ * on Android.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -24,7 +28,7 @@ import java.util.List;
 final class LargeContentPress {
 
     /**
-     * Once per shell, with the tabs as the shell keeps them
+     * Installs the gesture. This is called once per shell, and the list has to be the live list of the tabs.
      */
     static void install(Region tabBar, List<Shell.Tab> tabs) {
         var press = new LargeContentPress(tabBar, tabs);
@@ -92,8 +96,8 @@ final class LargeContentPress {
         if (tab == null || root == null) {
             return;
         }
-        // the tab's Gestures releases the press, so its own release fires nothing, and the tab stays pressed by this
-        // press
+        // This releases the press in the Gestures of the tab, so lifting the finger does not fire the tab a second
+        // time. This class keeps the tab in the pressed state.
         Gestures.cancelPress(this, target, tabBar);
         tab.button.pseudoClassStateChanged(Gestures.ACTIVE, true);
         viewer.show(root, tab);
@@ -144,7 +148,8 @@ final class LargeContentPress {
     private final List<Shell.Tab> tabs;
     private final LargeContentViewer viewer = new LargeContentViewer();
     private final PauseTransition longPress = new PauseTransition(DELAY);
-    // the tab the finger rests on, or while the viewer shows the one under it, and the node it went down on
+    // The tab that the finger rests on. While the viewer shows, this is the tab under the finger, and target stays the
+    // node where the touch started.
     private Shell.Tab tab;
     private Node target;
     // [scene px]

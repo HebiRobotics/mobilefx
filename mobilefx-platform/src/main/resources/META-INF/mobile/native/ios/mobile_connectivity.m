@@ -1,5 +1,5 @@
-// iOS natives of MobileConnectivity, linked into the image: an NWPathMonitor on a queue of its own. Its
-// updates call back into the image.
+// iOS natives of MobileConnectivity, linked into the image: an NWPathMonitor on a separate queue. Its updates call
+// back into the image.
 
 #import <Foundation/Foundation.h>
 #import <Network/Network.h>
@@ -71,7 +71,7 @@ int mobile_connectivity_state(void) {
     nw_path_monitor_start(once);
     dispatch_semaphore_wait(reported, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC));
     nw_path_monitor_cancel(once);
-    // after an update that was on its way
+    // waits for an update that is already running on the queue
     __block int state;
     dispatch_sync(queue, ^{
         state = flags;

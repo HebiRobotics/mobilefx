@@ -27,11 +27,13 @@ import java.util.Locale;
 import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.createLabelFormatter;
 
 /**
- * Scrolling spectrogram image in a chart's plot, as spectrogram apps draw it. It is a fixed image of {@link #ROWS} log
- * frequency rows by {@link #COLUMNS} hops, the same on every device, drawn on the chart's canvas without smoothing. The
- * image is a ring of columns in a {@link PixelBuffer}. Each frame the FX thread fills it from a
- * {@link SpectrogramAnalysis} and uploads only the new columns. It draws the ring in two parts split at its head, so
- * the newest column sits at the right edge.
+ * Draws a scrolling spectrogram in the plot of a chart. The image always has {@link #ROWS} rows on a log frequency
+ * scale and {@link #COLUMNS} columns with one hop each, so it is the same on every device. It is drawn on the canvas of
+ * the chart without smoothing.
+ * <p>
+ * The image is a ring of columns in a {@link PixelBuffer}. On each frame the FX thread copies the new columns from a
+ * {@link SpectrogramAnalysis} and only uploads these. The ring is drawn in two parts that are split at the head, so the
+ * newest column is at the right edge.
  */
 final class Spectrogram {
 
@@ -44,7 +46,7 @@ final class Spectrogram {
         fillFloor();
     }
 
-    /** A chart with time and log frequency axes that draws this view in its plot. */
+    /** Creates a chart with time and log frequency axes that draws this view in its plot. */
     XYChart createChart() {
         xAxis = new DefaultNumericAxis("Time", "s");
         xAxis.setAutoRanging(false);
@@ -62,7 +64,7 @@ final class Spectrogram {
         return chart;
     }
 
-    /** The dBFS scale right of the chart's plot. */
+    /** The dBFS scale to the right of the plot. */
     Region getColorBar() {
         return colorBar;
     }
@@ -73,14 +75,14 @@ final class Spectrogram {
         return rounded >= 1000 && rounded % 1000 == 0 ? rounded / 1000 + "k" : Long.toString(rounded);
     }
 
-    // -2.5 rather than the axis' default -3
+    // -2.5 instead of -3, which the axis shows by default
     static String formatSeconds(double seconds) {
         var format = NumberFormat.getNumberInstance(Locale.ROOT);
         format.setMaximumFractionDigits(2);
         return format.format(seconds + 0.0);
     }
 
-    /** Starts a new analysis thread for samples at this rate, with an empty image in place of the preview. */
+    /** Starts a new analysis thread for samples at this rate. A shown preview gets replaced by an empty image. */
     void start(int sampleRate) {
         stop();
         setWindow(sampleRate);
@@ -117,7 +119,7 @@ final class Spectrogram {
         }
     }
 
-    /** Copies the new columns into the image and redraws the chart where there were any, once per frame. */
+    /** Copies the new columns into the image and redraws the chart if there were any. Called once per frame. */
     void update() {
         if (analysis == null) {
             return;
@@ -129,7 +131,10 @@ final class Spectrogram {
         }
     }
 
-    /** Shows the columns of these samples, oldest first, at once on the FX thread, the preview before a run. */
+    /**
+     * Shows these samples as the preview before a run, oldest first. The columns are computed right away on the FX
+     * thread.
+     */
     void showPreview(float[] samples, int sampleRate) {
         stop();
         setWindow(sampleRate);
@@ -149,12 +154,12 @@ final class Spectrogram {
         redraw();
     }
 
-    /** Shows the whole window and frequency range, whether either axis was zoomed. */
+    /** Shows the whole window and frequency range again. Returns true if one of the axes was zoomed. */
     boolean zoomOut() {
         return xAxis.set(-window, 0) | yAxis.set(SpectrogramAnalysis.MIN_HZ, SpectrogramAnalysis.MAX_HZ);
     }
 
-    // a zoom stays unless the window's range changes
+    // keeps a zoom unless the duration of the window changes
     private void setWindow(int sampleRate) {
         double seconds = (double) WINDOW / sampleRate;
         if (seconds != window) {
@@ -185,8 +190,9 @@ final class Spectrogram {
         return image;
     }
 
-    // Only the new columns, as one strip that stops at the right edge. Prism uploads only a dirty rectangle when it is
-    // the image's only change since the last upload, otherwise the whole image (BaseResourceFactory.getCachedTexture).
+    // Copies only the new columns, as one strip that stops at the right edge. Prism uploads only the dirty rectangle if
+    // it is the only change since the last upload. Otherwise, it uploads the whole image
+    // (BaseResourceFactory.getCachedTexture).
     private Rectangle2D copyColumns(PixelBuffer<ByteBuffer> buffer) {
         int x = head;
         int count = analysis.drainColumns(pixels, COLUMNS, x);
@@ -208,7 +214,10 @@ final class Spectrogram {
         return strip;
     }
 
-    /** The ring from the window's start to 0 s, its oldest columns first, and all its rows between the axis' ends. */
+    /**
+     * Draws the ring from the start of the window to 0 s, with the oldest columns first and all rows of the frequency
+     * range.
+     */
     final class ImageRenderer extends AbstractRendererXY<ImageRenderer> {
 
         ImageRenderer() {
@@ -222,7 +231,7 @@ final class Spectrogram {
             double width = xAxis.getDisplayPosition(0) - left;
             double top = yAxis.getDisplayPosition(SpectrogramAnalysis.MAX_HZ);
             double height = yAxis.getDisplayPosition(SpectrogramAnalysis.MIN_HZ) - top;
-            // the split at whole device pixels, where both parts meet, so the columns do not shimmer between frames
+            // the two parts meet at a whole device pixel, so the columns do not shimmer between frames
             var scene = gc.getCanvas().getScene();
             var stage = scene == null ? null : scene.getWindow();
             double scale = stage == null ? 1 : stage.getRenderScaleX();
@@ -282,18 +291,19 @@ final class Spectrogram {
     private XYChart chart;
     private DefaultNumericAxis xAxis;
     private DefaultNumericAxis yAxis;
-    // 5 s rather than the image's 469 hops, which are 2.7 ms longer and whose range rounded the tick unit to 2.5 s
+    // 5 s instead of the 469 hops of the image. The hops are 2.7 ms longer, and with that range the tick unit got
+    // rounded to 2.5 s.
     private double window = (double) WINDOW / AudioMode.TARGET_SAMPLE_RATE;
     private SpectrogramAnalysis analysis;
     private int head;
     private boolean showsPreview;
 
-    /** The colors' dBFS scale beside the plot, drawn once from the color table. */
+    /** The dBFS scale of the colors beside the plot. The bar is an image that is created once from the color table. */
     static final class ColorBar extends Region {
 
         ColorBar() {
             getStyleClass().add("color-bar");
-            // the loudest color at the top
+            // the loudest color is at the top
             var colors = new WritableImage(1, COLORS.length);
             for (int i = 0; i < COLORS.length; i++) {
                 colors.getPixelWriter().setArgb(0, COLORS.length - 1 - i, COLORS[i]);
@@ -336,7 +346,7 @@ final class Spectrogram {
                 ticks[i].setLayoutY(Math.clamp(fromTop * height, half, Math.max(half, height - half)));
                 labels = Math.max(labels, ticks[i].getLayoutBounds().getWidth());
             }
-            // rotated about its center, like the axes' names
+            // rotated around the center, like the names of the axes
             var bounds = unit.getLayoutBounds();
             unit.setLayoutX(GAP + BAR_WIDTH + GAP + labels + GAP + bounds.getHeight() / 2 - bounds.getWidth() / 2);
             unit.setLayoutY(height / 2);

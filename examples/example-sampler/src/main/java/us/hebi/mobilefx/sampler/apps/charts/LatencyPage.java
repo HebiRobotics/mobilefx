@@ -32,10 +32,12 @@ import us.hebi.mobilefx.sampler.apps.charts.LatencyProfiler.FastLineRenderer;
 import us.hebi.mobilefx.sampler.apps.charts.LatencyProfiler.FastPointsRenderer;
 
 /**
- * The Wakeup latency check: {@link Thread#sleep(long, int)} and a tiered spin wait against a target interval of 0.5, 1,
- * or 2 ms in a scatter chart above their HdrHistogram percentiles and the target line.
+ * The Wakeup latency check. A scatter chart shows how long {@link Thread#sleep(long, int)} and a tiered spin wait
+ * really take for a target interval of 0.5, 1, or 2 ms. A second chart below shows the HdrHistogram percentiles and the
+ * target line.
  * <p>
- * It opens on a preview, samples only when started, and stops its thread and timer when paused or hidden.
+ * The page opens with a preview and only measures after a start. The thread and the timer stop when the page is paused
+ * or hidden.
  *
  * @author Florian Enner
  * @since 27 Nov 2026
@@ -102,7 +104,7 @@ public final class LatencyPage extends Page {
         columnRun.setOnAction(event -> toggle());
         tabs.getStyleClass().add("tabs");
         controls.getChildren().setAll(profiler);
-        // the charts alone give height where the page fits the screen, the controls keep theirs
+        // only the charts shrink to fit the page on the screen, the controls keep their height
         controls.setMinHeight(Region.USE_PREF_SIZE);
 
         var scroll = Page.createGroupedScrollPane(column);
@@ -111,19 +113,19 @@ public final class LatencyPage extends Page {
 
         HBox.setHgrow(charts, Priority.ALWAYS);
         VBox.setVgrow(charts, Priority.ALWAYS);
-        // in portrait the charts take the height the controls leave, down to their minimum, below which the page
-        // scrolls
+        // in portrait the charts take the height that the controls leave. Below their minimum height, the page scrolls.
         scroll.setFitToHeight(true);
         column.getChildren().setAll(charts, controls);
 
         layout.layoutBoundsProperty().addListener((obs, old, bounds) -> {
-            // a phone's half in split screen is wider than tall but too narrow for the controls beside the charts
+            // in split screen, half of a phone can be wider than tall, but it is too narrow for the controls beside the
+            // charts
             boolean nowLandscape = bounds.getWidth() > bounds.getHeight() && bounds.getWidth() >= ChartsPage.LANDSCAPE_MIN_WIDTH;
             if (nowLandscape != landscape) {
                 landscape = nowLandscape;
                 applyOrientation(layout, scroll);
             }
-            // a phone in landscape, where the charts need every pixel of height
+            // on a phone in landscape the charts need every pixel of height
             layout.pseudoClassStateChanged(ChartsPage.SHORT, bounds.getHeight() < ChartsPage.SHORT_HEIGHT);
         });
         HBox.setHgrow(scroll, Priority.ALWAYS);
@@ -208,7 +210,8 @@ public final class LatencyPage extends Page {
         layout.pseudoClassStateChanged(LANDSCAPE, landscape);
     }
 
-    // the invented samples of LatencyProfiler.loadPreview, labeled as such in the title until a start measures real ones
+    // shows the generated samples of LatencyProfiler.loadPreview. The title says that it is a preview until a start
+    // measures real samples.
     private void loadPreview() {
         latencyProfiler.loadPreview();
         scopeChart.setTitle("Wakeup latency (preview)");

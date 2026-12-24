@@ -10,10 +10,13 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Arrays;
 
 /**
- * ProgressBar as Material 3's linear progress indicator: the bar (style class "bar") up to the progress, a gap, and
- * the track ("track") with a stop dot ("stop") at its end. When indeterminate, two bars run across. They use the
- * timing of Compose's LinearProgressIndicator with the standard and expressive schemes, and of Views'
- * LinearProgressIndicator (Material Components 1.13) with the Views scheme.
+ * Shows a ProgressBar as a bar ("bar") up to the progress, a gap, and a track ("track") with a stop dot ("stop") at the
+ * end. If the progress is indeterminate, two bars run across. The timing is the one of LinearProgressIndicator in
+ * Compose with the standard and expressive schemes, and the one of LinearProgressIndicator in Material Components 1.13
+ * with the Views scheme.
+ * <p>
+ * Similar to the linear progress indicator in Material 3.
+ * <p>
  * Public for the stylesheet, not API.
  *
  * @author Florian Enner
@@ -24,7 +27,7 @@ public class MaterialProgressBarSkin extends ProgressSkin<ProgressBar> {
 
     public MaterialProgressBarSkin(ProgressBar control) {
         super(control, Motion.LINEAR_INDETERMINATE);
-        // replaces the parts of the other theme's skin, which Control leaves when the skin changes
+        // When the skin changes, Control keeps the parts of the old skin. This replaces them.
         getChildren().clear();
         for (int i = 0; i < tracks.length; i++) {
             tracks[i] = addPart("track");
@@ -86,7 +89,7 @@ public class MaterialProgressBarSkin extends ProgressSkin<ProgressBar> {
         stop.setVisible(!indeterminate && rest >= thickness);
     }
 
-    // a part from x along the track, hidden when empty
+    // places a part from x along the track, or hides it if it is empty
     private void place(Region part, double x, double y, double width, double height) {
         part.setVisible(width > 0);
         part.resizeRelocate(snapPositionX(x), snapPositionY(y), snapSizeX(Math.max(0, width)), snapSizeY(height));
@@ -123,23 +126,24 @@ public class MaterialProgressBarSkin extends ProgressSkin<ProgressBar> {
         return curve.interpolate(0.0, 1.0, fraction);
     }
 
-    // the track between, before and after two bars
+    // the track before, between, and after the two bars
     private final Region[] tracks = new Region[3];
     private final Region[] bars = new Region[2];
     private final Region stop;
-    // from and to of each bar along the track, from its left end
+    // the start and the end of each bar, from the left end of the track
     final double[] ends = new double[4];
 
-    // ProgressBarSkin's, since the bar usually fills its row
+    // the width of ProgressBarSkin, since the bar usually fills the row
     private static final double PREF_WIDTH = 100;
-    // 4 dp between a bar and the track, Compose's LinearProgressIndicatorTokens.TrackActiveSpace
+    // 4 dp between a bar and the track (LinearProgressIndicatorTokens.TrackActiveSpace in Compose)
     private static final double GAP = 4;
-    // Views' LinearIndeterminateDisjointAnimatorDelegate with the Views scheme: the tail and the head of the second
-    // bar, then of the first. Its path interpolators are approximated by FastOutSlowIn.
+    // LinearIndeterminateDisjointAnimatorDelegate in Material Components, for the Views scheme. The order is the tail
+    // and the head of the second bar, then the tail and the head of the first bar. FastOutSlowIn approximates the path
+    // interpolators.
     private static final double[] DELAYS_MILLIS = {1267, 1000, 333, 0};
     private static final double[] DURATIONS_MILLIS = {533, 567, 850, 750};
-    // Compose's LinearAnimationDuration and its lines' heads and tails in the same order: the second line's tail and
-    // head, then the first's, each on EasingEmphasizedAccelerate
+    // LinearAnimationDuration in Compose and the timing of the two lines, each with EasingEmphasizedAccelerate. The
+    // order is the tail and the head of the second line, then the tail and the head of the first line.
     private static final Duration COMPOSE_CYCLE = Duration.millis(1750);
     private static final double[] COMPOSE_DELAYS_MILLIS = {900, 650, 250, 0};
     private static final double[] COMPOSE_DURATIONS_MILLIS = {850, 850, 1000, 1000};

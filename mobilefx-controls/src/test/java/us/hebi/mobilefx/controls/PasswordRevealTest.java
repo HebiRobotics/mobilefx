@@ -24,8 +24,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's Show passwords as Compose's TextObfuscationMode.System: the last typed character for 1.5 s, restarted by
- * the next, hidden by any other edit and on focus loss. iOS's secure entry the same, but not over a selection
+ * With the Android setting Show passwords, the last typed character shows for 1.5 s, like TextObfuscationMode.System in
+ * Compose. The next character restarts the time. Any other edit and losing the focus hide it. iOS does the same, except
+ * for a character typed over a selection.
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -221,7 +222,7 @@ public class PasswordRevealTest {
         });
     }
 
-    // as mobilefx-host's ControlText commits what the keyboard typed
+    // same as ControlText in mobilefx-host, which commits the text typed on the keyboard
     private static void type(PasswordField password, String committed) {
         Event.fireEvent(password, new InputMethodEvent(password, password, InputMethodEvent.INPUT_METHOD_TEXT_CHANGED,
                 List.of(), committed, -1));

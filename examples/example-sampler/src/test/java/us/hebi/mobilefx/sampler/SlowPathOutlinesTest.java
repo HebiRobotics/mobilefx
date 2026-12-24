@@ -39,8 +39,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The settings' outlines of the slow paths: one with its rule per slow path of what shows, again once a page or an
- * overlay showed or after a tap, and no pulses at rest
+ * The outlines of the slow paths from the settings. Every slow path of the visible nodes has an outline with the name
+ * of the rule. They update once a page or an overlay shows and after a tap, and need no pulses at rest.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -106,7 +106,7 @@ public class SlowPathOutlinesTest {
         root.hideFullScreen(cover);
         FxTestToolkit.waitForIdle(scene);
 
-        // an app's overlay beside this one
+        // an overlay of the app beside the one with the outlines
         var overlay = new Pane(slow("clip"));
         overlay.setPickOnBounds(false);
         root.showOverlay(overlay);
@@ -121,7 +121,7 @@ public class SlowPathOutlinesTest {
         scene.getWindow().hide();
     }
 
-    // the row's switch on the Settings tab, then back on the Components tab
+    // fires the switch of the row on the Settings tab, and goes back to the Components tab
     private static void toggle(MobileRoot root) {
         root.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE);
         FxTestToolkit.waitForIdle(root.getScene());

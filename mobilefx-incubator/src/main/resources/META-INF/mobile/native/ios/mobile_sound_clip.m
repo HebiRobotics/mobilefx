@@ -1,11 +1,11 @@
 // iOS natives of SoundClip, linked into the image. All sounds play through one AVAudioEngine with MAX_VOICES voices.
 // A voice is a player node, a mixer for its volume and pan, and a varispeed for its rate. The varispeed changes the
 // pitch with the rate, like SoundPool. Effect nodes cannot set the volume and pan of the next mixer, so each voice has
-// its own mixer.
+// a separate mixer.
 // A load converts the sound to one format, and the voices are connected once in that format. The engine and the
 // voices are only used on one serial queue. A load sets the Ambient category if the session still has the system
-// default. A category set by the app or another module is kept. The functions are called on the app's threads,
-// which have no autorelease pool.
+// default. A category set by the app or another module is kept. The functions are called on threads of the app, which
+// have no autorelease pool.
 @import AVFoundation;
 
 // the same as the SoundPool on Android
@@ -20,7 +20,7 @@
 // 0 while idle
 @property (nonatomic) int sound;
 @property (nonatomic) int priority;
-// the number of the voice's latest play. Plays are counted across all voices, so a lower number is an older play
+// the number of the latest play of the voice. Plays are counted across all voices, so a lower number is an older play
 @property (nonatomic) unsigned long long play;
 @end
 

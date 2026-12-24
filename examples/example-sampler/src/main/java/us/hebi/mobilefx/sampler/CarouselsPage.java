@@ -64,7 +64,7 @@ final class CarouselsPage {
     private static Region createPicture(String robot, double height) {
         var picture = new ImageRegion(SamplePhotos.getThumbnails().get(SamplePhotos.getCaptions().indexOf(robot)));
         picture.setPrefHeight(height);
-        // the CAD renders whole with a margin, the photographs cut to the item
+        // CAD renders are shown completely with a margin, photographs are cropped to the item
         if (!SamplePhotos.PHOTOGRAPHED.contains(robot)) {
             picture.setContentMode(ImageRegion.ContentMode.FIT);
             picture.setPadding(new Insets(Math.round(height * RENDER_MARGIN)));
@@ -84,9 +84,9 @@ final class CarouselsPage {
         return pages;
     }
 
-    // of a picture's height around a CAD render that fits inside it
+    // the margin around a CAD render, relative to the height of the picture
     private static final double RENDER_MARGIN = 0.08;
-    // the pager's pictures rounded as the carousel's items, shape's radius-large of each platform
+    // rounds the pictures of the pager like the items of a carousel, with shape.$radius-large of each platform
     private static final String PAGER_PICTURES = CarouselsPage.class.getResource("carousels.css").toExternalForm();
 
     private CarouselsPage() {

@@ -6,9 +6,10 @@ import android.content.Context;
 import android.content.Intent;
 
 /**
- * Shows the notification of an alarm of DalvikNotifications. It schedules the alarms again after a restart, an
- * update of the app, a change of the clock or the time zone, and a grant of exact alarms, which makes the pending
- * exact ones exact again. All of this works without the image. Declared by notifications.xml
+ * Shows the notification when an alarm of DalvikNotifications goes off. It also schedules the alarms again after a
+ * restart, an update of the app, a change of the clock or the time zone, and a grant of exact alarms. After such a
+ * grant the pending exact notifications show on time again. All of this works without the image. Declared in
+ * notifications.xml.
  *
  * @author Florian Enner
  * @since 2 Dec 2026

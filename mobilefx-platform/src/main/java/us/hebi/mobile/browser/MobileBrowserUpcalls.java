@@ -9,8 +9,8 @@ import org.graalvm.nativeimage.c.function.CFunctionPointer;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 
 /**
- * Function pointers to MobileBrowser's upcalls for mobile_browser_open and mobile_browser_authenticate, so only an
- * image that shows the browser has them
+ * Function pointers to the upcalls of MobileBrowser for mobile_browser_open and mobile_browser_authenticate. They are
+ * in a separate class, so only an image that shows the browser includes them.
  *
  * @author Florian Enner
  * @since 30 Nov 2026

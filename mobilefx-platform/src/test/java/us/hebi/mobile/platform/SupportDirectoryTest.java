@@ -8,7 +8,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The desktop's support directory: the system's data directory named after mobile.app.name
+ * The support directory on the desktop, a folder named after mobile.app.name in the data directory of the system
  *
  * @author Florian Enner
  * @since 31 Oct 2026

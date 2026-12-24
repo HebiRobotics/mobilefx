@@ -195,7 +195,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
-        // A mouse's click focuses the spinner as in SpinnerSkin. A finger leaves the focus to a tap on the value.
+        // A mouse click focuses the spinner as in SpinnerSkin. With a finger, only a tap on the value does.
         if (!event.isSynthesized()) {
             getSkinnable().requestFocus();
         }
@@ -228,7 +228,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
             return;
         }
         stopHold();
-        // UIStepper's tap steps when the finger lifts on the button
+        // a tap on UIStepper steps when the finger lifts on the button
         if (!isMaterial() && repeats == 0 && button.getBoundsInLocal().contains(event.getX(), event.getY())) {
             step();
         }
@@ -270,7 +270,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         increment.pseudoClassStateChanged(AT_BOUND, atMax);
     }
 
-    // the keys read by the factory's own converter and no other characters. A list's items are text.
+    // Only the keys that the converter of the factory can read. The items of a list are text.
     private void updateKeys() {
         InputTraits.setKeyboardType(getSkinnable(), switch (getSkinnable().getValueFactory()) {
             case SpinnerValueFactory.IntegerSpinnerValueFactory integers ->
@@ -318,7 +318,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
 
     private final Region increment;
     private final Region decrement;
-    // under both buttons, where the theme fills them as one
+    // a region under both buttons, so the theme can fill them as one
     private final Region buttons = new Region();
     private final NumberFilter<T> numbers;
     private final InvalidationListener onRangeChanged = obs -> {
@@ -342,14 +342,14 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
             stepIfDue();
         }
     };
-    // the ControlClock's, a test's own clock in its place
+    // the ControlClock, or the clock of a test
     LongSupplier nanoTime = ControlClock::nanos;
     private boolean holding;
     private boolean incrementing;
-    // [ns] the press on the clock, and from the press to the next step
+    // [ns] the time of the press, and the delay from the press to the next step
     private long pressNanos;
     private long dueNanos;
-    // steps of the hold after the press
+    // number of steps since the press, without the one at the press
     private int repeats;
 
     private static final PseudoClass EDITABLE = PseudoClass.getPseudoClass("editable");

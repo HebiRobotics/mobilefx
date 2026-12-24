@@ -11,7 +11,7 @@ import us.hebi.mobilefx.controls.TopAppBar;
 import java.util.function.Consumer;
 
 /**
- * The close, look, and info buttons in the bars of an open demo
+ * The close, appearance, and info buttons in the bars of an open demo
  *
  * @author Florian Enner
  * @since 24 Dec 2026
@@ -29,8 +29,8 @@ public final class DemoButtons {
         addButtonsTo(shell, shell.getCurrentPage(), close, info, pinned);
     }
 
-    // For a demo whose shell puts a button at the start of the first pages. This is the menu button of the drawer, or
-    // the iPad's show sidebar button on a shell wider than a phone
+    // For demos with a button at the start of the top bar on the first pages. This is the menu button of the drawer, or
+    // the button that shows the sidebar of an iPad in a shell that is wider than a phone.
     static Shell pinCloseButton(Shell shell) {
         shell.getProperties().put(CLOSE_PINNED, true);
         return shell;
@@ -66,7 +66,7 @@ public final class DemoButtons {
         bar.getActions().addAll(AppearanceButton.create(), about);
     }
 
-    // at the start of the bar on a phone while that is free, otherwise first among the sampler's actions
+    // at the start of the bar on a phone if that place is free, otherwise before the other buttons of the sampler
     private static void placeClose(Shell shell, TopAppBar bar, Node button) {
         var navigation = bar.getNavigationIcon();
         if (shell.getWidthClass() == Shell.WidthClass.COMPACT && (navigation == null || navigation == button)) {
@@ -78,7 +78,7 @@ public final class DemoButtons {
             // the listener calls this method again, which adds the button to the actions
             bar.setNavigationIcon(null);
         } else if (!bar.getActions().contains(button)) {
-            // before the look menu if the bar already has it
+            // before the appearance button if the bar already has it
             var actions = bar.getActions();
             int look = actions.indexOf(bar.lookup("." + AppearanceButton.STYLE_CLASS));
             actions.add(look < 0 ? actions.size() : look, button);
@@ -86,7 +86,8 @@ public final class DemoButtons {
     }
 
     /**
-     * Shows the intro of the demo that the node is in, from a button of a demo whose top bar is hidden
+     * Shows the description and the switches of the demo that contains the node. This is meant for a button in demos
+     * that hide the top bar.
      */
     @SuppressWarnings("unchecked")
     public static void showInfo(Node from) {

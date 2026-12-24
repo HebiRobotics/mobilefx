@@ -32,7 +32,7 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * On the desktop landscape follows the app's window
+ * On the desktop, landscape follows the window of the app
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -121,7 +121,7 @@ public class MobileFxTest {
         });
     }
 
-    // the scene's size, as a Stage that has not shown yet has none
+    // uses the size of the scene, since a Stage has none before it is shown
     @Test
     public void landscapeFollowsTheScene() {
         onFx(() -> {
@@ -152,7 +152,7 @@ public class MobileFxTest {
         });
     }
 
-    // in a fresh copy of the package, as this JVM's MobileFx may have started already
+    // uses a new copy of the package, because MobileFx may already have started in this JVM
     @Test
     public void usableAfterAUseOffTheFxThread() throws Exception {
         try (var loader = new FreshPackage()) {
@@ -235,7 +235,7 @@ public class MobileFxTest {
 
     private static Stage stage;
 
-    // Loads this package's main classes again, the rest from the test's loader
+    // Loads the main classes of this package again, and all other classes with the loader of the test
     private static final class FreshPackage extends URLClassLoader {
 
         FreshPackage() {

@@ -42,14 +42,16 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The keyboard comes up for a still tap on the node or inside it, also a tap that moved the focus to the node, not for
- * the end of a scroll over it or a tap beside it, and not for a focus alone, only for the Next key, showKeyboard and a
- * screen reader's double tap. Android's back ahead of the keyboard ends a selection. iOS's inline prediction is the
- * composed text after the caret, without an underline. iOS's bar with Done is over the pads without a return key unless
- * the node says otherwise. A text area keeps Android's return key for a new line. Next moves the focus on to the next
- * field with the keyboard up, Return on one line and Done put it down and take the caret with it. Text is corrected
- * and, on iOS, capitalized by sentence unless the node says otherwise. The keys of a password, phone number, email, web
- * address and code tell the system what to fill in.
+ * The system keyboard comes up for a tap without movement on the node or inside it, also if the tap moved the focus
+ * there. It does not come up for the end of a scroll over the node, for a tap next to it, or for the focus alone. The
+ * Next key, showKeyboard, and the double tap of a screen reader bring it up as well. Back on Android first ends a
+ * selection.
+ *
+ * <p>The inline prediction of iOS is the composed text after the caret, without an underline. The iOS bar with Done is
+ * above the pads without a return key, unless the node says otherwise. A text area keeps the Android return key for a
+ * new line. Next moves the focus to the next field with the keyboard up. Return on a single line and Done hide the
+ * keyboard and the caret. Text is corrected, and on iOS capitalized by sentence, unless the node says otherwise. The
+ * keyboard types for a password, phone number, email, web address, and code also tell the system what to fill in.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -77,7 +79,8 @@ public class TextInputTest {
         assertFalse(TextInput.isTapOn(field, tail -> tail, 0, 0), "not a node, as the scene itself");
     }
 
-    // TextView's selection mode ends at the selection's end, an empty selection stays as it is
+    // The caret goes to the end of the selection, like when the selection mode of TextView ends. An empty selection
+    // stays as it is
     @Test
     public void backEndsTheSelectionAtItsEnd() {
         var text = new Text(4, 9);
@@ -89,7 +92,8 @@ public class TextInputTest {
         assertEquals(1, text.selects, "a caret");
     }
 
-    // What iOS gets for a caret: a line at it, not the node, also at the end of the text where typing puts it
+    // For a caret iOS gets a line at the caret instead of the bounds of the node, also at the end of the text where
+    // typing puts it
     @Test
     public void caretBoundsAreALineAtTheCaret() {
         var text = new Text(0, 0);
@@ -145,7 +149,7 @@ public class TextInputTest {
         assertNull(InputTraits.getKeyboardDoneBar(field));
     }
 
-    // the TEXT_ defines of mobilefx_host.m and DalvikTextInput's constants, which were the keys' order
+    // the TEXT_ defines of mobilefx_host.m and the constants of DalvikTextInput, in the order of the enum
     @Test
     public void keysByTheHostsNumbers() {
         assertEquals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11), EnumSet.allOf(KeyboardType.class).stream().map(TextInput::toCode).toList());
@@ -153,7 +157,7 @@ public class TextInputTest {
         assertEquals(10, TextInput.toCode(KeyboardType.ONE_TIME_CODE));
     }
 
-    // the RETURN_ defines of mobilefx_host.m and DalvikTextInput's constants
+    // the RETURN_ defines of mobilefx_host.m and the constants of DalvikTextInput
     @Test
     public void returnKeysByTheHostsNumbers() {
         assertEquals(List.of(0, 1, 2, 3, 4, 5), EnumSet.allOf(ReturnKey.class).stream().map(TextInput::toCode).toList());
@@ -178,7 +182,8 @@ public class TextInputTest {
         assertEquals(ReturnKey.SEARCH, ControlTextTest.fx(() -> TextInput.getEffectiveReturnKey(new SearchBar().getEditor())));
     }
 
-    // Next after the field's action, with the keyboard of each field and none in between, Done keeps the focus
+    // Next runs the action of the field and then switches to the keyboard of the next field without hiding it in
+    // between. Done keeps the focus
     @Test
     public void nextMovesOnWithTheKeyboardUp() throws Exception {
         ControlTextTest.startToolkit();
@@ -222,7 +227,8 @@ public class TextInputTest {
         }
     }
 
-    // A form's fields take the focus on a tap only, Next still moves to the next one and not past them to a button
+    // The fields of a form only take the focus on a tap. Next still moves to the next field and does not skip to a
+    // button
     @Test
     public void nextMovesToFieldsThatTabSkips() throws Exception {
         ControlTextTest.startToolkit();
@@ -259,9 +265,9 @@ public class TextInputTest {
         }
     }
 
-    // A focus alone leaves the keyboard down, as JavaFX's move to the first control once the owner left the scene. A
-    // still tap on the node asks for it, a scroll over it does not, and so does showKeyboard. The node it is up for is
-    // the keyboard's owner.
+    // The focus alone leaves the keyboard down, e.g. when JavaFX focuses the first control after the owner left the
+    // scene. A tap without movement on the node and showKeyboard bring it up, but a scroll over the node does not. The
+    // keyboard owner is the node that has the keyboard
     @Test
     public void keyboardForATapOrShowKeyboardOnly() throws Exception {
         ControlTextTest.startToolkit();
@@ -310,8 +316,8 @@ public class TextInputTest {
         }
     }
 
-    // Return on one line and Done put the keyboard down and leave the focus, as UITextField's and Compose's: the host
-    // hides the keyboard itself, the caret goes with it and a tap brings both back
+    // Return on a single line and Done hide the keyboard but keep the focus, like in UITextField and Compose. The caret
+    // goes with the keyboard, and a tap brings both back
     @Test
     public void returnHidesTheKeyboard() throws Exception {
         ControlTextTest.startToolkit();
@@ -355,8 +361,8 @@ public class TextInputTest {
         }
     }
 
-    // Compose's default keyboard actions: in a text area only Done puts the keyboard down, Shift+Return and Ctrl+Return
-    // run no action and keep it too. One line still puts it down for Send
+    // Like the default keyboard actions in Compose: only Done hides the keyboard in a text area, and Shift+Return and
+    // Ctrl+Return run no action and keep it. On a single line Send still hides it
     @Test
     public void textAreaKeepsTheKeyboardForItsAction() throws Exception {
         ControlTextTest.startToolkit();
@@ -407,7 +413,8 @@ public class TextInputTest {
             press(field, KeyCode.ENTER, false, false, false, false);
             assertEquals(List.of(send, done, field), actions, "one line runs its action");
             assertNull(ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), "one line puts the keyboard down");
-            // a Shift+Return that reaches the image elsewhere is a Return, which JavaFX binds unshifted only
+            // outside of text areas with an action key, a Shift+Return from the iOS host is a regular Return, since
+            // JavaFX only handles Return without Shift
             tap(field, 0);
             TextInput.onKey(null, TextInput.SHIFT_ENTER);
             waitForRunLater();
@@ -429,7 +436,7 @@ public class TextInputTest {
         }
     }
 
-    // VoiceOver's and TalkBack's double tap on a field, as a tap on a UITextField or EditText
+    // a double tap in VoiceOver or TalkBack asks for the keyboard, like a tap on a UITextField or EditText
     @Test
     public void screenReaderAsksForTheKeyboard() throws Exception {
         ControlTextTest.startToolkit();
@@ -484,7 +491,7 @@ public class TextInputTest {
         }
     }
 
-    // as glass sends a tap, released that far below the press
+    // a tap in the form that glass sends, released `moved` px below the press
     private static void tap(Node node, double moved) {
         ControlTextTest.run(() -> {
             var at = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
@@ -523,8 +530,8 @@ public class TextInputTest {
         waitForRunLater();
     }
 
-    // A headless window keeps its focus once hidden, and its field the caret's blink that asks for pulses in later tests,
-    // until the scene leaves it
+    // A headless window keeps its focus after it was hidden. The blinking caret of its field would request pulses in
+    // later tests, so the scene leaves the window
     static void hide(Node node) {
         var stage = (Stage) node.getScene().getWindow();
         stage.hide();
@@ -553,13 +560,13 @@ public class TextInputTest {
         assertFalse(TextInput.shouldAutocorrect(field, KeyboardType.EMAIL), "the default again");
     }
 
-    // the CAPS_ defines of mobilefx_host.m and DalvikTextInput's constants
+    // the CAPS_ defines of mobilefx_host.m and the constants of DalvikTextInput
     @Test
     public void capitalizationsByTheHostsNumbers() {
         assertEquals(List.of(0, 1, 2, 3), EnumSet.allOf(Capitalization.class).stream().map(TextInput::toCode).toList());
     }
 
-    // UITextField's sentences, Compose's none
+    // sentences like UITextField, none like Compose
     @Test
     public void capitalizationOfThePlatform() {
         for (KeyboardType type : KeyboardType.values()) {
@@ -574,7 +581,7 @@ public class TextInputTest {
         assertEquals(Capitalization.NONE, TextInput.getEffectiveCapitalization(field, KeyboardType.TEXT, false), "the default again");
     }
 
-    // the CONTENT_ defines of mobilefx_host.m and DalvikTextInput's constants
+    // the CONTENT_ defines of mobilefx_host.m and the constants of DalvikTextInput
     @Test
     public void contentTypesByTheHostsNumbers() {
         assertEquals(List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13),

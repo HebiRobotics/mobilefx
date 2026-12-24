@@ -10,8 +10,8 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Shapes on a map take their stroke, width and fill from CSS per pulse: the map's stylesheet in the theme's primary
- * color, the app's classes, ids and inline styles over it, and the app's setters over both
+ * Shapes on a map get their stroke, width, and fill from CSS on each pulse. The stylesheet of the map uses the primary
+ * color of the theme. The classes, ids, and inline styles of the app override it, and the setters override both.
  *
  * @author Florian Enner
  * @since 23 Nov 2026

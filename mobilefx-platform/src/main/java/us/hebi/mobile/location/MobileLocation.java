@@ -18,14 +18,16 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
 /**
- * The phone's location while the app is in use, about one fix a second at the phone's best
- * accuracy. On Android with only the approximate location allowed, the fixes are far fewer and
- * coarser. The module adds Android's ACCESS_FINE_LOCATION and ACCESS_COARSE_LOCATION
- * permissions and the when-in-use usage description of iOS. Android's fixes come from
- * LocationManager, so it needs no Play services.
+ * Reports the location of the phone while the app is in use, with about one fix per second and the best accuracy of the
+ * phone. On Android the user may allow only the approximate location. The fixes are then much less frequent and less
+ * accurate.
  * <p>
- * Each method says which thread it calls back on. MobilePlatform's class doc explains how to move a
- * future to another thread.
+ * The module adds the ACCESS_FINE_LOCATION and ACCESS_COARSE_LOCATION permissions on Android and the when-in-use usage
+ * description on iOS. On Android the fixes come from the LocationManager of the system, so Play services are not
+ * needed.
+ * <p>
+ * Each method says which thread it calls back on. The Javadoc of MobilePlatform explains how to move a future to
+ * another thread.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -39,19 +41,19 @@ public final class MobileLocation {
     }
 
     /**
-     * One fix. Values the OS does not know are NaN.
+     * A single fix. Values that the system does not know are NaN.
      */
     public static final class Location {
 
         /**
-         * @return [ns] the OS's time of the fix on MobilePlatform.clockNanos()
+         * @return [ns] time of the fix as reported by the system, on the clock of MobilePlatform.clockNanos()
          */
         public long getClockNanos() {
             return nanos;
         }
 
         /**
-         * @return [ms] the fix's time since the Unix epoch
+         * @return [ms] time of the fix since the Unix epoch
          */
         public long getUtcMillis() {
             return utcMillis;
@@ -72,9 +74,9 @@ public final class MobileLocation {
         }
 
         /**
-         * The height above mean sea level, as on a map or a sign: CLLocation.altitude on iOS,
-         * Location.getMslAltitudeMeters on Android 14 and later. NaN where the fix has none, and always
-         * before Android 14.
+         * The height above mean sea level, like on a map or a sign. This is CLLocation.altitude on iOS and
+         * Location.getMslAltitudeMeters on Android 14 and later. NaN if the fix has no altitude, and always on Android
+         * 13 and older.
          *
          * @return [m] above mean sea level
          * @see #getEllipsoidalAltitude()
@@ -84,8 +86,8 @@ public final class MobileLocation {
         }
 
         /**
-         * The altitude a satellite fix is computed in, the same quantity on both systems. Not the
-         * height on a map or a sign, which is above sea level.
+         * The height above the WGS84 ellipsoid, which is what satellite fixes are computed in. It is the same quantity
+         * on both systems, but differs from the height on a map or a sign, which is above sea level.
          *
          * @return [m] above the WGS84 ellipsoid
          */
@@ -94,29 +96,29 @@ public final class MobileLocation {
         }
 
         /**
-         * @return [m] radius of 68 % confidence
+         * @return [m] radius with 68 % confidence
          */
         public double getHorizontalAccuracy() {
             return horizontalAccuracy;
         }
 
         /**
-         * @return [m] 68 % confidence, of either altitude
+         * @return [m] 68 % confidence, for both altitudes
          */
         public double getVerticalAccuracy() {
             return verticalAccuracy;
         }
 
         /**
-         * @return [m/s] over ground
+         * @return [m/s] speed over ground
          */
         public double getSpeed() {
             return speed;
         }
 
         /**
-         * @return [deg] direction of travel clockwise from true north, 0 to 360. Not the compass
-         * direction the phone points to
+         * @return [deg] direction of travel clockwise from true north, 0 to 360. This is not the compass direction that
+         * the phone points to
          */
         public double getCourse() {
             return course;
@@ -151,25 +153,28 @@ public final class MobileLocation {
     }
 
     /**
-     * @return whether the phone has a location at all, regardless of the permission and of the
-     * location being switched off in the settings. False on the desktop
+     * @return whether the phone can report a location at all, regardless of the permission and of the location switch
+     * in the system settings. False on the desktop
      */
     public static boolean isAvailable() {
         return isAvailable0() != 0;
     }
 
     /**
-     * @return whether the location is switched on in the system's settings, from any thread,
-     * regardless of the permission
+     * @return whether the location is turned on in the system settings, regardless of the permission. Can be called
+     * from any thread
      */
     public static boolean isEnabled() {
         return isEnabled0() != 0;
     }
 
     /**
-     * Whether the location may be started, from any thread. GRANTED on Android with only the
-     * approximate location allowed. BLOCKED on iOS once the user denied it, since iOS asks only once.
-     * DENIED on the desktop
+     * Whether the app may start the location. Can be called from any thread.
+     * <ul>
+     * <li>Android: also GRANTED if the user only allowed the approximate location</li>
+     * <li>iOS: BLOCKED as soon as the user has denied the permission, because iOS asks only once</li>
+     * <li>Desktop: DENIED</li>
+     * </ul>
      */
     public static PermissionStatus checkPermission() {
         if (!MobilePlatform.isAndroid()) {
@@ -179,17 +184,17 @@ public final class MobileLocation {
     }
 
     /**
-     * Asks the user for the location while the app is in use. The system shows its question only
-     * the first time. Android counts the approximate location as allowed, and asks for the precise
-     * one again while only the approximate one is granted.
+     * Asks the user for the permission to get the location while the app is in use. The system no longer asks once it
+     * is granted or blocked. If the user only allowed the approximate location on Android, another request asks for the
+     * precise location.
      *
-     * @return GRANTED, also with only the approximate location on Android, otherwise what
-     * checkPermission() returns after the question. Already completed when the user is not asked and
-     * on the desktop (DENIED), otherwise completed on the host's main thread
+     * @return GRANTED, or the result of checkPermission() after the user answered. The approximate location on Android
+     *         counts as GRANTED. The future may already be completed, e.g., if the permission is granted or on the
+     *         desktop (DENIED). Otherwise it completes on the platform thread, see MobilePlatform
      */
     public static CompletableFuture<PermissionStatus> requestPermission() {
         if (MobilePlatform.isAndroid()) {
-            // not GRANTED with only the approximate one of the two granted
+            // request() does not return GRANTED if the user only allowed the approximate location
             return ANDROID_LOCATION.request()
                     .thenApply(both -> both.isGranted() || isGranted0() != 0 ? PermissionStatus.GRANTED : both);
         }
@@ -197,9 +202,9 @@ public final class MobileLocation {
     }
 
     /**
-     * @param listener called with each fix while started
+     * @param listener called with each fix while the location is running
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for the
-     *                 OS's thread for locations. That is the main thread on both systems, so the listener
+     *                 location thread of the system. This is the main thread on both systems, so the listener
      *                 must not block
      */
     public static void addLocationListener(LocationListener listener, Executor executor) {
@@ -212,11 +217,10 @@ public final class MobileLocation {
     }
 
     /**
-     * Starts the fixes for the listeners, also while they run. Start again after the permission was
-     * granted or the location was switched on.
+     * Starts reporting fixes to the listeners. Calling it again while the location is running is fine. The app has to
+     * call this again after the user granted the permission or turned the location on.
      *
-     * @return false when the location is not available, switched off, or not permitted. In that
-     * case nothing starts
+     * @return false if nothing was started because the location is not available, turned off, or not permitted
      */
     public static boolean start() {
         if (!isAvailable() || !isEnabled() || !checkPermission().isGranted()) {
@@ -227,13 +231,14 @@ public final class MobileLocation {
     }
 
     /**
-     * Does nothing while not running. A fix already on its way may still reach the listeners
+     * Stops the location. Does nothing if it is not running. The listeners may still receive a fix that is already on
+     * its way.
      */
     public static void stop() {
         stop0();
     }
 
-    // Upcall on the OS's thread, which the natives attach to the image
+    // Upcall on a thread of the system, which the natives attach to the image
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onLocation(IsolateThread thread, long nanos, long utcMillis, double latitude, double longitude,

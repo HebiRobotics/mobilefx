@@ -20,13 +20,21 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * TitledPane as an expandable section. On iOS it follows SwiftUI's DisclosureGroup. On Android it follows Compose's
- * expandable list items. It has the title ("title") with its text ("text") and at its end a chevron ("arrow-button").
- * The chevron turns from -mobile-chevron-rotate to -mobile-chevron-rotate-expanded. On iOS that is UIKit's right to
- * down. On Android it is Material's expand_more to expand_less. Under the title is the content ("content"), which a tap
- * on the title or Space shows and hides. The height springs open and shut while the chevron turns. Both jump without
- * motion or for a TitledPane that is not animated. One that is not collapsible has no chevron and takes no tap. In an
- * Accordion one section is open at a time ({@link DisclosureAccordionSkin}). Public for the stylesheet, not API.
+ * Shows a TitledPane as an expandable section. The title ("title") has a text ("text") and a chevron ("arrow-button")
+ * at the end. The content ("content") is below the title. A tap on the title, Space, or Enter shows and hides the
+ * content.
+ * <p>
+ * The height is animated while the chevron turns from -mobile-chevron-rotate to -mobile-chevron-rotate-expanded:
+ * <ul>
+ * <li>iOS: from right to down, like in UIKit</li>
+ * <li>Android: from expand_more to expand_less in Material</li>
+ * </ul>
+ * Both change immediately if animations are off or if the TitledPane is not animated. A TitledPane that is not
+ * collapsible has no chevron and ignores taps. In an Accordion only one section is open at a time
+ * ({@link DisclosureAccordionSkin}).
+ * <p>
+ * Similar to DisclosureGroup in SwiftUI and to the expandable list items in Compose. Public for the stylesheet, not
+ * API.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -83,7 +91,7 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
     }
 
     /**
-     * How far it is open, 0 for closed and 1 for open, for the tests
+     * How far the section is open, from 0 (closed) to 1 (open). Only used by tests.
      */
     double getExpansion() {
         return expansion.get();
@@ -102,7 +110,7 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         double inner = width < 0 ? -1 : width - leftInset - rightInset;
-        // the title wraps at its last width for a parent that asks without a width, as for a content without a bias
+        // a parent may ask without a width, as for content without a bias. The title then wraps at its last width.
         double titleWidth = width < 0 && getSkinnable().getWidth() > 0 ? getSkinnable().getWidth() - leftInset - rightInset : inner;
         askedTitleHeight = computeTitleHeight(titleWidth);
         return topInset + askedTitleHeight + snapSizeY(content.prefHeight(inner)) * expansion.get() + bottomInset;
@@ -113,12 +121,12 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
-    // The content at its full height under the title, cut off at the section's bottom
+    // the content has its full height below the title and gets cut off at the bottom of the section
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         double titleHeight = computeTitleHeight(width);
         if (titleHeight != askedTitleHeight) {
-            // a title that wraps differently at the width it got than at the width it was asked at
+            // the title wraps differently at the actual width than at the width that was asked for
             askedTitleHeight = titleHeight;
             getSkinnable().requestLayout();
         }
@@ -184,9 +192,9 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
     };
     private final AnimatedValue expansion = createAnimatedValue(Motion.DISCLOSURE, Motion.LONG, Motion.STANDARD, PRECISION, this::show);
 
-    // of the fraction open, about 0.3 px of a 300 px content
+    // fraction of the expansion, about 0.3 px for a content height of 300 px
     private static final double PRECISION = 0.001;
-    // UIKit's chevron right, then down, and Material's expand_more, then expand_less, of the right chevron
+    // rotates a chevron that points right: to right and down for UIKit, to expand_more and expand_less for Material
     private static final double DEFAULT_ROTATE = Motion.ANDROID ? 90 : 0;
     private static final double DEFAULT_ROTATE_EXPANDED = Motion.ANDROID ? 270 : 90;
 

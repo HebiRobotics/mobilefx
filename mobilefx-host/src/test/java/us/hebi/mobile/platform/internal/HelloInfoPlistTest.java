@@ -14,7 +14,7 @@ import java.util.TreeMap;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Info.plist that the build writes from the class path's modules is the hello example's ios/Info.plist
+ * The ios/Info.plist of the hello example is the one that the build writes from the modules on the class path
  *
  * @author Florian Enner
  * @since 25 Nov 2026

@@ -12,10 +12,13 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * SystemBarsPreview as the iPhone 14 Pro's status bar and home indicator: 9:41, full signal, full Wi-Fi, and a full
- * battery around the Dynamic Island, and the indicator's capsule centered in the bottom band. The layout is the island
- * iPhone's at any width, moved up to the band's middle when the band is lower than the island's. The glyphs are
- * paths, not the OS's font and icons, so they look the same on every platform. Public for the stylesheet, not API.
+ * Draws the status bar and the home indicator of an iPhone 14 Pro for {@link SystemBarsPreview}. The status bar shows
+ * 9:41, full signal, full Wi-Fi, and a full battery around the Dynamic Island. The home indicator is centered in the
+ * bottom band. Any width gets the layout of an iPhone with an island, but the status bar moves up to the middle of the
+ * band if the band is lower than on this iPhone.
+ * <p>
+ * The glyphs are paths instead of the font and the icons of the OS, so they look the same on every platform. This class
+ * is only public for the stylesheet and is not an API for apps.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -33,14 +36,15 @@ public class CupertinoSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         homeIndicator.setArcHeight(5);
         navigationBar.getChildren().add(fill(homeIndicator));
         navigationBar.setMouseTransparent(true);
-        // replaces the parts of the other theme's skin, which Control leaves when the skin changes
+        // When the skin changes, Control keeps the parts of the old skin. This replaces them.
         getChildren().setAll(statusBar, navigationBar);
     }
 
-    // [pt] measured on the iPhone 14 Pro simulator, iOS 27, demo mode, the island width from platform knowledge. A
-    // lower band centers the row on the battery's middle at 28.67. The home indicator as iOS 27's runtime reads:
-    // MaterialKit's MTLumaDodgePillSettings minimumWidthForUserInterfaceIdiom:screen: wide (0.3574 of the short side),
-    // phoneHeight high and phoneEdgeSpacing above the band's bottom, centered as SpringBoard's SBHomeGrabberView
+    // [pt] Measured on the iPhone 14 Pro simulator with iOS 27 in demo mode, except for the width of the island, which
+    // is from platform knowledge. In a lower band the row is centered on the middle of the battery at 28.67.
+    // The home indicator follows MTLumaDodgePillSettings of MaterialKit in the runtime of iOS 27. The width is
+    // minimumWidthForUserInterfaceIdiom:screen: (0.3574 of the short side), the height is phoneHeight, and the distance
+    // to the bottom of the band is phoneEdgeSpacing. It is centered like SBHomeGrabberView in SpringBoard.
     @Override
     void layoutBars(double width, double height, Insets band) {
         row.setLayoutY(Math.min(0, band.getTop() / 2 - 28.67));
@@ -54,7 +58,7 @@ public class CupertinoSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         homeIndicator.setLayoutY(band.getBottom() - 8 - 5);
     }
 
-    // from the left of the signal's first bar
+    // [pt] x from the origin of the icons between the signal and the battery, y from the top of the status bar
     private void addIcons() {
         double[] heights = {6.33, 8.67, 11, 13.67};
         for (int i = 0; i < heights.length; i++) {

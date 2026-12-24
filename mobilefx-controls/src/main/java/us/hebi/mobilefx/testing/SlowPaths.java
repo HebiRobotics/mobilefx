@@ -30,8 +30,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The nodes a phone draws by a per-frame Prism slow path of docs/performance.md, as the phones' pipeline draws them,
- * so the native substitutions count (RegionEdgeRadii). Counted on the JVM, after CSS and layout. FX thread only.
+ * Finds nodes that are slow to draw on every frame, as described in docs/performance.md. The nodes are checked on the
+ * JVM, but the rules match how the phones draw, including the fixes in the native images (RegionEdgeRadii in
+ * jfx-static-feature). CSS and layout have to run first. FX thread only.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -39,7 +40,8 @@ import java.util.stream.Stream;
 public final class SlowPaths {
 
     /**
-     * A node that takes the rule's path, as "rule | identity" with its nearest two named ancestors
+     * A node that matches a rule. The text is "rule | identity". The identity is the node after the nearest two
+     * ancestors that have an ID or a style class.
      */
     public record SlowPath(String rule, Node node) {
 
@@ -51,7 +53,9 @@ public final class SlowPaths {
     }
 
     /**
-     * What the window shows from the node and all of a scroll pane's content. A hit per node and rule, in walk order.
+     * Finds the slow paths of the node and the nodes below it, in the order of the scene graph. This covers everything
+     * visible in the window and the complete content of scroll panes, also the parts that are scrolled out of view. A
+     * node can be in the list several times.
      */
     public static List<SlowPath> find(Node from) {
         if (from.getScene() == null) {
@@ -63,14 +67,14 @@ public final class SlowPaths {
     }
 
     /**
-     * Each rule and what it catches
+     * The names of the rules, each with a description of what the rule catches
      */
     public static Map<String, String> getRules() {
         return RULES;
     }
 
     /**
-     * Throws with each slow path and its rule when the node shows any
+     * Throws an AssertionError that lists each slow path and its rule, if there are any
      */
     public static void assertNone(Node from) {
         var hits = find(from);
@@ -81,8 +85,9 @@ public final class SlowPaths {
         }
     }
 
-    // What the window shows, and all of a scroll pane's content. A node in a still cache costs only when it rebuilds.
-    // A scroll pane's viewport cache rebuilds every scrolled frame.
+    // Walks what the window shows and the complete content of scroll panes. A node inside a cache that stays still only
+    // costs something when the cache is rebuilt. The viewport cache of a scroll pane is rebuilt on every scrolled
+    // frame.
     private static void walk(Node node, Scene scene, boolean scrolled, boolean cached, boolean effect, List<SlowPath> hits) {
         if (!node.isVisible() || node.getOpacity() == 0) {
             return;
@@ -91,10 +96,10 @@ public final class SlowPaths {
             return;
         }
         boolean viewport = node.getStyleClass().contains("viewport");
-        // ScrollingScrollPaneSkin drops the viewport cache on an iPhone, by OS rather than theme
+        // ScrollingScrollPaneSkin drops the viewport cache on an iPhone. The skin checks the OS, here it is the theme.
         boolean cache = node.isCache() && !(viewport && MobileTheme.getPlatform().isIos());
         boolean still = cached || node.isCache() && !viewport;
-        // NGNode.renderOpacity: an effect, a cache, or a clip takes the opacity along
+        // as in NGNode.renderOpacity, where an effect, a cache, or a clip already applies the opacity
         if (!still && node.getOpacity() < 1 && node.getEffect() == null && node.getClip() == null && overlaps(node)) {
             addHit(hits, "opacity", node);
         }
@@ -130,7 +135,7 @@ public final class SlowPaths {
         }
     }
 
-    // NGNode.hasOverlappingContents, which NGRegion answers true for any region
+    // same as NGNode.hasOverlappingContents. NGRegion returns true for any region
     private static boolean overlaps(Node node) {
         if (node instanceof Region) {
             return true;
@@ -295,7 +300,7 @@ public final class SlowPaths {
     private SlowPaths() {
     }
 
-    // a phone's render scale, the launcher's prism.fontSizeLimit (3aef792d) and CachingShapeRep's MAX_MASK_DIM
+    // the render scale of a phone, prism.fontSizeLimit from MobileFxLauncher, and MAX_MASK_DIM of CachingShapeRep
     private static final double SCALE = 3;
     private static final double FONT_SIZE_LIMIT = 200;
     private static final double MAX_MASK_DIM = 512;
@@ -309,8 +314,8 @@ public final class SlowPaths {
             Map.entry("shape-node", "SVGPath, Path, Polygon, Arc, Line, curves as nodes above 512 device px a side"),
             Map.entry("clip", "clips that are not plain rectangles"),
             Map.entry("effect", "effects on nodes that redraw"),
-            Map.entry("cache-under-effect", "no cached children under an uncached effect"),
-            Map.entry("opacity", "opacity < 1 on any region, a parent of several nodes or a filled and stroked shape"),
+            Map.entry("cache-under-effect", "cached nodes under an uncached effect"),
+            Map.entry("opacity", "opacity < 1 on any region, a parent of several nodes, or a filled and stroked shape"),
             Map.entry("blend-mode", "non-default blend modes"),
             Map.entry("gradient-stops", "gradients with more than 12 stops"),
             Map.entry("large-text", "text above prism.fontSizeLimit device px"));

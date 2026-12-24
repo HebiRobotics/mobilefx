@@ -20,9 +20,10 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Material's rail as Compose's WideNavigationRail: collapsed at 96 dp below a menu button, expanded by it into rows
- * beside the pages at the expanded width and over them on a scrim at the medium width, which the scrim, Escape and
- * back collapse, the expanded state the app's across resizes, none on iOS
+ * Material's rail as WideNavigationRail in Compose. It is 96 dp wide when collapsed, with a menu button that expands it
+ * into rows. The rows are beside the pages at the expanded width. At the medium width they are over the pages on a
+ * scrim, and the scrim, Escape, and back collapse them. The app keeps the expanded state across resizes. iOS has no
+ * rail.
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -180,7 +181,8 @@ public class ShellWideRailTest {
         });
     }
 
-    // the app's state as WideNavigationRailState, which a resize keeps and a hidden rail shows again as it is
+    // The expanded state belongs to the app, like WideNavigationRailState. A resize keeps it, and a hidden rail comes
+    // back in the same state.
     @FxTest
     public void expandedStaysTheAppsAcrossResizes() {
         FxTestToolkit.runAndWait(() -> {
@@ -217,7 +219,7 @@ public class ShellWideRailTest {
         });
     }
 
-    // Play Store's fixed rail: collapsed whatever the app's state says, which it keeps
+    // the fixed rail of the Play Store is always collapsed, and the expanded state of the app stays as it is
     @FxTest
     public void notExpandableStaysCollapsed() {
         FxTestToolkit.runAndWait(() -> {
@@ -254,7 +256,7 @@ public class ShellWideRailTest {
         });
     }
 
-    // the row's width in Label Large throughout, so the target width does not step halfway
+    // the width of a row is always measured in Label Large, so the target width does not change halfway
     @FxTest
     public void rowWidthInTheRowsStyle() {
         FxTestToolkit.runAndWait(() -> {
@@ -300,7 +302,7 @@ public class ShellWideRailTest {
         });
     }
 
-    // a phone in landscape, e.g. 862 x 388 dp, gets the bar as from NavigationSuiteScaffold's compact height on
+    // a phone in landscape, e.g. 862 x 388 dp, shows the bar, as NavigationSuiteScaffold does at a compact height
     @FxTest
     public void noRailAtACompactHeight() {
         FxTestToolkit.runAndWait(() -> {
@@ -320,8 +322,9 @@ public class ShellWideRailTest {
         });
     }
 
-    // ShortNavigationBarMedium of NavigationSuiteScaffold at a compact height: the icon then the label in the middle of
-    // each item, the indicator 40 dp high around both, 64 dp high; a phone in portrait keeps the icon over the label
+    // ShortNavigationBarMedium of NavigationSuiteScaffold at a compact height. It is 64 dp high, with the icon and then
+    // the label in the middle of each item, and a 40 dp high indicator around both. A phone in portrait keeps the icon
+    // over the label.
     @FxTest
     public void barItemsInRowsAtACompactHeight() {
         FxTestToolkit.runAndWait(() -> {
@@ -347,7 +350,7 @@ public class ShellWideRailTest {
         });
     }
 
-    // the expanded rail's rows and the short bar's at rest ask for no more frames
+    // the rows of the expanded rail and of the short bar request no more frames at rest
     @FxTest
     public void rowsRequestNoFramesWhenIdle() throws Exception {
         for (double[] size : new double[][]{{1000, HEIGHT}, {862, 388}}) {

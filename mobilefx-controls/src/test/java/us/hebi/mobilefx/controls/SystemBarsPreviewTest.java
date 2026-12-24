@@ -32,15 +32,13 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The system bars preview on a root's system overlay: both off by default, each property showing its bar in its band, the
- * status glyphs beside the island on iOS and from the edges on Android, iOS's row inside a band lower than the
- * island's, Android's battery dimmed past its level, the handle 108 x 4 centered 10 above the bottom, iOS's home
- * indicator 5 high, 0.3574 of the short side wide and centered 8 above the bottom, black on light and white on dark, faded
- * into a new scheme as the controls unless motion is off, the system's safe area until its own is set, the bars
- * MobileRoot.showSystemBarsPreview shows on each system with the iPhone's band for the keys until hidden, nothing in a
- * band under a pixel, 3-button navigation's keys as AOSP lays them out in Android's skin only, also down the wider
- * side band without a bottom one, on AOSP's contrast scrim for the scheme across the bar, and no focus and no touch but on the keys, of which back fires onBack, and each key's
- * press ripple growing along the key and fading out also with motion off
+ * The preview of the system bars on the system overlay of a root. Both bars are off by default, and each one is drawn
+ * inside its band of the safe area. The safe area comes from the system until the preview gets a separate one. On iOS
+ * it shows the status row beside the island and the home indicator. On Android it shows the status row from the edges,
+ * and either the handle or the keys of 3-button navigation, which are placed as in AOSP, also down the side in
+ * landscape. The colors fade with the scheme unless motion is off. Only the keys take touches, and they show a ripple
+ * even with motion off. MobileRoot.showSystemBarsPreview chooses the bars and widens the safe area of an iPhone for the
+ * keys.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -446,7 +444,8 @@ public class SystemBarsPreviewTest {
         }
     }
 
-    // the theme's platform kept every preview of a scene the stage let go
+    // The preview only follows the theme while its scene is on a stage. Otherwise the platform property of the theme
+    // would keep it in memory.
     @FxTest
     public void followsTheThemeOnlyOnAWindow() {
         var platform = MobileTheme.getPlatform();
@@ -601,7 +600,7 @@ public class SystemBarsPreviewTest {
         });
     }
 
-    // on a root's system overlay in a scene of the size, styled and laid out
+    // in the system overlay of a root, in a scene of the size, styled and laid out
     private static SystemBarsPreview bars(MobileOs platform, ColorScheme scheme, double width, double height,
             Insets safeArea) {
         var bars = new SystemBarsPreview();
@@ -616,7 +615,8 @@ public class SystemBarsPreviewTest {
         return bars;
     }
 
-    // Android's light navigation bar in the mode on the one stage, settled, with motion off as MobileTheme puts it
+    // The light navigation bar of Android in this mode, on the shared test stage and after its animations. Motion is
+    // turned off the same way as in MobileTheme.
     private static SystemBarsPreview shown(NavigationMode mode, boolean motionOff) throws Exception {
         var bars = new SystemBarsPreview();
         bars.setSafeArea(new Insets(24, 0, 48, 0));
@@ -630,7 +630,7 @@ public class SystemBarsPreviewTest {
             created.getPreferences().setColorScheme(ColorScheme.LIGHT);
             return created;
         }, 411, 914);
-        // after the show, where MobileTheme sets it from the app's animations when it follows the window
+        // set after the show, since MobileTheme sets it from the animations of the app once it follows the window
         bars.getScene().getRoot().pseudoClassStateChanged(PseudoClass.getPseudoClass("motion-off"), motionOff);
         FxTestToolkit.waitForIdle();
         return bars;

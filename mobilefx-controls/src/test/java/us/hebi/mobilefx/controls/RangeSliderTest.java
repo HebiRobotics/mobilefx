@@ -24,9 +24,9 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Low stays under high in the model and under a finger, a press takes the nearer thumb, snapping on
- * the release, keys and screen readers move one thumb, Material's tracks around the handles on Android
- * and UISlider's thumbs on iOS, and a drag in a side sheet or a scrolling page stays with the thumb
+ * The low value stays under the high value in the model and under a finger. A press takes the nearer thumb, values snap
+ * on the release, and keys and screen readers move one thumb. Android has the Material tracks around the handles, and
+ * iOS the thumbs of UISlider. A drag in a side sheet or a scrolling page stays with the thumb.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -86,7 +86,7 @@ public class RangeSliderTest {
             assertEquals(slider.getWidth(), highTrack.getLayoutX() + highTrack.getWidth(), 1);
             assertTrue(part(slider, "stop", "low").isVisible());
             assertTrue(part(slider, "stop", "high").isVisible());
-            // the handle's middle reaches from its half width inside either end
+            // the middle of the handle stays half a handle width inside both ends
             assertEquals(2 + 0.2 * (slider.getWidth() - 4), center(low), 1);
 
             slider.setLow(0);
@@ -105,7 +105,7 @@ public class RangeSliderTest {
             var high = part(slider, "thumb", "high");
             assertEquals(26, low.getWidth());
             assertEquals(26, low.getHeight());
-            // one track, the tint between the thumbs' middles
+            // a single track that is tinted between the middles of the thumbs
             var active = part(slider, "active-track", null);
             assertEquals(center(low), active.getLayoutX(), 1);
             assertEquals(center(high), active.getLayoutX() + active.getWidth(), 1);
@@ -130,7 +130,8 @@ public class RangeSliderTest {
         });
     }
 
-    // Material's handle is a bar of 4 x 44 dp across the 16 dp track, which a finger takes by its top beside the bar
+    // The handle of Material is a bar of 4 x 44 dp across the 16 dp track. A finger can also grab it at the top, beside
+    // the bar.
     @FxTest
     public void pressAtAHandlesTopTakesIt() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -161,7 +162,7 @@ public class RangeSliderTest {
             assertEquals(40, slider.getLow(), 1, "still the low thumb");
             slider.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 40)));
 
-            // on top of each other the first drag decides
+            // with both thumbs on top of each other, the first drag decides which one moves
             slider.setLow(70);
             slider.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, xOf(slider, 70)));
             slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 85)));
@@ -341,7 +342,7 @@ public class RangeSliderTest {
                     slider.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 50), -200));
                     assertEquals(high ? 85 : 35, value(slider, high), 1, thumb + " after the release");
 
-                    // a drag up from a thumb is still the page's
+                    // a drag up from a thumb scrolls the page
                     double grab = center(part(slider, "thumb", high ? "high" : "low"));
                     slider.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, grab));
                     for (double dy = -10; dy >= -60; dy -= 10) {
@@ -392,7 +393,7 @@ public class RangeSliderTest {
         root.layout();
     }
 
-    // under a gap in a page of the theme's scroller that is longer than the screen
+    // in a page that is longer than the screen and scrolls with the scroller of the theme, below a gap
     private static ScrollPane inAPage(RangeSlider slider, MobileOs platform) {
         var above = new Region();
         above.setMinHeight(250);
@@ -425,7 +426,7 @@ public class RangeSliderTest {
         return thumb.getLayoutX() + thumb.getWidth() / 2;
     }
 
-    // where a thumb's middle is at the value, its unpressed half width inside either end
+    // the x of the thumb center at the value, which is half of an unpressed thumb inside at either end
     private static double xOf(RangeSlider slider, double value) {
         double reach = Math.max(part(slider, "thumb", "low").getWidth(), part(slider, "thumb", "high").getWidth()) / 2;
         return reach + value / 100 * (slider.getWidth() - 2 * reach);
@@ -445,7 +446,7 @@ public class RangeSliderTest {
         return mouse(node, type, x, 0);
     }
 
-    // below the node's middle by dy
+    // dy below the middle of the node
     private static MouseEvent mouse(Node node, EventType<MouseEvent> type, double x, double dy) {
         var scene = node.localToScene(x, node.getLayoutBounds().getHeight() / 2 + dy);
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,

@@ -1,8 +1,19 @@
 # Gestures
 
-Taps, long presses, swipes, pans, and pinches on any node, and `Drag` for controls that follow a finger from the press on.
+_Gestures_ adds taps, long presses, swipes, pans, and pinches to any node. _Drag_ is for controls that follow a finger from the press on, such as a slider.
 
-`Gestures` works on mouse events. On the phones JavaFX synthesizes them from touch, and on the desktop the harness robot produces them, so both run the same code. A pinch comes from the touches and from the zoom of a trackpad. While a finger is down, the node has the pseudo class `:active`.
+Each gesture behaves like the native one:
+
+| Gesture | UIKit | Compose |
+|---|---|---|
+| `onTap` | UITapGestureRecognizer | onTap of detectTapGestures |
+| `onDoubleTap` | UITapGestureRecognizer with numberOfTapsRequired 2 | onDoubleTap of detectTapGestures |
+| `onLongPress` | UILongPressGestureRecognizer | onLongPress of detectTapGestures |
+| `onSwipe` | UISwipeGestureRecognizer | none, so Android uses the UIKit behavior |
+| `onPan` | UIPanGestureRecognizer | detectDragGestures |
+| `onPinch` | UIPinchGestureRecognizer | detectTransformGestures |
+
+`Gestures` works on mouse events, which JavaFX also creates from touches. The same code therefore runs on the phones, on the desktop, and in tests. A pinch comes from the touches, or from the zoom of a trackpad.
 
 ## Target or area
 
@@ -18,13 +29,17 @@ Gestures.install(card).onTap(() -> shell.push(new ArmPage()));
 Gestures.installUnstyled(page).onDoubleTap(at -> zoomTo(at));
 ```
 
-When another gesture takes over the touch, for example a scroll or the swipe back from the edge, the pressed node gets the event `Gestures.CANCELED`. The press ends without the fade of a release, and later drags and the release no longer act on the node.
+The node has the pseudo-class `:active` while a finger is down. Targets can be nested, and only the innermost one gets the press. For example, pressing a light bulb button in a row highlights the button, but not the row.
+
+Another gesture can take over the touch, for example a scroll or the swipe back from the edge. The pressed node then gets the event `Gestures.CANCELED`, and the press ends without the fade of a release. Any later drags and the release don't act on the node anymore.
 
 ## Tap and double tap
 
-`onTap` runs when the finger lifts on the node without having moved past the touch slop and without a long press, as UITapGestureRecognizer and the onTap of Compose's detectTapGestures do. A lift outside the node is not a tap.
+`onTap` runs when the finger lifts on the node. It does not run if the finger moved past the touch slop, if it lifted outside of the node, or if `onLongPress` already ran.
 
-`onDoubleTap` runs for two taps in a row, as UITapGestureRecognizer with numberOfTapsRequired 2 and the onDoubleTap of detectTapGestures do. It gets the point of the second tap in the node's coordinates. The second tap has to lift within `DOUBLE_TAP` of the first and within 100 px of it, which is Android's double-tap slop. On a node with a double tap, a single tap waits for `DOUBLE_TAP` in case a second one follows, and `onTap` runs only after that.
+`onDoubleTap` runs for two taps in a row and gets the point of the second tap in the coordinates of the node. The second tap has to lift within `DOUBLE_TAP` of the first one and within 100 px of it, which is the double-tap slop of Android.
+
+A node can have both handlers. A single tap then has to wait for `DOUBLE_TAP` in case a second tap follows, so `onTap` runs with a delay:
 
 ![Double tap](../images/gestures/double-tap.svg)
 
@@ -36,11 +51,13 @@ Gestures.installUnstyled(photo)
 
 ## Long press
 
-`onLongPress` runs once the finger has held still for `LONG_PRESS`, as UILongPressGestureRecognizer and the onLongPress of detectTapGestures do. It gets the point of the press in the node's coordinates. The press ends at that moment, and on Android it plays the haptic of a long click on a View. When the finger lifts afterwards, that is not a tap, and a move after it is neither a pan nor a swipe. A long press does not show the node's tooltip.
+`onLongPress` runs once the finger has held still for `LONG_PRESS`. It gets the point of the press in the coordinates of the node. On Android it also plays the haptic feedback of a long click.
+
+The press ends at that moment, so the finger can't trigger a tap, a pan, or a swipe afterwards. The tooltip of the node does not show either.
 
 ![Long press](../images/gestures/long-press.svg)
 
-A menu opened by a long press shows at that point in the scene:
+The code below opens a menu at the point of the long press:
 
 ```java
 Gestures.install(card).onLongPress(at -> {
@@ -51,9 +68,11 @@ Gestures.install(card).onLongPress(at -> {
 
 ## Swipe
 
-`onSwipe` runs at the release with `Swipe.LEFT`, `RIGHT`, `UP`, or `DOWN`, as UISwipeGestureRecognizer does. The finger has to leave the touch slop, move at least 48 px from the press, and move more than twice as far in one direction as in the other. A slanted path is not a swipe. Compose has no swipe detector, so Android uses the UIKit behavior. In a scroller, a drag along its axis scrolls instead, and a swipe across the axis is still a swipe.
+`onSwipe` runs when the finger lifts, and gets the direction as `Swipe.LEFT`, `RIGHT`, `UP`, or `DOWN`. The finger has to move at least 48 px from the press, and more than twice as far in one direction as in the other. A diagonal movement is not a swipe.
 
 ![Swipe](../images/gestures/swipe.svg)
+
+For example, a chart can show the next day after a swipe to the left:
 
 ```java
 Gestures.installUnstyled(chart).onSwipe(swipe -> {
@@ -61,11 +80,15 @@ Gestures.installUnstyled(chart).onSwipe(swipe -> {
 });
 ```
 
+In a scroll pane or a list, a drag in the scroll direction scrolls the content. A drag across the scroll direction is still a swipe.
+
 ## Pan
 
-`onPan` follows a one-finger drag step by step, as UIPanGestureRecognizer and Compose's detectDragGestures do. It starts once the finger moves past `TOUCH_SLOP`, so a finger that stays within it is still a tap, a double tap, or a long press. Each `Pan` has the position of the finger in the node's coordinates and how far it moved since the last step. The delta of the start step counts from the press, like the translation in UIKit, so no motion is lost. The end step comes when the finger lifts.
+`onPan` follows the drag of one finger step by step. It starts once the finger moves past `TOUCH_SLOP`. A finger that stays within the slop can still tap, double tap, or long press.
 
 ![Tap or pan](../images/gestures/tap-vs-pan.svg)
+
+Each `Pan` has the position of the finger in the coordinates of the node, and the distance since the last step. The code below moves a plot with the finger:
 
 ```java
 Gestures.installUnstyled(plot).onPan(pan -> {
@@ -74,21 +97,44 @@ Gestures.installUnstyled(plot).onPan(pan -> {
 });
 ```
 
-After a long press fired, that press gives no pan. On a node with `onPinch`, a second finger ends the pan with its end step. The fingers continue as a pinch, and the pan starts again only at the next press. On a node without `onPinch`, the second finger is neither a tap nor a long press. The pan continues with the first finger, as in Compose's detectDragGestures.
+The distance of the first step counts from the press, so no motion gets lost. The last step comes when the finger lifts. There is no pan after a long press has run.
 
-Inside a `ScrollPane` or a `ListView`, a pan keeps the drags that start on it in both directions, and the list does not scroll under it. A `Pager`, `Carousel`, or `SwipeRow` also ignores the drags of a pan, as Compose's HorizontalPager does, and moves only for drags that start outside it. A pager or carousel inside another one passes the drag to the outer one at its last page, or at its first page when dragged back, as Compose's nested scrolling does. A press during a fling stops the fling, and the list follows that finger, as in UIKit and Compose. That press is neither a tap nor a pan, and the next one can be.
+### Second finger
+
+A second finger on the node either starts a pinch or is ignored:
+
+- With `onPinch`: a second finger ends the pan with a last step, and the fingers continue as a pinch. The pan can only start again with the next press.
+- Without `onPinch`: the pan continues with the first finger, the same as in Compose. The second finger does not count as a tap or a long press.
+
+### Pan in a list
+
+Inside a `ScrollPane` or a `ListView`, all drags that start on a node with a pan belong to the node, and the list does not scroll. The same applies inside a `Pager`, `Carousel`, or `SwipeRow`, which only move for drags that start outside of the node.
 
 ![Pan in a list](../images/gestures/pan-in-scroller.svg)
 
-On iOS, the shell's swipe back from the left edge of a pushed page has priority over a pan. A drag that starts within 20 px of the edge and moves more to the right than up or down drags the page back, and the pan gets its press canceled. A drag up or down from there stays a pan. On Android the edge is used by the system's back gesture, so the shell has no swipe of its own there.
+A press during a fling stops the fling, and the list follows that finger, the same as in UIKit and Compose. This press is not a tap or a pan.
+
+A pager or carousel inside another one is a special case. The inner one passes the drag to the outer one if it can't move any further, for example on the last page.
+
+### Edge swipe on iOS
+
+On iOS the swipe back of the shell has priority over a pan. This applies to drags on a pushed page that start within 20 px of the left edge and move more to the right than up or down. The page then follows the finger, and the press of the pan gets canceled. A drag up or down from the edge is still a pan.
 
 ![Edge swipe](../images/gestures/edge-swipe.svg)
 
+On Android the back gesture of the system uses the edge, so the shell has no swipe there.
+
 ## Pinch
 
-`onPinch` follows two or more fingers on the node, as UIPinchGestureRecognizer and Compose's detectTransformGestures do. Each `Pinch` has the center of the fingers in the node's coordinates, how far the center moved since the last step, and the zoom factor since the last step. The zoom factor is the spread of the fingers around the center divided by the spread at the step before. It is above 1 when the fingers move apart and below 1 when they move together. The start step has no movement and a factor of 1. The end step comes once fewer than two fingers are down. A pinch on a trackpad on the desktop gives the same steps, and its zoom events do not reach the parents.
+`onPinch` follows two or more fingers on the node. Each `Pinch` has three values:
+
+- the center of the fingers in the coordinates of the node
+- how far the center moved since the last step
+- the zoom factor since the last step, which is above 1 when the fingers move apart and below 1 when they move together
 
 ![Pinch](../images/gestures/pinch.svg)
+
+The code below zooms a photo:
 
 ```java
 Gestures.installUnstyled(photo).onPinch(pinch -> {
@@ -98,11 +144,17 @@ Gestures.installUnstyled(photo).onPinch(pinch -> {
 });
 ```
 
-A node that only has a pinch does not take the press, so the drags of a node under it still work.
+The first step has no movement and a factor of 1. The last step comes once fewer than two fingers are down.
+
+On the desktop, a pinch on a trackpad creates the same steps. The zoom events of the trackpad do not reach the parents of the node.
+
+A node that only has a pinch does not react to a press, so the drags of a node below it still work.
 
 ## Drag
 
-`Drag.install` is for controls that follow a finger from the press on, without a touch slop, such as a slider, a joystick, or a dial. It tracks its finger by the touch point, so two thumbs can use two controls at once. `Gestures` only sees the first finger. The swipe back from the edge does not interfere with such a control. To keep a scroller around it from scrolling, the control also calls `Scrolling.claimDrags`, as the joystick does.
+_Drag_ is for controls that follow the finger immediately, without a touch slop, such as a slider, a joystick, or a dial. `Drag.install` adds it to a node. Each control follows one specific finger, so two thumbs can use two controls at the same time. In contrast, `Gestures` only reacts to the first finger.
+
+The swipe back from the edge does not interfere with such a control. However, a surrounding list would still scroll, so the control also needs to call `Scrolling.claimDrags`:
 
 ```java
 Drag.install(knob, new Drag.DragListener() {
@@ -113,14 +165,14 @@ Drag.install(knob, new Drag.DragListener() {
 Scrolling.claimDrags(knob);
 ```
 
-Use `onPan` for content that moves with the finger and should still get taps and long presses, such as a plot or a map. Use `Drag` when the press itself already sets a value.
+Use `onPan` for content that moves with the finger and still needs taps and long presses, such as a plot or a map. Use `Drag` if the press itself already sets a value.
 
 ## Constants
 
 | Constant | Value | |
 |---|---|---|
-| `Gestures.TOUCH_SLOP` | 8 px | How far a finger moves before a touch is a drag, the same as Compose's touchSlop and Android's 8 dp |
-| `Gestures.DOUBLE_TAP` | 300 ms | The longest gap between the taps of a double tap |
-| `Gestures.LONG_PRESS` | 450 ms | How long a touch holds before it is a long press |
+| `Gestures.TOUCH_SLOP` | 8 px | How far a finger has to move before a touch becomes a drag. This matches touchSlop in Compose and the 8 dp of Android. |
+| `Gestures.DOUBLE_TAP` | 300 ms | The longest time between the two taps of a double tap |
+| `Gestures.LONG_PRESS` | 450 ms | How long a finger has to hold still for a long press |
 
-`DOUBLE_TAP` and `LONG_PRESS` are JavaFX `Duration`s.
+`DOUBLE_TAP` and `LONG_PRESS` are JavaFX `Duration` objects.

@@ -26,11 +26,16 @@ import us.hebi.mobilefx.testing.FakeTouch;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler's system bars: Android's 3-button navigation on an iPhone under the Android theme in a bottom inset of 48,
- * in landscape a right one of at least 48, not counted as an overlay, light on dark, its back key popping the page as
- * Android's back, gone under the iOS theme and on an Android phone, both bars and the handle in the desktop's safe area
- * under either theme with iOS's home indicator under its own, and the one pill of a screen export on either phone with
- * the handle an export runs with, which leaves the bars as it found them
+ * The system bars that the sampler draws.
+ * <ul>
+ * <li>iPhone with the Android theme: the 3-button navigation of Android in a bottom inset of 48, or in a right inset of
+ * at least 48 in landscape. It does not count as an overlay, and its keys are light in dark mode. The back key pops the
+ * page like back on Android. The bar is gone with the iOS theme.
+ * <li>Android phone: no navigation bar
+ * <li>Desktop: the status bar and the handle in the safe area, or the home indicator instead of the handle in the iOS
+ * theme
+ * <li>Screen export: the same single pill on both phones
+ * </ul>
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -43,7 +48,7 @@ public class SamplerSystemBarsTest {
         FxTestToolkit.runAndWait(() -> host = FakeHost.install());
     }
 
-    // the iPhone's, which an iPhone's sampler raises to 48 at the bottom under the Android theme
+    // the safe area of the iPhone, where the sampler raises the bottom to 48 with the Android theme
     @BeforeEach
     public void reportSafeArea() {
         FxTestToolkit.runAndWait(() -> SystemServices.setSystemSafeArea(SAFE_AREA));
@@ -201,7 +206,7 @@ public class SamplerSystemBarsTest {
         return (SystemBarsPreview) root.lookup(".system-bars-preview");
     }
 
-    // the status bar's group, the skin's first node
+    // the group of the status bar is the first node of the skin
     private static void assertInTopBand(SystemBarsPreview bars, String what) {
         var statusBar = bars.getChildrenUnmodifiable().get(0);
         assertTrue(statusBar.isVisible(), what);
@@ -209,7 +214,7 @@ public class SamplerSystemBarsTest {
         assertTrue(bounds.getHeight() > 0 && bounds.getMinY() >= 0 && bounds.getMaxY() <= 59, what + " in the top inset " + bounds);
     }
 
-    // the bottom band's rows whose middle differs from their side
+    // the rows of the bottom band where the middle differs from the side
     private static int pillRows(Image screen) {
         int rows = 0;
         for (int y = 852 - 34; y < 852; y++) {

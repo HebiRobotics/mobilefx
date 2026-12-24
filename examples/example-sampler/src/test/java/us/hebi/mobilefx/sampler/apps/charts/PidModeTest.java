@@ -37,11 +37,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Live Charts' PID mode: the PID settles on its setpoint and Kd damps the overshoot, auto flip flips the setpoint
- * every 2 s, it opens on a finished run at rest, runs from Start until Stop, leaving the page or closing the demo and
- * runs again after a stop, a touch on the chart scrolls the page, and a short chart gets fewer ticks than a large one,
- * up to chart-fx.css's five, and as many at twice the text size, and in landscape the chart takes the left and the
- * controls with Start at their top the right of the safe area
+ * The PID mode of the Live Charts. The PID reaches its setpoint, Kd dampens the overshoot, and auto flip flips the
+ * setpoint every 2 s. The page opens at rest on a finished run. It runs from Start until Stop, or until the user leaves
+ * the page or closes the demo, and can run again after a stop. A touch on the chart scrolls the page. A short chart
+ * gets fewer ticks than a large one, which has at most the five of chart-fx.css. Twice the text size keeps the number
+ * of ticks. In landscape the chart is on the left of the safe area, and the controls are on the right with Start at the
+ * top.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -199,7 +200,7 @@ public class PidModeTest {
         assertTrue(scroll.getVvalue() > 0, "scrolled to " + scroll.getVvalue());
     }
 
-    // only the dot took the tap on the phones, the plot lay over the rest of the entry
+    // on the phones only the dot reacted to a tap, because the plot covered the rest of the entry
     @FxTest
     public void aTapOnALegendEntrysLabelTogglesItsSeries() throws Exception {
         var page = pid(show());
@@ -216,7 +217,7 @@ public class PidModeTest {
         });
     }
 
-    // the entry of a hidden series kept the shown entry's label and dot
+    // the legend entry of a hidden series looked like the one of a shown series
     @FxTest
     public void aHiddenSeriesEntryLooksDisabled() throws Exception {
         var page = pid(show());
@@ -421,7 +422,7 @@ public class PidModeTest {
         }
     }
 
-    // the y axis's ticks of a chart run for 3 s at the height in a window of the size
+    // the number of y axis ticks after a run of 3 s, for a chart of that height in a window of that size
     private static int ticksAt(String name, double width, double height, double chartHeight, SnapshotWriter snapshots) throws Exception {
         var shell = FxTestToolkit.runAndWait(() -> ChartsPage.create());
         var page = pid(shell);
@@ -443,7 +444,7 @@ public class PidModeTest {
         return simulation;
     }
 
-    // the highest state past a step from 0 to 1 within 3 s, after checking it settles there by 10 s
+    // How far the state overshoots a step from 0 to 1 within 3 s. This also checks that the state reaches 1 after 10 s
     private static double overshoot(Simulation simulation) {
         simulation.setAutoFlip(false);
         double highest = 0;

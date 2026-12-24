@@ -9,9 +9,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
- * WebPermissionEvent: a page's request for the camera, microphone or location, after Android's
- * android.webkit.PermissionRequest and WKUIDelegate's media capture decision. The app answers it with grant() or
- * deny(), now or later
+ * A page asks for the camera, microphone, or location. The app answers with grant() or deny(), now or later.
+ * <p>
+ * Similar to android.webkit.PermissionRequest on Android and to the media capture decision of WKUIDelegate on iOS.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -24,7 +24,7 @@ public final class WebPermissionEvent extends Event {
     /** The page asks for the permissions */
     public static final EventType<WebPermissionEvent> PERMISSION_REQUEST = new EventType<>(ANY, "PERMISSION_REQUEST");
 
-    // the answer gets true for grant, shared with copies of the event
+    // the answer gets true for grant. Copies of the event share it
     WebPermissionEvent(Object source, EventType<WebPermissionEvent> type, String origin, Set<WebPermission> permissions, Consumer<Boolean> answer) {
         super(source, null, type);
         this.origin = origin;
@@ -32,7 +32,7 @@ public final class WebPermissionEvent extends Event {
         this.answer = answer;
     }
 
-    /** The scheme://host[:port] of the asking frame */
+    /** The origin of the frame that asks, as scheme://host[:port] */
     public String getOrigin() {
         return origin;
     }
@@ -43,14 +43,15 @@ public final class WebPermissionEvent extends Event {
     }
 
     /**
-     * Grants all of them, after the user allowed what the app does not hold yet. A refusal of any denies the whole
-     * request. FX thread only, the second answer does nothing
+     * Grants all requested permissions. The user is first asked for the ones that the app does not have yet, and
+     * refusing one of them denies the whole request. For the location, the approximate location is enough. Only the
+     * first answer counts. FX thread only.
      */
     public void grant() {
         answer(true);
     }
 
-    /** Denies the request, FX thread only, the second answer does nothing */
+    /** Denies the request. Only the first answer counts. FX thread only. */
     public void deny() {
         answer(false);
     }

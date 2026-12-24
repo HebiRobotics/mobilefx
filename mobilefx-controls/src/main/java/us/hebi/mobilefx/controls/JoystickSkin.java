@@ -9,10 +9,12 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The base ("base") and the thumb ("thumb") of a {@link Joystick}, both sized by the stylesheet, under a transparent
- * area that follows one finger by its touch point ({@link Drag}). The thumb's middle reaches the base's rim. Along an
- * axis lock's pill (":horizontal", ":vertical") its end reaches the rim. A held stick is ":active". A released thumb
- * springs back to the middle, or jumps under reduced motion, and a dynamic stick disappears at once.
+ * Shows the base ("base") and the thumb ("thumb") of a {@link Joystick}, both sized by the stylesheet. A transparent
+ * area on top follows one finger by its touch point ({@link Drag}).
+ * <p>
+ * The middle of the thumb can reach the rim of the base. With an axis lock (":horizontal", ":vertical") the base is a
+ * pill, and the whole thumb stays inside. The joystick is ":active" while it is held. After a release the thumb springs
+ * back to the middle, or jumps with reduced motion. A dynamic stick disappears immediately.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -52,7 +54,7 @@ class JoystickSkin extends MotionSkin<Joystick> {
             getSkinnable().requestLayout();
         });
         registerChangeListener(control.disabledProperty(), obs -> drag.cancel());
-        // the unmanaged base asks for no layout when the stylesheet resizes it
+        // the base is unmanaged, so it does not request a layout when the stylesheet changes the size
         registerChangeListener(control.axisProperty(), obs -> {
             updateAxisStates();
             getSkinnable().requestLayout();
@@ -100,7 +102,7 @@ class JoystickSkin extends MotionSkin<Joystick> {
         return topInset + Skins.computeHeight(base) + bottomInset;
     }
 
-    // a dynamic stick's area grows, and a fixed one's area is its base
+    // the area of a dynamic stick grows, and the area of a fixed stick is as large as the base
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         return getSkinnable().isDynamic() ? Double.MAX_VALUE : computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
@@ -123,7 +125,7 @@ class JoystickSkin extends MotionSkin<Joystick> {
         placeParts();
     }
 
-    // without a layout, which would make a press or a lift wait a pulse
+    // places the parts without a layout, because a press or a lift would otherwise show one pulse later
     private void placeParts() {
         base.relocate(snapPositionX(centerX - base.getWidth() / 2), snapPositionY(centerY - base.getHeight() / 2));
         placeThumb();
@@ -138,7 +140,7 @@ class JoystickSkin extends MotionSkin<Joystick> {
                 snapPositionY(centerY + offsetY * factor - thumb.getHeight() / 2));
     }
 
-    // a dynamic stick under the finger, as far inside the control as its base fits
+    // a dynamic stick moves under the finger, as far as the base fits inside the control
     private void press(Point2D local) {
         var stick = getSkinnable();
         if (stick.isDisabled()) {
@@ -198,7 +200,7 @@ class JoystickSkin extends MotionSkin<Joystick> {
         atRim = fraction >= 1 || atRim && fraction > RIM_REARM;
     }
 
-    // the values go to 0 at once, and the thumb follows
+    // the values change to 0 immediately, and the thumb follows
     private void release() {
         var stick = getSkinnable();
         stick.setValues(0, 0, false);
@@ -225,7 +227,7 @@ class JoystickSkin extends MotionSkin<Joystick> {
 
     private final Region base = new Region();
     private final Region thumb = new Region();
-    // over both, follows the finger
+    // covers the base and the thumb, and receives the touches
     private final Region area = new Region();
     private final Drag drag;
     private final EventHandler<Event> onCanceled;
@@ -235,14 +237,14 @@ class JoystickSkin extends MotionSkin<Joystick> {
             factor -> placeThumb());
     private double centerX;
     private double centerY;
-    // [px] of the thumb's middle from the base's
+    // [px] from the middle of the base to the middle of the thumb
     private double offsetX;
     private double offsetY;
     private boolean insideDeadZone = true;
     private boolean atRim;
 
-    // a thumb that left the rim ticks again once it comes back this far in, so a finger that trembles at the rim
-    // ticks once. Not measured
+    // After leaving the rim, the thumb has to come back this far before it can tick again. This way a finger that
+    // trembles at the rim only ticks once. Not measured.
     private static final double RIM_REARM = 0.9;
     // of the factor from 1 to 0, about 0.1 px of a 60 px reach
     private static final double PRECISION = 0.002;

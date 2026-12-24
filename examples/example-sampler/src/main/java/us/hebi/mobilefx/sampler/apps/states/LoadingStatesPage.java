@@ -35,8 +35,8 @@ import us.hebi.mobilefx.sampler.SamplePhotos;
 import java.util.List;
 
 /**
- * The Loading, Error &amp; Offline States pattern: a fleet status list in each state, with {@link PullToRefresh},
- * {@link Skeleton} rows, and an {@link EmptyState} retry
+ * The Loading &amp; Offline pattern. It shows the status of a robot fleet in every state, with
+ * {@link PullToRefresh}, {@link Skeleton} rows, and an {@link EmptyState} with a retry button.
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -96,7 +96,7 @@ public final class LoadingStatesPage extends Page {
     }
 
     /**
-     * The state the switcher shows
+     * The state that the switcher shows
      */
     public State getState() {
         return getStateAt(switcher.getSelectedIndex());
@@ -127,7 +127,7 @@ public final class LoadingStatesPage extends Page {
     }
 
     /**
-     * Goes through Loading back to Loaded
+     * Shows Loading for a moment and then Loaded
      */
     void retry() {
         MobilePlatform.playHaptic(Haptic.TAP);

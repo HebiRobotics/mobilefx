@@ -24,10 +24,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The indicator of a pulled list is UIRefreshControl's plain spinner on iOS, which turns only while it
- * shows, and Material's disc with the arrow on Android. It comes down with the pull at half the finger's
- * speed and holds at the threshold while it refreshes; the list goes down with it in the iOS theme and
- * stays where it is in the Android theme, as in a SwipeRefreshLayout.
+ * The indicator of a pulled list moves down at half the speed of the finger and stays at the threshold during a
+ * refresh.
+ * <p>
+ * iOS: The indicator is a plain spinner like UIRefreshControl, which only turns while it is visible. The list moves
+ * down together with the indicator.
+ * <p>
+ * Android: The indicator is the disc with an arrow from Material. The list stays in place, as in a SwipeRefreshLayout.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -77,8 +80,9 @@ public class PullToRefreshTest {
         });
     }
 
-    // UIRefreshControl's spokes come one by one with the pull, clockwise from the top, and stand still until the last
-    // spoke shows. Here that is at the pull that refreshes, UIRefreshControl's is not measured.
+    // As in UIRefreshControl, the spokes appear one by one during the pull, clockwise from the top, and don't turn
+    // until the last one is visible. Here the last spoke appears when the pull is far enough to refresh. Where it
+    // appears in UIRefreshControl was not measured.
     @FxTest
     public void iosSpokesComeWithThePull() throws Exception {
         var pull = shown(MobileOs.IOS);
@@ -87,8 +91,8 @@ public class PullToRefreshTest {
             var skin = (CupertinoProgressIndicatorSkin) spinner.getSkin();
             var spokes = spinner.getChildrenUnmodifiable().stream().filter(node -> node.getStyleClass().contains("spoke")).toList();
             assertEquals(8, spokes.size());
-            // [px] of the finger, which the indicator follows at half its speed up to its threshold of 64 px,
-            // and the spokes that show
+            // {pull of the finger in px, number of visible spokes}. The indicator moves at half the speed of the
+            // finger, so it reaches the threshold of 64 px at 128 px.
             int[][] pulls = {{10, 0}, {16, 1}, {40, 2}, {64, 4}, {100, 6}, {127, 7}, {128, 8}, {300, 8}, {40, 2}};
             for (int[] pulled : pulls) {
                 String what = "pulled " + pulled[0] + " px";
@@ -291,7 +295,8 @@ public class PullToRefreshTest {
                     pull.onPulled(160);
                     pull.onReleased(160, 0);
                     pull.motion.stop();
-                    // UIRefreshControl's, none from SwipeRefreshLayout (the S20 and the Android 16 phone)
+                    // UIRefreshControl has a haptic at the threshold, SwipeRefreshLayout has none (S20 and Android 16
+                    // phone)
                     assertEquals(platform.isIos() ? List.of(MobileTheme.Haptic.THRESHOLD) : List.of(), haptics, platform.name());
                 } finally {
                     SystemServices.setOnPlayHaptic(null);
@@ -300,7 +305,7 @@ public class PullToRefreshTest {
         }
     }
 
-    // Motion: everything but the progress indicators only while the scene does not prefer reduced motion
+    // with reduced motion the list jumps, but the progress indicator still turns
     @FxTest
     public void listJumpsWithReducedMotion() {
         FxTestToolkit.runAndWait(() -> {
@@ -335,7 +340,7 @@ public class PullToRefreshTest {
         });
     }
 
-    // UIRefreshControl's beginRefreshing and endRefreshing, and isRefreshing after a pull
+    // like beginRefreshing, endRefreshing, and isRefreshing of UIRefreshControl
     @FxTest
     public void refreshingFromThePageAndFromAPull() {
         FxTestToolkit.runAndWait(() -> {
@@ -369,7 +374,7 @@ public class PullToRefreshTest {
         });
     }
 
-    // the refresh runs until the app sets refreshing false, as with SwipeRefreshLayout and UIRefreshControl
+    // the refresh runs until the app calls setRefreshing(false), as in SwipeRefreshLayout and UIRefreshControl
     @FxTest
     public void runnableRefreshTurnsUntilTheAppEndsIt() {
         FxTestToolkit.runAndWait(() -> {
@@ -420,8 +425,8 @@ public class PullToRefreshTest {
         });
     }
 
-    // endRefreshing mid-turn starts the indicator back in the same pulse, both for a Runnable refresh started by a pull
-    // and for one started by the page
+    // If the app ends the refresh in the middle of a turn, the indicator starts to move back immediately. This is the
+    // same for a refresh started by a pull and for one started by the page.
     @FxTest
     public void appEndsTheRefreshMidTurn() {
         FxTestToolkit.runAndWait(() -> {
@@ -475,7 +480,7 @@ public class PullToRefreshTest {
             pull.onReleased(160, 0);
             var turn = pull.motion;
 
-            // the page went away while it refreshes
+            // the page leaves the scene during the refresh
             scene.setRoot(new StackPane());
             turn.jumpTo(turn.getTotalDuration());
             turn.stop();
@@ -489,7 +494,7 @@ public class PullToRefreshTest {
         });
     }
 
-    // UIRefreshControl above the large title and the search bar, which go down with the list as in Mail
+    // The indicator is above the large title and the search bar. Both move down with the list, as in Mail on iOS.
     @FxTest
     public void aboveTheLargeTitleAndSearchOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -508,15 +513,15 @@ public class PullToRefreshTest {
             var indicator = (Region) page.pull.lookup(".pull-indicator");
             assertEquals(title + 50, large.localToScene(0, 0).getY(), 0.5, "the title goes down with the list");
             assertEquals(search + 50, page.search.localToScene(0, 0).getY(), 0.5, "the search bar too");
-            // by its middle, which it turns around, 40 px high
+            // compares the middle, because the indicator is rotated around it (40 px high)
             assertEquals(title + 50 - 20, indicator.localToScene(20, 20).getY(), 0.5, "the indicator above them");
             page.pull.onPulled(0);
             assertEquals(title, large.localToScene(0, 0).getY(), 0.5);
         });
     }
 
-    // Compose's PullToRefreshBox below the expanded medium or large top app bar, or at the top below the bar with
-    // its search bar, which replaces the large title
+    // Like PullToRefreshBox in Compose, the indicator is below the expanded title of a medium or large top app bar. A
+    // search bar replaces the large title, so the indicator is then right below the app bar.
     @FxTest
     public void belowTheExpandedTitleOnAndroid() {
         FxTestToolkit.runAndWait(() -> {
@@ -551,7 +556,8 @@ public class PullToRefreshTest {
         scene.getPreferences().setReducedMotion(true);
         root.applyCss();
         root.layout();
-        // the shell's paddings and Material's bar once it has the scene, see Shell.applyChrome
+        // a second pass, because the shell only sets the paddings and the Material bar once it has a scene (see
+        // Shell.applyChrome)
         root.applyCss();
         root.layout();
         return shell;

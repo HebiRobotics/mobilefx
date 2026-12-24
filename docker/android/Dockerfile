@@ -1,7 +1,8 @@
 # The Android toolchain for building in a Linux container on Windows and Mac hosts (see docs/building.md): Oracle
 # GraalVM 25.6, the NDK r29, an Android SDK with platform 36, its build tools, and Maven. Run Maven in it with the app
 # mounted at /app.
-# x86_64 on any host, since GraalVM and the NDK in it are Linux x86_64 only. A Mac with Apple silicon emulates it.
+# The image is x86_64 on any host, because it contains the Linux x86_64 builds of GraalVM and the NDK. A Mac with Apple
+# silicon emulates it.
 FROM --platform=linux/amd64 ubuntu:24.04
 
 # graalvm.version of the root pom, the GraalVM that jdk-mobile-libs was built for (scripts/ci/check-docker-graalvm.sh)
@@ -16,7 +17,8 @@ ARG NDK_VERSION=29.0.14206865
 ARG ANDROID_PLATFORM=36
 ARG BUILD_TOOLS=36.0.0
 
-# libfreetype6 and libpangoft2-1.0-0 for JavaFX's fonts in the app's tests, whose headless toolkit draws in software without X11 or OpenGL
+# libfreetype6 and libpangoft2-1.0-0 are for the JavaFX fonts in the tests of the app. The tests run headless and draw
+# in software, so they don't need X11 or OpenGL.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl unzip gcc libc6-dev zlib1g-dev libfreetype6 libpangoft2-1.0-0 \
  && rm -rf /var/lib/apt/lists/*

@@ -4,7 +4,7 @@ import javafx.event.Event;
 import javafx.event.EventType;
 
 /**
- * WebPageEvent: a page of a WebView, PAGE_STARTED or PAGE_FINISHED, with its url.
+ * A page of a WebView started to load (PAGE_STARTED) or has loaded (PAGE_FINISHED)
  *
  * @author Florian Enner
  * @since 21 Nov 2026

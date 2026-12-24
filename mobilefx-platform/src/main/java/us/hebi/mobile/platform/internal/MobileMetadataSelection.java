@@ -17,15 +17,16 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * Which metadata entries of the class path an image includes: those without a condition and those whose condition
- * held after the analysis. Files that no entry lists, and jars without the file, stay included.
+ * Selects the metadata entries of the class path that an image includes. These are the entries without a condition, and
+ * those whose condition held after the analysis. Files that no entry lists stay included, and so do all files of a jar
+ * without metadata.
  *
  * @author Florian Enner
  * @since 30 Nov 2026
  */
 public final class MobileMetadataSelection {
 
-    /** The metadata of a class path entry, or null for none, and all files under its META-INF/mobile/ */
+    /** The metadata of a class path entry, null for none, and all files below its META-INF/mobile/ */
     public static final class ClassPathEntry {
 
         public final MobileMetadata metadata;
@@ -109,7 +110,7 @@ public final class MobileMetadataSelection {
     }
 
     /**
-     * @return the files under META-INF/mobile/ of a class path entry that only excluded entries list
+     * @return the files below META-INF/mobile/ of a class path entry that are only listed by excluded entries
      */
     public Set<String> getExcludedFiles(String source) {
         return excludedFiles.getOrDefault(source, Set.of());
@@ -153,7 +154,8 @@ public final class MobileMetadataSelection {
     }
 
     /**
-     * @return every metadata entry with its condition, whether it held, and what it contributed, in class path then file order
+     * @return every metadata entry with its condition, whether it held, and what it contributed, in class path then
+     * file order
      */
     public String getReport() {
         return report;

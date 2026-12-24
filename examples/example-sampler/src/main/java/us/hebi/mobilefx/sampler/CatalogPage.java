@@ -15,9 +15,9 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * The sampler's pages, listed as Compose's Material Catalog lists its components. Each group gets a list group, and
- * each page a row that says what it shows. A search covers both. Used for the Components tab and for the test pages
- * under Settings.
+ * Lists the pages of the sampler, similar to how the Material Catalog of Compose lists the components. Each group is a
+ * list group, and each page is a row with a short description. The Components tab and the test pages in the Settings
+ * use it.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -37,9 +37,9 @@ final class CatalogPage extends Page {
         setContent(Page.createGroupedScrollPane(rows));
     }
 
-    // Matches the name and the description, ignoring spaces, so a class name like TabPane finds "tab pane". A group's
-    // title shows only above a match. Both the results and the page's list show the matches, so the list keeps the
-    // query once back collapses the search, as Compose's SearchBar does.
+    // Matches the name and the description without spaces, so a class name like TabPane finds "tab pane". The title of
+    // a group is hidden if no page of the group matches. The results of the search and the list of the page both show
+    // the matches, so the list stays filtered when back collapses the search, like the SearchBar in Compose.
     private void showMatches() {
         String query = search.getText().strip().toLowerCase(Locale.ROOT).replace(" ", "");
         var found = pages.stream().filter(page -> (page.getName() + " " + page.getDescription())
@@ -78,14 +78,14 @@ final class CatalogPage extends Page {
         return row;
     }
 
-    // the whole list for the export, which the scroll would cut to what shows
+    // the whole list for the export, because the scroll pane would cut it to the visible part
     VBox getRows() {
         return rows;
     }
 
     /**
-     * What a tap on the row of a page that is not a demo does. Set after the list-detail page that holds the catalog is
-     * created.
+     * Sets the action for a tap on a page that is not a demo. The list-detail page that opens the pages contains the
+     * catalog, so the action can only be set after both have been created.
      */
     void setOnOpen(Consumer<SamplerPage> onOpen) {
         this.onOpen = onOpen;

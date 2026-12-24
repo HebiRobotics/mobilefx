@@ -9,9 +9,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 
 /**
- * WebAuthEvent: a server's request for a user and password (HTTP basic or digest), after Android's
- * WebViewClient.onReceivedHttpAuthRequest and WKNavigationDelegate's authentication challenge. The load waits until the
- * app answers it with proceed() or cancel(), now or later
+ * A server asks for a user and password (HTTP basic or digest). The load waits until the app answers with proceed() or
+ * cancel(), now or later.
+ * <p>
+ * Similar to WebViewClient.onReceivedHttpAuthRequest on Android and to the authentication challenge of
+ * WKNavigationDelegate on iOS.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -24,7 +26,7 @@ public final class WebAuthEvent extends Event {
     /** The server asks for a login */
     public static final EventType<WebAuthEvent> HTTP_AUTH_REQUEST = new EventType<>(ANY, "HTTP_AUTH_REQUEST");
 
-    // the answer gets the user and password, both null for cancel, shared with copies of the event
+    // the answer gets the user and password, both null for cancel. Copies of the event share it
     WebAuthEvent(Object source, EventType<WebAuthEvent> type, String host, String realm, BiConsumer<String, String> answer) {
         super(source, null, type);
         this.host = host;
@@ -42,12 +44,12 @@ public final class WebAuthEvent extends Event {
         return realm;
     }
 
-    /** Logs in with the user and password, null for empty. FX thread only, the second answer does nothing */
+    /** Logs in with the user and password, null for empty. Only the first answer counts. FX thread only. */
     public void proceed(String user, String password) {
         answer(Objects.requireNonNullElse(user, ""), Objects.requireNonNullElse(password, ""));
     }
 
-    /** Cancels the login, FX thread only, the second answer does nothing */
+    /** Cancels the login. Only the first answer counts. FX thread only. */
     public void cancel() {
         answer(null, null);
     }

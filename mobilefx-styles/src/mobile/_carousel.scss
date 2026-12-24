@@ -1,6 +1,6 @@
-// Carousel, Material 3's on both platforms: items as wide as $item-width (the large ones of the contained
-// layouts), small ones of $small-item-width and $spacing between them, each clipped to its background's
-// radius. The color behind content that does not fill an item is -color-carousel-item-bg.
+// Carousel is the one of Material 3 on both platforms. $item-width is the width of the large items in the contained
+// layouts, $small-item-width is the width of the small items, and $spacing is the gap between items. Each item is
+// clipped to the radius of its background. -color-carousel-item-bg shows behind content that does not fill the item.
 @use "shape";
 
 $item-width: 186px !default;
@@ -19,7 +19,8 @@ $radius: shape.$radius-large !default;
     -fx-background-radius: $radius;
   }
 
-  // none, the item's color is behind it already and a translucent one would show twice. Sass drops a plain null.
+  // No background, because the item already has the color behind the image, and a translucent color would show twice.
+  // The interpolation is needed because Sass drops a plain null.
   > .item > .image-region {
     -fx-background-color: #{"null"};
   }

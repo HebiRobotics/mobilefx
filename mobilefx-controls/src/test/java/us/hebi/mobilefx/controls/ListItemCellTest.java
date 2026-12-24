@@ -142,7 +142,7 @@ public class ListItemCellTest {
                 .findFirst().orElseThrow();
     }
 
-    // a touch's press and release in the middle of the node, synthesized as JavaFX makes them from touch
+    // a press and a release in the middle of the node, synthesized like the mouse events that JavaFX makes from touch
     private static void tap(Node node) {
         var bounds = node.getLayoutBounds();
         var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());

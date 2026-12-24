@@ -1,6 +1,6 @@
-// Android natives of AacSink, linked into the image: AAC-LC from the system's encoder (NDK AMediaCodec) into an
-// MPEG-4 file (NDK AMediaMuxer), synchronous on the recording's thread. libmediandk is loaded through dlopen, so the
-// image links no extra library. The muxer writes the file's index when it stops, so a killed app leaves no
+// Android natives of AacSink, linked into the image. The AAC-LC encoder of the system (NDK AMediaCodec) writes into an
+// MPEG-4 file (NDK AMediaMuxer), synchronously on the thread of the recording. libmediandk is loaded through dlopen, so
+// the image links no extra library. The muxer writes the index of the file when it stops, so a killed app leaves no
 // playable file.
 #include <dlfcn.h>
 #include <errno.h>
@@ -76,7 +76,7 @@ typedef struct {
     size_t track;
     int muxing;
     long long written; // samples written by the muxer
-    long long frames; // queued, which give the next input's presentation time
+    long long frames; // queued frames, which determine the presentation time of the next input
 } aac_encoder;
 
 static void load_mediandk_once(void) {
@@ -136,7 +136,8 @@ static int release(aac_encoder *encoder) {
     return result;
 }
 
-// Moves the encoder's ready output into the muxer, until the end of the stream if it was queued: 0, or -1 with error
+// Moves the finished output of the encoder into the muxer, and continues to the end of the stream if the end was
+// queued. Returns 0, or -1 with the error text in error
 static int drain(aac_encoder *encoder, int to_end, char *error, int error_size) {
     int tries = 0;
     while (1) {
@@ -239,7 +240,7 @@ static int queue(aac_encoder *encoder, const uint8_t *bytes, size_t length, int 
     return 0;
 }
 
-// An encoder into a new or replaced file at path, NULL with the system's text in error when it did not open
+// Opens an encoder into a new or replaced file at path. Returns NULL with the error text in error if it did not open
 void *mobile_audio_aac_open(const char *path, int sample_rate, int channels, int bit_rate, char *error, int error_size) {
     if (!load_mediandk()) {
         snprintf(error, (size_t) error_size, "libmediandk.so did not load");
@@ -284,21 +285,21 @@ void *mobile_audio_aac_open(const char *path, int sample_rate, int channels, int
     return encoder;
 }
 
-// Encodes interleaved frames: 0, or -1 with the system's text in error
+// Encodes interleaved frames. Returns 0, or -1 with the error text in error
 int mobile_audio_aac_write(void *encoder, const int16_t *samples, int frames, char *error, int error_size) {
     aac_encoder *aac = (aac_encoder *) encoder;
     return queue(aac, (const uint8_t *) samples, (size_t) frames * (size_t) aac->frame_bytes, 0, error, error_size);
 }
 
-// Completes the file and frees the encoder, also after a failed write: 0, or -1 with the system's text in error
+// Completes the file and frees the encoder, also after a failed write. Returns 0, or -1 with the error text in error
 int mobile_audio_aac_finish(void *encoder, char *error, int error_size) {
     aac_encoder *aac = (aac_encoder *) encoder;
     int result = queue(aac, NULL, 0, 1, error, error_size);
     if (result == 0) {
         result = drain(aac, 1, error, error_size);
     }
-    // a recording without frames leaves a file of 0 bytes rather than one that looks like a recording, since its
-    // muxer may refuse to stop
+    // a recording without frames leaves an empty file of 0 bytes, so that it does not look like a recording. The muxer
+    // may refuse to stop in this case
     if (aac->muxing) {
         media_status_t status = p_muxer_stop(aac->muxer);
         if (status != AMEDIA_OK && result == 0 && aac->written > 0) {

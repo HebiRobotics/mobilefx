@@ -1,33 +1,37 @@
-// SceneDialog: a DialogPane over the scrim, UIAlertController's 320 pt alert of iOS 27 on iOS, Material 3's
-// basic dialog on Android, 280 to 560 dp wide with large corners. -color-scene-dialog-bg is the pane's fill.
+// SceneDialog: a DialogPane above the scrim. On iOS it is the 320 pt alert of UIAlertController in iOS 27. On Android
+// it is the basic dialog of Material 3, 280 to 560 dp wide with large corners. -color-scene-dialog-bg is the fill of
+// the pane.
 @use "shape";
 @use "type" as *;
 
 $radius: shape.$radius-medium !default;
-// between the pane and the host's edges
+// between the pane and the edges of the host
 $margin: 24px !default;
 $min-width: 270px !default;
 $pref-width: 270px !default;
 $max-width: 270px !default;
 $padding: 8px !default;
-// the pane's own above the title and below the buttons, the title's and the bar's at their sides
+// the padding of the pane above the title and below the buttons, and the padding of the title and the button bar at the
+// sides
 $pane-padding: $padding 0 !default;
 $header-padding: 0 $padding !default;
 $bar-padding: 0 $padding !default;
-// above and beside the content: AtlantaFX's 1em of the body's font, at the sides with the pane's
+// above and beside the content: 1em of the body font as in AtlantaFX, at the sides in addition to the padding of the
+// pane
 $content-padding-top: 1em !default;
 $content-padding-x: $padding + size(body) !default;
-// around the buttons in their bar where it is not AtlantaFX's
+// around the buttons in the bar, null for the default of AtlantaFX
 $buttons-padding: null !default;
-// UIAlertController's text fields in an app's content, null for the field's own look: the box's height, corners
-// and outline, the text's inset, and the content's sides around the fields, nearer the card's than the message's
+// The text fields of UIAlertController in the content of an app, null for the default look of the fields. In this
+// order: the height, the corners, and the outline of the box, the inset of the text, and the padding of the content
+// beside the fields. The fields are closer to the sides of the card than the message.
 $field-height: null !default;
 $field-radius: null !default;
 $field-border-width: null !default;
 $field-padding-x: null !default;
 $field-content-padding-x: null !default;
-// the fields of an alert-fields block: their fill, the block's outer corners, the line between two and its inset from
-// the sides, the text's too
+// The fields in an alert-fields block: the fill, the outer corners of the block, and the color, width, and inset of the
+// line between two fields. The text has the same inset as the line.
 $field-bg: null !default;
 $fields-radius: null !default;
 $field-line: null !default;
@@ -35,16 +39,16 @@ $field-line-width: null !default;
 $field-line-inset: null !default;
 $color-bg: -color-surface-container !default;
 
-// the card's shape and the padding of its parts
+// the shape of the card and the padding of the parts
 @mixin pane {
   -fx-background-radius: $radius;
-  // The sides' padding is on the parts: DialogPane takes its height for its whole width and lays the parts out
-  // between its insets (computePrefHeight, JavaFX 27). Insets on the pane would cut the last line of a text that wraps
-  // only at the narrower width
+  // The padding at the sides is on the parts and not on the pane. DialogPane computes the height for the full width,
+  // but the parts only get the width inside the insets (computePrefHeight, JavaFX 27). With insets on the pane, a text
+  // that only wraps at the narrower width would lose the last line.
   -fx-padding: $pane-padding;
 
-  // the title, and in its place a Dialog's header text, which AtlantaFX pads: only a Dialog's pane is :header
-  // or :no-header
+  // The title, or the header text of a Dialog in the same place, which has a padding in AtlantaFX. Only the pane of a
+  // Dialog is :header or :no-header.
   > .header-panel {
     -fx-padding: $header-padding;
   }
@@ -62,8 +66,8 @@ $color-bg: -color-surface-container !default;
     -fx-padding: $content-padding-top $content-padding-x 0 $content-padding-x;
   }
 
-  // the fields as the app puts them into the content, in a VBox with the style class alert-fields, joined into one
-  // filled block: the line between two is the upper one's, the outer corners round
+  // The text fields that an app adds to the content in a VBox with the style class alert-fields. They are joined into
+  // one filled block with round outer corners. The line between two fields belongs to the upper one.
   @if $field-height {
     > .content {
       -fx-padding: $content-padding-top $field-content-padding-x 0 $field-content-padding-x;
@@ -118,7 +122,7 @@ $color-bg: -color-surface-container !default;
     -fx-padding: $bar-padding;
   }
 
-  // a label wider than the bar takes more lines, as in Compose's AlertDialog, where it would cut
+  // a label that is wider than the bar wraps like in the AlertDialog of Compose, because it would be cut off otherwise
   > .button-bar > .container > .button {
     -fx-wrap-text: true;
     -fx-text-alignment: center;
@@ -131,8 +135,8 @@ $color-bg: -color-surface-container !default;
   }
 }
 
-// every DialogPane, also one outside a SceneDialog (a Dialog's window, a pane in a page), in place of AtlantaFX's fill,
-// in the card's shape as Compose's AlertDialog and UIAlertController
+// Every DialogPane, also outside of a SceneDialog (the window of a Dialog, or a pane in a page). It has this fill
+// instead of the one of AtlantaFX, and the shape of the card like the AlertDialog of Compose and UIAlertController.
 .dialog-pane {
   -fx-background-color: $color-bg;
   @include pane;
@@ -154,7 +158,7 @@ $color-bg: -color-surface-container !default;
     @include pane;
   }
 
-  // DialogPane measures its button bar and its content label also when they are empty
+  // DialogPane reserves space for the button bar and the content label even if they are empty
   &:no-buttons > .dialog-pane > .button-bar,
   &:no-message > .dialog-pane > .content {
     -fx-min-height: 0;

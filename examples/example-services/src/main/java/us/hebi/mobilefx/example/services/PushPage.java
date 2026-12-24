@@ -14,8 +14,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * MobilePush: registers for push messages and shows the token, unregisters, and lists the messages that reached the
- * app, also the one whose notification started it. The permission is the Notifications page's.
+ * Shows the calls of {@code MobilePush}. It registers for push messages and shows the token, or unregisters again. It
+ * also lists the messages that the app has received, including the one whose notification started the app. The
+ * permission is the same as for {@code NotificationsPage}.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -50,7 +51,8 @@ class PushPage extends VBox {
         shown = this;
     }
 
-    // The message whose notification started the app, then each message and token, kept for the page
+    // Gets the message whose notification started the app, and listens for all later messages and tokens. They are
+    // stored until the page opens.
     static void addListeners() {
         PushMessage launch = MobilePush.getAndClearLaunchMessage();
         if (launch != null) {
@@ -60,7 +62,7 @@ class PushPage extends VBox {
         MobilePush.addTokenListener(token -> appendLog("new token " + token.getProvider() + " " + token.getToken()), Platform::runLater);
     }
 
-    // FX thread
+    // runs on the FX thread
     private static void appendLog(String text) {
         System.out.println("services: push " + text);
         log.add(text);

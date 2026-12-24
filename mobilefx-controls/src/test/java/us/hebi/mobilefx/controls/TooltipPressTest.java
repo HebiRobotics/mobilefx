@@ -47,12 +47,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Under a {@link MobileRoot} a long press shows a node's tooltip, centered above it in the platform's small
- * text as a label on the root's tooltip layer, which lays out and restyles nothing of the page. The
- * button under the finger does not fire, and the tooltip goes 1.5 s after the release, on the next press, on
- * Escape or back, which then keep the page. None shows with -mobile-tooltips false on the root, where the long
- * press is another's, and without a root, where the button fires. A touch that another gesture took over shows
- * none, and after the release the scene keeps no node of the press.
+ * Under a {@link MobileRoot}, a long press shows the tooltip of a node in the small text of the platform, centered
+ * above the node. It is a label on the tooltip layer of the root, so the page is not laid out or restyled. The button
+ * under the finger does not fire. The tooltip hides 1.5 s after the release, or earlier on the next press, Escape, or
+ * back, which then do not leave the page. There is no tooltip if the root has -mobile-tooltips set to false, if the
+ * long press already does something else, if another gesture took over the touch, or without a root. The scene keeps no
+ * reference to the pressed node after the release.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -71,7 +71,7 @@ public class TooltipPressTest {
         FxTestToolkit.resetTheme();
     }
 
-    // the tooltip as a layer entry under a root, plain JavaFX without one
+    // with a root the tooltip is on its tooltip layer, without one the button works as in plain JavaFX
     @FxTest
     public void rootShowsItOnItsTooltipLayer() throws Exception {
         var plainFired = new AtomicInteger();
@@ -145,7 +145,7 @@ public class TooltipPressTest {
         assertEquals(styled, page.counted.styled, "the page was not restyled");
         assertEquals(rootLayouts, page.root.layouts, "the root was not laid out");
 
-        // a press elsewhere, Escape and the root's back
+        // a press elsewhere, Escape, and back on the root
         longPress(button);
         FxTestToolkit.runAndWait(() -> {
             FakeTouch.press(other);
@@ -166,7 +166,7 @@ public class TooltipPressTest {
             assertFalse(page.root.back(), "nothing left");
             assertFalse(button.getTooltip().isShowing());
         });
-        // the Tooltip's text while it shows
+        // a change of the text of the Tooltip while it shows
         FxTestToolkit.runAndWait(events::clear);
         longPress(button);
         FxTestToolkit.runAndWait(() -> {
@@ -182,7 +182,7 @@ public class TooltipPressTest {
 
     @FxTest
     public void belowWithoutRoomUnderTheStatusBar() throws Exception {
-        // the label's height above the button, then the button where it fits above only over the status bar
+        // the label fits above the button only if it covers the status bar, so it goes below
         FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
         var button = button(new AtomicInteger());
         var content = FxTestToolkit.runAndWait(() -> new VBox(button));
@@ -244,8 +244,8 @@ public class TooltipPressTest {
         });
     }
 
-    // The library's choice: iOS gets Android's long-press tooltip, which UIKit does not have. By
-    // an iPhone's finger, whose long press glass reports as a right press and whose lift then has no release.
+    // UIKit has no tooltip on a long press, so iOS uses the same one as Android. The finger acts like on an iPhone,
+    // where glass reports the long press as a right press and the lift has no release.
     @FxTest
     public void iosShowsItOnALongPress() throws Exception {
         var fired = new AtomicInteger();
@@ -291,8 +291,8 @@ public class TooltipPressTest {
         });
     }
 
-    // A View's long click plays LONG_PRESS as it shows the tooltip (the S20 and the Android 16 phone),
-    // iOS shows tooltips without one
+    // On Android, the long click of a View plays LONG_PRESS as it shows the tooltip (S20 and Android 16 phone). On iOS
+    // the tooltip has no haptics.
     @FxTest
     public void longPressTicksOnAndroid() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -351,8 +351,8 @@ public class TooltipPressTest {
         }
     }
 
-    // As a View's tooltip, which shows on a long click that nothing else handled: none where the long press
-    // opens a ContextMenu, edits a text control or runs a Gestures' long press
+    // Like the tooltip of a View, which only shows if nothing else handled the long click. Here the long press opens a
+    // ContextMenu, edits a text control, or runs a long press of Gestures.
     @FxTest
     public void noneWhereTheLongPressIsAnothers() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -446,7 +446,7 @@ public class TooltipPressTest {
                 assertSame(detail, shell.getCurrentPage(), what + " keeps the page");
             });
         }
-        // the sampler's back without a shell
+        // back closes it without a shell, like in the sampler
         longPress(button);
         FxTestToolkit.runAndWait(() -> {
             var root = MobileRoot.of(shell);
@@ -459,7 +459,7 @@ public class TooltipPressTest {
         });
     }
 
-    // The 1.5 s after the release were a PauseTransition, which pulsed in every frame while the tooltip stood still
+    // the 1.5 s after the release must not pulse in every frame like a PauseTransition
     @FxTest
     public void requestsNoPulsesWhileItStays() throws Exception {
         var button = button(new AtomicInteger());
@@ -473,7 +473,7 @@ public class TooltipPressTest {
         FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !isShown(button)));
     }
 
-    // a page that a button left, which the scene kept until the next press on a node with a tooltip
+    // the scene must not keep a button that left the page until the next press on a node with a tooltip
     @FxTest
     public void keepsNoNodeAfterTheRelease() throws Exception {
         var page = page(MobileOs.ANDROID, 100);
@@ -539,7 +539,7 @@ public class TooltipPressTest {
         return shown.isEmpty() ? null : (SceneTooltip) shown.get(0);
     }
 
-    // the tooltip's label from the button's top left corner
+    // the bounds of the tooltip label from the top left corner of the button
     private static Bounds fromButton(Button button) {
         var corner = button.localToScene(0, 0);
         var label = inScene(button).getLabel();
@@ -548,8 +548,8 @@ public class TooltipPressTest {
                 bounds.getWidth(), bounds.getHeight());
     }
 
-    // A root at (20, 30) in a larger scene, as a frame of the sampler, with the nodes in a column that starts
-    // at the given height
+    // A root at (20, 30) in a larger scene, like a frame in the sampler. The nodes are in a column that starts at the
+    // given height.
     private static RootPage page(MobileOs platform, double top, Node... nodes) throws Exception {
         FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(platform));
         var page = FxTestToolkit.runAndWait(() -> new RootPage(top, nodes));

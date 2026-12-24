@@ -18,8 +18,8 @@ import us.hebi.mobilefx.testing.FakeTouch;
 import java.nio.file.Path;
 
 /**
- * The counter counts the taps of its button and the menu's Reset sets it back to 0. Writes the app after two taps with
- * the menu open and Android's system bars drawn to target/snapshots/counter-android.png
+ * Taps on the button count up, and Reset in the menu sets the counter back to 0. The test also writes a picture of the
+ * app after two taps, with the menu open and the Android system bars drawn, to target/snapshots/counter-android.png.
  *
  * @author Florian Enner
  * @since 28 Nov 2026
@@ -54,7 +54,7 @@ public class HelloFxTest {
         try (var host = FakeHost.install();
              var frozen = FxTestToolkit.freezeMotion();
              var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots"))) {
-            // a Pixel's status bar and gesture navigation
+            // the status bar and the gesture navigation of a Pixel
             host.setSafeArea(new Insets(26, 0, 24, 0));
             var scene = start();
             var bars = ((MobileRoot) scene.getRoot()).showSystemBarsPreview(MobileOs.ANDROID);

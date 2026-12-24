@@ -43,8 +43,8 @@ final class WidestItemWidth<T> {
     }
 
     /**
-     * @param converter gives each item's text, null for its toString
-     * @return [px] of the widest item's text in the font, without the items that are nodes or separators
+     * @param converter converts an item to text, null for toString
+     * @return [px] the width of the widest item text in the font, without the items that are nodes or separators
      */
     double getWidestTextWidth(Font font, StringConverter<T> converter) {
         if (width < 0 || !font.equals(this.font) || converter != this.converter) {

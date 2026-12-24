@@ -47,15 +47,23 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Skeleton as SwiftUI's redacted(reason: .placeholder). While it is loading, each line of text and each image or icon
- * of its content shows as a rounded fill (-mobile-placeholder-fill) in its place. The rest of the content, such as
- * cards, rows, and separators, shows as it is. A line's fill leaves -mobile-line-inset above and below and has
- * corners of -mobile-line-radius, an image's has -mobile-image-radius.
+ * Shows placeholders for content that is still loading. Each line of text, each image, and each icon of the content is
+ * replaced by a rounded shape (-mobile-placeholder-fill). The rest of the content, such as cards, rows, and separators,
+ * stays visible.
  * <p>
- * Compose has no skeleton, so the Android theme adds the shimmer of accompanist's placeholder and Facebook's Shimmer.
- * That is a highlight of -mobile-shimmer-color, -mobile-shimmer-width wide and at -mobile-shimmer-opacity, that sweeps
- * over the fills, never under reduced motion. The fills and the shimmer are drawn on a canvas after the layout pass.
- * The content stays as it is underneath, so the app fills in placeholder data while loading and the real data after.
+ * The content needs some data for the layout, so the app can fill in placeholder data while loading and replace it with
+ * the real data later. The shapes and the shimmer are drawn on a canvas after the layout pass, and the content below
+ * does not change.
+ * <p>
+ * On Android a highlight (shimmer) also moves across the shapes, unless reduced motion is on. The look can be changed
+ * in the stylesheet:
+ * <ul>
+ * <li>text lines: -mobile-line-inset for the space above and below, and -mobile-line-radius for the corners</li>
+ * <li>images and icons: -mobile-image-radius for the corners</li>
+ * <li>shimmer: -mobile-shimmer-color, -mobile-shimmer-width, and -mobile-shimmer-opacity</li>
+ * </ul>
+ * Similar to redacted(reason: .placeholder) in SwiftUI. Compose has no skeleton, so the shimmer follows the placeholder
+ * of accompanist and Shimmer by Facebook.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -97,7 +105,7 @@ public class Skeleton extends Region {
     }
 
     /**
-     * Whether the content shows as placeholders
+     * Whether placeholders are shown instead of the text and images of the content
      */
     public final BooleanProperty loadingProperty() {
         return loading;
@@ -112,8 +120,8 @@ public class Skeleton extends Region {
     }
 
     /**
-     * Whether a highlight sweeps over the placeholders while loading, -mobile-shimmer, by default on Android and not
-     * on iOS. Never under reduced motion.
+     * Whether a highlight moves across the placeholders while loading (-mobile-shimmer). By default it is on for
+     * Android and off for iOS. It never shows if reduced motion is on.
      */
     public final BooleanProperty shimmerProperty() {
         return shimmer;
@@ -196,8 +204,8 @@ public class Skeleton extends Region {
         }
     }
 
-    // The skeleton's part within the scene and the clips above it, such as a scroll pane's viewport, in whole pixels,
-    // and the size it can grow to within those clips. Returns whether the part changed.
+    // Measures the part of the skeleton inside the scene and the clips above it, such as the viewport of a scroll pane,
+    // in whole pixels. Also measures how large this part can get within those clips. Returns whether the part changed.
     private boolean measureVisible() {
         var scene = getScene();
         var bounds = Nodes.getSceneBounds(this);
@@ -238,7 +246,7 @@ public class Skeleton extends Region {
         var before = redacted;
         var redacting = collect(lines, images);
         redact(redacting);
-        // text and images that came after the CSS pass, such as a skin's text or a list's new cells, hide in this frame
+        // also hide text and images that were added after the CSS pass, such as the text of a skin or new list cells
         for (Node node : redacting.keySet()) {
             if (!before.containsKey(node)) {
                 node.applyCss();
@@ -253,7 +261,8 @@ public class Skeleton extends Region {
         placeholders.addAll(images);
     }
 
-    // the walk where the content is final, the visible text and images of a loading skeleton
+    // Collects the visible text and images of a loading skeleton. The lists get the bounds. They are null before the
+    // layout, because the bounds are not final at this point.
     private Map<Node, Boolean> collect(List<Bounds> lines, List<Bounds> images) {
         var redacting = new IdentityHashMap<Node, Boolean>();
         if (isLoading() && getContent() != null) {
@@ -274,8 +283,9 @@ public class Skeleton extends Region {
         redacted = redacting;
     }
 
-    // On a canvas over the visible part only, which a long list would otherwise make many times the screen's size. It
-    // grows to what can show at once and keeps that size, so scrolling only moves it. It is released when loaded.
+    // The canvas only covers the visible part, because a long list can be many times larger than the screen. It grows
+    // to the largest part that can be visible and keeps this size, so scrolling only moves it. It is released after
+    // loading.
     private void draw() {
         var graphics = canvas.getGraphicsContext2D();
         sweeping = isLoading() && loop.isRunning();
@@ -296,8 +306,8 @@ public class Skeleton extends Region {
         graphics.setFill(placeholderFill.get());
         fillPlaceholders();
         if (sweeping) {
-            // from before the start to past the end in the first part of the cycle, then out of sight until the next
-            // one
+            // moves from before the start to past the end in the first part of the cycle, and is then out of sight
+            // until the next cycle
             double width = snapSizeX(shimmerWidth.get());
             double sweep = Math.min(1, loop.getFraction() / SWEEP_FRACTION);
             double x = -width + sweep * (getWidth() + width);
@@ -311,7 +321,7 @@ public class Skeleton extends Region {
         graphics.restore();
     }
 
-    // a capsule's corner at most half its height, skipping those off the canvas
+    // the corner radius is at most half of the height or width. Placeholders outside of the canvas are skipped.
     private void fillPlaceholders() {
         var graphics = canvas.getGraphicsContext2D();
         double minX = canvas.getLayoutX(), minY = canvas.getLayoutY();
@@ -326,7 +336,8 @@ public class Skeleton extends Region {
         }
     }
 
-    // Text by its lines, images and icons by their boxes, and hidden nodes not at all. Only the nodes without lists.
+    // Adds the lines of a text and the bounds of images and icons, and skips hidden nodes. Without lists only the nodes
+    // are added.
     private void collect(Node node, Map<Node, Boolean> redacting, List<Bounds> lines, List<Bounds> images) {
         if (!node.isVisible()) {
             return;
@@ -386,7 +397,8 @@ public class Skeleton extends Region {
         return lines;
     }
 
-    // every frame of the sweep while it runs, whose pulses run the hooks, and once when it starts or stops
+    // Redraws every frame while the highlight moves. The animation already causes pulses that run the hooks, so a
+    // layout is only requested when it starts or stops.
     private void onFrame() {
         redraw = true;
         if (loop == null || !loop.isRunning() || !sweeping) {
@@ -482,7 +494,7 @@ public class Skeleton extends Region {
 
     }
 
-    // of the cycle that the highlight takes to cross
+    // the fraction of the cycle in which the highlight moves across
     private static final double SWEEP_FRACTION = Motion.SHIMMER.toMillis() / Motion.SHIMMER_CYCLE.toMillis();
     private static final Bounds EMPTY = new BoundingBox(0, 0, 0, 0);
     private static final PseudoClass LOADING = PseudoClass.getPseudoClass("loading");

@@ -22,8 +22,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The style classes dark-scheme and light-scheme draw a switch, a slider and a tag inside them in that scheme's
- * colors and accent, whatever the scene's
+ * A switch, a slider, and a tag inside the style classes dark-scheme and light-scheme have the colors and the accent of
+ * that scheme, independent of the scene
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -76,8 +76,8 @@ public class ScopedSchemeTest {
         }
     }
 
-    // setAccent's tones of each scheme, the dark seed's in a dark-scheme container on a light scene and the light one's
-    // in a light-scheme container on a dark scene
+    // with setAccent, a dark-scheme container on a light scene has the tones of the dark seed, and a light-scheme
+    // container on a dark scene has the tones of the light seed
     @FxTest
     public void subtreeTakesTheAccentOfItsScheme() throws Exception {
         var plain = controls();
@@ -115,8 +115,8 @@ public class ScopedSchemeTest {
         }
     }
 
-    // setAccent of a part: its tones in the part, in a dark-scheme container in it and in a sheet it shows, the app's
-    // stock accent beside it
+    // The accent of a part sets the tones in the part, in a dark-scheme container inside it, and in a sheet that it
+    // shows. The controls beside the part keep the stock accent of the app.
     @FxTest
     public void partTakesItsOwnAccent() throws Exception {
         var plain = controls();
@@ -173,12 +173,11 @@ public class ScopedSchemeTest {
         return Color.web(AccentStylesheet.createTokens(platform, dark, argb).get("primary"));
     }
 
-    // the slider's track up to the thumb, in the primary on both platforms
+    // the track of the slider up to the thumb, in the primary color on both platforms
     private static Paint activeTrack(VBox controls) {
         return FxTestToolkit.runAndWait(() -> ((Region) controls.lookup(".active-track")).getBackground().getFills().get(0).getFill());
     }
 
-    // past the switches' color transitions
     // a switch off and on, a slider half way and a status tag
     private static VBox controls() {
         var on = new Switch();
@@ -188,7 +187,8 @@ public class ScopedSchemeTest {
         return new VBox(new Switch(), on, new Slider(0, 1, 0.5), tag);
     }
 
-    // the fills of the switches' tracks, of the slider's tracks as the skin of the platform names them and of the tag
+    // The fills of the switch tracks, the slider tracks, and the tag. The style classes of the slider tracks depend on
+    // the skin of the platform.
     private static List<Paint> colors(VBox controls) {
         return FxTestToolkit.runAndWait(() -> {
             var paints = new ArrayList<Paint>();

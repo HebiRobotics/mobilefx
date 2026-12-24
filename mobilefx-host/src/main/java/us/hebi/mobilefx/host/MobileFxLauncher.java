@@ -11,8 +11,10 @@ import us.hebi.mobilefx.host.internal.HostApplication;
 import us.hebi.mobilefx.host.internal.gtk.GtkTouch;
 
 /**
- * Starts a JavaFX application in a library loaded by the host app. After the start the host calls
- * mobilefx_host_launch on a thread of its own, with the name of the app's main class in the image.
+ * Starts a {@link MobileApplication} on Android, iOS, and the desktop.
+ * <p>
+ * On the phones the host loads the library and starts it. The host then calls mobilefx_host_launch on a separate thread
+ * with the name of the main class in the image. This runs the main method of the app.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -20,11 +22,13 @@ import us.hebi.mobilefx.host.internal.gtk.GtkTouch;
 public final class MobileFxLauncher {
 
     /**
-     * Launches the app from its main on every OS, and blocks for the lifetime of the application. The default locale
-     * becomes the app's language from -Dmobile.app.languages for the phone's languages, English when it declares none
+     * Launches the app from the main method on every OS, and blocks for the lifetime of the application.
+     * <p>
+     * The default locale is the language of the app. It is picked from the languages in -Dmobile.app.languages to match
+     * the languages of the user. If the app does not declare any languages, it is English.
      */
     public static void launch(MobileApplication app, String[] args) {
-        // A phone's mobile_platform_init sets it, before a background handler runs
+        // on a phone, mobile_platform_init sets it before a background handler runs
         if (!MobilePlatform.isMobile()) {
             AppLanguages.setDefaultLocale();
         }
@@ -39,7 +43,8 @@ public final class MobileFxLauncher {
     }
 
     /**
-     * Sets up glass for the phone, then runs the main class's main, which blocks for the lifetime of the application
+     * Sets up glass for the phone and calls the main method of the class, which blocks for the lifetime of the
+     * application
      */
     private static void launch(Class<?> mainClass) throws ReflectiveOperationException {
         if (MobilePlatform.isAndroid()) {
@@ -52,12 +57,12 @@ public final class MobileFxLauncher {
             TextInput.install();
             ScreenReader.install();
         }
-        // MobileLinkFeature registers the image's main class and its main
+        // MobileLinkFeature registers the main class of the image and the main method
         mainClass.getMethod("main", String[].class).invoke(null, (Object) new String[0]);
     }
 
-    // 0 once the application exited, 1 when it could not be loaded or the launch threw. Not an overload of
-    // launch, since its callers would need the types of the image's API on their class path
+    // Returns 0 once the application exited, and 1 if it could not be loaded or the launch threw. This is not an
+    // overload of launch, because callers would then need the types of the image API on the class path
     @CEntryPoint(name = "mobilefx_host_launch")
     static int launchByName(IsolateThread thread, CCharPointer mainClass) {
         String name = CTypeConversion.toJavaString(mainClass);
@@ -70,19 +75,19 @@ public final class MobileFxLauncher {
         }
     }
 
-    // Monocle renders into the host's ANativeWindow
+    // Monocle renders into the ANativeWindow of the host
     private static void setAndroidProperties() {
-        // PlatformUtil.isAndroid, which also keeps it from counting as Linux, and MobileOs
+        // Read by PlatformUtil.isAndroid and MobileOs. It also keeps PlatformUtil from counting Android as Linux
         System.setProperty("javafx.platform", "android");
-        // Glass picks no platform by itself when it is not Linux
+        // Glass does not pick a platform by itself if the OS is not Linux
         System.setProperty("glass.platform", "Monocle");
-        // Skips the probes of the boards that come first in Monocle's default list
+        // Skips the probes of the boards that come first in the default list of Monocle
         System.setProperty("monocle.platform", "Android");
         // No window manager, so Prism presents after the last window and offsets each one itself
         System.setProperty("use.egl", "true");
-        // PlatformUtil.isEmbedded, read by Prism's texture settings and the skins' caching
+        // PlatformUtil.isEmbedded, read by the texture settings of Prism and the caching in the skins
         System.setProperty("com.sun.javafx.isEmbedded", "true");
-        // Monocle's touch device registers later, and until then controls would see no touch
+        // The touch device of Monocle registers later, and until then controls would see no touch
         System.setProperty("com.sun.javafx.touch", "true");
         // Quantum recognizes these gestures from touches only when asked
         System.setProperty("com.sun.javafx.gestures.zoom", "true");
@@ -92,18 +97,18 @@ public final class MobileFxLauncher {
         System.setProperty("monocle.input.touchRadius", "1");
         // MonocleGLDrawable clears to transparent instead of black after the swap, for the native views below
         System.setProperty("com.sun.javafx.transparentFramebuffer", "true");
-        // Text above the limit, 80 device px by default, is filled as paths every frame. M3's display sizes pass it at
-        // 3x
+        // Text above the limit, 80 device px by default, is filled as paths every frame. The display sizes of M3 pass
+        // it at 3x
         if (System.getProperty("prism.fontSizeLimit") == null) {
             System.setProperty("prism.fontSizeLimit", "200");
         }
     }
 
-    // Glass makes its own window in the host's scene and always reports touch
+    // Glass makes its window in the scene of the host and always reports touch
     private static void setIosProperties() {
-        // MobileOs, since JavaFX itself knows iOS from os.name
+        // Read by MobileOs. JavaFX itself detects iOS from os.name
         System.setProperty("javafx.platform", "ios");
-        // PlatformUtil.isEmbedded, read by Prism's texture settings and the skins' caching
+        // PlatformUtil.isEmbedded, read by the texture settings of Prism and the caching in the skins
         System.setProperty("com.sun.javafx.isEmbedded", "true");
         // Quantum recognizes these gestures from touches only when asked
         System.setProperty("com.sun.javafx.gestures.zoom", "true");

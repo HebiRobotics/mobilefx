@@ -21,9 +21,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A page over the app from {@link MobileRoot#showSheet}, as UIKit's page sheet of a navigation controller, in a wide window its
- * form sheet. The page's shell sits in one card ("sheet-card") over a scrim. The card's place follows the root's size: the whole window, up to the status
- * bar, or in the middle. So the page stays in its shell as the window changes.
+ * Shows a page above the app, see {@link MobileRoot#showSheet}. The page is in a separate {@link Shell} inside a card
+ * ("sheet-card") above a scrim. The size of the root decides where the card goes: over the whole root, up to the status
+ * bar, or in the middle. The page stays in the same shell when the size changes.
+ * <p>
+ * Similar to a navigation controller in a page sheet in UIKit, or in a form sheet if the window is wide.
  *
  * @author Florian Enner
  * @since 23 Dec 2026
@@ -39,10 +41,10 @@ final class PageSheet extends FullScreenCover {
                     previous.onHidden = onHidden;
                     return;
                 }
-                // still on its way out
+                // the previous sheet is still closing
                 previous.progress.stop();
                 previous.remove();
-                // its onHidden may have shown the page already
+                // the onHidden of the previous sheet may have shown the page again already
                 show(root, page, onHidden);
                 return;
             }
@@ -54,7 +56,7 @@ final class PageSheet extends FullScreenCover {
     }
 
     /**
-     * Whether the shell is the one that a sheet made for its page
+     * Whether the shell was created by a page sheet
      */
     static boolean isInSheet(Shell shell) {
         return shell.getParent() != null && shell.getParent().getParent() instanceof PageSheet;
@@ -68,27 +70,28 @@ final class PageSheet extends FullScreenCover {
         getChildren().addFirst(scrim);
 
         first = page instanceof ListDetailPage split ? split.getList() : page;
-        // one left from a push in another shell
+        // a back button may be left from a push in another shell
         Shell.clearBackButton(first);
         if (first.getTopAppBar().getNavigationIcon() == null) {
             first.getTopAppBar().setNavigationIcon(closeButton);
         }
         shell = new Shell(page);
-        // what the page below asks for, as a sheet in UIKit and a dialog in Compose leave both alone
+        // the values of the page below, because a sheet in UIKit and a dialog in Compose do not change them either
         shell.setOrientationLock(MobileTheme.getAppliedOrientationLock());
         shell.setKeepScreenOn(MobileTheme.isKeepingScreenOn());
         card.getChildren().add(shell);
         shell.safeAreaProperty().bind(Bindings.createObjectBinding(this::computeShellSafeArea, placement, MobileTheme.systemSafeAreaProperty()));
-        // also for the status bar above it
+        // the top edge of the card also depends on the status bar
         shell.safeAreaProperty().addListener((InvalidationListener) obs -> requestLayout());
 
-        // before the pulse's CSS pass
+        // listeners, so the pseudo-classes change before the CSS pass of the pulse
         root.widthProperty().addListener(resized);
         root.heightProperty().addListener(resized);
         root.keyboardOverlapProperty().addListener(keyboard);
-        // the clip has the corners of the stylesheet
+        // the clip uses the corner radius of the stylesheet
         card.backgroundProperty().addListener(obs -> updateClip());
-        // a page's content fills the corners where no top app bar with a surface is above it
+        // At rest, a top app bar with a surface has the round corners. Without one, or while pages slide, the content
+        // would fill the corners, so the card needs a clip.
         var sliding = shell.createSlidingBinding();
         var chrome = shell.currentPageProperty().flatMap(Page::chromeVisibleProperty).orElse(true);
         var bar = shell.currentPageProperty().flatMap(Page::topAppBarVisibleProperty).orElse(true);
@@ -163,14 +166,14 @@ final class PageSheet extends FullScreenCover {
         pseudoClassStateChanged(FULL_WIDTH, isFullWidth());
         pseudoClassStateChanged(CENTERED, isCentered());
         scrim.setVisible(!covers);
-        // unbounded, the shell takes its size class from the scene
+        // without a max size, the shell takes the size class from the scene
         double max = covers ? Double.MAX_VALUE : Region.USE_PREF_SIZE;
         card.setMaxSize(max, max);
         root.updateCoveredVisibility();
         requestLayout();
     }
 
-    // The part of the window's that the shell reaches
+    // the part of the system safe area that the shell reaches, or null if it is unknown
     private Insets computeShellSafeArea() {
         var system = MobileTheme.getSystemSafeArea();
         return switch (placement.get()) {
@@ -193,7 +196,7 @@ final class PageSheet extends FullScreenCover {
         }
         card.resizeRelocate(snapPositionX((getWidth() - width) / 2), computeCardTop(height), width, height);
         updateClip();
-        // a new form or height moves it from another place
+        // a new placement or height changes the distance to the hidden position
         place(progress.getValue());
     }
 
@@ -202,7 +205,7 @@ final class PageSheet extends FullScreenCover {
         return system == null ? 0 : system.getTop();
     }
 
-    // [px] in the middle, moved up as far as the keyboard needs, as a form sheet's card
+    // [px] a card in the middle moves up as far as the keyboard needs, like the card of a form sheet
     private double computeCardTop(double height) {
         double middle = (getHeight() - height) / 2;
         return switch (placement.get()) {
@@ -213,8 +216,8 @@ final class PageSheet extends FullScreenCover {
         };
     }
 
-    // Cuts the pages under the round corners. At rest a sheet at the bottom leaves that to the stylesheet (:resting), since
-    // the clip costs an offscreen pass per frame.
+    // Clips the pages to the round corners. A sheet with the full width leaves the corners to the stylesheet while it
+    // is :resting, because the clip costs an offscreen pass per frame.
     private void updateClip() {
         double radius = 0;
         boolean clips = isCentered() || isFullWidth() && clipped.get();
@@ -232,7 +235,8 @@ final class PageSheet extends FullScreenCover {
         card.setClip(corners);
     }
 
-    // A dialog grows as SceneDialog's card does, and only fades out. The others move as a full-screen cover.
+    // On Android a card in the middle grows like the card of SceneDialog, and only fades out. In all other cases the
+    // card moves like a full-screen cover.
     @Override
     void place(double shown) {
         double clamped = Math.clamp(shown, 0, 1);
@@ -244,16 +248,16 @@ final class PageSheet extends FullScreenCover {
         card.setScaleX(scale);
         card.setScaleY(scale);
         double way = fades ? 0 : !isMaterial() ? getHideDistance() : covers ? getHeight() * MATERIAL_SLIDE : 0;
-        // by whole pixels, else 1 px lines flicker
+        // on whole pixels, because lines of 1 px flicker otherwise
         card.setTranslateY(card.snapPositionY((1 - shown) * way));
     }
 
-    // [px] from its place to below the screen
+    // [px] from the place of the card to below the screen
     private double getHideDistance() {
         return Math.max(1, root.getHeight() - card.getLayoutY());
     }
 
-    // iOS's sheet and card, which a drag down closes
+    // on iOS a drag down closes the sheet, unless it covers the whole window
     private boolean isDraggable() {
         return isShowing() && !isMaterial() && !isFullScreen();
     }
@@ -337,9 +341,9 @@ final class PageSheet extends FullScreenCover {
                 return;
             }
             if (Double.isNaN(origin)) {
-                // caught on its way, the drag continues from where it is
+                // if the card is still moving, the drag continues from the current position
                 progress.stop();
-                // with cross-fade the card still goes with the finger, as a sheet does
+                // the card also follows the finger with cross-fade, like a bottom sheet
                 fades = false;
                 origin = (1 - progress.getValue()) * getHideDistance();
             }
@@ -373,7 +377,7 @@ final class PageSheet extends FullScreenCover {
             }
         }
 
-        // [px] of the card below its place where the drag started, NaN while none holds it
+        // [px] how far the card was below its place at the start of the drag, NaN without a drag
         private double origin = Double.NaN;
 
     };
@@ -383,7 +387,7 @@ final class PageSheet extends FullScreenCover {
         if (!isShowing()) {
             return;
         }
-        // a drag before took it off
+        // read again, because a drag may have turned the cross-fade off
         fades = Motion.isCrossFade(this);
         super.hide();
     }
@@ -394,7 +398,7 @@ final class PageSheet extends FullScreenCover {
     // the page with the close button
     private final Page first;
     private final Shell shell;
-    // its pages at the bottom
+    // whether the pages have to be clipped while the sheet has the full width
     private final BooleanBinding clipped;
     private final StackPane card = (StackPane) getContent();
     private final Region scrim = Scrims.create(this::hide);
@@ -402,10 +406,10 @@ final class PageSheet extends FullScreenCover {
     private final IconButton closeButton = new IconButton(Icons.CLOSE, () -> hide());
     private final ObjectProperty<Placement> placement = new SimpleObjectProperty<>(this, "placement", Placement.FULL_SCREEN);
     private final InvalidationListener resized = obs -> updatePlacement();
-    // at once, since the shell pads its pages for the keyboard from where the card is
+    // immediately, because the shell uses the position of the card to pad the pages for the keyboard
     private final InvalidationListener keyboard = obs -> card.setLayoutY(computeCardTop(card.getHeight()));
 
-    // the scrollers that have the pull until the next press
+    // the scrollers that have the pull handler until the next press
     private final List<FingerScroller> scrollers = new ArrayList<>();
     // [scene px] of a press beside a scroller, NaN without one
     private double start = Double.NaN;
@@ -414,8 +418,8 @@ final class PageSheet extends FullScreenCover {
     private boolean dragging;
     private final DragVelocity finger = new DragVelocity(Orientation.VERTICAL);
 
-    // Compose's DialogMaxWidth (AlertDialog.kt:411, androidx 0fdef378). It has no height for a page, so that and the margins are
-    // UIKit's form sheet's.
+    // DialogMaxWidth in Compose (AlertDialog.kt:411, androidx 0fdef378). Compose has no height for a page, so the
+    // height and the margins are the ones of the form sheet in UIKit.
     private static final double DIALOG_WIDTH = 560;
     private static final PseudoClass FULL_WIDTH = PseudoClass.getPseudoClass("full-width");
     private static final PseudoClass CENTERED = PseudoClass.getPseudoClass("centered");

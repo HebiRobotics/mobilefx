@@ -41,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The image's default is Xcode 16
+      # The default on the runner is Xcode 16
       - name: Select Xcode
         run: |
           sudo xcode-select -s "/Applications/Xcode_${{ inputs.xcode-version }}.app"
@@ -50,7 +50,7 @@ jobs:
       - uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
         with:
           distribution: graalvm
-          version: '25.6' # graalvm.version of the root pom, jdk-mobile-libs aborts the image build on another
+          version: '25.6' # graalvm.version of the root pom, jdk-mobile-libs aborts the image build on any other version
           cache: maven
           native-image-job-reports: 'true'
 
@@ -81,7 +81,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_PATH: ${{ runner.temp }}/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
-          # A pull request builds and exports, only the other events upload
+          # A pull request only builds and exports, all other events also upload
           IOS_UPLOAD_TOOL: ${{ github.event_name == 'pull_request' && 'none' || vars.IOS_UPLOAD_TOOL || 'xcodebuild' }}
         run: sh scripts/ci/ios-release.sh "${{ inputs.app-directory }}"
 

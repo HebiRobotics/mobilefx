@@ -25,8 +25,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Alerts demo: its filters and search, Done with an Undo that brings the row back with motion, an opened alert
- * read, and pictures of the list in the four themes in target/snapshots/apps
+ * The Alerts demo with its filters, the search, Done with an Undo that animates the row back in, and an opened alert
+ * that turns read. The test also writes pictures of the list in the four themes to target/snapshots/apps.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class AlertsPageTest {
 
-    // the snackbars still waiting go with the shell, their timers had shown them in a later class's theme
+    // hides the waiting snackbars, since their timers would show them in the theme of a later test class
     @AfterEach
     public void hideWaitingSnackbars() {
         FxTestToolkit.runAndWait(() -> {
@@ -88,7 +88,7 @@ public class AlertsPageTest {
         });
     }
 
-    // the action behind a row that is still on its way back keeps its word until the row is at rest
+    // the text of the action only changes once the row has moved all the way back
     @Test
     public void theLeadingActionTurnsOverAtRest() throws Exception {
         var page = page(show());

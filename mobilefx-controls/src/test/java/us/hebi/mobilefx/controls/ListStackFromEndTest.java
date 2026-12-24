@@ -19,9 +19,8 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A themed ListView whose rows stack from the end like a chat's: short rows sit at its end, new rows keep the end in
- * view until a scroll leaves the end, and away from the end rows that come in above leave the rows in view where they
- * are
+ * A themed ListView that stacks its rows from the end, like a chat. A few rows sit at the bottom of the list, and new
+ * rows keep the end visible. After the user scrolls away from the end, rows added above don't move the visible rows.
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -44,7 +43,7 @@ public class ListStackFromEndTest {
             assertTrue(list.lookupAll(".list-cell").stream().noneMatch(node -> node.isVisible() && ((ListCell<?>) node).isEmpty()
                     && node.getParent() == flow.getSheet()), platform + " no empty rows");
 
-            // more rows that still fit, and as many again past the flow's end
+            // more rows that still fit, and then enough rows to go past the end of the flow
             list.getItems().addAll(rows(3, 2));
             root.layout();
             assertEquals(flow.getViewportLength(), end(list, 4), 0.5, platform + " five rows");
@@ -55,7 +54,8 @@ public class ListStackFromEndTest {
         }
     }
 
-    // the flag is the list's, so a skin set after the flag, as on a change of the theme's CSS, keeps it
+    // the flag belongs to the list, so it also applies to a skin that is set later, for example after a change of the
+    // theme
     @FxTest
     public void aNewSkinKeepsTheFlag() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -68,7 +68,8 @@ public class ListStackFromEndTest {
         }
     }
 
-    // a list squeezed to nothing, as the sampler's chat list in a column of all its pages, kept the phone pulsing
+    // a list with a height of zero must not request a layout in every pulse, for example the chat list in a column with
+    // all pages of the sampler
     @FxTest
     public void aCollapsedListAsksForNoLayout() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -102,7 +103,8 @@ public class ListStackFromEndTest {
         }
     }
 
-    // away from the end, rows at the end leave the view, and rows above it, also all at once, leave the row at its top
+    // After scrolling away from the end, rows added at the end or above do not move the visible rows. This includes
+    // setting all rows at once.
     @FxTest
     public void rowsInViewStayWhereTheyAre() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -167,8 +169,8 @@ public class ListStackFromEndTest {
         }
     }
 
-    // a jump to the last row from far above, where the rows at the end are taller than the flow's estimates, and short
-    // rows there that grow after a jump to the end, which VirtualFlow then places from those estimates below the flow
+    // VirtualFlow places the rows by estimated heights after a jump to the end. The end has to stay visible if the last
+    // rows are taller than estimated, or if short rows grow after the jump.
     @FxTest
     public void theEndStaysInViewForRowsTallerThanTheEstimates() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -203,8 +205,8 @@ public class ListStackFromEndTest {
         }
     }
 
-    // a chat's send, where the row before loses its receipt, a row comes in at the end and the app jumps to it, which
-    // the flow places from its estimates
+    // Like sending a message in a chat: the previous row gets shorter without its receipt, a new row comes in at the
+    // end, and the app jumps to it. VirtualFlow places it by estimated heights.
     @FxTest
     public void aJumpToANewRowAtTheEndKeepsItInView() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -224,8 +226,8 @@ public class ListStackFromEndTest {
         }
     }
 
-    // VirtualFlow places the rows anew in each scroll and layout from estimates of the rows it has not measured yet, which
-    // moved the rows in view by a few px on the first pass through the list
+    // VirtualFlow places the rows in each scroll and layout by estimating the rows that it has not measured yet. The
+    // visible rows must not jump by a few px because of it.
     @FxTest
     public void theRowsMoveWithTheFingerOnTheFirstPass() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -277,7 +279,7 @@ public class ListStackFromEndTest {
         }
     }
 
-    // rows of their own heights, so the flow's estimates of the rows it has not measured are off
+    // the rows have different heights, so the flow estimates for the rows that are not measured yet are off
     private static ListView<String> list(int rows) {
         var list = new ListView<>(FXCollections.observableArrayList(rows(0, rows)));
         list.setPrefSize(300, 400);
@@ -293,7 +295,7 @@ public class ListStackFromEndTest {
         return list;
     }
 
-    // [px] the row's height, the last word of its name
+    // [px] the height of the row, which is the last word of the name
     private static double height(String row) {
         return Double.parseDouble(row.substring(row.lastIndexOf(' ') + 1));
     }

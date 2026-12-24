@@ -8,8 +8,8 @@ import javafx.scene.layout.VBox;
 import us.hebi.mobile.incubator.store.MobileStore;
 
 /**
- * MobileStore: asks for the system's review prompt and opens the app's store page. The label shows whether the
- * request was handled or why not, and the thread the answer came on.
+ * Shows the calls of {@code MobileStore}. It asks for the review prompt of the system and opens the store page of the
+ * app. The label shows whether the request was handled or why it was not, and the thread of the callback.
  *
  * @author Florian Enner
  * @since 02 Dec 2026

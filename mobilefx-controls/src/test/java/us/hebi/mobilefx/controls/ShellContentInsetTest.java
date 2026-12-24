@@ -32,9 +32,9 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A page's ScrollPane or ListView runs on under UITabBar's capsule and UIToolbar's discs to the shell's bottom
- * and rests its end above them, also on a pushed page. Other content, an iPhone in landscape, hidden bars and
- * Material's bars leave the page as it was, and the keyboard over the bar takes the inset.
+ * A ScrollPane or ListView of a page extends under the capsule of UITabBar and the discs of UIToolbar down to the
+ * bottom of the shell. At its end the content rests above them, also on a pushed page. Other content, an iPhone in
+ * landscape, hidden bars, and Material bars do not change the page. A keyboard over the bar replaces the inset.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -124,8 +124,8 @@ public class ShellContentInsetTest {
         });
     }
 
-    // UIKit's scroll edge effect: a fade over the page and under the capsule, from 40 pt above it to the bottom, that
-    // shows while rows run on under the capsule and takes no touch
+    // The scroll edge effect of UIKit: a fade from 40 pt above the capsule to the bottom, over the page and under the
+    // capsule. It shows while rows are under the capsule and takes no touches.
     @FxTest
     public void edgeFadeShowsWhileContentRunsUnderTheBar() {
         FxTestToolkit.runAndWait(() -> {
@@ -161,7 +161,7 @@ public class ShellContentInsetTest {
         });
     }
 
-    // the same fade below the top bar, 40 pt over the top of the content, while rows run on above it
+    // the same fade below the top bar, over the top 40 pt of the content, while rows are scrolled past the top
     @FxTest
     public void topEdgeFadeShowsWhileContentRunsUnderTheTopBar() {
         FxTestToolkit.runAndWait(() -> {
@@ -206,7 +206,8 @@ public class ShellContentInsetTest {
         });
     }
 
-    // a page whose content has the style class grouped gives its bar and the fade :grouped, a plain page takes it off
+    // a page whose content has the style class grouped sets :grouped on its bar and on the fade, and a plain page
+    // removes it
     @FxTest
     public void groupedPageGroupsTheBarAndTheFade() {
         FxTestToolkit.runAndWait(() -> {
@@ -231,7 +232,7 @@ public class ShellContentInsetTest {
         });
     }
 
-    // the grouped ScrollPane of a PullToRefresh groups them like a bare one
+    // a grouped ScrollPane in a PullToRefresh has the same effect
     @FxTest
     public void groupedPageInPullToRefresh() {
         FxTestToolkit.runAndWait(() -> {
@@ -275,7 +276,7 @@ public class ShellContentInsetTest {
             layOut(shell);
             assertEquals(capsuleTop, Nodes.getSceneBounds(rows.getChildren().getLast()).getMaxY(), 0.5);
 
-            // UIToolbar's discs float over the page's end like the capsule
+            // the discs of UIToolbar float over the end of the page like the capsule
             var toolbarRows = rows(40);
             var toolbarScroll = new ScrollPane(toolbarRows);
             var toolbarPage = page(toolbarScroll);
@@ -377,8 +378,8 @@ public class ShellContentInsetTest {
         });
     }
 
-    // Material's lists pad their end clear of the FAB over them: the rows run on under it and the last one ends a
-    // margin above it, while the page keeps its size. iOS has the FAB in its bar.
+    // Lists in Material have padding at the end for the FAB over them. The rows extend under the FAB, the last row ends
+    // a margin above it, and the page keeps its size. On iOS the FAB is in the bar.
     @FxTest
     public void scrollerEndsAboveTheFab() {
         FxTestToolkit.runAndWait(() -> {
@@ -442,7 +443,7 @@ public class ShellContentInsetTest {
         });
     }
 
-    // UITabBar's capsule takes the taps on its tabs, the 21 pt beside and below it belong to the page that shows there
+    // The capsule of UITabBar takes the taps on its tabs. The 21 pt beside and below it belong to the visible page.
     @FxTest
     public void pressBesideTheCapsuleGoesToThePage() {
         FxTestToolkit.runAndWait(() -> {
@@ -468,8 +469,8 @@ public class ShellContentInsetTest {
         });
     }
 
-    // UIToolbar's discs take the taps, the rest of the bar's row belongs to the page under the row. Material's bar is a
-    // surface and takes them all.
+    // The discs of UIToolbar take the taps, and the rest of the row belongs to the page below it. The bar in Material
+    // is a surface and takes all taps.
     @FxTest
     public void pressBesideTheToolbarDiscsGoesToThePage() {
         FxTestToolkit.runAndWait(() -> {
@@ -515,14 +516,14 @@ public class ShellContentInsetTest {
         return phone(platform, width, height, new Insets(59, 0, 34, 0), pages);
     }
 
-    // a tab per page on a phone's screen with its safe area, under reduced motion, so nothing bounces or slides
+    // A tab per page on the screen of a phone with its safe area. Reduced motion is on, so nothing bounces or slides.
     private static Shell phone(MobileOs platform, double width, double height, Insets safeArea, Page... pages) {
         var shell = new Shell();
         String[] names = {"One", "Two"};
         for (int i = 0; i < pages.length; i++) {
             shell.addTab(names[i], Icons.CHECK, pages[i]);
         }
-        // a second tab, whose bar shows
+        // a second tab, so the tab bar is visible
         if (pages.length == 1) {
             shell.addTab("Two", Icons.CHECK, page(new StackPane()));
         }
@@ -543,7 +544,7 @@ public class ShellContentInsetTest {
         FxTestToolkit.runLayoutPulse(shell.getScene());
     }
 
-    // a list lays its cells out over two layouts, the fade's style follows in the next pulse
+    // a list lays out its cells over two layouts, and the style of the fade follows in the next pulse
     private static void layOutList(Shell shell) {
         for (int i = 0; i < 3; i++) {
             layOut(shell);
@@ -568,7 +569,7 @@ public class ShellContentInsetTest {
         return new ListView<>(FXCollections.observableArrayList(IntStream.range(0, rows).mapToObj(i -> "Row " + i).toList()));
     }
 
-    // each row once, one below the other down to the shell's bottom
+    // each row once, one below the other down to the bottom of the shell
     private static void assertRowsFollow(List<ListCell<?>> cells, int first) {
         assertEquals(IntStream.range(first, first + cells.size()).boxed().toList(), cells.stream().map(ListCell::getIndex).toList());
         for (int i = 1; i < cells.size(); i++) {

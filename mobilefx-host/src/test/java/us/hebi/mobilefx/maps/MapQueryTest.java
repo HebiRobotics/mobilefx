@@ -12,8 +12,8 @@ import java.util.concurrent.CompletionException;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The platform's answers complete the map's queries, which fail without a map, once closed and when the map closes
- * first, and the visible region compares by its corners
+ * The answers of the platform complete the queries of the map. A query fails without a map, on a closed map, and if the
+ * map closes before the answer. The visible region compares by its corners.
  *
  * @author Florian Enner
  * @since 23 Nov 2026

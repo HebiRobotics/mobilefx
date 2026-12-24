@@ -58,11 +58,11 @@
     </modules>
 
     <properties>
-        <!-- the deploy stops at validated and is published by hand in the Portal. -DautoPublish=true publishes. -->
+        <!-- The deploy stops after the validation, and a release is published by hand in the Central Portal. With -DautoPublish=true it is published automatically. -->
         <autoPublish>false</autoPublish>
         <!-- where the jars take their LICENSE from -->
         <license.directory>${project.basedir}/..</license.directory>
-        <!-- README.md "Your own project" repeats these versions in its table, and examples/example-hellofx/pom.xml pins them -->
+        <!-- the versions are also in the table in README.md and in examples/example-hellofx/pom.xml -->
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <graalvm.version>25.6.5.1</graalvm.version> <!-- the GraalVM that builds the image -->
@@ -74,14 +74,14 @@
         <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>
         <android.api>28</android.api>
         <android.sdk>${env.ANDROID_HOME}</android.sdk> <!-- for the Dalvik classes, the apps' android profiles pass it to the image build -->
-        <ios.min.version>15.0</ios.min.version> <!-- the Xcode projects' IPHONEOS_DEPLOYMENT_TARGET has to follow -->
+        <ios.min.version>15.0</ios.min.version> <!-- IPHONEOS_DEPLOYMENT_TARGET in the Xcode projects has to match -->
         <!-- JavaFX from Maven Central. The images add the classes and archives of jfx-mobile-libs,
              which complete the Linux jars for Android and the macOS jars for iOS -->
         <openjfx.version>27.0.1</openjfx.version>
         <jfx.static.version>27.0.1-1</jfx.static.version> <!-- jfx-mobile-libs, and jfx-static-libs of the desktop executables -->
         <jfx.static.feature.version>1.5</jfx.static.feature.version>
         <junit.version>6.1.3</junit.version>
-        <!-- what mobilefx-host's MobileFxLauncher sets on the phones, for the test JVM of -Ptouch -->
+        <!-- the properties that MobileFxLauncher sets on the phones, for the test JVM of -Ptouch -->
         <touch.argLine>-Dcom.sun.javafx.touch=true -Dcom.sun.javafx.multiTouch=true -Dcom.sun.javafx.isEmbedded=true -Dcom.sun.javafx.gestures.zoom=true -Dcom.sun.javafx.gestures.rotate=true -Dcom.sun.javafx.gestures.scroll=true</touch.argLine>
         <touch.skip>true</touch.skip> <!-- the touch profile turns it on -->
     </properties>
@@ -189,7 +189,7 @@
             <resource>
                 <directory>src/main/resources</directory>
             </resource>
-            <!-- the project's license in every library's jar -->
+            <!-- the license of the project, for the jar of every library -->
             <resource>
                 <directory>${license.directory}</directory>
                 <targetPath>META-INF</targetPath>
@@ -198,7 +198,7 @@
                 </includes>
             </resource>
         </resources>
-        <!-- and in the tests jar of mobilefx-controls -->
+        <!-- the license again, for the tests jar of mobilefx-controls -->
         <testResources>
             <testResource>
                 <directory>src/test/resources</directory>
@@ -239,7 +239,7 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>3.16.0</version>
                     <configuration>
-                        <!-- @Reachable becomes the JNI registration of the methods native code calls back -->
+                        <!-- generates the JNI registration of methods that native code calls, which are marked with @Reachable -->
                         <annotationProcessorPaths>
                             <path>
                                 <groupId>us.hebi.graalvm</groupId>
@@ -259,7 +259,7 @@
                     <version>3.6.1</version>
                     <configuration>
                         <systemPropertyVariables>
-                            <!-- the tests were written against iOS, the desktop's default is Android -->
+                            <!-- The tests were written for the iOS style, but the default on the desktop is Android -->
                             <mobilefx.style>ios</mobilefx.style>
                         </systemPropertyVariables>
                     </configuration>
@@ -285,10 +285,10 @@
                         </execution>
                     </executions>
                     <configuration>
-                        <skipNativeBuildForPom>true</skipNativeBuildForPom> <!-- the apps' parents -->
+                        <skipNativeBuildForPom>true</skipNativeBuildForPom> <!-- the parent poms of the apps -->
                         <sharedLibrary>true</sharedLibrary>
                         <buildArgs>
-                            <buildArg>-H:+UnlockExperimentalVMOptions</buildArg> <!-- the simulator's CCompilerOption, ahead of the jar's own unlock -->
+                            <buildArg>-H:+UnlockExperimentalVMOptions</buildArg> <!-- for the CCompilerOption of the simulator, which comes before the unlock in the jar -->
                             <buildArg>-O${native.optimization}</buildArg>
                         </buildArgs>
                         <metadataRepository>
@@ -313,8 +313,9 @@
     </build>
 
     <profiles>
-        <!-- Metal, macOS's default renderer, has no surface in a headless window and keeps a scene pulsing. FxTestToolkit
-             picks the software one itself, this covers the tests that start JavaFX on their own -->
+        <!-- Metal, the default renderer on macOS, has no surface in a headless window and keeps a scene pulsing.
+             FxTestToolkit selects the software renderer in code. This does the same for tests that start JavaFX without
+             it. -->
         <profile>
             <id>macos-tests</id>
             <activation>
@@ -338,14 +339,14 @@
                 </pluginManagement>
             </build>
         </profile>
-        <!-- A second run of mobilefx-controls' tests with JavaFX's touch input -->
+        <!-- Runs the tests of mobilefx-controls a second time, with the touch input of JavaFX -->
         <profile>
             <id>touch</id>
             <properties>
                 <touch.skip>false</touch.skip>
             </properties>
         </profile>
-        <!-- Sources, javadoc and signatures for Maven Central, gpg.keyname comes from settings.xml -->
+        <!-- Sources, javadoc, and signatures for Maven Central. gpg.keyname comes from settings.xml. -->
         <profile>
             <id>release</id>
             <build>
@@ -371,7 +372,7 @@
                         <artifactId>maven-javadoc-plugin</artifactId>
                         <version>3.12.0</version>
                         <configuration>
-                            <legacyMode>true</legacyMode> <!-- the class path the compiler uses, since svm's module exports nothing to the manifest's module names -->
+                            <legacyMode>true</legacyMode> <!-- uses the class path like the compiler, because the svm module exports nothing to the module names in the manifests -->
                             <doclint>none</doclint> <!-- the javadoc is one line by design, without @param and @return -->
                             <skip>${maven.deploy.skip}</skip>
                         </configuration>

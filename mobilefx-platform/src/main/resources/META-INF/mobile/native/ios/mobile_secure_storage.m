@@ -1,6 +1,6 @@
-// iOS natives of MobileSecureStorage, linked into the image: generic passwords of the service
-// "mobile-secure-storage" in the app's Keychain, on the calling thread. They are readable after the first
-// unlock since a start, so a background refresh can use them, and never synced or restored onto another device.
+// iOS natives of MobileSecureStorage, linked into the image: generic passwords of the service "mobile-secure-storage"
+// in the Keychain of the app, on the calling thread. They are readable after the first unlock since the phone started,
+// so a background refresh can use them. They are never synced or restored onto another device.
 
 #import <Foundation/Foundation.h>
 #import <Security/Security.h>

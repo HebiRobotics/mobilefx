@@ -40,10 +40,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A photo viewer of 393 x 852 px with a landscape, a portrait and a landscape photo: zoom limits with the pinch's
- * rubber band and the spring back, the pinch's and the double tap's point, the two fingers' pan, pan edges, the pan's hand-over to the
- * pager, the drag down that closes or springs back, back, the bars' tap, the caption, an overlay's page and taps, a replaced photo, the system bars, rest without pulses
- * and the show under reduced motion. Without motion everything jumps to where it settles, the finger's clock is the test's.
+ * A photo viewer of 393 x 852 px with a landscape, a portrait, and a landscape photo. Without motion everything jumps
+ * to the final position. The tests set the clock for the finger.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -57,14 +55,14 @@ public class PhotoViewerTest {
 
     @AfterEach
     public void hideViewers() throws Exception {
-        // an Android viewer that stays would keep the system bars dark for the tests after
+        // an Android viewer that stays open would keep the system bars dark for the following tests
         FxTestToolkit.runAndWait(() -> {
             opened.forEach(PhotoViewer::hide);
             opened.clear();
         });
     }
 
-    // UIScrollView's limits: three times the fit for photos that have fewer pixels, the fit at the other end
+    // the limits of UIScrollView: the fit, and three times the fit for photos that have fewer pixels
     @FxTest
     public void pinchPastTheLimitsSpringsBack() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -122,7 +120,8 @@ public class PhotoViewerTest {
         });
     }
 
-    // through the scene, with the first finger's mouse events and JavaFX's direct zoom events beside the touches
+    // through the scene, with the mouse events of the first finger and the direct zoom events of JavaFX beside the
+    // touches
     @FxTest
     public void pinchThroughTheSceneZooms() {
         FxTestToolkit.runAndWait(() -> {
@@ -136,7 +135,7 @@ public class PhotoViewerTest {
         });
     }
 
-    // a sharper picture in place of a thumbnail, as an app swaps them in once they loaded
+    // a sharper picture replaces a thumbnail, like in an app that swaps them once they are loaded
     @FxTest
     public void replacedPhotoKeepsTheZoom() {
         FxTestToolkit.runAndWait(() -> {
@@ -162,8 +161,9 @@ public class PhotoViewerTest {
         });
     }
 
-    // A 4:3 picture in place of a square thumbnail at three times, panned to the thumbnail's bottom edge 163.5 px down,
-    // moves up to its own 16.125 px. Both fit the width, so only their heights differ.
+    // A 4:3 picture replaces a square thumbnail that is zoomed to 3x and panned to the bottom edge at 163.5 px. The pan
+    // goes back to 16.125 px, which is the bottom edge of the new picture. Both fit the width, so only the heights
+    // differ.
     @FxTest
     public void replacedPhotoOfAnotherShapeStaysInsideItsEdges() {
         FxTestToolkit.runAndWait(() -> {
@@ -183,7 +183,8 @@ public class PhotoViewerTest {
         });
     }
 
-    // as above with pictures that load in the background: the pan waits for their size, which a square keeps
+    // The same with pictures that load in the background. The pan waits until the size of the picture is known, and a
+    // square does not change it.
     @Test
     public void replacedPhotoThatLoadsLaterStaysInsideItsEdges() throws Exception {
         var viewer = FxTestToolkit.runAndWait(() -> {
@@ -217,8 +218,8 @@ public class PhotoViewerTest {
         });
     }
 
-    // A 4:3 picture in place of a square during the zoom of a double tap near its bottom stops at its own edge, not
-    // the square's 65.25 px down at two and a half times
+    // A 4:3 picture replaces a square during the zoom of a double tap near the bottom. The square would end 65.25 px
+    // down at 2.5x, but the picture is less high than the viewer and ends in the middle.
     @FxTest
     public void replacedPhotoDuringAZoomStaysInsideItsEdges() throws Exception {
         var viewer = shown(MobileOs.IOS);
@@ -237,7 +238,7 @@ public class PhotoViewerTest {
         });
     }
 
-    // as in iOS Photos, also at the fit, from where the photo springs back
+    // as in iOS Photos, also at the fit, where the photo springs back at the lift
     @FxTest
     public void twoFingersPanWithoutSpreading() {
         FxTestToolkit.runAndWait(() -> {
@@ -264,8 +265,8 @@ public class PhotoViewerTest {
         });
     }
 
-    // As a UIScrollView, either finger: on iOS JavaFX's mouse follows the first one down, which goes on dragging or
-    // lifts with the pinch's other finger left without any
+    // Either finger can pan, like in a UIScrollView. On iOS the JavaFX mouse follows the first finger that went down.
+    // That finger either stays and goes on dragging, or it lifts and the other finger is left without a mouse.
     @FxTest
     public void fingerThatStaysAfterAPinchPans() {
         FxTestToolkit.runAndWait(() -> {
@@ -379,8 +380,8 @@ public class PhotoViewerTest {
         FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> viewer.getParent() == null));
     }
 
-    // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
-    // either.
+    // Shown from a page that has already left. Compose shows nothing if the scope is gone, and UIKit shows nothing for a
+    // view outside of the window.
     @FxTest
     public void nodeInNoSceneShowsNothing() {
         FxTestToolkit.runAndWait(() -> {
@@ -440,7 +441,7 @@ public class PhotoViewerTest {
         assertNull(viewer.lookup(".bottom-bar .icon-button"));
     }
 
-    // a press on the bottom bar is the bar's, not a tap on the photo
+    // a press on the bottom bar goes to the bar and is not a tap on the photo
     @FxTest
     public void bottomBarTakesItsTaps() throws Exception {
         var viewer = shown(MobileOs.IOS);
@@ -537,7 +538,7 @@ public class PhotoViewerTest {
         });
     }
 
-    // a tap on the caption is one on the photo
+    // a tap on the caption counts as a tap on the photo
     @FxTest
     public void captionTakesNoTaps() throws Exception {
         var viewer = shown(MobileOs.IOS);
@@ -556,7 +557,7 @@ public class PhotoViewerTest {
         FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !viewer.isChromeShowing()));
     }
 
-    // e.g. a play button on a video's poster, on its own page only and in the middle of its photo
+    // e.g. a play button on the poster of a video, which only shows on that page and in the middle of the photo
     @FxTest
     public void overlayOfAnIndexMovesWithItsPhoto() {
         FxTestToolkit.runAndWait(() -> {
@@ -622,7 +623,7 @@ public class PhotoViewerTest {
         });
     }
 
-    // neither shows nor hides the bars, nor starts a double tap with the next tap on the photo
+    // a tap on the overlay neither toggles the bars nor starts a double tap with the next tap on the photo
     @FxTest
     public void overlayTakesItsOwnTap() {
         FxTestToolkit.runAndWait(() -> {
@@ -643,7 +644,7 @@ public class PhotoViewerTest {
         });
     }
 
-    // as a button in a pager, the drag is the viewer's and the button does not fire at the release
+    // like a button in a pager, the drag goes to the viewer and the button does not fire at the release
     @FxTest
     public void dragFromTheOverlayMovesThePager() {
         FxTestToolkit.runAndWait(() -> {
@@ -705,8 +706,8 @@ public class PhotoViewerTest {
         });
     }
 
-    // The portrait photo at 2.5 times is 982.5 x 1310 px, its middle moves 294.75 px sideways and 229 px up or down.
-    // UIScrollView's rubber band past them on iOS while the finger holds it.
+    // The portrait photo is 982.5 x 1310 px at 2.5x, so the middle can move 294.75 px sideways and 229 px up or down.
+    // On iOS the photo goes further with the rubber band of UIScrollView while the finger holds it.
     @FxTest
     public void panStaysInsideTheEdges() {
         FxTestToolkit.runAndWait(() -> {
@@ -760,7 +761,7 @@ public class PhotoViewerTest {
                 long[] nanos = {0};
                 viewer.nanoTime = () -> nanos[0];
                 doubleTap(viewer, nanos, 196.5, 426);
-                // to the photo's right edge and 100 px on
+                // to the right edge of the photo and 100 px further
                 drag(viewer, nanos, 300, 426, -394.75, 0);
                 assertEquals(-294.75, viewer.getPanX(), 1E-9, platform.name());
                 assertEquals(1 + 100 / stride, viewer.getPosition(), 1E-9, platform.name());
@@ -768,7 +769,8 @@ public class PhotoViewerTest {
                 assertEquals(1, viewer.getPosition(), platform + " back, held still before the middle");
                 assertEquals(2.5, viewer.getScale(), 1E-9, platform + " still zoomed");
 
-                // from the edge the pager takes the whole drag, past the middle onto the next photo at its fit
+                // From the edge the pager takes the whole drag. Past the middle it goes to the next photo, which is at
+                // the fit.
                 drag(viewer, nanos, 300, 426, -250, 0);
                 assertEquals(-294.75, viewer.getPanX(), 1E-9, platform.name());
                 release(viewer, nanos);
@@ -829,7 +831,7 @@ public class PhotoViewerTest {
         }
     }
 
-    // a tap that catches the pager or the spring back of a drag down lets it settle again
+    // a tap that stops the pager or the spring back after a drag down lets the motion finish afterwards
     @Test
     public void tapThatStopsTheSettlingMotionLetsItFinish() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -923,9 +925,9 @@ public class PhotoViewerTest {
         FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> viewer.getParent() == null));
     }
 
-    // Android's navigation bar kept its dark icons over the black viewer. On iOS the status bar keeps the app's
-    // appearance with the top bar and hides with the black of :immersive, as in Photos, and both give the app's
-    // appearance back as the viewer goes.
+    // On Android the icons of the navigation bar have to be light over the black viewer until it closes. On iOS the
+    // appearance of the status bar stays the one of the app. The status bar hides with the black of :immersive, like in
+    // Photos, and comes back when the viewer closes.
     @FxTest
     public void systemBarsTurnLightOverTheBlack() throws Exception {
         var app = FxTestToolkit.runAndWait(MobileTheme::getAppearance);
@@ -991,7 +993,8 @@ public class PhotoViewerTest {
         }
     }
 
-    // A viewer embedded in a page, as on the sampler's, has the app's bar above it and turned Android's icons light
+    // a viewer embedded in a page, like in the sampler, has the bar of the app above it and must not change the system
+    // bars of Android
     @Test
     public void embeddedViewerLeavesTheSystemBars() throws Exception {
         var app = FxTestToolkit.runAndWait(MobileTheme::getAppearance);
@@ -1051,8 +1054,8 @@ public class PhotoViewerTest {
         }
     }
 
-    // From the tapped thumbnail's square crop to the fit, the thumbnail hidden on the way, and back into the thumbnail of
-    // the index it paged to
+    // The viewer opens from the square crop of the tapped thumbnail to the fit, and closes into the thumbnail of the
+    // current photo. The thumbnail is hidden during the motion.
     @Test
     public void flightFromTheThumbnailAndBackIntoTheCurrentOne() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -1119,7 +1122,8 @@ public class PhotoViewerTest {
         });
     }
 
-    // a thumbnail scrolled away or none fades as without a lookup, and so does reduced motion
+    // if there is no thumbnail or it is scrolled away, the viewer fades like without a lookup, and so it does with
+    // reduced motion
     @Test
     public void flightFallsBackToTheFade() throws Exception {
         for (MobileTheme.Animations level : new MobileTheme.Animations[]{MobileTheme.Animations.FULL, MobileTheme.Animations.REDUCED}) {
@@ -1153,7 +1157,7 @@ public class PhotoViewerTest {
         }
     }
 
-    // photos that outlive the viewer, e.g. an app's static ones
+    // photos that outlive the viewer, e.g., static ones in an app
     @FxTest
     public void sharedPhotosDoNotKeepTheViewerAlive() throws Exception {
         var shared = photos();
@@ -1179,7 +1183,7 @@ public class PhotoViewerTest {
         assertEquals(400, shared.getFirst().getWidth());
     }
 
-    // shown without motion in a scene that is not, so everything jumps to where it settles
+    // without motion in a scene that is not shown, so everything jumps to the final position
     private static PhotoViewer still(MobileOs platform) {
         var root = new MobileRoot(new Region());
         var scene = scene(platform, root);
@@ -1214,7 +1218,7 @@ public class PhotoViewerTest {
         return scene;
     }
 
-    // 86 px squares in a row from 20, 100, as a grid's
+    // 86 px squares in a row from 20, 100, same as in a grid
     private static List<Region> thumbnails() {
         var thumbnails = new ArrayList<Region>();
         for (int i = 0; i < 3; i++) {
@@ -1255,7 +1259,7 @@ public class PhotoViewerTest {
         nanos[0] += 400_000_000;
     }
 
-    // Past the touch slop, then by the distance from there in steps of 8 ms, without a release
+    // drags past the touch slop and then by the distance in steps of 8 ms, without a release
     private static void drag(PhotoViewer viewer, long[] nanos, double x, double y, double dx, double dy) {
         fire(viewer, MouseEvent.MOUSE_PRESSED, x, y);
         double slop = 10;
@@ -1277,12 +1281,12 @@ public class PhotoViewerTest {
         nanos[0] += 400_000_000;
     }
 
-    // a trackpad's, a touch screen's pinch comes from the touches
+    // the zoom of a trackpad, while the pinch on a touch screen comes from the touches
     private static void zoom(PhotoViewer viewer, EventType<ZoomEvent> type, double factor, double x, double y) {
         Event.fireEvent(viewer, new ZoomEvent(type, x, y, x, y, false, false, false, false, false, false, factor, factor, null));
     }
 
-    // two fingers side by side around their middle, the first one down first and up last
+    // Two fingers side by side around the middle at x and y. The first one goes down first and lifts last.
     private static void press(PhotoViewer viewer, double x, double y, double spread) {
         touch(viewer, TouchEvent.TOUCH_PRESSED, point(viewer, 1, TouchPoint.State.PRESSED, x - spread / 2, y));
         touch(viewer, TouchEvent.TOUCH_PRESSED, point(viewer, 1, TouchPoint.State.STATIONARY, x - spread / 2, y),
@@ -1315,7 +1319,7 @@ public class PhotoViewerTest {
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
-    // at a node in the viewer, which the scene's drag and release go to as well
+    // at a node in the viewer, where the scene also sends the drag and the release
     private static void fireAt(Node node, EventType<MouseEvent> type, double sceneX, double sceneY) {
         Event.fireEvent(node, new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false,
@@ -1324,7 +1328,7 @@ public class PhotoViewerTest {
 
     private static double lastX;
     private static double lastY;
-    // by still and shown, on the FX thread
+    // the viewers opened by still() and shown(), only used on the FX thread
     private static final List<PhotoViewer> opened = new ArrayList<>();
 
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};

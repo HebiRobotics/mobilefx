@@ -8,10 +8,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * SF Pro for the iOS look on a desktop that does not have it, from a local copy of Apple's fonts
- * (developer.apple.com/fonts, which may not be bundled). The phone's "System" is SF already. A loaded
- * family only knows regular and bold, and the regular one loaded last wins, so Semibold goes first
- * and becomes the bold, as "System Font Bold" is SF Semibold on iOS.
+ * Loads SF Pro for the iOS look on a desktop that does not have it. The fonts come from a local copy
+ * (developer.apple.com/fonts), because they may not be bundled. The "System" font of an iPhone already is SF.
+ * <p>
+ * A loaded family only has regular and bold, and the regular font that was loaded last is used. Semibold is therefore
+ * loaded first and becomes the bold font. This matches iOS, where "System Font Bold" is SF Semibold.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -20,10 +21,10 @@ import java.nio.file.Path;
 public class SamplerFonts {
 
     /**
-     * Loads SF Pro Text from -Dmobilefx.sampler.fonts or MOBILEFX_SAMPLER_FONTS, a directory with
-     * SF-Pro-Text-Semibold.otf and SF-Pro-Text-Regular.otf, and uses it in the scene's iOS theme
+     * Loads SF Pro Text and uses it for the iOS theme of the scene. The directory with SF-Pro-Text-Semibold.otf and
+     * SF-Pro-Text-Regular.otf is set with -Dmobilefx.sampler.fonts or MOBILEFX_SAMPLER_FONTS.
      *
-     * @return false without the fonts, then the desktop's System font stays
+     * @return false if the fonts are missing, and the scene keeps the System font of the desktop
      */
     public static boolean install(Scene scene) {
         if (!loaded && !load()) {

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The kinds of a permission request as the natives send them and as Android calls them
+ * Converts the kinds of a permission request from the bits of the native code and to the permission names of Android
  *
  * @author Florian Enner
  * @since 20 Nov 2026

@@ -62,8 +62,8 @@ final class SampleLayouts {
     }
 
     /**
-     * The header of a group of sections on a joined page. On Android it is in Title 2, as on the Showcase, and the
-     * titles of the sections are in Title Small
+     * The header of a group of sections on a joined page. On Android it uses Title 2, like on the Showcase, while the
+     * titles of the sections use Title Small.
      */
     static ListSection createGroupHeader(String text) {
         var header = new ListSection(text);
@@ -80,7 +80,7 @@ final class SampleLayouts {
     }
 
     /**
-     * The phone sampler's frame between the system's bars. A demo's shell opens full screen over it.
+     * Adds the safe area as padding, so the frame stays between the system bars. Only used by the tests.
      */
     static void padPhoneFrame(BorderPane frame, ObservableValue<Insets> safeArea) {
         frame.paddingProperty().bind(Bindings.createObjectBinding(
@@ -96,8 +96,8 @@ final class SampleLayouts {
         return button;
     }
 
-    // A dialog of the page's button shows on the sampler's root, where it would stay over the page that comes next. So
-    // it closes with the page, watched until the page or the dialog goes.
+    // Closes the dialog together with the page that opened it. The dialog is shown on the root of the sampler, so it
+    // would otherwise stay above the next page. The listeners are removed once the page or the dialog is gone.
     static void closeWithPage(Node onPage, SceneDialog dialog) {
         var watch = new InvalidationListener() {
             @Override
@@ -238,7 +238,7 @@ final class SampleLayouts {
 
     static final String STYLESHEET = SampleLayouts.class.getResource("sampler-pages.css").toExternalForm();
 
-    // the logs: robot and what, when, and how long
+    // the logs: the robot and the task, when, and how long
     static final String[][] RECORDINGS = {{"Arm, pick and place", "Today 14:02, 3 min"}, {"Mobile base, hallway", "Today 11:40, 12 min"},
             {"Arm, calibration", "Yesterday 16:15, 1 min"}, {"Gripper, grip force", "Yesterday 09:30, 5 min"},
             {"Arm, pick and place", "Tuesday 15:20, 4 min"}, {"Mobile base, docking", "Tuesday 10:05, 2 min"},
@@ -249,7 +249,7 @@ final class SampleLayouts {
             {"Mobile base, hallway", "Nov 3, 11 min"}, {"Gripper, slip test", "Oct 31, 5 min"},
             {"Arm, calibration", "Oct 30, 1 min"}, {"Arm, step response", "Oct 29, 1 min"}};
 
-    // a module's housing with its output and a log's lines, in the 24x24 box and stroke of the
+    // the housing of a module with the output, and a log with lines of text, in the 24x24 box and stroke of the
     // built-in icons
     static final Icon MODULE = Icon.ofPath("module", "Modules",
             "M5.5 7h13a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-9a2.5 2.5 0 0 1 2.5 -2.5z"
@@ -257,7 +257,7 @@ final class SampleLayouts {
     static final Icon LOGS = Icon.ofPath("logs", "Logs",
             "M5.5 3h8l5 5v13h-13zM13.5 3v5h5M9 11.5h6M9 15h6M9 18.5h3");
 
-    // the rows of the shells' pages
+    // the rows on the pages of the shells
     private static final String[] MODULES = {"Arm", "Gripper", "Mobile base", "Camera", "Shoulder", "Elbow", "Wrist", "I/O board"};
 
     private SampleLayouts() {

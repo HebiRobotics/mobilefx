@@ -27,9 +27,9 @@ import java.util.Objects;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The edit menu's pages on iOS: items that do not fit the width go behind UIKit's chevron, which replaces them in
- * place with the next ones behind a chevron back. On Android they go behind FloatingToolbar's overflow button, which
- * replaces the row with a column of them and an arrow back.
+ * Items of the edit menu that do not fit go to more pages. iOS shows the next page in place, with the chevrons of UIKit
+ * to go forward and back. Android opens a column in place of the row, with the overflow button and the back arrow of
+ * FloatingToolbar in AOSP.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -133,7 +133,7 @@ public class TextMenuTest {
             var bar = bar(shown.root);
             var column = (Parent) bar.lookup(".overflow");
             var rest = new ArrayList<>(ITEMS.subList(row.size() - 1, 4));
-            // above the selection, so the arrow back at the bottom
+            // above the selection, so the back arrow is at the bottom
             rest.add("back");
             assertEquals(rest, items(column));
             assertEquals(List.of(column), bar.getChildrenUnmodifiable(), "in place of the row");
@@ -239,7 +239,7 @@ public class TextMenuTest {
 
     @FxTest
     public void theOverflowStaysInsideTheBand() throws Exception {
-        // a row below the field near the bottom, whose column fits neither way and moves up into the band
+        // the row is below the field near the bottom. The column fits neither way and moves up into the band.
         assertInsideTheBand(260, false);
         // one in a scene shorter than the column, which is capped at the band from its top
         assertInsideTheBand(150, true);
@@ -337,7 +337,7 @@ public class TextMenuTest {
         });
     }
 
-    // a field across a scene of the width, the menu for its whole text
+    // a field in a scene of the given width, with the menu for the whole text
     private static Shown show(MobileOs platform, double width, List<String> fired) throws Exception {
         return show(platform, width, 120, fired);
     }
@@ -380,7 +380,7 @@ public class TextMenuTest {
         return (Region) root.lookup(".text-menu");
     }
 
-    // the shown items' text, a chevron by its direction, the overflow's buttons by their class
+    // the visible items: their text, the direction of a chevron, or the class of an overflow button
     private static List<String> items(Parent bar) {
         return bar.getChildrenUnmodifiable().stream()
                 .filter(node -> node.isVisible() && node.getStyleClass().contains("item"))
@@ -404,7 +404,7 @@ public class TextMenuTest {
                 .findFirst().orElseThrow();
     }
 
-    // within Android's side margins of the scene, on the screen
+    // the bar is inside the side margins of Android, in screen coordinates
     private static void assertInside(Region bar, Scene scene) {
         var shown = bar.localToScreen(bar.getLayoutBounds());
         double left = scene.getWindow().getX() + scene.getX();

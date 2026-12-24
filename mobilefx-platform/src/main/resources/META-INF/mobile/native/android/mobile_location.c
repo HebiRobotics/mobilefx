@@ -1,5 +1,5 @@
-// Android natives of MobileLocation, linked into the image. The fixes come from Dalvik (DalvikLocation
-// in the dalvik directory) and arrive on Android's main thread, which calls back into the image.
+// Android natives of MobileLocation, linked into the image. The fixes come from Dalvik (DalvikLocation.java) and arrive
+// on Android's main thread, which calls back into the image.
 
 #include <jni.h>
 #include "mobile_platform.h"
@@ -14,7 +14,7 @@ static OnLocation onLocation;
 
 static jclass dalvikLocationClass; // a global ref in Dalvik
 
-// Dalvik's JNIEnv for a call of DalvikLocation.<method>(Context), NULL if there is none
+// The JNIEnv of Dalvik for a call of DalvikLocation.<method>(Context), or NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
     return mobile_platform_find_dalvik("us.hebi.mobile.location.android.DalvikLocation", &dalvikLocationClass, method, signature, id, attached);
 }
@@ -63,8 +63,8 @@ void mobile_location_stop(void) {
     callVoid("stop");
 }
 
-// Called by Dalvik on Android's main thread, so env is Dalvik's. The altitude is Android 14's mean sea level
-// altitude, and Location.getAltitude the ellipsoidal one
+// Called by Dalvik on Android's main thread, so env belongs to Dalvik. The altitude is the mean sea level altitude of
+// Android 14, and the ellipsoidal altitude is Location.getAltitude
 JNIEXPORT void JNICALL Java_us_hebi_mobile_location_android_DalvikLocation_nativeLocation(
         JNIEnv *env, jclass type, jlong nanos, jlong utcMillis, jdouble latitude, jdouble longitude, jdouble altitude,
         jdouble ellipsoidalAltitude, jdouble horizontalAccuracy, jdouble verticalAccuracy, jdouble speed, jdouble heading) {

@@ -16,15 +16,14 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createFlow;
 import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
- * Buttons, a switch, a text field and a list for a screen reader's walk
+ * Buttons, a switch, a text field, and a list for checks with a screen reader
  *
  * @author Florian Enner
  * @since 19 Nov 2026
  */
 final class ScreenReaderPage {
 
-    // A screen reader's walk over buttons, a switch in a row, a text field, and a list. Each tap and change goes to the
-    // log.
+    // logs each tap and each change, so a check can follow what the screen reader did
     static Region create() {
         var count = new Label("Tapped 0 times");
         var taps = new int[1];

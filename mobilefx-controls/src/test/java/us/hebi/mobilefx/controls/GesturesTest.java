@@ -25,9 +25,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Gestures' double tap at the node's own point, and the single tap that waits for it only beside one. A second finger
- * makes a touch no tap. The pinch reports the fingers' middle and spread in the node's coordinates, or a trackpad's.
- * One finger pans once it moves past the touch slop, also in a scroller
+ * Taps, long presses, pinches, and pans of {@link Gestures}, with points in the coordinates of the node. A tap only
+ * waits for a second one if there is a handler for double taps, and a second finger on the node cancels it. A pinch
+ * comes from two or more fingers or from a trackpad. A pan starts when a finger moves past the touch slop, also inside
+ * a scroller.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -417,7 +418,7 @@ public class GesturesTest {
         });
     }
 
-    // a finger moving 80 up from the scene's point in steps of 10
+    // moves a finger up by 80 px in steps of 10, starting at a point in the scene
     private static void swipeUp(Scene scene, double x, double y) {
         FakeTouch.press(scene, x, y);
         for (int dy = 10; dy <= 80; dy += 10) {
@@ -426,7 +427,7 @@ public class GesturesTest {
         FakeTouch.release(scene, x, y - 80);
     }
 
-    // 100 x 100 at (100, 100), twice the size around its middle
+    // 100 x 100 at (100, 100), scaled by 2 around the middle
     private static Region pad() {
         var pad = new Region();
         pad.setPrefSize(100, 100);
@@ -441,7 +442,7 @@ public class GesturesTest {
         touches(1, finger(pad, 1, TouchPoint.State.STATIONARY, 140, 150), finger(pad, 2, TouchPoint.State.PRESSED, 160, 150));
     }
 
-    // one set as the scene fires it, an event per finger to its node with all of them, at the scene's points
+    // Fires one set of touch events like a scene does. The node under each finger gets an event that lists all fingers.
     private static void touches(int set, TouchPoint... fingers) {
         for (TouchPoint finger : fingers) {
             var type = switch (finger.getState()) {
@@ -458,7 +459,7 @@ public class GesturesTest {
         return new TouchPoint(id, state, sceneX, sceneY, sceneX, sceneY, node, null);
     }
 
-    // a trackpad's at the scene's point
+    // a zoom event from a trackpad
     private static ZoomEvent zoom(EventType<ZoomEvent> type, double factor, double sceneX, double sceneY) {
         return new ZoomEvent(type, sceneX, sceneY, sceneX, sceneY, false, false, false, false, false, false, factor, factor, null);
     }

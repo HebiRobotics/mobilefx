@@ -37,11 +37,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The indicator under the selected label on Android, at least 24 px wide and drawn 2 px inside its ends, over the whole tab on iOS on
- * the track behind the tabs, sliding with the emphasized curve or springing, jumping under reduced
- * motion, Android's tabs sharing the header's width, the ripple of a pressed tab on Android, its selection when the finger lifts, and on Android a sideways swipe on the content to the
- * next or previous tab that the indicator follows, which leaves vertical drags and controls that follow a
- * finger alone and goes on by the speed of the finger's samples
+ * The indicator of the selected tab, the widths of the tabs, and the sideways swipe between tabs on Android. On Android
+ * the indicator is under the label, at least 24 px wide, drawn 2 px inside both ends, and moves with the emphasized
+ * curve. On iOS it covers the whole tab on the track behind the tabs and moves with a spring. With reduced motion it
+ * jumps. The swipe goes on by the speed of the touch samples, and leaves vertical drags and controls that follow a
+ * finger alone.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -67,14 +67,15 @@ public class IndicatorTabPaneSkinTest {
             assertEquals(inHeaderArea(tabs, header(tabs, 0)).getMaxY(), bounds.getMaxY(), 1);
             assertEquals(label.getMinX(), bounds.getMinX(), 1);
             assertEquals(label.getWidth(), bounds.getWidth(), 1);
-            // drawn 2 dp inside both ends of the label as TabLayout's, its bottom corners under the header area's clip
+            // drawn 2 dp inside both ends of the label like in TabLayout, with the bottom corners outside the clip of
+            // the header area
             assertEquals(new Insets(0, 2, -3, 2), indicator.getBackground().getFills().getFirst().getInsets());
             assertEquals(tabs.lookup(".tab-header-area").getClip().getBoundsInLocal().getMaxY(), bounds.getMaxY());
             tabs.getSelectionModel().select(2);
         });
         FxTestToolkit.waitForEvents();
         FxTestToolkit.runAndWait(() -> {
-            // "A" is narrower than the indicator's minimum
+            // "A" is narrower than the minimum width of the indicator
             Bounds label = labelText(tabs, 2);
             Bounds bounds = inHeaderArea(tabs, indicator(tabs));
             assertTrue(label.getWidth() < 24);
@@ -119,7 +120,7 @@ public class IndicatorTabPaneSkinTest {
         });
     }
 
-    // Material's fixed tabs, which TabPaneSkin's header must not take as too many for its width
+    // the fixed tabs of Material, which the header of TabPaneSkin must not treat as too many for the width
     @FxTest
     public void androidTabsShareTheWidth() throws Exception {
         var tabs = tabPane();
@@ -294,7 +295,7 @@ public class IndicatorTabPaneSkinTest {
         var samples = sample(tabs, 1);
         double end = FxTestToolkit.runAndWait(() -> labelText(tabs, 1).getCenterX() - indicator(tabs).getWidth() / 2);
         assertEquals(end, samples.get(samples.size() - 1)[1], 1, "under the label");
-        // over several pulses without going back, not timed, a busy machine drops pulses
+        // Checks only the direction over several pulses. The times would fail on a busy machine that drops pulses.
         assertTrue(samples.size() > 4, samples.size() + " pulses");
         for (int i = 1; i < samples.size(); i++) {
             assertTrue(samples.get(i)[1] >= samples.get(i - 1)[1], "only to the right");
@@ -342,8 +343,8 @@ public class IndicatorTabPaneSkinTest {
         }
     }
 
-    // A touch on a segment leaves the focus and the keyboard with a field, as UISegmentedControl does, and the tab still
-    // selects. A mouse press focuses the pane as the stock behavior does.
+    // A touch on a tab selects it, but the focus and the keyboard stay with the field, like with a UISegmentedControl.
+    // A mouse press focuses the pane, which is the stock behavior.
     @FxTest
     public void touchOnATabKeepsTheFieldFocused() throws Exception {
         var field = FxTestToolkit.runAndWait(() -> new TextField("Ada"));
@@ -371,8 +372,8 @@ public class IndicatorTabPaneSkinTest {
         });
     }
 
-    // A touch on the content where nothing takes the focus leaves it and the keyboard with a field, and a field in the
-    // content still takes it
+    // A touch on blank content leaves the focus and the keyboard with the field. A field inside the content still takes
+    // the focus.
     @FxTest
     public void touchOnBlankContentKeepsTheFieldFocused() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -404,7 +405,8 @@ public class IndicatorTabPaneSkinTest {
         }
     }
 
-    // TabLayout's tab is selected when the finger lifts on it, not where it slid off it or a scroller took the finger
+    // like in TabLayout, a tab is selected when the finger lifts on it, but not after the finger slid off or a scroller
+    // took it
     @FxTest
     public void androidTabIsSelectedAtTheLift() throws Exception {
         var tabs = tabPane();
@@ -476,13 +478,13 @@ public class IndicatorTabPaneSkinTest {
         FxTestToolkit.waitForEvents();
         var third = FxTestToolkit.runAndWait(() -> content(tabs));
         FxTestToolkit.runAndWait(() -> {
-            // past the last one there is none
+            // there is no tab after the last one
             fire(third, MouseEvent.MOUSE_PRESSED, 300, 200);
             fire(third, MouseEvent.MOUSE_DRAGGED, 290, 200);
             fire(third, MouseEvent.MOUSE_DRAGGED, 50, 200);
             fire(third, MouseEvent.MOUSE_RELEASED, 50, 200);
             assertEquals(2, tabs.getSelectionModel().getSelectedIndex(), "the last one");
-            // a short way back held still stays
+            // a short drag back that is held still stays on the tab
             fire(third, MouseEvent.MOUSE_PRESSED, 100, 200);
             fire(third, MouseEvent.MOUSE_DRAGGED, 110, 200);
             fire(third, MouseEvent.MOUSE_DRAGGED, 150, 200);
@@ -531,7 +533,7 @@ public class IndicatorTabPaneSkinTest {
                     assertFalse(button.isArmed());
                 }
 
-                // a vertical drag is the content's
+                // a vertical drag belongs to the content
                 var at = button.localToScene(button.getWidth() / 2, button.getHeight() / 2);
                 fire(button, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
                 FxTestToolkit.advance(Duration.millis(16));
@@ -545,7 +547,7 @@ public class IndicatorTabPaneSkinTest {
         }
     }
 
-    // PagerSnapHelper goes on in the direction of a fling of 50 dp/s or more, a slower finger leaves the nearer tab
+    // PagerSnapHelper goes on in the direction of a fling of 50 dp/s or more. A slower finger goes to the nearer tab.
     @FxTest
     public void androidSwipeDecidesByTheSpeedOfTheRelease() throws Exception {
         for (double[] release : RELEASES) {
@@ -553,7 +555,7 @@ public class IndicatorTabPaneSkinTest {
         }
     }
 
-    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    // JavaFX delivers several touch samples of the screen in one frame, so their handlers run back to back
     @FxTest
     public void swipesTheSameWhenThreeDragsArriveInOneFrame() throws Exception {
         for (double[] release : RELEASES) {
@@ -585,7 +587,8 @@ public class IndicatorTabPaneSkinTest {
             touch[0] = sampled(fast[0], (int) fast[1], 50_000_000);
             assertEquals(0, swipe(fast[0], (int) fast[1], 1, 0), "after a rest");
 
-            // a finger that went down since is not the one of this release, which leaves the handlers' times
+            // another finger went down since, so its samples are not from this release and the times of the handlers
+            // count
             touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
             assertEquals(1, swipe(fast[0], (int) fast[1], 1, 0), "with another finger down");
         } finally {
@@ -594,10 +597,10 @@ public class IndicatorTabPaneSkinTest {
     }
 
     /**
-     * Presses the first tab's content and drags it to the left at a steady speed, which the screen reports every
+     * Presses the content of the first tab and drags it to the left at a steady speed, which the screen reports every
      * 8 ms, then lifts with the last drag
      *
-     * @param batch    drags that the skin handles together, when the last of them happens
+     * @param batch    number of drags that the skin handles together, at the time of the last one
      * @param gapNanos between the drags of a batch
      * @return the tab that it leaves selected
      */
@@ -626,7 +629,7 @@ public class IndicatorTabPaneSkinTest {
     }
 
     /**
-     * The system's samples of the finger of {@link #swipe}, on a clock of their own
+     * The samples that the system reports for the finger of {@link #swipe}, on a separate clock
      *
      * @param restNanos between its last move and its lift
      */
@@ -642,7 +645,7 @@ public class IndicatorTabPaneSkinTest {
         return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
     }
 
-    // the selected tab's content area
+    // the content area of the selected tab
     private static Node content(TabPane tabs) {
         return tabs.lookupAll(".tab-content-area").stream().filter(Node::isVisible).findFirst().orElseThrow();
     }
@@ -653,7 +656,7 @@ public class IndicatorTabPaneSkinTest {
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
-    // [millis, layoutX] in every pulse after selecting the tab, from the last at the start to the first at the end
+    // [millis, layoutX] in every pulse after selecting the tab, from the first move of the indicator to the last
     private static List<double[]> sample(TabPane tabs, int index) throws Exception {
         var samples = new ArrayList<double[]>();
         var timer = new AnimationTimer() {
@@ -756,7 +759,7 @@ public class IndicatorTabPaneSkinTest {
         return (Region) ((Parent) tabs.lookup(".headers-region")).getChildrenUnmodifiable().get(index);
     }
 
-    // the label's text without its padding
+    // the bounds of the label text without the padding
     private static Bounds labelText(TabPane tabs, int index) {
         var label = (Region) header(tabs, index).lookup(".tab-label");
         var text = new BoundingBox(label.snappedLeftInset(), 0, label.getWidth() - label.snappedLeftInset() - label.snappedRightInset(), 0);
@@ -768,7 +771,7 @@ public class IndicatorTabPaneSkinTest {
         return tabs.lookup(".tab-header-area").sceneToLocal(Nodes.getSceneBounds(node));
     }
 
-    // every tab that wide from the header's start to its end, without the header's menu of tabs
+    // every tab has this width from the start of the header to the end, and the tab menu of the header is hidden
     private static void assertShares(TabPane tabs, double width) {
         int count = tabs.getTabs().size();
         for (int i = 0; i < count; i++) {
@@ -780,7 +783,7 @@ public class IndicatorTabPaneSkinTest {
         assertFalse(tabs.lookup(".control-buttons-tab").isVisible(), "menu of tabs");
     }
 
-    // the pane's own widths, every tab as wide as its label and padding
+    // the default widths of the pane, so every tab is as wide as its label and padding
     private static void assertHugs(TabPane tabs, String message) {
         assertEquals(0, tabs.getTabMinWidth(), message);
         assertEquals(Double.MAX_VALUE, tabs.getTabMaxWidth(), message);
@@ -805,11 +808,11 @@ public class IndicatorTabPaneSkinTest {
     }
 
     private static final long FRAME_NANOS = 16_000_000;
-    // past the skin's 100 ms
+    // longer than the 100 ms after which the skin treats a finger as still
     private static final long STILL_NANOS = 150_000_000;
     // between two drags of a 120 Hz screen
     private static final long TOUCH_NANOS = 8_000_000;
-    // the system's clock for touches when the finger went down, which is not the skin's
+    // [ns] when the finger went down, on the touch clock of the system, which is not the clock of the skin
     private static final long UPTIME_NANOS = 123_456_789_000_000L;
     // [px/s, drags of 8 ms, the tab it leaves selected] of swipes that end less than a tenth of the way to the second tab
     private static final double[][] RELEASES = {{45, 60, 0}, {120, 30, 1}};

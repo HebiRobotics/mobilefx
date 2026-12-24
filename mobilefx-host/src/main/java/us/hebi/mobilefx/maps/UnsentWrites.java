@@ -6,15 +6,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * UnsentWrites holds a map's marker and shape changes on the FX thread and sends them once per burst.
- * An immediate write (icon, selection, snapshot) flushes the pending ones first.
+ * Collects the marker and shape changes of a map on the FX thread and sends them once per burst. Writes that are sent
+ * right away (icon, selection, snapshot) flush the collected changes first.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
  */
 final class UnsentWrites {
 
-    /** MapView's sends to the platform's view */
+    /** Sends changes from the MapView to the native view */
     interface Sender {
         boolean hasView();
 
@@ -44,7 +44,7 @@ final class UnsentWrites {
         shape.unsent |= geometry ? GEOMETRY : STYLE;
     }
 
-    /** Sends the unsent changes now, or drops them without the platform's view */
+    /** Sends the unsent changes now, or drops them if there is no native view */
     void flush() {
         boolean send = sender.hasView();
         try {
@@ -101,7 +101,7 @@ final class UnsentWrites {
 
     private final MapView map;
     private final Sender sender;
-    private final List<MapMarker> markers = new ArrayList<>(); // by their first unsent change
+    private final List<MapMarker> markers = new ArrayList<>(); // ordered by their first unsent change
     private final List<MapShape> shapes = new ArrayList<>();
     private boolean scheduled;
 

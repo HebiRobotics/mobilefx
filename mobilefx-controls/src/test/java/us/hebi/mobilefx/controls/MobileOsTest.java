@@ -6,7 +6,7 @@ import us.hebi.mobilefx.testing.FxTest;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The desktop plays Android unless told otherwise, a phone is always itself
+ * The desktop simulates Android unless told otherwise, and a phone always reports itself
  *
  * @author Florian Enner
  * @since 11 Oct 2026

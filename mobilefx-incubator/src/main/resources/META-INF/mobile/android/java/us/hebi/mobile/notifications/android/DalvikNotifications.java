@@ -23,9 +23,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Android API calls of MobileNotifications, called by the image through JNI (mobile_notifications.c). Also the
- * alarms and the store behind them, used by DalvikNotificationReceiver without the image. The store has the
- * notifications that have not shown yet, as the image's records, and the alarms show them.
+ * The Android API calls of MobileNotifications, called by the image through JNI (mobile_notifications.c).
+ * <p>
+ * This class also has the alarms and the store with the notifications that have not been shown yet, in the record
+ * format of the image. DalvikNotificationReceiver uses both without the image.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -74,7 +75,7 @@ public final class DalvikNotifications {
         }
     }
 
-    // One of the image's records. Null when it is scheduled, otherwise the reason why not
+    // Takes a record of the image. Returns null if it was scheduled, otherwise the reason why not
     static String schedule(Context context, String record) {
         restoreAlarmsOnce(context);
         String[] fields = splitFields(record);
@@ -144,7 +145,7 @@ public final class DalvikNotifications {
         }
     }
 
-    // Kept for the process. MobileHost passes each tap to the image
+    // Called once per process. MobileHost passes each tap to the image
     static void listenForTaps(Context context) {
         restoreAlarmsOnce(context);
         MobileHost.setNotificationTapListener(new MobileHost.NotificationTapListener() {
@@ -155,8 +156,8 @@ public final class DalvikNotifications {
         });
     }
 
-    // Called by DalvikNotificationReceiver on the main thread: shows the notification of an alarm and drops it from the
-    // store
+    // Called by DalvikNotificationReceiver on the main thread. Shows the notification of an alarm and removes it from
+    // the store
     static void show(Context context, String id) {
         SharedPreferences store = getStore(context);
         String record = store.getString(id, null);
@@ -185,8 +186,8 @@ public final class DalvikNotifications {
         manager.notify(id, NOTIFICATION, builder.build());
     }
 
-    // Called by DalvikNotificationReceiver on the main thread after a restart, an update, or a changed clock. Alarms
-    // whose time passed meanwhile go off at once
+    // Called by DalvikNotificationReceiver on the main thread after a restart, an update, a changed clock, or a grant
+    // of exact alarms. Alarms that are in the past by then go off immediately
     static void rescheduleAll(Context context) {
         for (Map.Entry<String, ?> record : getStore(context).getAll().entrySet()) {
             try {
@@ -200,7 +201,7 @@ public final class DalvikNotifications {
         }
     }
 
-    // A force stop and a revoked exact permission drop the alarms and leave the store
+    // Sets the alarms of the store again, since a force stop or a revoked exact permission drops them
     private static void restoreAlarmsOnce(Context context) {
         synchronized (DalvikNotifications.class) {
             if (armed) {
@@ -211,7 +212,7 @@ public final class DalvikNotifications {
         rescheduleAll(context);
     }
 
-    // Null when the alarm is set, otherwise the reason why not, such as Android's limit of 500 alarms per app
+    // Returns null if the alarm is set, otherwise the reason why not, e.g., the limit of 500 alarms per app
     private static String setAlarm(Context context, String[] fields) {
         AlarmManager alarms = context.getSystemService(AlarmManager.class);
         if (alarms == null) {

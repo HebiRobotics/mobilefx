@@ -100,7 +100,7 @@ public class WebViewTest {
         assertEquals(0x80FF4000, WebEngine.toArgb(Color.color(1, 0.25, 0, 0.5)), "rounded");
     }
 
-    // the theme's rule, which comes as a user agent stylesheet
+    // the rule of the theme, which comes as a user agent stylesheet
     private static String surfaceCss(String surface) {
         String css = ".root { -color-surface: " + surface + "; } .web-view { -mobile-page-fill: -color-surface; }";
         return "data:text/css;base64," + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));

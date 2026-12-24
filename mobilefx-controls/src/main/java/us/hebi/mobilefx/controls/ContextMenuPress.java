@@ -10,13 +10,17 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.transform.Scale;
 
 /**
- * The touch trigger for the ContextMenu of a control below a {@link MobileRoot}. A finger that rests on the control for
- * a long press opens the menu in the scene at the finger, as a UIContextMenuInteraction does. Android's long click does
- * the same. On iOS the control shrinks a little while the finger rests, then lifts out of the page as a preview with
- * the menu at it ({@link ContextMenuLift}). Compose has no lift, so on Android the menu opens at the finger over the
- * page as it is. Android's glass sends no request for a held touch. iOS's glass sends one with a right press, which
- * {@link LongPressRepair} drops. The control then releases the press as for a scroll, so the finger's lift fires nothing. A
- * mouse opens the menu with its right button as before, without a lift.
+ * Opens the ContextMenu of a control below a {@link MobileRoot} with a long press. The menu opens in the scene at the
+ * finger, similar to UIContextMenuInteraction in UIKit and a long click on Android. A mouse still opens the menu with
+ * the right button and without a lift.
+ * <p>
+ * On iOS the control shrinks a little while the finger rests on it. It then lifts out of the page as a preview with the
+ * menu next to it ({@link ContextMenuLift}). Compose has no lift, so on Android the menu opens at the finger over the
+ * unchanged page.
+ * <p>
+ * On Android glass does not request a context menu for a held touch. On iOS it sends a request with a right press,
+ * which {@link LongPressRepair} drops. The control releases the press the same way as for a scroll, so lifting the
+ * finger does not fire anything.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -24,7 +28,7 @@ import javafx.scene.transform.Scale;
 final class ContextMenuPress {
 
     /**
-     * Once per root
+     * Installs the gesture. This is called once per root.
      */
     static ContextMenuPress install(MobileRoot root) {
         var press = new ContextMenuPress(root);
@@ -42,7 +46,7 @@ final class ContextMenuPress {
     }
 
     /**
-     * Whether the current touch has opened its menu, for example so that the glass's own request opens no second one
+     * Whether the current touch has already opened a menu, so a request from glass does not open a second one
      */
     boolean hasOpenedMenu() {
         return shown;
@@ -96,8 +100,8 @@ final class ContextMenuPress {
             return;
         }
         Gestures.cancelPress(this, pressed, root);
-        // without the release's fade, which would show in the picture and change the blurred page under the lift. The
-        // picture's own CSS pass and the next pulse's apply it
+        // Skip the fade of the release, because it would show in the picture and change the blurred page under the
+        // lift. This covers the CSS pass of the picture and the one in the next pulse.
         Gestures.skipNextFades(control);
         shown = true;
         MobileTheme.playHaptic(MobileTheme.Haptic.LONG_PRESS);
@@ -111,16 +115,16 @@ final class ContextMenuPress {
             this.shrink.setY(1 - (1 - PRESS_SCALE) * fraction);
         }
     });
-    // the control whose menu the finger asks for while it rests, and the node it went down on
+    // the control with the menu while the finger rests on it, and the node where the finger went down
     private Control owner;
     private Node target;
     // [scene px]
     private Point2D start;
     private boolean shown;
-    // the control's scale while the finger rests on it on iOS
+    // scales the control while the finger rests on it, only on iOS
     private Scale shrink;
 
-    // the control at the end of the press, not measured
+    // the scale of the control at the end of the press, not measured
     static final double PRESS_SCALE = 0.97;
 
 }

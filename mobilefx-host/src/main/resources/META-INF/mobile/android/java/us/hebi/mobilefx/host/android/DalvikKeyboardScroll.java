@@ -11,10 +11,12 @@ import android.view.WindowInsetsController;
 import android.widget.Scroller;
 
 /**
- * The software keyboard moved by a drag in the image, as Compose's imeNestedScroll does through
- * WindowInsetsNestedScrollConnection (foundation-layout WindowInsetsConnection.android.kt). The drag sets the
- * keyboard's insets. The release flings them on with Android's spline past an end, or else animates them to the
- * nearer end with a spring. The window's insets animation callback reports each frame to the image. UI thread only.
+ * Moves the software keyboard with a drag. This matches imeNestedScroll in Compose, which uses
+ * WindowInsetsNestedScrollConnection (foundation-layout WindowInsetsConnection.android.kt).
+ * <p>
+ * The drag sets the insets of the keyboard. On release, a fling that is fast enough to go past an end continues with
+ * the spline of Android. Otherwise a spring moves the keyboard to the end that is nearer to where the fling would stop.
+ * The insets animation callback of the window reports each frame to the image. UI thread only.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -26,7 +28,7 @@ final class DalvikKeyboardScroll implements WindowInsetsAnimationControlListener
         this.activity = activity;
     }
 
-    // [dp] positive toward shown. Before the controller is ready the steps go nowhere, as Compose's
+    // [dp] positive toward shown. Steps before the controller is ready are ignored, like in Compose
     void moveBy(double dp) {
         stopAnimation();
         released = false;
@@ -47,7 +49,8 @@ final class DalvikKeyboardScroll implements WindowInsetsAnimationControlListener
         }
     }
 
-    // [dp/s] positive toward shown, 0 to finish at the nearer end. Waits for a controller that is still on its way
+    // [dp/s] positive toward shown, 0 to finish at the nearer end. If the controller was requested but is not ready
+    // yet, the release waits for it
     void release(double dpPerSecond) {
         stopAnimation();
         partial = 0;
@@ -69,7 +72,8 @@ final class DalvikKeyboardScroll implements WindowInsetsAnimationControlListener
             finish(current == shown);
             return;
         }
-        // Scroller's spline is Compose's SplineBasedFloatDecayAnimationSpec, with the same friction and coefficient
+        // Scroller has the same spline as SplineBasedFloatDecayAnimationSpec in Compose, with the same friction and
+        // coefficient
         Scroller decay = new Scroller(activity, null, false);
         decay.fling(0, current, 0, (int) Math.round(velocity), 0, 0, Integer.MIN_VALUE, Integer.MAX_VALUE);
         int distance = decay.getFinalY();
@@ -92,7 +96,7 @@ final class DalvikKeyboardScroll implements WindowInsetsAnimationControlListener
             return;
         }
         if (decay != null) {
-            // the spline until it leaves the keyboard's range, then the keyboard is at that end
+            // follow the spline until it leaves the range of the keyboard, then finish at that end
             boolean running = decay.computeScrollOffset();
             int value = decay.getCurrY();
             int hidden = controller.getHiddenStateInsets().bottom;
@@ -103,7 +107,7 @@ final class DalvikKeyboardScroll implements WindowInsetsAnimationControlListener
             }
             setBottom(value);
         } else {
-            // Compose's spring(): critically damped at StiffnessMedium, from the release's speed
+            // same as spring() in Compose: critically damped at StiffnessMedium, starting with the speed of the release
             double t = Math.max(0, frameNanos - startNanos) / 1e9;
             double x = (from + (velocity + SPRING_OMEGA * from) * t) * Math.exp(-SPRING_OMEGA * t);
             if (Math.abs(x) < 0.5) {
@@ -115,7 +119,7 @@ final class DalvikKeyboardScroll implements WindowInsetsAnimationControlListener
         Choreographer.getInstance().postFrameCallback(this);
     }
 
-    // From onDestroy, as Compose's dispose: the keyboard is not left half way
+    // Called from onDestroy so that the keyboard does not stay half open, like dispose in Compose
     void close() {
         stopAnimation();
         if (controller != null && controller.isReady()) {
@@ -196,14 +200,14 @@ final class DalvikKeyboardScroll implements WindowInsetsAnimationControlListener
     private WindowInsetsAnimationController controller;
     private CancellationSignal cancel = new CancellationSignal();
     private boolean requested;
-    private boolean released; // let go before the controller was ready
-    private double partial; // [px] the fraction of the steps that the insets' whole pixels left over
+    private boolean released; // the drag ended before the controller was ready
+    private double partial; // [px] rounding remainder of the steps, since the insets are whole pixels
     private double velocity; // [px/s] of the release, positive toward shown
     private boolean settling;
     private Scroller decay; // null for the spring
     private boolean toShown;
     private int target;
-    private double from; // [px] the spring's start from the target
+    private double from; // [px] start of the spring relative to the target
     private long startNanos;
 
 }

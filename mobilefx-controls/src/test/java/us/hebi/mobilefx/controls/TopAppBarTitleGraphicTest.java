@@ -18,8 +18,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The title graphic in the title's place while the title is empty, centered on iOS as UIKit's titleView, and before
- * the title's text otherwise, alone in the bar over a medium or large title
+ * The title graphic replaces an empty title, centered on iOS like the titleView in UIKit. If there is a title, the
+ * graphic goes before the text. Over a medium or large title it is alone in the bar.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -69,7 +69,7 @@ public class TopAppBarTitleGraphicTest {
         });
     }
 
-    // the Files app's select mode shows the close, the count and the actions only
+    // the select mode of the Files app only shows the close button, the count, and the actions
     @FxTest
     public void hiddenWhileContextual() {
         FxTestToolkit.runAndWait(() -> {
@@ -94,7 +94,8 @@ public class TopAppBarTitleGraphicTest {
         });
     }
 
-    // UIKit's titleView stays alone in the bar at every offset, the large title below shows the text or a blank band
+    // As with the titleView in UIKit, the graphic is alone in the bar at every offset. The large title below shows the
+    // text or a blank band.
     @FxTest
     public void aloneInTheBarOverALargeTitle() {
         FxTestToolkit.runAndWait(() -> {

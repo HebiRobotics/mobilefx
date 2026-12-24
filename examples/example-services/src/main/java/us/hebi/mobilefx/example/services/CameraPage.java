@@ -18,10 +18,11 @@ import java.nio.file.Path;
 import java.util.function.Consumer;
 
 /**
- * MobileCamera: asks for the camera and the microphone, and runs the camera with its preview on a gray region of the
- * page. It records into the temp directory's camera.mp4, with or without audio, and shows the count of frames and the
- * gap between the last two frame timestamps. The camera stops, its preview closes, and the file goes when the page
- * leaves the scene.
+ * Shows the calls of {@code MobileCamera}. It asks for the camera and the microphone, and shows the preview on a gray
+ * region of the page. It can record into camera.mp4 in the temp directory, with or without audio. The label shows the
+ * number of frames and the gap between the last two frame timestamps.
+ * <p>
+ * When the page leaves the scene, the camera stops, the preview closes, and the file gets deleted.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -107,7 +108,7 @@ class CameraPage extends VBox {
     }
 
     /**
-     * The frame timestamps of one recording. Filled on the camera's thread
+     * The frame timestamps of a single recording, added on the camera thread
      */
     private final class FrameStats implements RecordingListener {
 
@@ -126,7 +127,7 @@ class CameraPage extends VBox {
             long gapNanos = lastNanos == 0 ? 0 : nanos - lastNanos;
             lastNanos = nanos;
             if (shownNanos == 0) {
-                shownNanos = nanos; // leaves the label to onStarted
+                shownNanos = nanos; // the label still shows the text from onStarted
             } else if (nanos - shownNanos >= SHOW_INTERVAL_NANOS) {
                 shownNanos = nanos;
                 String text = count + " frames, last gap " + gapNanos / 1_000_000 + " ms";

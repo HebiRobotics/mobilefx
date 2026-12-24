@@ -25,8 +25,8 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Checks on the pages with the tab bar, segments, wheels and the calendar that the text which keeps its size at the
- * font scale 2.0 is only the text whose role iOS keeps fixed.
+ * Checks that all text grows at the font scale 2.0, except for the roles that iOS keeps at a fixed size. The tested
+ * pages have the tab bar, segments, wheels, and the calendar.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -99,7 +99,7 @@ public class SamplerFontScaleGateTest {
     }
 
     private static void walk(String page, Node node, Map<String, Double> sizes, Map<String, TextRole> roles) {
-        // an avatar's initials keep their size as the monogram (_avatar.scss)
+        // the initials of an avatar keep their size as the monogram (_avatar.scss)
         if (!node.isVisible() || node instanceof TextInputControl || node instanceof Avatar) {
             return;
         }

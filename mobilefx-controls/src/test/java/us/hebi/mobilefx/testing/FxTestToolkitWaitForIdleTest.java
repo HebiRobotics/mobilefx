@@ -19,8 +19,9 @@ import us.hebi.mobilefx.controls.Snackbar;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Settles past a transition, is not at rest while an animation runs, gives up on an endless one naming it and its
- * node, stops what a test class left running, and leaves a timer that is not due pending
+ * Waits until a transition is over, and is not idle while an animation runs. An endless animation fails with an error
+ * that contains the animation and its node. What a test class left running is stopped, and a timer that is not due
+ * stays pending.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -72,7 +73,8 @@ public class FxTestToolkitWaitForIdleTest {
         }
     }
 
-    // the caret's Timeline of the stock skin, behind its key frame's handler and the skin's blink property
+    // the Timeline of the caret in the stock skin, which leads to the field through the handler of the key frame and
+    // the blink property of the skin
     @FxTest
     public void errorContainsTheNodeOfACaretThatBlinks() throws Exception {
         var field = new TextField();

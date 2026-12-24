@@ -24,13 +24,14 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The tabs as the iPad's floating tab bar at the top from the regular width while the tab sidebar is hidden: a capsule
- * as wide as its items centered at the top of the safe area, in pages behind chevrons where the tabs take more than its
- * item area, a badge beside its tab's label, the sidebar's show button in it where the sidebar can show, a pushed
- * page's title in a row below it and a first page's hidden, the top bars' buttons beside it in its row and a page
- * without a top bar below that row, taps beside it to the top bar, kept over a page that hides the tab bar and above a
- * page's bottom bar. The pages run on under the home indicator below it. Below the regular width, on the iPhone, at a compact height and on Android the tab bar stays where
- * it was.
+ * The tabs as the floating tab bar at the top of the iPad, from the regular width on while the tab sidebar is hidden.
+ * It is a capsule as wide as its items, centered at the top of the safe area. Tabs that do not fit are split into pages
+ * behind chevrons. The button that shows the sidebar is in the bar where the sidebar can show, and badges are beside
+ * the label of their tab. The title of a pushed page is in a row below the bar, and the title of a first page is
+ * hidden. The buttons of the top bars are beside the tab bar in the same row, and taps beside it go to the top bar. A
+ * page without a top bar starts below that row. The tab bar also stays over a page that hides it, and above a page with
+ * a bottom bar. The pages continue under the home indicator at the bottom. Below the regular width, on the iPhone, at a
+ * compact height, and on Android the tab bar does not move to the top.
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -158,7 +159,7 @@ public class ShellTopTabBarTest {
         });
     }
 
-    // a subtitled title and its graphic in a row as high as the subtitled bar's, clear of the tab bar (Pi 5, Chat)
+    // a title with a subtitle and a graphic is in a row below the tab bar, as high as the row of a bar with a subtitle
     @FxTest
     public void subtitledTitleInARowBelowClearOfTheTabBar() {
         FxTestToolkit.runAndWait(() -> {
@@ -433,8 +434,8 @@ public class ShellTopTabBarTest {
         });
     }
 
-    // a list's and its detail's backgrounds go down to the window's bottom, with their ends above the home indicator, as
-    // beside the sidebar
+    // The backgrounds of a list and its detail page reach the bottom of the window, and the content ends above the home
+    // indicator. The same as beside the sidebar.
     @FxTest
     public void panesRunOnUnderTheHomeIndicator() {
         FxTestToolkit.runAndWait(() -> {
@@ -610,8 +611,8 @@ public class ShellTopTabBarTest {
         return show(shell, platform, width, height);
     }
 
-    // the topmost node a tap at the scene's point reaches, children before their parent as Region picks, a region with
-    // pickOnBounds false only where it draws
+    // The topmost node that a tap at a point of the scene reaches. Children come before their parent, as in Region, and
+    // a region with pickOnBounds false is only hit where it draws.
     private static Node pick(Node node, double x, double y) {
         if (!node.isVisible() || node.isMouseTransparent()) {
             return null;
@@ -641,7 +642,7 @@ public class ShellTopTabBarTest {
         return tabs.stream().<Node>map(tab -> tab.button).filter(ShellTopTabBarTest::isShown).toList();
     }
 
-    // the page as the first tab's and more tabs of empty pages
+    // the given page in the first tab, and more tabs with empty pages
     private static Shell shell(Page first, String... others) {
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, first);
@@ -651,7 +652,7 @@ public class ShellTopTabBarTest {
         return shell;
     }
 
-    // in a scene with the iPad's safe area, the sidebar hidden, not yet laid out
+    // in a scene with the safe area of an iPad, with the sidebar hidden, not laid out yet
     private static Shell show(Shell shell, MobileOs platform, double width, double height) {
         return show(shell, platform, width, height, new Insets(SAFE_TOP, 0, 20, 0));
     }
@@ -684,7 +685,7 @@ public class ShellTopTabBarTest {
 
     private static final PseudoClass TOP_TABS = PseudoClass.getPseudoClass("top-tabs");
     private static final double SAFE_TOP = 32;
-    // the library's iOS bar row
+    // the height of the iOS bar row in the library
     private static final double ROW = 44;
 
 }

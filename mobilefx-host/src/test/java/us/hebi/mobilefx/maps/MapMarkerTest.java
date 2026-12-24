@@ -14,9 +14,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Markers start as the platforms' markers, get an id per map that their removal drops, share one icon per image and scale, are
- * on one map at a time, and their taps and drags reach the handlers after the drag's coordinate until the close. The
- * selected marker is one on the map, which the platform's taps select and its deselections clear
+ * Markers start with the defaults of the platforms and get an id per map until they are removed. Markers with the same
+ * image and scale share one icon. A marker is on one map at a time. The handlers get taps and drags until the map is
+ * closed, and a drag updates the coordinate first. The selected marker has to be on the map. A tap from the platform
+ * selects a marker, and a deselection from the platform clears the selection.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -201,7 +202,7 @@ public class MapMarkerTest {
         map.setSelectedMarker(office);
         var source = new SimpleObjectProperty<MapMarker>(office);
         map.selectedMarkerProperty().bind(source);
-        source.set(elsewhere); // the binding's exception goes to the uncaught handler
+        source.set(elsewhere); // the exception of the binding goes to the uncaught handler
         assertFalse(map.selectedMarkerProperty().isBound(), "bound to another map's");
         assertSame(office, map.getSelectedMarker());
 

@@ -2,7 +2,7 @@ plugins {
     id("com.android.application")
 }
 
-// The upload key of a store build, a -P property or else the environment variable of scripts/ci/android-release.sh
+// A -P property, or the environment variable of scripts/ci/android-release.sh if the property is not set
 fun setting(property: String, variable: String): String? =
     providers.gradleProperty(property).orElse(providers.environmentVariable(variable)).orNull
 
@@ -17,7 +17,8 @@ android {
         versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(1)
         versionName = providers.gradleProperty("versionName").getOrElse("0.0.0-dev")
         manifestPlaceholders["label"] = providers.gradleProperty("label").get()
-        // The Maps app's Google Maps key, a -P property, ~/.gradle/gradle.properties or the environment, never in the repo
+        // The Google Maps key of the Maps app, set with -P, in ~/.gradle/gradle.properties, or in the environment. It
+        // must not be in the repo.
         manifestPlaceholders["mapsApiKey"] = setting("mapsApiKey", "GMAPS_API_KEY") ?: ""
     }
 
@@ -33,17 +34,17 @@ android {
         }
     }
 
-    // The one example with R8, which checks the keep rules of the library module's consumer-rules.pro
+    // The only example that uses R8, so it also tests the keep rules in consumer-rules.pro of the library module
     buildTypes {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // The upload key when one is given, the debug key otherwise, so that the R8 build installs without a keystore
+            // The debug key if there is no upload key, so the R8 build can be installed without a keystore
             signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
 
-    // Java 8 like :mobile, as Gradle on GraalVM cannot build the JDK image of a higher level
+    // Java 8 like :mobile, because Gradle on GraalVM can't build the JDK image for a higher level
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8

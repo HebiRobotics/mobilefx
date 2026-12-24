@@ -34,14 +34,16 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The overlays of the "Stacked overlays" demo with a focused field while the phone's keyboard comes up, the demo open
- * full screen over its page in the phone sampler's frame, whose root covers the whole screen.
- * The keyboard moves with motion on, as the phone sends it to the root. The root stays where it is, the
- * sheet, the dialog's field and buttons and the side sheet's body end above the keyboard, the page keeps its top
- * bar, and everything is back in its place once the keyboard has gone. For a field of the "Keyboard pan" page,
- * which cannot scroll, the Galaxy S20 moves the page up with its bars as its window pans, the iPhone nothing,
- * and the field has the focus back from a sheet or dialog over it, on the S20 without the keyboard. An alert
- * on the S20 leaves the field its focus, the keyboard up and the page panned.
+ * The overlays of the "Stacked overlays" demo while the system keyboard comes up for a focused field. The demo is open
+ * in full screen in the frame of the phone sampler, whose root covers the whole screen. The keyboard moves with an
+ * animation as on the phone. The root and the top bar of the page stay where they are. The sheet, the field and buttons
+ * of the dialog, and the body of the side sheet end above the keyboard. Everything is back in place once the keyboard
+ * is gone.
+ * <p>
+ * The "Keyboard pan" page cannot scroll. If the keyboard covers a field, the Galaxy S20 moves the page up together with
+ * the bars like a native window that pans, and the iPhone does not move anything. A sheet or dialog returns the focus
+ * to the field, but on the S20 without the keyboard. An alert on the S20 keeps the focus in the field, the keyboard
+ * open, and the page panned.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -133,8 +135,8 @@ public class PhoneKeyboardOverlaysTest {
         }
     }
 
-    // The S20's window pans by just enough that the focused field's bottom sits on the keyboard, top bar and tab bar
-    // included, and back when the keyboard goes or a field above it takes the focus
+    // The S20 moves the page up just enough that the bottom of the focused field is on the keyboard, including the top
+    // bar and the tab bar. The page moves back when the keyboard closes or a field above the keyboard gets the focus.
     @FxTest
     public void androidPansAPageThatCannotScroll() throws Exception {
         var phone = Phone.GALAXY_S20;
@@ -160,8 +162,8 @@ public class PhoneKeyboardOverlaysTest {
             assertTrue(Nodes.getSceneBounds(tabs).getMinY() >= phone.keyboardTop(), phone + " tab bar under the keyboard " + Nodes.getSceneBounds(tabs));
         });
 
-        // The keyboard stays up for the next field, which is above it, and a touch on the panned field is the field's
-        // (the sampler's bar took it)
+        // The keyboard stays open for the next field, which is above it. A touch on the panned field has to reach the
+        // field, because the bar of the sampler used to take it.
         var name = FxTestToolkit.runAndWait(() -> {
             var field = sampler.root.lookupAll(".text-field").stream().map(TextField.class::cast)
                     .filter(each -> "Name".equals(each.getPromptText())).findFirst().orElseThrow();
@@ -194,7 +196,7 @@ public class PhoneKeyboardOverlaysTest {
         });
     }
 
-    // a page that scrolls is lifted and scrolls its field above the keyboard, and UIKit moves nothing
+    // a page that scrolls brings the field above the keyboard by scrolling instead of panning, and UIKit moves nothing
     @FxTest
     public void scrollingPageAndIosDoNotPan() throws Exception {
         var scrolling = new PhoneSampler(Phone.GALAXY_S20, "Shell navigation");
@@ -221,8 +223,8 @@ public class PhoneKeyboardOverlaysTest {
         });
     }
 
-    // MaterialAlertDialog without a field leaves the IME up and the window panned (S20): the field keeps the focus
-    // while the alert shows above the keyboard and after OK, and the platform library is told of no focus change
+    // On the S20, a MaterialAlertDialog without a field keeps the keyboard open and the window panned. The field keeps
+    // the focus while the alert shows above the keyboard and after OK, and the platform library gets no focus change.
     @FxTest
     public void androidAlertLeavesTheKeyboardAndThePan() throws Exception {
         var phone = Phone.GALAXY_S20;
@@ -271,9 +273,10 @@ public class PhoneKeyboardOverlaysTest {
         }
     }
 
-    // A tap on a row leaves the focus with the field, the sheet or dialog takes it and gives it back when it closes:
-    // on the S20 as a plain focus, which leaves the keyboard down until a tap on the field, on the iPhone through the
-    // app's hook into the platform library, which brings the keyboard back. The S20's alert never takes it.
+    // A tap on a row keeps the focus in the field. The sheet or dialog takes the focus and gives it back when it
+    // closes. On the S20 this is a normal focus change, so the keyboard stays closed until a tap on the field. On the
+    // iPhone it goes through the hook of the app into the platform library, which opens the keyboard again. The alert
+    // on the S20 never takes the focus.
     @FxTest
     public void focusComesBackToTheFieldUnderASheet() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -290,7 +293,7 @@ public class PhoneKeyboardOverlaysTest {
                     FxTestToolkit.runAndWait(() -> FakeTouch.tap(SamplerTests.row(sampler.root, overlay)));
                     FxTestToolkit.waitForEvents();
                     FxTestToolkit.runAndWait(() -> assertNotSame(note, note.getScene().getFocusOwner(), phone + " " + overlay + " took the focus"));
-                    // the keyboard goes with the field's focus
+                    // the keyboard closes when the field loses the focus
                     sampler.hideKeyboard();
                     FxTestToolkit.runAndWait(() -> {
                         assertTrue(sampler.root.back(), phone + " " + overlay);
@@ -309,8 +312,8 @@ public class PhoneKeyboardOverlaysTest {
         }
     }
 
-    // The library's dismissal where nothing scrolls: a tap beside the controls takes the focus
-    // from the field, which hides the keyboard, a drag there keeps it as a drag on a page that scrolls does
+    // Hides the keyboard on a page where nothing scrolls. A tap beside the controls takes the focus from the field,
+    // which closes the keyboard. A drag keeps it open, like a drag on a page that scrolls.
     @FxTest
     public void tapBesideTheRowsHidesTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -337,7 +340,7 @@ public class PhoneKeyboardOverlaysTest {
         }
     }
 
-    // The "Edit menu" page in Sampler's scroll, whose pane takes the focus at a tap beside the field
+    // the "Edit menu" page in the scroll pane of the sampler, which takes the focus at a tap beside the field
     @FxTest
     public void tapBesideAFieldInTheScrollHidesTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
@@ -366,8 +369,8 @@ public class PhoneKeyboardOverlaysTest {
         }
     }
 
-    // Sampler's scene with the demo's page in the phone's theme: its root as the scene's, with the bar and after it
-    // the page between the system's bars as that root's content, and the demo open full screen over it
+    // The scene of the sampler with the page of the demo in the theme of the phone. The content of the root is the bar
+    // with the page below it, between the system bars. The demo is open in full screen over it.
     private static final class PhoneSampler {
 
         PhoneSampler(Phone phone, String page) throws Exception {
@@ -423,7 +426,7 @@ public class PhoneKeyboardOverlaysTest {
             moveKeyboard(0);
         }
 
-        // as the host passes the system's animation on to the root, until it is over
+        // passes the system animation on to the root like the host, and waits until the animation is over
         private void moveKeyboard(double height) throws Exception {
             double covered = height;
             FxTestToolkit.runAndWait(() -> root.setKeyboardOverlap(height, KEYBOARD_DURATION, phone.keyboardCurve));
@@ -438,7 +441,7 @@ public class PhoneKeyboardOverlaysTest {
             return field;
         }
 
-        // the page's field with the prompt text, focused as a tap on it does
+        // focuses the field of the page that has the prompt text, like a tap on the field
         TextField focus(String prompt) {
             return FxTestToolkit.runAndWait(() -> {
                 var field = root.lookupAll(".text-field").stream().map(TextField.class::cast)
@@ -464,23 +467,22 @@ public class PhoneKeyboardOverlaysTest {
         }
 
         final Phone phone;
-        // the phone sampler's, which shows the demo's overlays too
+        // the root of the phone sampler, which also shows the overlays of the demo
         final MobileRoot root;
-        // the demo's, open over the page
+        // the shell of the demo, open over the page
         final Shell shell;
 
     }
 
     private static final Duration KEYBOARD_DURATION = Duration.millis(250);
 
-    // A phone in points or dp: its screen, what the system bars cover of it, where the phone sampler's page begins
-    // below its bar, and its keyboard's overlap of the screen with the curve the platform library reports
+    // A phone in points or dp: the size of the screen, the parts that the system bars cover, where the page begins
+    // below the bar of the phone sampler, and the height of the keyboard with the curve from the platform library
     private enum Phone {
 
-        // one row of the page picker and the settings button, the page as measured on the phone (sampler dc75085)
+        // one row of the page picker and the settings button, the page as measured on the phone
         IPHONE_14_PRO(MobileOs.IOS, 393, 852, 59, 34, 119, 336, Interpolator.SPLINE(0.38, 0.7, 0.125, 1)),
-        // with the navigation bar of three buttons, the page as measured on the phone (sampler dc75085), the keyboard
-        // as measured on the phone
+        // with the navigation bar of three buttons, the page and the keyboard as measured on the phone
         GALAXY_S20(MobileOs.ANDROID, 360, 800, 24, 48, 98, 342, Interpolator.SPLINE(0.2, 0, 0, 1));
 
         Phone(MobileOs platform, double width, double height, double statusBar, double navigationBar, double pageTop,

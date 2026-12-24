@@ -69,16 +69,24 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Renders every sampler page in the four themes to target/snapshots/&lt;theme&gt;/&lt;page&gt;.png and a
- * contact sheet per theme to target/snapshots/&lt;theme&gt;.png, for looking at, with the popup of a
- * page's {@link Samples#OPEN} control drawn in, and a demo's tabs, its bottom app bar's page, Material's
- * expanded rail and the iPad's tab bar at the top once its sidebar is hidden opened full screen over its page, a pattern
- * as the Showcase pushes it on a phone. The app's tabs go first, the Showcase as it starts (showcase.png), with its look
- * sheet open and tall enough for all of its rows (showcase-all.png), then the Components tab the same without the
- * sheet, then the Showcase beside a pattern on a tablet (showcase-tablet.png). No pixel
- * asserts yet, only that the stylesheets parse and resolve and that every control got its skin. With
- * -Dmobilefx.docPictures=true it also writes one picture per tagged section of a component page to target/doc-pictures
- * for the docs.
+ * Renders every sampler page in the four themes to target/snapshots/&lt;theme&gt;/&lt;page&gt;.png, with a contact
+ * sheet per theme in target/snapshots/&lt;theme&gt;.png. The pictures are for looking at and include the popup of the
+ * {@link Samples#OPEN} control of a page. There are no pixel asserts yet, only checks that the stylesheets parse and
+ * resolve and that every control has a skin.
+ * <p>
+ * The tabs of the app come first:
+ * <ul>
+ * <li>showcase.png and showcase-look.png with the look sheet open
+ * <li>showcase-all.png in a window that is tall enough for all rows
+ * <li>components.png with the Components tab, and components-all.png in a window that is tall enough for all its rows
+ * <li>showcase-tablet.png with a pattern beside the Showcase on a tablet
+ * </ul>
+ * A demo is opened in full screen over its page. There are also pictures of the info sheet of the demo, the other tabs,
+ * the page with the bottom app bar, the expanded rail of Material, and the tab bar at the top of the iPad once the
+ * sidebar is hidden. A pattern is pushed on the Showcase of a phone.
+ * <p>
+ * With -Dmobilefx.docPictures=true it also writes one picture per tagged section of a component page to
+ * target/doc-pictures for the docs.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -147,9 +155,9 @@ public class SamplerSnapshotTest {
                 continue;
             }
             var content = FxTestToolkit.runAndWait(page::createContent);
-            // whole, as in the sampler's scroll pane: a page taller than the stage would squeeze its lists
+            // at full height as in the sampler, since a page taller than the stage would squeeze its lists
             FxTestToolkit.runAndWait(() -> content.setMinHeight(Region.USE_PREF_SIZE));
-            // in a frame as the sampler's, as tall as the stage like a phone's, so a menu has its room
+            // in a frame like the one of the sampler, which is as tall as the stage like on a phone, so a menu has room
             // below a short page
             var frame = new MobileRoot(new VBox(content));
             VBox.setVgrow(frame, Priority.ALWAYS);
@@ -161,7 +169,8 @@ public class SamplerSnapshotTest {
                 return scene;
             }, width(page), STAGE_HEIGHT);
             FxTestToolkit.waitForEvents();
-            // as tall as a page that is taller, which draws past the stage, so the root's background reaches its end
+            // grows with a page that is taller than the stage, so that the background of the root reaches the end of
+            // the page
             FxTestToolkit.runAndWait(() -> root.getScene().getWindow().setHeight(Math.max(STAGE_HEIGHT, frame.getHeight())));
             FxTestToolkit.waitForEvents();
             FxTestToolkit.runAndWait(() -> {
@@ -213,8 +222,8 @@ public class SamplerSnapshotTest {
                 images.put(name, tabImage);
                 snapshots.write(SamplerExport.toFileName(name), tabImage);
             }
-            // the bottom app bar's page that a row of the last tab pushes, Material's flexible bar with the FAB above it
-            // and UIToolbar with the FAB's action, then back
+            // The page with the bottom app bar, pushed by a row of the last tab, and then back again. Material has a
+            // flexible bar with the FAB above it, and iOS has a UIToolbar with the action of the FAB.
             var bottomBarRow = FxTestToolkit.runAndWait(() -> demo.lookupAll(".list-item").stream()
                     .filter(node -> node instanceof ListItem item && "With a bottom app bar".equals(item.getTitle()))
                     .findFirst().orElse(null));
@@ -247,7 +256,7 @@ public class SamplerSnapshotTest {
                 images.put(name, railImage);
                 snapshots.write(SamplerExport.toFileName(name), railImage);
             }
-            // the iPad's tab sidebar hidden by its button for the tab bar at the top, Android has none
+            // the button on the iPad that replaces the tab sidebar with the tab bar at the top, Android has none
             var sidebarToggle = FxTestToolkit.runAndWait(() -> demo.lookup(".rail .sidebar-toggle"));
             if (sidebarToggle != null && FxTestToolkit.runAndWait(sidebarToggle::isVisible)) {
                 String name = page.getName() + " - top tab bar";
@@ -272,8 +281,9 @@ public class SamplerSnapshotTest {
         assertEquals(List.of(), problems);
     }
 
-    // The sampler as it starts in a phone's window, with its look sheet open, then in one as much taller as the
-    // Showcase's rows scroll below it, then its Components tab the same without the sheet
+    // The sampler in the window of a phone, first as it starts, then with the look sheet open, and then in a window
+    // that is tall enough for all rows of the Showcase. The Components tab follows without the sheet, and then the
+    // Showcase on a tablet.
     private static void snapshotTabs(String theme, Map<String, Image> images, List<String> problems) throws Exception {
         var root = CatalogPageTest.startSampler(Samples.PHONE_WIDTH, 852);
         double below = below((ScrollPane) FxTestToolkit.runAndWait(() -> CatalogPageTest.showcase(root).getContent()));
@@ -302,13 +312,14 @@ public class SamplerSnapshotTest {
         CatalogPageTest.components(all);
         snapshotTab(theme, "Components - all", all, images, problems);
 
-        // the Showcase's cards in the list's column of a tablet in landscape, beside a pattern
+        // the cards of the Showcase in the list column of a tablet in landscape, beside a pattern
         var tablet = CatalogPageTest.startSampler(1180, 820);
         CatalogPageTest.open(FxTestToolkit.runAndWait(() -> (ListDetailPage) ((Shell) tablet.getContent()).getCurrentPage()), "Product Catalog");
         snapshotTab(theme, "Showcase - tablet", tablet, images, problems);
     }
 
-    // Each tagged section from below its header to the next header, full width, before the page's popup opens
+    // a picture of each tagged section at full width, from below the header to the next one, before the popup of the
+    // page opens
     private static void writeSections(String theme, Samples.SamplerPage page, Region root, Region content) {
         var area = root.sceneToLocal(content.localToScene(content.getBoundsInLocal()));
         var image = snapshot(root, root.getWidth(), area.getMaxY());
@@ -340,7 +351,7 @@ public class SamplerSnapshotTest {
         }
     }
 
-    // a tag's header, the group's ListSection or the section's row of title and tag
+    // the header of a tag, which is the ListSection of a group or the row with the title and the tag of a section
     private static Node header(Node tag) {
         for (Node node = tag; node != null; node = node.getParent()) {
             if (node instanceof ListSection) {
@@ -366,7 +377,7 @@ public class SamplerSnapshotTest {
         snapshotTab(theme, page.getName(), root, images, problems);
     }
 
-    // how far the scroll's content runs below its viewport
+    // how far the content of the scroll pane extends below the viewport
     private static double below(ScrollPane scroll) {
         return FxTestToolkit.runAndWait(() -> Math.max(0, scroll.getContent().getLayoutBounds().getHeight()
                 - scroll.getViewportBounds().getHeight()));
@@ -406,7 +417,7 @@ public class SamplerSnapshotTest {
         } else if (node instanceof Control control && control.getTooltip() instanceof RichTooltip tooltip) {
             tooltip.showInScene(control);
         } else if (node instanceof OnScreenKeyboard keyboard) {
-            // past the delay of e's long-press list, on the stepped clock
+            // past the delay of the long-press list of the e key, on the stepped clock
             ControlClock.setMode(ControlClock.Mode.MANUAL);
             hold(keyboard, "e");
             ControlClock.advance(1_000_000_000L);
@@ -426,7 +437,7 @@ public class SamplerSnapshotTest {
                 false, false, false, false, true, false, false, false, false, false, null));
     }
 
-    // The names of a shell's tabs after the first, on its tab bar or on Material's rail
+    // the tabs of a shell after the first one, in the tab bar or the rail
     private static List<Node> furtherTabs(Shell shell) {
         return Stream.of(".tab-bar .tab", ".rail .tab")
                 .flatMap(selector -> shell.lookupAll(selector).stream())
@@ -434,7 +445,8 @@ public class SamplerSnapshotTest {
                 .toList();
     }
 
-    // The page with the popup windows that show over it drawn in, which a snapshot of the scene leaves out, then hidden
+    // The page with the open popup windows drawn in, because a snapshot of the scene leaves them out. Hides the popups
+    // afterwards.
     static Image withPopups(Region root, Region content) {
         var popups = Window.getWindows().stream()
                 .filter(window -> window instanceof PopupWindow && window.isShowing())
@@ -445,7 +457,8 @@ public class SamplerSnapshotTest {
         for (var popup : popups) {
             bottom = Math.max(bottom, popup.getY() + popup.getScene().getRoot().getBoundsInParent().getMaxY() - origin.getY());
         }
-        // a menu in the scene with its shadow, which the snapshot of the scene has, and a dialog's card
+        // makes room for a menu with its shadow and for the card of a dialog, which are already in the snapshot of the
+        // scene
         for (String selector : List.of(".scene-menu .menu-surface", ".scene-dialog > .dialog-pane")) {
             for (Node surface : root.lookupAll(selector)) {
                 bottom = Math.max(bottom, root.sceneToLocal(surface.localToScene(surface.getBoundsInLocal())).getMaxY());
@@ -470,7 +483,8 @@ public class SamplerSnapshotTest {
         return composite.snapshot(params, null);
     }
 
-    // to the end of a page that is taller than the stage, which draws past its frame, on the frame's background
+    // Goes down to the end of a page that is taller than the stage and draws past the frame. The fill is the background
+    // of the root.
     private static Image snapshot(Region root, double width, double contentHeight) {
         var params = transparent();
         if (root.getBackground() != null && !root.getBackground().getFills().isEmpty()) {
@@ -503,7 +517,7 @@ public class SamplerSnapshotTest {
             int imageHeight = (int) image.getHeight();
             int width = Math.min(cellWidth, imageWidth);
             int height = cellHeight(image, cellWidth);
-            // a page taller than the stage goes on in the next cells, the sheet's rows stay as tall as a phone
+            // a page taller than the stage continues in the next cells, so no row of the sheet is taller than the stage
             int slices = slices(height, sliceHeight);
             for (int slice = 0; slice < slices; slice++, i++) {
                 int x = GAP + (i % COLUMNS) * (cellWidth + GAP);

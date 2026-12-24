@@ -32,11 +32,11 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Escape is the system back on the desktop. It runs the app's back instead of the Escape handling of the root and the
- * shell, but not for a press that a focused control took. On the desktop mobilefx.safeArea takes a preset or four edges.
- * The Android stage covers the screen from its first layout and is never laid out at the scene's preferred size. A
- * phone's scene keeps the screen size after a snapshot. Kiosk mode stays full screen without a cursor. The app gets
- * state changes only after it was active, or from the start when it starts active.
+ * Escape is the system back on the desktop. It runs the back of the app instead of the Escape handling of the root and
+ * the shell, but not for a press that a focused control handled. On the desktop mobilefx.safeArea takes a preset or
+ * four edges. The Android stage covers the screen from its first layout and is never laid out at the preferred size of
+ * the scene. On a phone the scene keeps the screen size after a snapshot. Kiosk mode stays full screen without a
+ * cursor. The app gets state changes only after it was active, or from the start when it starts active.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -127,7 +127,7 @@ public class HostApplicationTest {
     @Test
     public void androidStageCoversTheScreenBeforeItShows() {
         List<Double> widths = onFx(() -> {
-            // the sampler's preferred size on the S20
+            // the preferred size of the sampler on the S20
             var content = new Region();
             content.setPrefSize(660, 2762);
             var root = new MobileRoot(content);
@@ -254,7 +254,8 @@ public class HostApplicationTest {
         }
     }
 
-    // the app's Escape on the stage for tests of the host's package, HostApplication.app goes back to null after
+    // Sets up Escape as the back of the app, for tests outside of this package. They set HostApplication.app back to
+    // null afterwards
     public static void escapeGoesBack(MobileApplication app, Stage stage, MobileRoot root) {
         HostApplication.app = app;
         new HostApplication().goBackOnEscape(stage, root);

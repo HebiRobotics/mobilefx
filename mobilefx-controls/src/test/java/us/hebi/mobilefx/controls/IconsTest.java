@@ -21,8 +21,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * An icon is one region whose size and stroke come from the theme: 24 px with the glyph's margin inside it,
- * every glyph drawn with a centered round stroke that stays 1.8 px when a rule gives the box another size
+ * An icon is a single region that gets its size and stroke from the theme. The size is 24 px including the margin of
+ * the glyph. Every glyph has a centered round stroke, which stays 1.8 px when a rule gives the box another size.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -57,7 +57,8 @@ public class IconsTest {
         }
     }
 
-    // M5 12.5l4.5 4.5L19 7.5 with half the stroke around it, not stretched to the box
+    // The path is M5 12.5l4.5 4.5L19 7.5, so the bounds are the path plus half the stroke. It is not stretched to the
+    // box.
     @FxTest
     public void glyphKeepsItsMarginAndItsAspect() {
         FxTestToolkit.runAndWait(() -> {
@@ -75,7 +76,7 @@ public class IconsTest {
         });
     }
 
-    // an app's icon of a path is drawn like the library's of the same path
+    // an icon that an app creates from a path is drawn like the library icon with the same path
     @FxTest
     public void pathIconIsDrawnLikeIcons() {
         FxTestToolkit.runAndWait(() -> {
@@ -97,7 +98,7 @@ public class IconsTest {
         });
     }
 
-    // the circles of INFO and SEARCH are arcs, whose rotation and flags are no lengths
+    // The circles of INFO and SEARCH are arcs. The rotation and the flags of an arc must not be scaled.
     @FxTest
     public void arcsScaleWithTheirBox() {
         FxTestToolkit.runAndWait(() -> {
@@ -111,7 +112,8 @@ public class IconsTest {
         });
     }
 
-    // what is drawn, e.g. the two lines of ADD enclose no area and an inner stroke would leave nothing of them
+    // Compares the drawn pixels to the bounds. For example, the two lines of ADD enclose no area, so an inner stroke
+    // would draw nothing.
     @FxTest
     public void everyGlyphIsDrawnWhereItsBoundsAre() {
         for (Icons glyph : Icons.values()) {
@@ -144,7 +146,7 @@ public class IconsTest {
         }
     }
 
-    // UITabBar's round symbol is 24.3 pt across (iOS 27, iPhone 14 Pro), Material's icon a box of 24 dp
+    // the round symbol in a UITabBar is 24.3 pt across (iOS 27, iPhone 14 Pro), and the Material icon is a box of 24 dp
     @FxTest
     public void tabBarSizes() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -157,7 +159,7 @@ public class IconsTest {
                 var scene = new Scene(root, 393, 852);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
-                // the chrome that changed with the height of the first layout
+                // the second pass is for the chrome, which changes with the height from the first layout
                 for (int i = 0; i < 2; i++) {
                     root.applyCss();
                     root.resize(393, 852);
@@ -180,7 +182,7 @@ public class IconsTest {
         }
     }
 
-    // any button, e.g. the menu at the end of a row, looks like the top app bar's overflow
+    // any button can look like the overflow button of the top app bar, e.g., the menu at the end of a row
     @FxTest
     public void overflowFollowsThePlatform() {
         var platform = FxTestToolkit.runAndWait(MobileTheme::getPlatform);

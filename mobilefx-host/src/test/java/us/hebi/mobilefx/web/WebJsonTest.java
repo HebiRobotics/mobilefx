@@ -11,7 +11,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The reader maps JSON to executeScript's plain values, and quote and write give JSON it reads back
+ * The reader maps JSON to the plain values of executeScript. quote and write produce JSON that the reader can read back
  *
  * @author Florian Enner
  * @since 20 Nov 2026

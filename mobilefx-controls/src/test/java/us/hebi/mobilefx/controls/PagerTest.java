@@ -23,9 +23,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Three pages of a 393 px wide pager: a release held still comes to rest on the nearer page, a flick of a fifth of a
- * page goes on to the next, a page set by code slides there and settles, cross-fades in place under CROSS_FADE and
- * jumps with animations OFF. Pages out of sight keep the full size. The skin's clock is the test's.
+ * A pager with three pages of 393 px. A release held still comes to rest on the nearer page, and a flick of a fifth of
+ * a page goes on to the next one. A page set by code slides in, cross-fades in place with CROSS_FADE, and jumps with
+ * animations OFF. Pages out of sight keep the full size. The tests set the clock of the skin.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -74,7 +74,8 @@ public class PagerTest {
         }
     }
 
-    // as Compose, from the finger's travel since the press with the slop, not from the position
+    // like in Compose, a slow release goes by the travel of the finger since the press, including the slop, and not by
+    // the position
     @FxTest
     public void slowAndroidReleaseGoesByTheTravel() throws Exception {
         var pager = pager();
@@ -401,7 +402,7 @@ public class PagerTest {
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return created;
         }, WIDTH, 400);
-        // after the show, where an installed MobileTheme sets the scene's own
+        // after the show, because an installed MobileTheme sets the motion of the scene there
         MotionScenes.setAnimations(scene, level);
         FxTestToolkit.waitForEvents();
         return scene;
@@ -428,12 +429,12 @@ public class PagerTest {
         fire(target, MouseEvent.MOUSE_RELEASED, FINGER - distance);
     }
 
-    // [px] of the page from the pager's left edge
+    // [px] from the left edge of the pager to the page
     private static double left(Pager pager, int index) {
         return pager.getPages().get(index).getLayoutX();
     }
 
-    // [px] from the carousel's left edge to the item that holds the card
+    // [px] from the left edge of the carousel to the item that holds the card
     private static double left(Node card) {
         var item = card.getParent();
         return item.getLayoutX() + ((Rectangle) item.getClip()).getX();

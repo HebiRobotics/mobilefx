@@ -9,8 +9,8 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The closed form solutions against the springs UIKit was measured with, and that a retarget
- * neither jumps nor loses speed
+ * Compares the closed form solutions with the springs that were measured in UIKit, and checks that a new target neither
+ * jumps nor loses speed
  *
  * @author Florian Enner
  * @since 09 Oct 2026

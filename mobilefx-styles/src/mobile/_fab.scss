@@ -1,9 +1,9 @@
-// FloatingActionButton, a Button with the class fab: Material 3's FAB, a rounded square in the primary
-// container with a level 3 shadow, the ripple of RippleButtonSkin on Android. The sizes small, medium, large
-// and extended (icon and label) are style classes, the small one sits in the touch target. Material 3
-// Expressive deprecates small and adds medium. An extended one that its expandedProperty collapses shows the
-// icon alone and is :collapsed on the way, its label cut off at the end.
-// The colors are -color-fab-bg and -color-fab-fg.
+// FloatingActionButton is a Button with the class fab. It is the FAB of Material 3, a rounded square in the primary
+// container with a level 3 shadow. On Android it has the ripple of RippleButtonSkin. The style classes are small,
+// medium, large, and extended (icon and label). The small one is centered in the touch target. Material 3 Expressive
+// deprecates small and adds medium.
+// An extended one collapses to the icon with expandedProperty. The label is cut off at the end while it is :collapsed,
+// which is also set during the animation. The colors are -color-fab-bg and -color-fab-fg.
 @use "sass:math";
 @use "platform";
 
@@ -16,7 +16,7 @@ $radius-small: 12px !default;
 $radius: 16px !default;
 $radius-medium: 20px !default;
 $radius-large: 28px !default;
-// Material's icons of 28 and 36 dp over 24
+// the scale for the 28 and 36 dp icons of Material, which are drawn at 24
 $icon-scale-medium: math.div(28, 24) !default;
 $icon-scale-large: 1.5 !default;
 $extended-min-width: 80px !default;
@@ -47,9 +47,9 @@ $elevation: none !default;
     -fx-border-color: -color-fab-fg;
   }
 
-  // a disabled filled UIButton.Configuration's fill and label, no opacity. On Android, where the fab's own colors beat
-  // .button:disabled's, the filled button's disabled colors (Compose's FAB has no disabled state, a disabled one looked
-  // enabled)
+  // The colors of a disabled filled button, without opacity. On iOS they are the ones of UIButton.Configuration, and on
+  // Android the ones of the filled button in Compose, because the FAB there has no disabled state. They are set here
+  // because the colors of the fab win over .button:disabled, so a disabled one would look enabled.
   &:disabled {
     -color-fab-bg: -color-button-disabled;
     -color-fab-fg: -color-button-fg-disabled;

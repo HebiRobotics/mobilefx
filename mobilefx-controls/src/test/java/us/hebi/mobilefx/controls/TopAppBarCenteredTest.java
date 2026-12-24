@@ -12,9 +12,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The style class center-aligned as Compose's CenterAlignedTopAppBar: the title and its text in the middle of the bar, not of the
- * room between a navigation button and two actions; iOS centers it anyway, and between the buttons where they would
- * cover it
+ * The style class center-aligned works like CenterAlignedTopAppBar in Compose. The title and its text are in the middle
+ * of the bar, even if the navigation button and the two actions leave uneven room. iOS always centers the title. If the
+ * buttons would cover it, it is centered between them.
  *
  * @author Florian Enner
  * @since 25 Oct 2026

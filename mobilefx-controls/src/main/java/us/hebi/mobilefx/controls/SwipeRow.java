@@ -53,22 +53,24 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * SwipeRow as UITableView's swipe actions. On Android it is Compose's SwipeToDismissBox. A finger drags the row aside
- * to uncover actions behind it at its trailing or leading edge, one side at a time, like the mail lists of both
- * platforms.
+ * A row that can be swiped aside to show the actions behind it, like in the mail lists of both platforms. The actions
+ * are at the trailing or the leading edge, and only one side is visible at a time.
  * <p>
- * With -mobile-motion ios it takes UIKit's form. Released past half of the actions or with a flick, it stays open.
- * Otherwise it goes back with the sheet's spring. A tap on the open row closes it. So does a touch anywhere else,
- * which does nothing more. The row follows the finger past its actions. Released past about half of its width, it
- * runs the action at the edge (a full swipe).
+ * The behavior depends on -mobile-motion:
+ * <ul>
+ * <li>ios: The row stays open if it is released past half of the actions or with a flick. Otherwise it springs back. A
+ * tap on the open row or a touch outside of it closes the row and does nothing else. The row can also be dragged
+ * farther than the actions. Releasing it past about half of the row width runs the action at the edge (full
+ * swipe).</li>
+ * <li>android: Only the action at the edge is shown, and the row can be dragged by up to its width. A release runs the
+ * action if the row still moves outward and is past 56 px or at least as fast as 125 px/s. If the finger holds the row
+ * still, it has to be past half of the width. Otherwise it goes back. The row also comes back if the action does not
+ * remove it. The other actions can't be swiped to, because SwipeToDismissBox has only one background per side.</li>
+ * </ul>
+ * The row still gets taps and long-presses. A drag along the row does not count as a tap, and a swipe cancels the press
+ * of a button in the row ({@link Gestures#CANCELED}).
  * <p>
- * With android it takes Material's form. The row follows the finger up to its width, with only the action at that
- * edge behind it. It goes out on Compose's tween and runs the action when released on its way out past 56 px or at
- * 125 px/s, or when held still past half its width. Otherwise it goes back. A row left in place by the action comes
- * back. The other actions of a side get no swipe on Android, as SwipeToDismissBox has a single background for each.
- * <p>
- * The row keeps its own taps and long-presses. A drag along the row is not a tap on the row either. A swipe takes the
- * press from a button in the row ({@link Gestures#CANCELED}).
+ * Similar to the swipe actions of UITableView in UIKit and to SwipeToDismissBox in Compose.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -150,7 +152,7 @@ public class SwipeRow extends StackPane {
     }
 
     /**
-     * What a finger drags aside, such as a list row
+     * The content that gets dragged aside, such as a list row
      */
     public final ObjectProperty<Region> rowProperty() {
         return row;
@@ -165,16 +167,20 @@ public class SwipeRow extends StackPane {
     }
 
     /**
-     * The actions at the trailing edge, from the edge inwards, such as Delete. They close the row before they run. A
-     * change closes the row and the next swipe shows the new ones, as UIKit asks for a row's actions at each swipe. A
-     * {@link ActionStyle#DISABLED} one throws an IllegalArgumentException, as no native swipe action is disabled.
+     * The actions at the trailing edge, such as Delete. The first action is at the edge. An action closes the row
+     * before it runs.
+     * <p>
+     * Changing the list closes the row, and the next swipe shows the new actions. UIKit also asks for the actions of a
+     * row at each swipe. Adding a {@link ActionStyle#DISABLED} action throws an IllegalArgumentException, because the
+     * native swipe actions can't be disabled.
      */
     public final ObservableList<Action> getActions() {
         return actionList;
     }
 
     /**
-     * The actions at the leading edge, from the edge inwards, such as Archive or Unread. A change closes the row.
+     * The actions at the leading edge, such as Archive or Unread. The first action is at the edge. Changing the list
+     * closes the row.
      */
     public final ObservableList<Action> getLeadingActions() {
         return leadingActionList;
@@ -262,7 +268,7 @@ public class SwipeRow extends StackPane {
     }
 
     /**
-     * Called when a swipe left the row open, such as to close the one that was open before
+     * Called when a swipe leaves the row open. This can be used to close the row that was open before.
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onOpenedProperty() {
         return onOpened;
@@ -277,7 +283,8 @@ public class SwipeRow extends StackPane {
     }
 
     /**
-     * False closes the row and ignores drags, such as while the list selects
+     * Whether the row can be swiped. Setting it to false also closes the row, such as while a list is in selection
+     * mode. The default is true.
      */
     public final BooleanProperty swipeEnabledProperty() {
         return swipeEnabled;
@@ -296,15 +303,15 @@ public class SwipeRow extends StackPane {
     }
 
     /**
-     * Closes the row, as Compose's SwipeToDismissBoxState.reset
+     * Closes the row. Similar to SwipeToDismissBoxState.reset in Compose.
      */
     public void reset() {
         settle(false);
     }
 
     /**
-     * Closes the row at once without the motion, as Compose's SwipeToDismissBoxState.snapTo. For example for a list
-     * cell that takes another item.
+     * Closes the row immediately without an animation, such as when a list cell gets another item. Similar to
+     * SwipeToDismissBoxState.snapTo in Compose.
      */
     public void closeAtOnce() {
         motion.stop();
@@ -313,9 +320,12 @@ public class SwipeRow extends StackPane {
     }
 
     /**
-     * Takes the row away and then runs removal, such as to drop it from its list. With -mobile-motion ios it slides out
-     * while its height closes, as UITableView's deleteRows. With android it fades out and then closes, as
-     * RecyclerView's DefaultItemAnimator. Without motion it goes at once. Afterwards it is closed and whole again.
+     * Animates the row away and then runs the removal, which typically takes the row out of its list. Without
+     * animations the removal runs immediately. Afterwards the row is closed and fully visible again, so it can be
+     * reused.
+     * <p>
+     * With -mobile-motion ios the row slides out while its height shrinks, similar to deleteRows of UITableView in
+     * UIKit. With android it fades out before the height shrinks, similar to DefaultItemAnimator of RecyclerView.
      */
     public void dismiss(Runnable removal) {
         settle(false);
@@ -342,9 +352,11 @@ public class SwipeRow extends StackPane {
     }
 
     /**
-     * Runs insertion, such as to put the row back into its list after an undo, and then brings it in. With
-     * -mobile-motion ios it fades in while its height opens, as UITableView's insertRows. With android its height opens
-     * and then it fades in, as RecyclerView's DefaultItemAnimator. Without motion it comes at once.
+     * Runs the insertion and then animates the row in. The insertion typically adds the row to its list, such as for an
+     * undo. Without animations the row shows up immediately.
+     * <p>
+     * With -mobile-motion ios the row fades in while its height grows, similar to insertRows of UITableView in UIKit.
+     * With android the height grows before the row fades in, similar to DefaultItemAnimator of RecyclerView.
      */
     public void insert(Runnable insertion) {
         motion.stop();
@@ -385,7 +397,7 @@ public class SwipeRow extends StackPane {
         spring.setValue(0);
     }
 
-    // a row that closes takes its share of the height
+    // the height shrinks while the row is animated away
     @Override
     protected double computeMinHeight(double width) {
         return super.computeMinHeight(width) * shown.get();
@@ -396,7 +408,7 @@ public class SwipeRow extends StackPane {
         return super.computePrefHeight(width) * shown.get();
     }
 
-    // and keeps its own, cut off at the bottom as UITableView's
+    // the content keeps its full height and gets cut off at the bottom, as in UITableView
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
@@ -433,7 +445,8 @@ public class SwipeRow extends StackPane {
         finger.press(pressNanos, startX, event.isSynthesized());
         // a tap on the open row closes it instead of reaching the row
         closing = open && row.localToScene(row.getBoundsInLocal()).contains(event.getSceneX(), event.getSceneY());
-        // Material's row on its way out or back catches the touch at once, as anchoredDraggable's startDragImmediately
+        // touching Material's row while it moves out or back catches it at once, as with startDragImmediately of
+        // anchoredDraggable
         boolean caught = !style.get().isIos() && startOffset != 0;
         if (caught) {
             tracking = true;
@@ -456,19 +469,20 @@ public class SwipeRow extends StackPane {
             if (Math.abs(dx) <= Gestures.TOUCH_SLOP || Math.abs(dx) <= Math.abs(event.getSceneY() - startY)) {
                 return;
             }
-            // in a closed row, a pan or a list that can still scroll that way keeps the drag
+            // in a closed row, a pan or a list that can still scroll in this direction keeps the drag
             if (!open && Scrolling.isClaimed(event.getTarget() instanceof Node node ? node : null, this, true, -dx)) {
                 startX = Double.NaN;
                 return;
             }
-            // a control in the row that the finger rested on keeps it, as from a scroller
+            // a control in the row keeps the drag if the finger rested on it first, the same as in a scroller
             if (style.get().isIos() && Gestures.isKeptByControl(event.getTarget(), this, nanoTime.getAsLong() - pressNanos)) {
                 startX = Double.NaN;
                 return;
             }
             tracking = true;
-            // What the finger went down on releases the press, as when a scroller takes the touch. A stock button moves
-            // along with the row and would fire at the lift, on iOS also from UIControl's band around it.
+            // The pressed node releases the press, as when a scroller takes over the touch. A stock button moves along
+            // with the row and would otherwise fire when the finger lifts, on iOS even inside the band around a
+            // UIControl.
             Gestures.cancelPress(this, event.getTarget(), this);
             // not before all actions are fully visible, such as three actions in a narrow row
             fullSwipeAt = Math.max(FULL_SWIPE * getWidth(), computeActionsWidth(false));
@@ -476,9 +490,9 @@ public class SwipeRow extends StackPane {
         }
         finger.addSample(nanoTime.getAsLong(), event.getSceneX());
 
-        // UIKit's row goes on with the finger. Past the threshold of a full swipe the action at the edge takes the
-        // place of the others. In logical px, positive uncovers the leading actions. An open row goes back to shut, not
-        // on to the other side.
+        // UIKit's row keeps following the finger. Past the threshold of a full swipe, the action at the edge replaces
+        // the other actions. The offset is in logical px, and positive values uncover the leading actions. An open row
+        // only goes back to closed and not on to the other side.
         double offset = startOffset + dx * dir;
         if (startOffset > 0 || actions.getChildren().isEmpty()) {
             offset = Math.max(0, offset);
@@ -494,7 +508,7 @@ public class SwipeRow extends StackPane {
                 MobileTheme.playHaptic(MobileTheme.Haptic.THRESHOLD);
             }
         } else {
-            // Material's row goes with the finger as far as SwipeToDismissBox's anchors at its width
+            // Material's row only moves up to its width, where SwipeToDismissBox has its anchors
             offset = Math.max(-getWidth(), Math.min(getWidth(), offset));
             setFull(offset < 0 ? actions : offset > 0 ? leadingActions : null);
         }
@@ -583,7 +597,7 @@ public class SwipeRow extends StackPane {
         }
     }
 
-    // only the action at the edge of a side, as wide as what the row uncovers, or null for all of them
+    // shows only the action at the edge of the side, as wide as the uncovered area. Null shows all actions.
     private void setFull(HBox side) {
         if (full == side) {
             return;
@@ -610,8 +624,8 @@ public class SwipeRow extends StackPane {
         return (leading ? leadingActions : actions).prefWidth(-1);
     }
 
-    // The touches of the scene while the row is open. With UIKit's motion also until the touch that closed it ended.
-    // An open row that changes its scene takes the filter along, and one without a scene has none.
+    // Watches the touches of the scene while the row is open. With UIKit's motion the filter also sees the rest of the
+    // touch that closed the row. It moves along if an open row changes the scene, and is removed without a scene.
     private void addTouchFilter() {
         var scene = getScene();
         if (scene == watched) {
@@ -665,7 +679,7 @@ public class SwipeRow extends StackPane {
     }
 
     /**
-     * @param velocity [px/s] the row keeps on iOS, such as from the finger
+     * @param velocity [px/s] the initial velocity on iOS, such as from the finger
      */
     private void setOpen(boolean open, double velocity) {
         boolean opened = open && !this.open;
@@ -696,8 +710,9 @@ public class SwipeRow extends StackPane {
         }
     }
 
-    // The actions take the row's corners while they show, such as those of a card's first row, as UIKit clips them to
-    // the section. A shaped clip costs a mask on every frame, so a row at rest keeps the rectangle.
+    // While the actions are visible, they are clipped to the corners of the row, such as those of the first row in a
+    // card. UIKit clips them to the section. A shaped clip costs a mask on every frame, so a row at rest uses the
+    // rectangle.
     private void updateClip() {
         var row = getRow();
         var fills = row == null || row.getTranslateX() == 0 || row.getBackground() == null ? null : row.getBackground().getFills();
@@ -724,7 +739,7 @@ public class SwipeRow extends StackPane {
     private final Rectangle clip = new Rectangle();
     private final Region cornerClip = new Region();
     private Timeline motion = new Timeline();
-    // of its height that a dismissed row still takes
+    // the fraction of the height that a dismissed row still takes
     private final DoubleProperty shown = new SimpleDoubleProperty(this, "shown", 1) {
         @Override
         protected void invalidated() {
@@ -734,7 +749,7 @@ public class SwipeRow extends StackPane {
     private final SpringTransition spring;
     private final StyleableObjectProperty<Motion.Style> style = Motion.createStyleProperty(this, MOTION);
     private final ObjectProperty<Region> row = new SimpleObjectProperty<>(this, "row");
-    // UIKit's actions fill what the row uncovers, and the one at the edge takes what is beyond their own widths.
+    // UIKit's actions fill the uncovered area, and the action at the edge takes the width beyond the preferred widths.
     // Material's single action does the same.
     private final InvalidationListener uncovered = obs -> {
         boolean fill = style.get().isIos() || this.full != null;
@@ -742,7 +757,7 @@ public class SwipeRow extends StackPane {
         leadingActions.setMinWidth(fill ? Math.max(0, getRow().getTranslateX()) : Region.USE_COMPUTED_SIZE);
         updateClip();
     };
-    // an open row takes the corners of its new place, such as once the row above it is gone
+    // the corners of an open row can change with its position, such as once the row above is gone
     private final ChangeListener<Background> restyled = (obs, old, background) -> updateClip();
     private final EventHandler<MouseEvent> onTouch = this::onTouch;
     private Scene watched;
@@ -751,37 +766,39 @@ public class SwipeRow extends StackPane {
     private final ObservableList<Action> leadingActionList = new SwipeActions();
     private final BooleanProperty swipeEnabled = new SimpleBooleanProperty(this, "swipeEnabled", true);
     private boolean open;
-    // the side that is open or was last
+    // the side that is open or was open last
     private boolean leading;
-    // the rest of the touch that closed the row from elsewhere
+    // consumes the rest of a touch outside of the row that closed it
     private boolean swallowing;
     private boolean tracking;
     private boolean closing;
-    // the side past the threshold of a full swipe, which is this far out [px], or the one Material's row moved to
+    // The side past the threshold of a full swipe. With Material it is the side that the row uncovers. The thresholds
+    // are the distances in [px].
     private HBox full;
     private double fullSwipeAt;
     private double leadingFullSwipeAt;
     private double startX = Double.NaN;
     private double startY;
     private double startOffset;
-    // +1 for LEFT_TO_RIGHT, -1 for RIGHT_TO_LEFT, from scene px to the row's
+    // +1 for LEFT_TO_RIGHT and -1 for RIGHT_TO_LEFT, converts scene px to logical px
     private int dir = 1;
     private long pressNanos;
     private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
-    // the ControlClock's, a test's own clock in its place
+    // the ControlClock, or the clock of a test
     LongSupplier nanoTime = ControlClock::nanos;
 
     private static final PseudoClass OPEN = PseudoClass.getPseudoClass("open");
     private static final PseudoClass SWIPEABLE = PseudoClass.getPseudoClass("swipeable");
-    // of the row's width. UITableView runs the first action of a row released farther out, measured at about 0.53.
+    // fraction of the row width. UITableView runs the first action if the row is released farther out, measured at
+    // about 0.53.
     private static final double FULL_SWIPE = 0.53;
     private static final double PRECISION = 0.1;
-    // [px/s] sideways at the release, about what the platforms take as a fling
+    // [px/s] sideways at the release, about what the platforms consider a fling
     private static final double FLICK_VELOCITY = 600;
-    // [px/s] a faster flick would throw the row far past its actions
+    // [px/s] a faster flick would move the row far past its actions
     private static final double MAX_SETTLE_VELOCITY = 3000;
-    // [px] and [px/s] toward an edge past which Material's row goes out, SwipeToDismissBoxDefaults.positionalThreshold
-    // and anchoredDraggable's AnchoredDraggableMinFlingVelocity
+    // [px] and [px/s] toward an edge, past which the row on Material goes out. These are positionalThreshold of
+    // SwipeToDismissBoxDefaults and AnchoredDraggableMinFlingVelocity of anchoredDraggable.
     private static final double DISMISS_DISTANCE = 56;
     private static final double DISMISS_VELOCITY = 125;
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 $color-fg:         -color-hyperlink-text;
-// a link has no visited color and keeps the link color while pressed
+// a link has no visited color, and only iOS has a pressed color (_controls.scss)
 $color-fg-visited: -color-hyperlink-text;
 $color-fg-armed:   -color-hyperlink-text;
 

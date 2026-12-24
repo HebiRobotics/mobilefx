@@ -19,13 +19,19 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * CardGrid: cards in as many columns of at least minColumnWidth as fit, up to maxColumns, after Compose's
- * LazyVerticalGrid(GridCells.Adaptive) and the fractional widths of UICollectionViewCompositionalLayout, with the
- * style class card-grid. The cards fill their column, and the tallest card of a row sets its height. With an
- * aspectRatio all cards are as tall as the ratio makes them, such as 1 and {@link Styles#PHOTOS} for square photos
- * with hairline gaps as in iOS Photos and Google Photos. The gaps are hgap and vgap (-fx-hgap, -fx-vgap), the theme's
- * by default. A right-to-left grid starts at the right. It lays out every card, not only those in view, so it is for
- * a few dozen of them. A photo library needs a virtualized grid.
+ * Arranges cards in as many columns as fit (style class "card-grid"). Each column is at least minColumnWidth wide, and
+ * maxColumns can limit the number of columns. The cards fill the width of their column, and the tallest card in a row
+ * sets the height of the row.
+ * <p>
+ * With an aspectRatio, all cards have the same height instead. For example, a ratio of 1 and {@link Styles#PHOTOS} show
+ * square photos with hairline gaps, like in iOS Photos and Google Photos. The theme sets the default gaps, and hgap and
+ * vgap (-fx-hgap, -fx-vgap) change them. A right-to-left grid starts at the right.
+ * <p>
+ * The grid lays out all cards, including the ones that are not visible, so it is meant for a few dozen cards. A photo
+ * library needs a virtualized grid.
+ * <p>
+ * Similar to LazyVerticalGrid(GridCells.Adaptive) in Compose and to fractional widths in a
+ * UICollectionViewCompositionalLayout.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -43,8 +49,8 @@ public class CardGrid extends Pane {
     }
 
     /**
-     * The narrowest a column gets, 160 by default. There is at least one column however narrow the grid, and that
-     * column is then as narrow as the grid
+     * The minimum width of a column. The default is 160. A grid that is narrower than this has a single column with the
+     * width of the grid.
      */
     public final DoubleProperty minColumnWidthProperty() {
         return minColumnWidth;
@@ -59,7 +65,7 @@ public class CardGrid extends Pane {
     }
 
     /**
-     * The most columns however wide the grid, 0 by default for as many as fit
+     * The maximum number of columns. The default is 0, which means as many as fit.
      */
     public final IntegerProperty maxColumnsProperty() {
         return maxColumns;
@@ -74,7 +80,7 @@ public class CardGrid extends Pane {
     }
 
     /**
-     * The cards' width over their height. 0 by default, which makes each row as tall as its tallest card
+     * The width of a card divided by its height. The default is 0, which makes each row as tall as its tallest card.
      */
     public final DoubleProperty aspectRatioProperty() {
         return aspectRatio;
@@ -119,7 +125,7 @@ public class CardGrid extends Pane {
     }
 
     /**
-     * How many columns the current width has room for
+     * The number of columns that fit into the current width
      */
     public final int getColumns() {
         return computeColumnCount(getWidth());
@@ -136,7 +142,7 @@ public class CardGrid extends Pane {
         return insets.getLeft() + insets.getRight();
     }
 
-    // one column
+    // the width of a single column
     @Override
     protected double computePrefWidth(double height) {
         Insets insets = getInsets();

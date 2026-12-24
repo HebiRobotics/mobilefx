@@ -9,14 +9,17 @@ import java.io.OutputStream;
 import java.io.UncheckedIOException;
 
 /**
- * A JavaFX image as an 8 bit RGBA or RGB PNG, without AWT, so also on the phones
+ * Writes a JavaFX image as a PNG with 8 bit per channel. It does not need AWT, so it also works on the phones.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
  */
 public final class PngWriter {
 
-    /** The image as the bytes of a PNG file, RGB when the image is opaque, as the app stores want */
+    /**
+     * Returns the image as the bytes of a PNG file. The app stores expect RGB, so an opaque image is written as RGB.
+     * Any other image is written as RGBA.
+     */
     public static byte[] encode(Image image) {
         var png = new ByteArrayOutputStream();
         try {
@@ -27,7 +30,10 @@ public final class PngWriter {
         return png.toByteArray();
     }
 
-    /** Writes the image as a PNG file, RGB when the image is opaque, and leaves the stream open */
+    /**
+     * Writes the image as a PNG file and leaves the stream open. An opaque image is written as RGB, and any other image
+     * as RGBA.
+     */
     public static void write(Image image, OutputStream out) throws IOException {
         createEncoder(image).writeTo(out);
     }

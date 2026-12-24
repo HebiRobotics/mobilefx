@@ -25,7 +25,7 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 import static us.hebi.mobilefx.sampler.Samples.OPEN;
 
 /**
- * Date and time pickers and the calendar
+ * Date and time pickers, and the calendar
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -77,7 +77,7 @@ final class DateAndTimePage {
         clock12.setUse24Hour(false);
         var date = new DatePicker();
         date.setValue(LocalDate.of(2026, 12, 31));
-        // Compose's dialog for the Android TimePicker, by itself, on both platforms
+        // the dialog of Compose for the Android TimePicker, opened directly on both platforms
         var dial = new Button("Pick a time");
         dial.setOnAction(event -> {
             var dialog = new TimePickerDialog(LocalTime.of(21, 45));

@@ -56,9 +56,8 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The appearance as the scene's color scheme, the animations as its reduced motion and the root's level of
- * motion, Android's motion scheme as the root's pseudo-class and -mobile-motion-scheme, and the platform as the application's stylesheet and the controls' skins, all switched live on a showing scene, the
- * system's text size by the text roles, and the Android theme's own Roboto
+ * The settings of MobileTheme on a showing scene: the appearance, the level of the animations, the motion scheme of
+ * Android, the platform with the stylesheet and the skins, the accent, the fonts, and the text size of the system
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -71,7 +70,7 @@ public class MobileThemeTest {
         FxTestToolkit.ensureStarted();
         FxTestToolkit.runAndWait(() -> {
             MobileTheme.install();
-            // again after a test class before this one reset it, install runs once per JVM
+            // set again, because install runs once per JVM and an earlier test class may have reset it
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
         });
     }
@@ -103,7 +102,8 @@ public class MobileThemeTest {
         });
     }
 
-    // the menus' safe area is the sheets' and popovers': the shell's, else the system's, also for an empty one outside a frame
+    // Menus have the same safe area as sheets and popovers. It comes from the shell, or from the system if the shell
+    // has none or an empty one. A root in a frame does not fall back to the system.
     @FxTest
     public void menusShareTheShellsSafeArea() {
         FxTestToolkit.runAndWait(() -> {
@@ -161,7 +161,7 @@ public class MobileThemeTest {
         FxTestToolkit.runAndWait(() -> SystemServices.setSystemDark(null));
     }
 
-    // what the theme draws, for an app's own colors: the property and :dark on the root, also for SYSTEM
+    // the property and :dark on the root tell an app what the theme draws, also for SYSTEM
     @FxTest
     public void darkFollowsTheAppearance() throws Exception {
         var scene = FxTestToolkit.showScene(() -> new Scene(new StackPane(new Label("plain"))), 300, 200);
@@ -222,7 +222,7 @@ public class MobileThemeTest {
         });
     }
 
-    // the icons of Android's system bars on a light app under a dark system were white on white
+    // a light app under a dark system needs dark icons in the system bars of Android, otherwise they are white on white
     @FxTest
     public void appearanceIsSentToTheSystem() {
         var told = FxTestToolkit.runAndWait(() -> {
@@ -275,9 +275,10 @@ public class MobileThemeTest {
         FxTestToolkit.runAndWait(() -> SystemServices.setSystemReducedMotion(null));
     }
 
-    // FULL moves, REDUCED leaves out stretches and zooms, CROSS_FADE also fades pages and sheets, OFF changes at once,
-    // each also as the root's pseudo-classes for the stylesheets. SYSTEM is iOS's Reduce Motion, with Prefer
-    // Cross-Fade Transitions or without, or Android's Remove animations by the theme's platform.
+    // FULL moves, REDUCED leaves out stretches and zooms, CROSS_FADE also fades pages and sheets, and OFF changes at
+    // once. Each level also sets pseudo-classes on the root for the stylesheets. SYSTEM depends on the platform of the
+    // theme. On iOS it follows Reduce Motion with or without Prefer Cross-Fade Transitions, and on Android it follows
+    // Remove animations.
     @FxTest
     public void levelsOfTheAnimations() throws Exception {
         var label = new Label("plain");
@@ -336,8 +337,8 @@ public class MobileThemeTest {
         });
     }
 
-    // STANDARD by default, each scheme as one pseudo-class on the root and as -mobile-motion-scheme on every node,
-    // which an app's stylesheet sets for a part of the scene. The levels of the animations stay as they were.
+    // STANDARD is the default. Each scheme is one pseudo-class on the root and -mobile-motion-scheme on every node,
+    // which the stylesheet of an app can set for a part of the scene. The levels of the animations do not change.
     @FxTest
     public void androidMotionSchemes() throws Exception {
         var outer = new Switch();
@@ -408,8 +409,8 @@ public class MobileThemeTest {
         assertEquals(MobileOs.IOS, MobileTheme.getPlatform(), "the property checks as the setter");
     }
 
-    // a skin that only one theme names goes with the switch, as the stock skin in the other, and leaves each control
-    // that the themes give two skins as a new one on the platform: as many parts, cached only where the new one is
+    // After a switch of the platform, a control has as many parts and the same caching as a new one. A skin for only
+    // one platform goes away, because the other theme sets the stock skin.
     @FxTest
     public void platformSwapsTheSkins() throws Exception {
         List<Supplier<Node>> kinds = List.of(() -> new Button("button"), () -> new ToggleButton("toggle"),
@@ -470,7 +471,8 @@ public class MobileThemeTest {
         }
     }
 
-    // a DatePicker as a new one on the platform: UIDatePicker's compact style takes no text, Android's field does
+    // After a switch of the platform, a DatePicker is like a new one. The compact style of UIDatePicker takes no text,
+    // the field on Android does.
     @FxTest
     public void platformRemakesTheDatePicker() throws Exception {
         var picker = FxTestToolkit.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 18)));
@@ -491,7 +493,8 @@ public class MobileThemeTest {
         }
     }
 
-    // a text of the body role follows the system's text size through the application's stylesheet, the shipped one at 1.0
+    // text of the body role follows the text size of the system through the stylesheet of the application, which is the
+    // shipped one at 1.0
     @FxTest
     public void fontScaleSizesTheRoles() throws Exception {
         var row = new ListItem();
@@ -524,7 +527,8 @@ public class MobileThemeTest {
         }
     }
 
-    // a plain label, sized by the root's rule, and a button, by its own, follow the system's text size too
+    // a plain label sized by the rule of the root and a button sized by a separate rule also follow the text size of
+    // the system
     @FxTest
     public void fontScaleSizesTheControls() throws Exception {
         var label = new Label("label");
@@ -550,8 +554,8 @@ public class MobileThemeTest {
         }
     }
 
-    // on iOS the symbols beside text grow with it as UIKit's, the bar's stop at its cap; Android's icons and a form field's
-    // leading icon, as UITextField's leftView, keep their size
+    // On iOS the symbols beside text grow with it like in UIKit, and the symbols of the bar stop at a maximum. Icons on
+    // Android keep their size, and so does the leading icon of a form field, like the leftView of a UITextField.
     @FxTest
     public void fontScaleGrowsTheSymbolsOnIos() throws Exception {
         var row = new ListItem();
@@ -616,7 +620,7 @@ public class MobileThemeTest {
         }
     }
 
-    // an app's rule of one class wins over the theme's longer selector of the role at any text size
+    // an app rule with one class wins over the longer selector of the theme for the role, at any text size
     @FxTest
     public void appRuleBeatsThemeAtScale() throws Exception {
         var row = new ListItem();
@@ -646,7 +650,7 @@ public class MobileThemeTest {
         }
     }
 
-    // a font from code wins over the theme's size of the control, as over any user-agent rule
+    // a font set by code wins over the size in the theme, like over any user-agent rule
     @FxTest
     public void setFontSurvivesScale() throws Exception {
         var button = FxTestToolkit.runAndWait(() -> {
@@ -665,7 +669,7 @@ public class MobileThemeTest {
         }
     }
 
-    // the scaled theme is a data: URI without a base, so nothing in it may resolve against the theme's location
+    // the scaled theme is a data: URI without a base, so nothing in it may depend on the location of the theme
     @Test
     public void themesContainNoUrlOrImport() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -680,12 +684,12 @@ public class MobileThemeTest {
         }
     }
 
-    // app fonts replace the theme families. The medium family goes into the Roboto Medium rules, or else the regular
-    // family does. Null brings the theme families back
     private static long count(String sheet, String family) {
         return Pattern.compile('"' + family + '"').matcher(sheet).results().count();
     }
 
+    // App fonts replace the theme families. The medium family goes into the Roboto Medium rules, or else the regular
+    // family does. Null brings the theme families back.
     @FxTest
     public void fontReplacesTheThemesFonts() throws Exception {
         var label = new Label("label");
@@ -849,8 +853,8 @@ public class MobileThemeTest {
         return FxTestToolkit.runAndWait(() -> (Color) region.getBackground().getFills().get(0).getFill());
     }
 
-    // On a system without Roboto the Android theme's text is in the bundled one, bold text in its Bold, and
-    // Medium is a family of its own since JavaFX knows a regular and a bold font per family
+    // On a system without Roboto, the Android theme uses the bundled one, and Roboto Bold for bold text. Medium is a
+    // separate family, because JavaFX only knows a regular and a bold font per family.
     @FxTest
     public void androidThemeBringsRoboto() throws Exception {
         var plain = new Label("plain");
@@ -873,7 +877,7 @@ public class MobileThemeTest {
         }
     }
 
-    // Off Apple's systems the iOS theme draws in the bundled Roboto, on them in the System font, SF
+    // the iOS theme uses the System font (SF) on Apple systems and the bundled Roboto on other ones
     @FxTest
     public void iosThemeDrawsInSfOrRoboto() throws Exception {
         var plain = new Label("plain");
@@ -918,7 +922,7 @@ public class MobileThemeTest {
         return pane;
     }
 
-    // the control whose parts a skin makes, the button bar of a dialog pane
+    // the control whose parts a skin creates, which is the button bar for a dialog pane
     private static Parent parts(Node node) {
         return node instanceof DialogPane pane ? (Parent) pane.lookup(".button-bar") : (Parent) node;
     }

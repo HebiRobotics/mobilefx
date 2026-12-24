@@ -22,9 +22,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The style classes small and large of buttons and toggle buttons as UIButton.Configuration's small and large sizes on
- * iOS. On Android they are Compose's ExtraSmall and Medium buttons. The small capsule sits inside the same touch
- * target.
+ * The style classes small and large of buttons and toggle buttons. On iOS they match the small and large sizes of
+ * UIButton.Configuration, and on Android the ExtraSmall and Medium buttons in Compose. The small capsule sits inside
+ * the same touch target.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -68,7 +68,8 @@ public class ButtonSizesTest {
         }
     }
 
-    // UIButton.Configuration's title wraps at the word when the button gets less than its one-line width, AX5 here
+    // The title of a UIButton.Configuration wraps at the word when the button gets less than its one-line width. The
+    // text size here is AX5.
     @FxTest
     public void titleWrapsInANarrowColumn() {
         FxTestToolkit.runAndWait(() -> {
@@ -86,8 +87,8 @@ public class ButtonSizesTest {
         });
     }
 
-    // the bar's text buttons keep their one line beside a long title on a 320 px screen, as the sampler's selection bar,
-    // at the default text size and the largest: the bar gives them their width and squeezes the title
+    // Text buttons in a bar stay on one line next to a long title, at the default and the largest text size. The bar
+    // gives them their full width and squeezes the title. 320 px is a narrow screen.
     @FxTest
     public void barTextButtonsStayOnOneLine() {
         FxTestToolkit.runAndWait(() -> {
@@ -120,7 +121,8 @@ public class ButtonSizesTest {
         });
     }
 
-    // UIButton.Configuration.filled disabled is gray, an accent button takes the plain button's disabled fill and label
+    // a disabled UIButton.Configuration.filled is gray, so a disabled accent button has the fill and label of a
+    // disabled plain button
     @FxTest
     public void disabledAccentGoesGrayOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -143,7 +145,7 @@ public class ButtonSizesTest {
         });
     }
 
-    // the other styles take the plain button's gray too, each beats its own colors
+    // the gray of a disabled plain button also overrides the colors of the other styles
     @FxTest
     public void disabledStylesGoGrayOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -196,7 +198,7 @@ public class ButtonSizesTest {
         });
     }
 
-    // a style's outlined and flat buttons take the outlined and flat looks
+    // combinations such as "accent outlined" look like a disabled outlined or flat button
     @FxTest
     public void disabledCombinationsTakeTheirLook() {
         FxTestToolkit.runAndWait(() -> {
@@ -328,7 +330,8 @@ public class ButtonSizesTest {
         return button;
     }
 
-    // iOS's outlined, elevated and plain buttons as UIButton.Configuration's bordered and gray, a gray fill under the label, Android's stays the surface
+    // On iOS, outlined, elevated, and plain buttons have a gray fill like the bordered and gray styles of
+    // UIButton.Configuration. On Android the fill stays the surface color.
     @FxTest
     public void outlinedIsBorderedOnIos() {
         FxTestToolkit.runAndWait(() -> {

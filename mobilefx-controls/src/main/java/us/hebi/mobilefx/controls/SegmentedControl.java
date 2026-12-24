@@ -19,18 +19,23 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * A row of mutually exclusive choices of equal width. On iOS it is UISegmentedControl. On Android it is Material 3's
- * segmented buttons. The segments are ToggleButtons with the style class "segment" in the control's ToggleGroup, which
- * keeps one selected once one is. A screen reader gets each as a radio button. On iOS it is a selected button, as
- * UISegmentedControl's. On Android it is a RadioButton, as MaterialButtonToggleGroup's. Each segment is as wide as the
- * widest text needs. Controls with different texts therefore differ in width. For equal widths across rows, give the
- * segments a min width with -fx-min-width on "segment".
+ * A row of segments with equal widths where one segment is selected at a time. The segments are ToggleButtons with the
+ * style class "segment" in the ToggleGroup of the control. Once a segment is selected, a tap can't clear the selection.
+ * The graphic of a segment is its icon.
  * <p>
- * With {@link SelectionMode#MULTIPLE} the segments leave the group and each toggles on its own. On Android this is
- * Compose's MultiChoiceSegmentedButtonRow. iOS has no such UISegmentedControl, so there each segment highlights on its
- * own, as macOS NSSegmentedControl's selectAny tracking does. A screen reader then gets each as a toggle button, as
- * UIButton's toggles. MaterialButtonToggleGroup's non-single mode does the same. A segment's graphic is its icon, as
- * UISegmentedControl's image. Compose's SegmentedButton has an icon slot for it.
+ * Each segment is as wide as the widest text needs, so controls with different texts have different widths. To align
+ * several controls, set -fx-min-width on "segment".
+ * <p>
+ * With {@link SelectionMode#MULTIPLE} each segment toggles independently and is not in the ToggleGroup.
+ * UISegmentedControl does not support this, so on iOS every selected segment is highlighted, like the selectAny
+ * tracking of NSSegmentedControl on macOS.
+ * <p>
+ * Screen readers treat the segments as radio buttons, or as toggle buttons with MULTIPLE. This matches
+ * MaterialButtonToggleGroup on Android. On iOS the selected segment is read as a selected button, like in
+ * UISegmentedControl. With MULTIPLE each segment is read like a toggle of UIButton.
+ * <p>
+ * Similar to UISegmentedControl in UIKit and to the segmented buttons of Material 3. With MULTIPLE it is similar to
+ * MultiChoiceSegmentedButtonRow in Compose.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -60,7 +65,8 @@ public class SegmentedControl extends Control {
     }
 
     /**
-     * Segments of icons alone, as UISegmentedControl's image segments, each read by a screen reader as its icon's text
+     * Creates segments that only show an icon. Screen readers read the text of the icon. Similar to the image segments
+     * of UISegmentedControl.
      */
     public SegmentedControl(Icon... icons) {
         this();
@@ -80,9 +86,11 @@ public class SegmentedControl extends Control {
     }
 
     /**
-     * Whether one segment is selected at a time, the default, or any number of them, each read from its
-     * selectedProperty. A limit on how many is up to the app, such as a listener that turns another one off. Back in
-     * {@link SelectionMode#SINGLE} the first selected segment stays selected.
+     * Whether one or several segments can be selected. The default is {@link SelectionMode#SINGLE}.
+     * <p>
+     * With MULTIPLE the app reads the selectedProperty of each segment. A limit on the number of selected segments is
+     * up to the app, such as a listener that turns off another segment. When the mode goes back to SINGLE, the first
+     * selected segment stays selected.
      */
     public final ObjectProperty<SelectionMode> selectionModeProperty() {
         return selectionMode;
@@ -97,11 +105,14 @@ public class SegmentedControl extends Control {
     }
 
     /**
-     * The index of the selected segment, -1 without a selection. An index past the segments selects nothing until that
-     * segment is added, such as from FXML, whose attributes come before the segments. With
-     * {@link SelectionMode#MULTIPLE} it is the lowest selected index. Setting one also selects that segment, and -1
-     * clears them all. While bound with {@link SelectionMode#SINGLE}, a tap fires the segment's action and leaves the
-     * selection to the model.
+     * The index of the selected segment, or -1 without a selection. With {@link SelectionMode#MULTIPLE} it is the
+     * lowest selected index. Setting an index then also selects that segment, and -1 deselects all segments.
+     * <p>
+     * An index past the last segment selects nothing until a segment with this index gets added. This happens in FXML,
+     * where the attributes are set before the segments.
+     * <p>
+     * If the property is bound with {@link SelectionMode#SINGLE}, a tap only fires the action of the segment, and the
+     * model controls the selection.
      */
     public final IntegerProperty selectedIndexProperty() {
         return selectedIndex;
@@ -134,7 +145,7 @@ public class SegmentedControl extends Control {
                 updateGroupAndRole(segment);
             }
         }
-        // the segment of an index set before it was there
+        // select the segment of an index that was set before the segment was added
         int index = getSelectedIndex();
         if (findSelectedIndex() < 0 && index >= 0 && index < segments.size()) {
             segments.get(index).setSelected(true);
@@ -144,8 +155,9 @@ public class SegmentedControl extends Control {
     }
 
     private void onModeChanged() {
-        // A style class, not a pseudo-class. A pseudo-class used only in the segments' selectors, set on the control
-        // before its skin, took the skin's -mobile-motion along once cleared (JavaFX 27).
+        // This is a style class because a pseudo-class did not work (JavaFX 27). A pseudo-class that was only used in
+        // the selectors of the segments, and set on the control before it had a skin, also removed -mobile-motion of
+        // the skin once it was cleared.
         if (isMultiple()) {
             if (!getStyleClass().contains("multiple")) {
                 getStyleClass().add("multiple");
@@ -243,14 +255,15 @@ public class SegmentedControl extends Control {
             onModeChanged();
         }
     };
-    // the lowest selected index, which no group reports with several selected
+    // updates the lowest selected index, because no group reports it if several segments are selected
     private final ChangeListener<Boolean> onSegmentSelected = (obs, old, selected) -> {
         if (isMultiple()) {
             syncIndex();
         }
     };
     private boolean syncing;
-    // a selection cleared through the index, which the tap guard lets pass
+    // True while setting the index to -1 clears the selection. The listener of the toggle group otherwise selects the
+    // last segment again.
     private boolean clearing;
 
 }

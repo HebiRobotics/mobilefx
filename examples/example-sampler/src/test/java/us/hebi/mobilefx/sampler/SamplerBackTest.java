@@ -34,8 +34,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's back in the phone sampler: an open popup or dialog closes, also one in the scene, then the
- * sampler's shell takes the page off, and with nothing left the app leaves
+ * Android back in the phone sampler. It first closes an open popup or dialog, including one in the scene, and then pops
+ * the page of the sampler shell. The app leaves once nothing is left.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -79,7 +79,7 @@ public class SamplerBackTest {
         });
     }
 
-    // the sampler's root is the root of its pages, where a ChoiceBox's menu shows in the scene
+    // The root of the sampler is also the root of its pages. The menu of a ChoiceBox opens there in the scene.
     @Test
     public void closesTheSceneMenuOfAPageWithoutShell() throws Exception {
         var choice = FxTestToolkit.runAndWait(() -> {
@@ -116,7 +116,7 @@ public class SamplerBackTest {
         });
     }
 
-    // on the sampler's root, as the Overlays page's button opens it
+    // on the root of the sampler, as opened by the button on the "Dialogs and snackbars" page
     @Test
     public void cancelsTheAlertInTheSceneOfAPageWithoutShell() throws Exception {
         var first = FxTestToolkit.runAndWait(() -> new TextField());
@@ -137,7 +137,7 @@ public class SamplerBackTest {
         assertSame(opener, FxTestToolkit.runAndWait(() -> area.getScene().getFocusOwner()), "the focus is back, not on the page's first field");
     }
 
-    // its dialogs on roots of their own are samples on the page, which back leaves as they are (S20)
+    // the dialogs on the "Dialog layouts" page are samples with separate roots, and back leaves them as they are
     @Test
     public void leavesTheOverlaysPagesSamples() throws Exception {
         var root = CatalogPageTest.startSampler(393, 700);
@@ -171,7 +171,7 @@ public class SamplerBackTest {
         });
     }
 
-    // UIKit's hidesBottomBarWhenPushed, while the detail beside the list keeps the shell's bar
+    // Like hidesBottomBarWhenPushed in UIKit. A detail beside the list keeps the bar of the shell.
     @Test
     public void hidesTheTabBarOfAPushedPage() throws Exception {
         var root = CatalogPageTest.startSampler(393, 700);
@@ -205,7 +205,7 @@ public class SamplerBackTest {
         });
     }
 
-    // a page's menu shows on the sampler's root, above the page that the sampler's shell pushed
+    // the menu of a page is on the root of the sampler, above the page that the shell of the sampler pushed
     @Test
     public void closesThePagesMenuBeforeTheShellGoesBack() throws Exception {
         var root = CatalogPageTest.startSampler(393, 700);
@@ -232,7 +232,7 @@ public class SamplerBackTest {
 
     private static void show(StackPane page) throws Exception {
         FxTestToolkit.showScene(() -> new Scene(page), 393, 700);
-        // after the show, a theme that another test class installed sets the scene's preference when it shows
+        // after the show, because a theme from another test class sets the scene preference when the scene shows
         FxTestToolkit.runAndWait(() -> page.getScene().getPreferences().setReducedMotion(true));
         FxTestToolkit.waitForEvents();
     }

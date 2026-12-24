@@ -39,8 +39,8 @@ import us.hebi.mobilefx.host.internal.NativeViewHole;
 import java.util.List;
 
 /**
- * The host's side, used by the library and its MobileApplication but not by an app: the reports of the safe area,
- * the keyboard, and the touch, the frame's time, and the text a node lets the software keyboard edit
+ * Connects the library to the native side of the host: the safe area, the keyboard, the touch samples, the frame time,
+ * and the text that the software keyboard can edit. This is used by the library and MobileApplication, but not by apps.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -48,28 +48,28 @@ import java.util.List;
 final class HostBridge {
 
     /**
-     * The touch that JavaFX turns into mouse events, with the samples the system took. The mouse events carry no
-     * time, Android reports whole pixels, and one event position can cover several samples
+     * The touch that JavaFX turns into mouse events, with the samples of the system. The mouse events have no time,
+     * Android reports whole pixels, and one event position can cover several samples.
      *
-     * @param pressNanos when it went down, on the system's clock for touches: MobilePlatform.clockNanos() on
-     *                   iOS, and SystemClock.uptimeMillis's clock on Android, which unlike clockNanos stops in
-     *                   deep sleep
-     * @param liftNanos  when it lifted, 0 while it is down. On Android also 0 if it lifted before another
-     *                   finger, which the mouse continues with
-     * @param canceled   whether the system took it away, such as for a home swipe. Glass reports that as a lift
-     * @param nanos      when each sample was taken, oldest first: the press and every move since. For a long
-     *                   drag the newest samples, which reach back at least a tenth of a second
-     * @param x          [scene px] of each sample. On Android always in the stage's scene, from which the
-     *                   scene of a popup is offset
+     * @param pressNanos when the finger went down, on the system clock for touches. On iOS this is
+     *                   MobilePlatform.clockNanos(). On Android it is the clock of SystemClock.uptimeMillis, which
+     *                   stops in deep sleep, unlike clockNanos
+     * @param liftNanos  when the finger lifted, 0 while it is down. On Android also 0 if another finger stayed down,
+     *                   because the mouse continues with that finger
+     * @param canceled   whether the system canceled the touch, such as for a home swipe. Glass reports that as a lift
+     * @param nanos      when each sample was taken, oldest first. These are the press and every move since. A long drag
+     *                   has only the newest samples, which cover at least a tenth of a second
+     * @param x          [scene px] of each sample. On Android always in the scene of the stage, so the scene of a popup
+     *                   has an offset
      * @param y          [scene px] of each sample
      */
     record Touch(long pressNanos, long liftNanos, boolean canceled, long[] nanos, double[] x, double[] y) {
     }
 
     /**
-     * The touch behind the mouse event being handled, the first one down of several. In a handler of
-     * the release it has lifted. On Android a handler may find samples newer than its event, and after
-     * a stall a finger that went down since
+     * Returns the touch behind the mouse event that is being handled. If there are several fingers, it is the first one
+     * that went down. In a handler of the release the finger has already lifted. On Android there may be samples that
+     * are newer than the event, and after a stall the touch may be from a finger that went down later.
      */
     static Touch getTouch() {
         long[] nanos = new long[touchCount];
@@ -85,25 +85,28 @@ final class HostBridge {
     }
 
     /**
-     * The time of the frame being made, on the system's clock for touches as {@link Touch}: the vsync of the display
-     * link's frame on iOS. 0 on Android and the desktop, and while iOS's display link is paused
+     * Returns the time of the frame that is being made, on the same clock as {@link Touch}. On iOS this is the vsync of
+     * the display link, or 0 while the display link is paused. Always 0 on Android and the desktop.
      */
     static long getFrameNanos() {
         return frameNanos0();
     }
 
     /**
-     * Hides iOS's status bar or shows it again, through the glass controller's prefersStatusBarHidden. Does nothing
-     * elsewhere
+     * Hides or shows the status bar on iOS, through prefersStatusBarHidden of the glass controller. Does nothing on
+     * other platforms.
      */
     static void setStatusBarHidden(boolean hidden) {
         statusBarHidden0(hidden ? 1 : 0);
     }
 
     /**
-     * Hands iOS's software keyboard to the finger of the drag that just started. UIKit then moves the keyboard with the
-     * finger below its top edge and puts it down or back up at the lift, as with keyboardDismissMode interactive. False
-     * where it did not, such as without a finger on glass's view, and on other platforms
+     * Lets the finger of the drag that just started move the software keyboard on iOS. UIKit then moves the keyboard
+     * with the finger below its top edge, and closes or reopens it when the finger lifts, as with keyboardDismissMode
+     * interactive.
+     *
+     * @return false if the finger can't move the keyboard, e.g., without a finger on a glass view, and on other
+     * platforms
      */
     static boolean handKeyboardToFinger() {
         return handKeyboardToFinger0() != 0;
@@ -121,8 +124,8 @@ final class HostBridge {
     }
 
     /**
-     * Lets the software keyboard edit a node that has its own text model while that node has the
-     * focus. null removes it again. JavaFX's text controls need none
+     * Lets the software keyboard edit a node with a custom text model while the node has the focus. Null removes the
+     * text again. The text controls of JavaFX do not need this.
      */
     static void setEditableText(Node node, EditableText text) {
         if (text != null) {
@@ -133,27 +136,28 @@ final class HostBridge {
     }
 
     /**
-     * Gives a node the focus with its software keyboard up. A focus alone leaves the keyboard down
+     * Gives a node the focus and opens the software keyboard. The focus alone does not open the keyboard.
      */
     static void showKeyboard(Node node) {
         TextInput.showKeyboard(node);
     }
 
     /**
-     * Puts the software keyboard of the node that keeps the focus down until a tap on the node
+     * Closes the software keyboard until a tap on the node. The node keeps the focus.
      */
     static void hideKeyboard(Node node) {
         TextInput.hideKeyboard(node);
     }
 
     /**
-     * The node that the software keyboard is up for, null while it is down
+     * The node that the software keyboard is open for, null while it is closed
      */
     static ReadOnlyObjectProperty<Node> keyboardOwnerProperty() {
         return TextInput.keyboardOwnerProperty();
     }
 
-    // a desktop's come from JavaFX, as does its color scheme
+    // Only called on the phones. On the desktop, MobileTheme reads the color scheme and the reduced motion setting from
+    // JavaFX
     static void setSystemSettings() {
         SystemServices.setSystemDark(MobileFx.systemDarkProperty());
         SystemServices.setOnAppearanceChanged(appearance -> MobilePlatform.setAppearance(switch (appearance) {
@@ -178,7 +182,7 @@ final class HostBridge {
         if (MobilePlatform.isAndroid() && isAndroid11OrLater()) {
             SystemServices.setSystemKeyboardScroll(KEYBOARD_SCROLL);
         }
-        // the launcher sets up the desktop's keyboard with -Dmobilefx.keyboard. Only the phones have native views
+        // The launcher sets up the keyboard of the desktop with -Dmobilefx.keyboard. Only the phones have native views
         // below the stage
         if (MobilePlatform.isAndroid() || MobilePlatform.isIos()) {
             setSystemKeyboard();
@@ -202,7 +206,8 @@ final class HostBridge {
         SystemServices.setOnKeepScreenOnChanged(MobilePlatform::setKeepScreenOn);
     }
 
-    // the phones', and the desktop's with DesktopKeyboard, ahead of the theme and the first scene
+    // for the phones, and for the desktop with DesktopKeyboard. Runs before the theme is installed and the first scene
+    // is created
     static void setSystemKeyboard() {
         SystemServices.setOnShowKeyboard(HostBridge::showKeyboard);
         SystemServices.setOnHideKeyboard(HostBridge::hideKeyboard);
@@ -222,7 +227,7 @@ final class HostBridge {
         Platform.runLater(() -> MobileFx.keyboard.set(moved));
     }
 
-    // The keyboard's overlap in each frame of the display while a finger moves it, on the FX thread
+    // How far the keyboard covers the window in each frame of the display while a finger moves it, on the FX thread
     // (handKeyboardToFinger)
     @CEntryPoint(name = "mobilefx_host_keyboard_followed")
     static void onKeyboardDragged(IsolateThread thread, double height) {
@@ -234,10 +239,10 @@ final class HostBridge {
         }
     }
 
-    // A sample of the touch, before glass gets the event it is part of. iOS sends it on the FX thread. Android's
-    // comes from the activity's thread and is queued ahead of glass's event, which monocle passes to the FX
-    // thread in two turns of the same queue (AndroidInputDeviceRegistry, then MouseInput). So the samples of the
-    // events that waited in between are there before the handler runs
+    // Receives a sample of the touch before glass gets the event that the sample belongs to. iOS calls this on the FX
+    // thread. Android calls it on the thread of the activity, so the sample is queued ahead of the glass event. Monocle
+    // passes that event to the FX thread in two turns of the same queue (AndroidInputDeviceRegistry, then MouseInput),
+    // so the samples of events that waited in between are there before the handler runs
     @CEntryPoint(name = "mobilefx_host_touch")
     static void onTouch(IsolateThread thread, int phase, long nanos, double x, double y) {
         if (Platform.isFxApplicationThread()) {
@@ -247,7 +252,7 @@ final class HostBridge {
         }
     }
 
-    // A tap on iOS's status bar, which UIKit passes to the hidden scroll view of mobilefx_host.m
+    // A tap on the status bar of iOS, which UIKit passes to the hidden scroll view of mobilefx_host.m
     @CEntryPoint(name = "mobilefx_host_scroll_to_top")
     static void scrollToTop(IsolateThread thread) {
         Platform.runLater(() -> {
@@ -261,11 +266,11 @@ final class HostBridge {
     }
 
     /**
-     * The id of the interactive native view whose hole JavaFX picks at a point, 0 for none. That view gets a touch that
-     * goes down at the point, for the touch's whole gesture. The topmost showing window at the point picks, since glass
-     * gives the touch to that window. On the FX thread
+     * Returns the id of the interactive native view whose hole JavaFX picks at a point, 0 for none. A touch that goes
+     * down at the point sends its whole gesture to that view. Only the topmost showing window at the point is checked,
+     * because glass gives the touch to that window. FX thread only.
      *
-     * @param x [scene px] on the screen, which the primary stage's scene fills
+     * @param x [scene px] on the screen, which is filled by the scene of the primary stage
      * @param y [scene px] on the screen
      */
     static int pickNativeView(double x, double y) {
@@ -329,8 +334,8 @@ final class HostBridge {
         });
     }
 
-    // The edge swipe of UIKit over a native view, from the recognizer in mobilefx_host.m on the FX thread. Whether a
-    // swipe may start where the finger went down, in scene px on the screen, over the view found by pickNativeView
+    // The edge swipe of UIKit over a native view, called by the recognizer in mobilefx_host.m on the FX thread. Returns
+    // whether a swipe may start where the finger went down, in scene px on the screen
     @CEntryPoint(name = "mobilefx_host_edge_swipe_may_start")
     static int edgeSwipeMayStart(IsolateThread thread, double x, double y) {
         NativeView view = findPickedView(x, y);
@@ -341,9 +346,10 @@ final class HostBridge {
         return SystemServices.canStartSwipe(view, point.getX(), point.getY()) ? 1 : 0;
     }
 
-    // Its press where the finger went down, then its moves and its lift, also for a cancel, with x and y as above.
-    // Mouse events at the view picked at the press, as JavaFX makes them from glass's touches. Not synthesized, since
-    // the system's samples are of the touches of glass's views only
+    // Gets the press where the finger went down, then the moves and the lift, which is also sent for a cancel. The
+    // position is in scene px on the screen. The view that was picked at the press gets mouse events like the ones that
+    // JavaFX makes from the touches of glass. They are not marked as synthesized, because the samples of the system
+    // only cover touches on glass views
     @CEntryPoint(name = "mobilefx_host_edge_swipe")
     static void edgeSwipe(IsolateThread thread, int phase, double x, double y) {
         if (phase == TOUCH_PRESS) {
@@ -359,7 +365,7 @@ final class HostBridge {
         }
         Point2D point = toScene(scene, x, y);
         var type = phase == TOUCH_PRESS ? MouseEvent.MOUSE_PRESSED : phase == TOUCH_LIFT ? MouseEvent.MOUSE_RELEASED : MouseEvent.MOUSE_DRAGGED;
-        // a throw of an app's handler goes to the uncaught handler, as one from glass's events does
+        // an exception in a handler of the app goes to the uncaught handler, as for the events of glass
         try {
             Event.fireEvent(view, new MouseEvent(type, point.getX(), point.getY(), x, y, MouseButton.PRIMARY, 1, false, false, false, false,
                     phase != TOUCH_LIFT, false, false, false, false, false, new PickResult(view, point.getX(), point.getY())));
@@ -406,8 +412,8 @@ final class HostBridge {
     private HostBridge() {
     }
 
-    // Android's software keyboard as Compose's imeNestedScroll moves it, through WindowInsetsAnimationController of
-    // Android 11, in dp, which are JavaFX px on Android
+    // Moves the software keyboard of Android like imeNestedScroll in Compose, through the
+    // WindowInsetsAnimationController of Android 11. The values are in dp, which are JavaFX px on Android
     private static final SystemServices.KeyboardScroll KEYBOARD_SCROLL = new SystemServices.KeyboardScroll() {
         @Override
         public void moveBy(double pixels) {
@@ -429,7 +435,7 @@ final class HostBridge {
     private static final int TOUCH_PRESS = 0;
     private static final int TOUCH_LIFT = 2;
     private static final int TOUCH_CANCEL = 3;
-    // a tenth of a second of a screen that samples 640 times a second, phones do 120 to 480
+    // a tenth of a second at 640 samples per second, phones have 120 to 480
     private static final int TOUCH_SAMPLES = 64;
 
     // FX thread only: the view of the edge swipe held by a finger, null for none
@@ -447,8 +453,8 @@ final class HostBridge {
 
     // ================== NATIVE SECTION ==================
 
-    // The host sends the safe area now and every change from then on, each report with the reporting
-    // thread's own handle. A desktop has no safe area and no software keyboard
+    // The host sends the safe area now and after every change. Each report has the handle of the thread that sends it.
+    // The desktop has no safe area and no software keyboard
     private static void observe0() {
         MobileNatives.requireLinked();
     }

@@ -160,8 +160,8 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
 
             long crit = staging.enter();
             try {
-                // a stopped worker can still get here once. Only the current one writes, and swap() waits for one
-                // already inside.
+                // A stopped worker can still get here once, so only the current worker is allowed to write. swap()
+                // waits for a worker that is already inside.
                 if (worker != Thread.currentThread()) {
                     break;
                 }

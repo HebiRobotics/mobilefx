@@ -34,9 +34,9 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The catalog's highlight demos above its list, as on the front pages of the App Store and the Play Store. The cards
- * are in two columns, or one at the largest text sizes, each over a still preview. A tap opens the demo or pattern
- * (catalog-apps.css).
+ * The highlight demos as cards above the list of the Showcase, like on the front pages of the App Store and the Play
+ * Store. The cards are in two columns, or in one column at the largest text sizes. Each card has a still preview, and a
+ * tap opens the demo or pattern (catalog-apps.css).
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -48,7 +48,7 @@ final class DemoCards extends VBox {
         pages = GRID.stream().map(name -> findPage(demos, name)).toList();
         var grid = new CardGrid(pages.stream().map(page -> createCard(page, open)).toArray(Node[]::new));
         grid.getStyleClass().add("app-grid");
-        // two columns while a title's words fit them, one at the largest text sizes
+        // two columns if they are wide enough for the words of a title, or one column at the largest text sizes
         grid.setMaxColumns(2);
         var name = (Label) grid.getChildren().getFirst().lookup(".app-name");
         grid.minColumnWidthProperty().bind(name.fontProperty().map(font -> COLUMN_EMS * font.getSize()));
@@ -58,14 +58,15 @@ final class DemoCards extends VBox {
     }
 
     /**
-     * The demos that show as cards, which the list below leaves out
+     * The demos that are shown as cards, so the list below can leave them out
      */
     List<SamplerPage> getPages() {
         return pages;
     }
 
     /**
-     * The platform's segments over a line on what they switch, both ways with {@link MobileTheme#platformProperty()}
+     * The segments that switch between the looks of the platforms, with a line of text below. They set and follow
+     * {@link MobileTheme#platformProperty()}.
      */
     static Node createPlatformHeader() {
         var ios = new ToggleButton("iOS", AppearanceButton.IPHONE.create());
@@ -91,7 +92,7 @@ final class DemoCards extends VBox {
     }
 
     /**
-     * A section's title, above the cards or above the list below them
+     * The title of a section, used for the cards and for the lists below them
      */
     static Label createSectionTitle(String text) {
         var title = TextRole.TITLE_2.createLabel(text);
@@ -134,7 +135,7 @@ final class DemoCards extends VBox {
         if (edgeToEdge) {
             preview.getStyleClass().add("edge-to-edge");
         }
-        // scaled down on a card narrower than the drawing, two columns of 154 px on a 360 dp phone (S20), up on wide
+        // scaled down on narrow cards, such as two columns of 154 px on a 360 dp phone, and scaled up on wide
         // cards
         var scale = Bindings.createDoubleBinding(() -> {
             double width = preview.getWidth() - preview.snappedLeftInset() - preview.snappedRightInset();
@@ -151,7 +152,7 @@ final class DemoCards extends VBox {
     }
 
     /**
-     * A card's preview, taller on a wider card
+     * The preview of a card, which gets taller with the width of the card
      */
     private static final class Preview extends StackPane {
 
@@ -395,12 +396,12 @@ final class DemoCards extends VBox {
     private static final Image MAP_LIGHT = loadImage("previews/maps-light.png");
     private static final Image MAP_DARK = loadImage("previews/maps-dark.png");
     private static final List<String> GRID = List.of("Live Charts", "3D Viewer", "Native Maps", "Native Camera");
-    // [em] of a title, two columns of 154 px at the default size on a 360 dp phone and up to 1.3x
+    // [em] of a title, which results in two columns of 154 px on a 360 dp phone from the default text size up to 1.3x
     private static final double COLUMN_EMS = 7;
-    // a preview's height, 0.55 of its width from 96 px on a 360 dp phone's 154 px column to 160 px on a tablet's or
-    // desktop's
+    // The height of a preview is 0.55 of the width, but at least 96 px (in a 154 px column on a 360 dp phone) and at
+    // most 160 px (on tablets and desktops).
     private static final double MIN_HEIGHT = 96, MAX_HEIGHT = 160, HEIGHT_PER_WIDTH = 0.55;
-    // a drawing at most this much larger than drawn, a line drawing rather than clip art on a desktop card
+    // the maximum scale of a drawing, so it still looks like a line drawing on a desktop card
     private static final double MAX_SCALE = 1.6;
 
     private final List<SamplerPage> pages;

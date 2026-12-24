@@ -8,9 +8,11 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * ListCell's own skin with UITableViewCell's reorder control at the trailing edge, the column "reorder-grip" with
- * "lines". It takes room only while it is visible. The themes give this skin to the rows of a reorderable list
- * ({@link ListReorder}) and show the grip in those rows. Public for the stylesheet, not API.
+ * The stock skin of ListCell with a column for the grip ("reorder-grip" with "lines") at the trailing edge, like the
+ * reorder control of UITableViewCell. The grip only takes up space while it is visible.
+ * <p>
+ * The themes use this skin for the rows of a reorderable list ({@link ListReorder}) and show the grip there. Public for
+ * the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -24,7 +26,7 @@ public class ReorderListCellSkin<T> extends ListCellSkin<T> {
         column.getStyleClass().add(ListReorder.GRIP);
         column.setManaged(false);
         lines.getStyleClass().add("lines");
-        // Drags from the grip lift the row. Neither the scrollers nor the edge swipe back take them.
+        // Drags from the grip lift the row, so neither the scrollers nor the edge swipe back may take them.
         Scrolling.claimDrags(column);
         Drag.markDraggable(column);
         column.visibleProperty().addListener(obs -> control.requestLayout());
@@ -63,7 +65,7 @@ public class ReorderListCellSkin<T> extends ListCellSkin<T> {
     }
 
     private final Region lines = new Region();
-    // null while the stock skin's constructor runs
+    // null while the constructor of the stock skin runs
     private final StackPane column;
 
 }

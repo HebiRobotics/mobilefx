@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Pieces of a long message for the OS's log
+ * Splitting a long message into pieces for the log of the OS
  *
  * @author Florian Enner
  * @since 18 Oct 2026

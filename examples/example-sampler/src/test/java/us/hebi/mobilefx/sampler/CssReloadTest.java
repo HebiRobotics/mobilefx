@@ -24,16 +24,16 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The phone sampler's stylesheet reload: a file in the watched directory replaces the theme's stylesheet
- * on a showing control, again after every change, per platform, and the theme's own comes back without it.
- * The checks are called as the watching thread would, on the FX thread.
+ * The stylesheet reload of the phone sampler. A file in the watched directory replaces the stylesheet of the theme for
+ * one platform, also on a control that already shows, and is loaded again after every change. Without the file, the
+ * stylesheet of the theme comes back. The tests call reloadIfChanged on the FX thread like the polling thread does.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
  */
 public class CssReloadTest {
 
-    // One for all tests, as its listener on the theme's platform stays
+    // one for all tests, because its listener on the platform of the theme is never removed
     @BeforeAll
     public static void install() throws Exception {
         directory = Files.createTempDirectory("css reload");
@@ -109,7 +109,7 @@ public class CssReloadTest {
         reloadAndWait();
         assertEquals(100, height(button), 0.5);
 
-        // without a check, as from the sampler's switch
+        // without a check, like the switch in the sampler
         FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         FxTestToolkit.waitForEvents();
         assertEquals(90, height(button), 0.5);
@@ -135,7 +135,7 @@ public class CssReloadTest {
         reloadAndWait();
         assertEquals(90, height(button), 0.5, "pushed again");
 
-        // what a host pushes that cannot remove a file
+        // a host that cannot remove a file pushes an empty one
         Files.write(file, new byte[0]);
         reloadAndWait();
         assertEquals(MobileTheme.getStylesheet(MobileOs.IOS), Application.getUserAgentStylesheet());
@@ -169,8 +169,9 @@ public class CssReloadTest {
         return FxTestToolkit.runAndWait(button::getHeight);
     }
 
-    // The platform's whole theme with the rules after it, as a push of a changed theme is. Each write gets a
-    // time of its own, two of the same size within the file system's resolution are one to the reload.
+    // Writes the whole theme of the platform followed by the rules, like a push of a changed theme. Each write gets a
+    // separate time, because the reload does not notice two writes of the same size within the time resolution of the
+    // file system.
     private static Path write(MobileOs platform, String rules) throws Exception {
         String theme;
         try (var stream = MobileTheme.class.getResourceAsStream(platform.isIos() ? "theme/ios.css" : "theme/android.css")) {

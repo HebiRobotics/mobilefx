@@ -3,52 +3,52 @@
 @use "sass:map";
 
 @use "platform";
-// the Medium weight of labels: a family of its own on Android, as Roboto Medium, and JavaFX's bold of System on
-// iOS until a face of SF Medium is found that JavaFX resolves
+// The Medium weight of labels. Android has a separate family for it, such as Roboto Medium. On iOS this is the bold of
+// System in JavaFX, although the weight 500 picks SF Medium there (see $weight-ios).
 $medium-font-family: null !default;
 $medium-font-weight: bold !default;
 
 $type-ios: (
   body: 17px, // Body
   subheadline: 15px, // Subheadline
-  value: 17px, // Body, a list item's value as UIKit's value cell, measured on the iPhone 14 Pro, iOS 27
+  value: 17px, // Body, the value of a list item as in the value cell of UIKit, measured on the iPhone 14 Pro, iOS 27
   label-large: 15px, // Subheadline, flat buttons and swipe actions
   chip: 13px, // Footnote like a segmented control, three chips fit 360 px
   segment: 13px, // Footnote, UISegmentedControl, measured fixed on iOS 27
-  toolbar-segment: 15px, // UIToolbar's segmented control, measured on iOS 27
-  button: 17px, // Body, UIButton's medium size
+  toolbar-segment: 15px, // the segmented control in a UIToolbar, measured on iOS 27
+  button: 17px, // Body, the medium size of UIButton
   action: 20px, // the actions of an action sheet or alert
   title-small: 13px, // Footnote, the headers of lists
   footnote: 13px, // Footnote, field names and problems
   caption-1: 12px, // Caption 1
   badge: 12px, // Caption 1
-  count: 12px, // the number on a tab's or an icon's badge, UITabBarItem's badge measured on the iOS 27 simulator
+  count: 12px, // the number in the badge of a tab or an icon, measured for UITabBarItem on the iOS 27 simulator
   tab: 10px, // the tab bar
   title-large: 17px, // Headline, the title of an alert, a sheet or a side sheet, semibold
-  bar-title: 17px, // the navigation bar's title, semibold
-  bar-button: 17px, // Body, the navigation bar's text buttons
-  bar-subtitled-title: 15px, // Subheadline, the navigation bar's title over a subtitle, semibold
-  bar-subtitle: 12px, // Caption 1, the navigation bar's subtitle
-  bar-large-title: 34px, // Large Title as large-title, the role of Android's large top app bar's title
+  bar-title: 17px, // the title of the navigation bar, semibold
+  bar-button: 17px, // Body, the text buttons of the navigation bar
+  bar-subtitled-title: 15px, // Subheadline, the title of the navigation bar over a subtitle, semibold
+  bar-subtitle: 12px, // Caption 1, the subtitle of the navigation bar
+  bar-large-title: 34px, // Large Title like large-title, for the role of the title in the large top app bar on Android
   title-2: 22px, // Title 2
   title-3: 20px, // Title 3
   callout: 16px, // Callout
   caption-2: 11px, // Caption 2
   headline: 17px, // Headline, semibold
-  large-title: 34px, // Large Title, the navigation bar's large title
-  wheel: 21px, // UIPickerView's rows, measured on iOS 27
+  large-title: 34px, // Large Title, the large title of the navigation bar
+  wheel: 21px, // the rows of UIPickerView, measured on iOS 27
   day: 20px, // a day of the inline UIDatePicker, fixed in its cell, measured on iOS 27
-  weekday: 13px, // Footnote, the calendar's weekdays, fixed
-  month: 17px, // Body, the calendar's month and year, capped at AX1's 28 pt
+  weekday: 13px, // Footnote, the weekdays of the calendar, fixed
+  month: 17px, // Body, the month and year of the calendar, capped at the 28 pt of AX1
   title-1: 28px, // Title 1
-  time: 57px, // Compose's Display Large, the time picker dialog's hour and minute
-  time-input: 45px, // Display Medium, its text fields
+  time: 57px, // Display Large in Compose, the hour and minute of the time picker dialog
+  time-input: 45px, // Display Medium, the text fields of the time picker dialog
 );
 
 $type-android: (
   body: 16px, // Body Large
   subheadline: 14px, // Body Medium
-  value: 14px, // Body Medium, a list item's trailing text
+  value: 14px, // Body Medium, the trailing text of a list item
   label-large: 14px, // Label Large, medium
   chip: 14px, // Label Large
   segment: 14px, // Label Large
@@ -63,27 +63,27 @@ $type-android: (
   tab: 12px, // Label Medium of the navigation bar
   title-large: 22px, // Title Large, the title of a dialog, a sheet or a side sheet, regular
   bar-title: 22px, // Title Large of the top app bar, regular
-  bar-button: 14px, // Label Large, the top app bar's text buttons
-  bar-subtitled-title: 22px, // Title Large, the top app bar's title over a subtitle
-  bar-subtitle: 12px, // Label Medium, medium, the top app bar's subtitle
-  bar-large-title: 36px, // Display Small, the large top app bar's title
+  bar-button: 14px, // Label Large, the text buttons of the top app bar
+  bar-subtitled-title: 22px, // Title Large, the title of the top app bar over a subtitle
+  bar-subtitle: 12px, // Label Medium, medium, the subtitle of the top app bar
+  bar-large-title: 36px, // Display Small, the title of the large top app bar
   title-2: 24px, // Headline Small
   title-3: 16px, // Title Medium, medium
   callout: 14px, // Body Medium
   caption-2: 11px, // Label Small, medium
   headline: 16px, // Title Medium, medium
-  large-title: 28px, // Headline Medium, the medium top app bar's title
+  large-title: 28px, // Headline Medium, the title of the medium top app bar
   wheel: 24px, // Headline Small as title-2
   day: 16px, // Body Large, a day of the calendar
-  weekday: 16px, // Body Large, the calendar's weekdays
-  month: 14px, // Label Large, the calendar's month and year
-  title-1: 32px, // Headline Large, the date picker dialog's date
-  time: 57px, // Display Large, the time picker dialog's hour and minute
-  time-input: 45px, // Display Medium, its text fields
+  weekday: 16px, // Body Large, the weekdays of the calendar
+  month: 14px, // Label Large, the month and year of the calendar
+  title-1: 32px, // Headline Large, the date in the date picker dialog
+  time: 57px, // Display Large, the hour and minute of the time picker dialog
+  time-input: 45px, // Display Medium, the text fields of the time picker dialog
 );
 
-// the roles that are not regular, as TextRole has them. On iOS 500 picks SF Medium and 600 the bold face,
-// measured on iOS 27 (Typography)
+// The roles that are not regular, same as in TextRole. On iOS 500 picks SF Medium and 600 the bold face, measured on
+// iOS 27 (Typography).
 $weight-ios: (
   headline: semibold,
 );
@@ -104,16 +104,18 @@ $weight-android: (
   @return map.get(if(platform.$platform == android, $type-android, $type-ios), $role);
 }
 
-// The role's size, also for its style class type-<role>, which the controls give their text and MobileTheme's
-// FontScaleStylesheet sizes for the system's text size. Last among a rule's declarations (Sass's mixed-decls).
+// The font size of the role. The rule also applies to the style class type-<role>, which the controls add to their text
+// and which FontScaleStylesheet of MobileTheme scales with the text size of the system. This has to be the last
+// declaration in a rule (mixed-decls in Sass).
 @mixin type($role) {
   @at-root #{&}, .type-#{$role} {
     -fx-font-size: size($role);
   }
 }
 
-// An icon beside text that grows with the system's text size as UIKit's symbols: FontScaleStylesheet scales every px of
-// the rule as the text of the role $kind, or by the curve of a symbol UIKit sizes on its own (FontScaleTables.IosSymbol)
+// An icon beside text that grows with the text size of the system, like the symbols in UIKit. FontScaleStylesheet
+// scales every px value in the rule like the text of the role $kind, or with a separate curve for a symbol that UIKit
+// scales separately (FontScaleTables.IosSymbol).
 @mixin symbol($kind) {
   -font-scale-symbol: $kind;
 }
@@ -123,7 +125,8 @@ $weight-android: (
   -fx-font-weight: $medium-font-weight;
 }
 
-// every role once, also those no rule here uses, for an app's own text, with the weight of one that is not regular
+// All roles, including those that no rule here uses, so that apps can use them for their text. A role that is not
+// regular also sets its weight.
 @each $role, $size in if(platform.$platform == android, $type-android, $type-ios) {
   .type-#{$role} {
     -fx-font-size: $size;

@@ -9,7 +9,7 @@ import java.nio.file.StandardCopyOption;
 
 /**
  * Android's SoundPool and iOS's AVAudioFile only read files. A sound from another source, such as a class path
- * resource, is copied into the cache directory first. MediaSources in mobilefx-host does the same for Media
+ * resource, is copied into the cache directory first. MediaSources in mobilefx-host does the same for Media.
  *
  * @author Florian Enner
  * @since 9 Dec 2026

@@ -1,5 +1,5 @@
-/* The parts of SampleLayouts without a separate stylesheet: the monospace tag with the classes of a section, the headers
-   of groups of sections, the sheets on the Dialogs page, and the joystick area on the Sliders page */
+/* The parts of SampleLayouts that have no separate stylesheet: the monospace tag with the class names of a section,
+   the headers for groups of sections, the sheets on the Dialogs page, and the joystick area on the Sliders page. */
 .api-tag {
   -fx-font-family: monospace;
   -fx-font-weight: normal;
@@ -8,7 +8,7 @@
   -fx-font-family: "Menlo";
 }
 
-/* TextRole.TITLE_2 in em of the body text, so that it grows with the system's text size */
+/* TextRole.TITLE_2 in em of the body text, so it grows with the text size setting of the system */
 .root:android .page-group {
   -fx-min-height: 0;
   -fx-padding: 12px 16px 0 16px;

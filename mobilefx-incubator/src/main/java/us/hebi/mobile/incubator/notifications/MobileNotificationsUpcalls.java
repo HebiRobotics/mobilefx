@@ -9,7 +9,8 @@ import org.graalvm.nativeimage.c.function.CFunctionPointer;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 
 /**
- * Function pointers to the upcalls of MobileNotifications for its natives, so only an image that uses notifications has them
+ * Function pointers to the upcalls of MobileNotifications for the native code. They are in a separate class, so only an
+ * image that uses notifications includes them.
  *
  * @author Florian Enner
  * @since 2 Dec 2026

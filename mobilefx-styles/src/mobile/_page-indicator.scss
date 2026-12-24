@@ -1,7 +1,7 @@
-// PageIndicator, UIPageControl on iOS and the dots of Compose's pager samples on Android, one set of rules: dots of
-// $dot-size, $dot-pitch from center to center, the current one in -color-page-indicator-current, the others in
-// -color-page-indicator-dot, in a row $height tall with $padding-x beside the dots, behind them while a finger
-// scrubs a capsule in -color-page-indicator-capsule.
+// PageIndicator, UIPageControl on iOS and the dots of the pager samples of Compose on Android, with the same rules for
+// both. The dots have the size $dot-size and are $dot-pitch apart from center to center. The current dot has the color
+// -color-page-indicator-current, and the other dots have -color-page-indicator-dot. The row is $height tall with
+// $padding-x beside the dots. While a finger scrubs, a capsule in -color-page-indicator-capsule shows behind them.
 @use "shape";
 
 $height: 26px !default;
@@ -9,9 +9,9 @@ $dot-size: 7px !default;
 $dot-pitch: 16px !default;
 $padding-x: 6px !default;
 $max-dots: 7 !default;
-// the dot at an edge of the window with more pages beyond it, the one next to it is at 3/4
+// the scale of the dot at an edge of the window if there are more pages beyond it. The dot next to it is at 3/4.
 $edge-dot-scale: 0.5 !default;
-// the capsule's fade, not measured
+// the fade of the capsule, not measured
 $capsule-fade: 200ms !default;
 
 .page-indicator {

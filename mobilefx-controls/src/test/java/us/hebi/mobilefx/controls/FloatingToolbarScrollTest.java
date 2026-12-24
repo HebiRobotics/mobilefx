@@ -23,9 +23,10 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A page's floating toolbar over the bottom center of the content, 16 dp above its end, and Compose's
- * exitAlwaysScrollBehavior: the toolbar and its FAB go down 1:1 with the page's scroll down until its top is at the
- * content's end, come back 1:1 on any scroll up and settle whole on the default effects spring. PINNED and iOS stay.
+ * The floating toolbar of a page over the bottom center of the content, on Android 16 dp above the end. EXIT_ALWAYS
+ * works like exitAlwaysScrollBehavior in Compose: the toolbar and its FAB move down 1:1 with the page until they are
+ * below the end of the content, come back 1:1 on any scroll up, and always end up fully shown or hidden. PINNED
+ * toolbars and all toolbars on iOS stay in place.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -62,7 +63,7 @@ public class FloatingToolbarScrollTest {
         });
     }
 
-    // above a tab bar that floats over the end of the page, on iOS and on Android's that minimizes
+    // above a tab bar that floats over the end of the page, as on iOS, and on Android if the bar minimizes
     @FxTest
     public void aboveAFloatingTabBar() {
         FxTestToolkit.runAndWait(() -> {
@@ -80,8 +81,8 @@ public class FloatingToolbarScrollTest {
         });
     }
 
-    // a pinned one and a snackbar above it go down with Android's tab bar as the tab bar scrolls away. iOS's stays
-    // above the capsule that minimizes in place
+    // On Android a pinned toolbar and a snackbar above it go down as the tab bar scrolls away. On iOS the toolbar stays
+    // above the capsule, which minimizes in place.
     @FxTest
     public void followsTheTabBarDown() {
         FxTestToolkit.runAndWait(() -> {
@@ -114,7 +115,7 @@ public class FloatingToolbarScrollTest {
         });
     }
 
-    // a pinned one goes down with Android's bottom bar as it exits on scroll
+    // a pinned toolbar goes down with the bottom bar of Android as the bar exits on scroll
     @FxTest
     public void followsTheBottomBarDown() {
         FxTestToolkit.runAndWait(() -> {
@@ -146,7 +147,8 @@ public class FloatingToolbarScrollTest {
             double d = end - top;
             assertEquals(toolbar.getHeight() + 16, d, 0.5, "its height and the screen offset");
 
-            // [px] scrolled to, the toolbar's offset after it: down hides, up shows at once, wherever the page is
+            // [px] scrolled to, and the offset of the toolbar after it. Scrolling down hides it and scrolling up shows
+            // it at once, wherever the page is.
             double[][] steps = {{30, -30}, {400, -d}, {380, 20 - d}, {500, -d}, {450, 50 - d}, {300, 0}, {340, -40}, {0, 0}};
             for (double[] step : steps) {
                 scrollTo(shell, page.scroll, step[0]);
@@ -159,8 +161,8 @@ public class FloatingToolbarScrollTest {
         });
     }
 
-    // a release with the toolbar part way snaps it to its nearer end on DefaultEffects (FloatingToolbar.kt:725), and
-    // without motion at once
+    // If a finger lifts while the toolbar is part way, the toolbar snaps to the nearer end on DefaultEffects
+    // (FloatingToolbar.kt:725). Without motion this happens at once.
     @FxTest
     public void snapsToTheNearerEndOnLift() {
         FxTestToolkit.runAndWait(() -> {
@@ -212,7 +214,7 @@ public class FloatingToolbarScrollTest {
         });
     }
 
-    // a snackbar 16 above the toolbar as it goes down, as above a FAB
+    // a snackbar stays 16 above the toolbar as it goes down, like above a FAB
     @FxTest
     public void snackbarAboveIt() {
         FxTestToolkit.runAndWait(() -> {
@@ -227,7 +229,7 @@ public class FloatingToolbarScrollTest {
         });
     }
 
-    // and above a pinned toolbar over a bottom bar that has scrolled away
+    // a snackbar above a pinned toolbar, over a bottom bar that has scrolled away
     @FxTest
     public void snackbarAboveItOverAnExitingBar() {
         FxTestToolkit.runAndWait(() -> {
@@ -246,8 +248,8 @@ public class FloatingToolbarScrollTest {
         });
     }
 
-    // one that left while out is gone from the shell and back in place, and a new one takes its place, the page's
-    // scroll settling only that one while it exits
+    // A toolbar that is removed while it is scrolled out leaves the shell and gets its position back. A new toolbar
+    // takes over, and the page only snaps the new one, as long as it is EXIT_ALWAYS.
     @FxTest
     public void removedFromThePage() {
         FxTestToolkit.runAndWait(() -> {
@@ -284,7 +286,8 @@ public class FloatingToolbarScrollTest {
         });
     }
 
-    // a new one takes the old one's place under a docked sheet, the page's view as it was and the pulse styling it
+    // A new toolbar replaces the old one below a docked sheet without rebuilding the view of the page. The next pulse
+    // styles it.
     @FxTest
     public void swappedInPlace() {
         FxTestToolkit.runAndWait(() -> {
@@ -336,7 +339,7 @@ public class FloatingToolbarScrollTest {
         fire(row, MouseEvent.MOUSE_RELEASED, y + 20 + down);
     }
 
-    // a tab with the page on a phone's screen below its status bar and above its gesture area, under reduced motion
+    // a tab with the page on a phone screen, below the status bar and above the gesture area, under reduced motion
     private static Shell phone(MobileOs platform, Page page) {
         var shell = new Shell();
         shell.addTab("One", Icons.CHECK, page);

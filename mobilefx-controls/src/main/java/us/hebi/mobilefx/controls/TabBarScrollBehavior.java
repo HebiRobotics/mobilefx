@@ -5,10 +5,13 @@ import javafx.scene.control.ScrollPane;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * The shell's tab bar on a page's scroll, {@link Shell#tabBarMinimizesOnScrollProperty()}. On iOS it is
- * UITabBarController's tabBarMinimizeBehavior = .onScrollDown of iOS 26. Its capsule shrinks to the selected tab's
- * icon at the leading edge once the page scrolls down. It comes back once the page scrolls up, at its top, or on a
- * tap. On Android it is Material's navigation bar, which hides with the finger as {@link ExitAlwaysBehavior}.
+ * Moves the tab bar of the shell when a page scrolls, see {@link Shell#tabBarMinimizesOnScrollProperty()}:
+ * <ul>
+ * <li>iOS: the capsule shrinks to the icon of the selected tab at the leading edge once the page scrolls down. It
+ * expands when the page scrolls up or reaches the top, and on a tap. This matches tabBarMinimizeBehavior =
+ * .onScrollDown of UITabBarController in iOS 26.</li>
+ * <li>Android: the navigation bar hides with the finger, see {@link ExitAlwaysBehavior}</li>
+ * </ul>
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -28,12 +31,13 @@ final class TabBarScrollBehavior {
         shell.requestLayout();
     }
 
-    // [px] of Material's bar that has gone down, negative, 0 for a whole bar and on iOS
+    // [px] how far Material's bar has moved down, as a negative value. 0 for a fully visible bar and on iOS.
     double getHeightOffset() {
         return exit.getHeightOffset();
     }
 
-    // The current page's ScrollPane, null for none or while the bar stays. Another one starts with the bar whole.
+    // The ScrollPane of the current page, or null if there is none or the bar stays. A new ScrollPane starts with the
+    // whole bar.
     void setScroll(ScrollPane scroll) {
         boolean material = shell.isMaterial();
         var exits = material ? scroll : null;
@@ -65,7 +69,7 @@ final class TabBarScrollBehavior {
     }
 
     /**
-     * Expands the minimized capsule, such as on a tap on it
+     * Expands the minimized capsule, e.g., after a tap
      *
      * @return false if it was not minimized
      */
@@ -77,7 +81,7 @@ final class TabBarScrollBehavior {
         return true;
     }
 
-    // whole at once where the tabs leave the bar, such as for the iPad's sidebar
+    // shows the whole bar immediately when the tabs leave it, such as for the iPad sidebar
     void snapWhole() {
         minimized = false;
         if (morph.getValue() != 0) {
@@ -107,7 +111,8 @@ final class TabBarScrollBehavior {
         }
     }
 
-    // A scroll down by more than TRAVEL minimizes. One up by more, or to the top, expands.
+    // Minimizes the bar after scrolling down by more than TRAVEL. Scrolling up by more than TRAVEL or to the top
+    // expands it.
     private void onScroll() {
         double offset = Scrolling.getVerticalOffset(scroll);
         double down = offset - scrollOffset;
@@ -124,7 +129,7 @@ final class TabBarScrollBehavior {
     private final Chrome chrome;
     private final ExitAlwaysBehavior exit;
     private ScrollPane scroll;
-    // [px] of the scroll as of the last change, and how far it went the same way
+    // [px] the scroll offset after the last change, and the distance scrolled in the current direction
     private double scrollOffset;
     private double travel;
     private boolean minimized;
@@ -133,7 +138,7 @@ final class TabBarScrollBehavior {
     // a new range moves the pixels without a scroll
     private final InvalidationListener rangeChanged = obs -> scrollOffset = Scrolling.getVerticalOffset(scroll);
 
-    // [px] of a scroll the same way, not measured
+    // [px] distance in one direction that minimizes or expands the bar, not measured on iOS
     private static final double TRAVEL = 20;
     private static final double PRECISION = 0.001;
 

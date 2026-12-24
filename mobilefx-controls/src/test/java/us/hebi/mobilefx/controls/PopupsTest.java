@@ -190,7 +190,7 @@ public class PopupsTest {
                     assertTrue(selected[5] >= selected[3] - 1, what + " selected, a popup of " + selected[5] + " under a box of " + selected[3]);
                     assertTrue(widest[5] >= widest[3] - 1, what + " widest, a popup of " + widest[5] + " under a box of " + widest[3]);
                 }
-                // the theme's own, which the app's style above overrides on either platform
+                // the default of the theme, which the app style above overrides on either platform
                 assertArrayEquals(platform.isIos() ? selected : widest, boxWidths(platform, combo, false, null), 1E-6, what + " by its theme");
             }
             double[] editable = boxWidths(platform, true, true, null);
@@ -200,8 +200,8 @@ public class PopupsTest {
         }
     }
 
-    // The box's width with each of its three items selected, then with the first one again while open and closed
-    // again, and its popup's
+    // The width of the box with each of its three items selected, then with the first item again while open and after
+    // closing, and the width of its popup
     private double[] boxWidths(MobileOs platform, boolean combo, boolean editable, String style) throws Exception {
         var items = List.of("Buttons", "Navigation", "A page with a longer name");
         Control box = FxTestToolkit.runAndWait(() -> {
@@ -258,8 +258,8 @@ public class PopupsTest {
         return widths;
     }
 
-    // UIDatePicker's compact style on iOS: no text entry and no arrow, as wide as the date. Android's docked picker
-    // keeps its outlined text field.
+    // On iOS the picker has the compact style of UIDatePicker, with no text entry and no arrow, and is as wide as the
+    // date. The docked picker on Android keeps the outlined text field.
     @FxTest
     public void datePickerFollowsThePlatform() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -286,7 +286,8 @@ public class PopupsTest {
                 assertEquals(56, FxTestToolkit.runAndWait(date::getHeight), 1E-6, "Android's outlined field");
             }
         }
-        // the app's own choice stays, and a DatePicker is editable again under another skin
+        // a DatePicker that the app made read-only stays read-only, and the other one is editable again with a
+        // different skin
         var pickers = FxTestToolkit.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.IOS);
             var readOnly = new DatePicker(LocalDate.of(2026, 5, 4));
@@ -303,7 +304,7 @@ public class PopupsTest {
         });
     }
 
-    // UIDatePicker's compact style shows the medium date, Android's field the short one
+    // the compact style of UIDatePicker shows the medium date, and the Android field shows the short one
     @FxTest
     public void datePickerTextFollowsThePlatform() throws Exception {
         var locale = Locale.getDefault(Locale.Category.FORMAT);
@@ -332,7 +333,8 @@ public class PopupsTest {
             FxTestToolkit.waitForEvents();
             FxTestToolkit.runAndWait(() -> {
                 assertEquals("10/11/2026", pickers.get(0).getEditor().getText(), "Android");
-                // the platform of the theme when the skin is made, which a switch makes again
+                // the skin uses the platform that the theme has when the skin is created, and a platform switch creates
+                // a new skin
                 MobileTheme.setPlatform(MobileOs.IOS);
                 assertEquals("Oct 11, 2026", pickers.get(0).getEditor().getText());
                 assertEquals("own 2026-10-11", pickers.get(1).getEditor().getText(), "the app's converter");
@@ -344,8 +346,8 @@ public class PopupsTest {
         }
     }
 
-    // UIDatePicker's compact text in English / Austria is iOS's own medium date, "14.10.2026", where the JDK's CLDR
-    // has "14 Oct 2026"
+    // In English (Austria) the compact text of UIDatePicker is the medium date of iOS, "14.10.2026". The CLDR data of
+    // the JDK has "14 Oct 2026".
     @FxTest
     public void datePickerTextFromTheSystem() {
         var locale = Locale.getDefault(Locale.Category.FORMAT);
@@ -357,7 +359,7 @@ public class PopupsTest {
                 var picker = new DatePicker(date);
                 picker.setSkin(new CalendarDatePickerSkin(picker));
                 assertEquals("14 Oct 2026", picker.getEditor().getText(), "the JDK's");
-                // the stock skin in between brings the stock converter back, which the next skin replaces
+                // the stock skin in between restores the stock converter, which the next skin replaces
                 picker.setSkin(new DatePickerSkin(picker));
                 SystemServices.setSystemDateTimePatterns((dateStyle, timeStyle) -> dateStyle == FormatStyle.MEDIUM ? "dd.MM.y" : null);
                 picker.setSkin(new CalendarDatePickerSkin(picker));
@@ -395,7 +397,8 @@ public class PopupsTest {
                         var what = platform + " " + choice.getValue() + " in " + choice.getWidth();
                         var text = choice.lookup(".label > .text");
                         var textEnd = choice.sceneToLocal(text.localToScene(text.getBoundsInLocal())).getMaxX();
-                        // the arrow's shape is not scaled to its region, it is drawn at its own size around the middle
+                        // the shape of the arrow is drawn at its original size around the middle of its region, without
+                        // scaling
                         var arrow = (Region) choice.lookup(".open-button > .arrow");
                         double arrowStart = choice.sceneToLocal(Nodes.getSceneBounds(arrow)).getCenterX()
                                 - arrow.getShape().getLayoutBounds().getWidth() / 2;
@@ -437,7 +440,8 @@ public class PopupsTest {
                     }
                 });
                 FxTestToolkit.waitForEvents();
-                // a touch leaves :hover where it opened the menu, the headless platform's menu window took it
+                // A touch leaves :hover where it opened the menu. On the headless platform the menu window took it, so
+                // the robot puts it back.
                 FxTestToolkit.runAndWait(() -> robot.mouseMove(arrow.localToScreen(arrow.getLayoutBounds().getCenterX(), arrow.getLayoutBounds().getCenterY())));
                 FxTestToolkit.waitForEvents();
                 FxTestToolkit.runAndWait(() -> {
@@ -451,8 +455,8 @@ public class PopupsTest {
         }
     }
 
-    // A SplitMenuButton's label is a button: it fires the action at the lift and opens no menu. The arrow opens the
-    // menu, without a MobileRoot in the stock menu's window, and fires nothing.
+    // The label of a SplitMenuButton is a button, so it fires the action at the lift and opens no menu. The arrow opens
+    // the menu and fires nothing. Without a MobileRoot this is the window of the stock menu.
     @FxTest
     public void splitMenuButtonLabelFiresItsAction() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -597,7 +601,7 @@ public class PopupsTest {
     public void comboBoxTapPicksAndCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = comboBox(platform);
-            // the second time on the row the first one selected
+            // the second tap is on the row that is already selected
             for (int tap = 0; tap < 2; tap++) {
                 FxTestToolkit.runAndWait(combo::show);
                 FxTestToolkit.waitForEvents();
@@ -611,7 +615,7 @@ public class PopupsTest {
         }
     }
 
-    // a screen reader's double tap on a row selects it and fires the list, as the reader bridge's AccessibleTree does
+    // a double tap with a screen reader selects the row and fires the list, as AccessibleTree in the reader bridge does
     @FxTest
     public void comboBoxReaderChoiceCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -650,7 +654,7 @@ public class PopupsTest {
         }
     }
 
-    // the row of the index whole inside the list
+    // the row with this index is completely inside the list
     private static void assertVisible(ListView<?> list, int index) {
         var shown = list.localToScreen(list.getLayoutBounds());
         var row = list.lookupAll(".list-cell").stream()
@@ -661,7 +665,8 @@ public class PopupsTest {
         assertTrue(row.isPresent(), "row " + index + " in the list");
     }
 
-    // The list and the calendar have no owner node, so a press on their own box hides them like one beside it
+    // The list and the calendar have no owner node, so a press on the box that opened them hides them, like a press
+    // beside it
     @FxTest
     public void tapOnTheBoxOfAnOpenPopupCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -675,7 +680,8 @@ public class PopupsTest {
                 // Android's text field types the date, its button opens the calendar. iOS's compact date has no button.
                 boolean field = kind.equals("DatePicker") && platform.isAndroid();
                 var onBox = FxTestToolkit.runAndWait(() -> sceneCenter(field ? control.lookup(".arrow-button") : control));
-                // where an earlier touch left the pointer, the stock ComboBox goes by its enter (JDK-8118434)
+                // puts the pointer where an earlier touch left it, since the stock ComboBox depends on the enter event
+                // (JDK-8118434)
                 FxTestToolkit.runAndWait(() -> glass(scene, MouseEvent.MOUSE_MOVED, new Point2D(300, 500)));
                 for (String step : List.of("opens", "closes", "opens again", "closes again")) {
                     touch(scene, platform.isIos(), onBox, onBox);
@@ -686,8 +692,9 @@ public class PopupsTest {
         }
     }
 
-    // UIMenu opens at the press and takes that finger: the page stays and a lift beside the menu leaves it open.
-    // The rows of the stock window do not follow that finger, those of a menu in the scene do (SceneMenuTest).
+    // UIMenu opens at the press and takes over that finger. The page does not scroll, and a lift beside the menu leaves
+    // it open. The rows of the stock window do not follow the finger, but those of a menu in the scene do
+    // (SceneMenuTest).
     @FxTest
     public void iosMenuTakesTheFingerThatOpenedIt() throws Exception {
         for (String kind : List.of("MenuButton", "SplitMenuButton")) {
@@ -733,8 +740,8 @@ public class PopupsTest {
         }
     }
 
-    // UIMenu of iOS 27 has 42 pt rows with no line between them and 10 pt above the first and below the last,
-    // Material's menu 48 dp rows in 8 dp, in the menus and in a ComboBox's list alike
+    // UIMenu of iOS 27 has 42 pt rows with no line between them, and 10 pt above the first and below the last row. The
+    // menu of Material has 48 dp rows and 8 dp. This applies to the menus and to the list of a ComboBox.
     @FxTest
     public void menuRowsAndPaddingFollowThePlatform() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -760,7 +767,7 @@ public class PopupsTest {
                     var shown = card.localToScreen(card.getLayoutBounds());
                     for (var row : rows) {
                         assertEquals(rowHeight, row.getHeight(), 0.5, what + ": a row's height");
-                        // AtlantaFX's list cells keep a clear px below them
+                        // list cells in AtlantaFX have a transparent px below them
                         assertTrue(row.getBorder() == null || row.getBorder().getStrokes().stream().noneMatch(stroke ->
                                 stroke.getWidths().getTop() > 0 && !Color.TRANSPARENT.equals(stroke.getTopStroke())
                                         || stroke.getWidths().getBottom() > 0 && !Color.TRANSPARENT.equals(stroke.getBottomStroke())), what + ": no line between the rows");
@@ -776,8 +783,8 @@ public class PopupsTest {
         }
     }
 
-    // A View's click: the button is pressed while held and opens its menu when the finger lifts on the button, not
-    // where the finger slid off it or scrolled the page
+    // As with a click on an Android View, the button is pressed while held and opens its menu when the finger lifts on
+    // it. The menu stays closed if the finger slid off the button or scrolled the page.
     @FxTest
     public void androidMenuOpensAtTheLift() throws Exception {
         for (String kind : List.of("MenuButton", "SplitMenuButton")) {
@@ -822,7 +829,7 @@ public class PopupsTest {
         }
     }
 
-    // a page that scrolls with the control a finger's drag from its top
+    // a page that scrolls, with enough room above the control to drag up from it
     private static ScrollPane page(Control control) {
         var above = new Region();
         above.setMinHeight(150);
@@ -895,9 +902,9 @@ public class PopupsTest {
                 : control instanceof ChoiceBox<?> choice ? choice.isShowing() : ((ComboBoxBase<?>) control).isShowing();
     }
 
-    // A finger through the scene in steps of 10 px, as the glass makes it: Android's moves the pointer to the press
-    // (and enters the window only at the first touch in it) and leaves it at the lift, iOS's enters the window at the
-    // press and exits it after the lift
+    // A finger that moves through the scene in steps of 10 px, with the pointer events that Glass sends. On Android the
+    // pointer moves to the press and stays there after the lift, and it only enters the window at the first touch in
+    // it. On iOS the pointer enters the window at the press and exits it after the lift.
     private static void touch(Scene scene, boolean ios, Point2D from, Point2D to) {
         FxTestToolkit.runAndWait(() -> {
             glass(scene, ios ? MouseEvent.MOUSE_ENTERED : MouseEvent.MOUSE_MOVED, from);
@@ -990,7 +997,7 @@ public class PopupsTest {
         });
     }
 
-    // the editor's setText leaves the caret before the text
+    // setText of the editor leaves the caret before the text
     @FxTest
     public void editableComboBoxPickLeavesTheCaretAtTheEnd() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1117,7 +1124,7 @@ public class PopupsTest {
         return center;
     }
 
-    // with a finger's jitter within the slop
+    // a tap that moves a little within the slop
     private static void tapOn(Node node) {
         var center = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
         fire(node, MouseEvent.MOUSE_PRESSED, center, 0);
@@ -1132,15 +1139,15 @@ public class PopupsTest {
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
-    // the row's or part's background, transparent without one
+    // the background of the row or part, transparent without one
     private static Paint fill(Node node) {
         node.applyCss();
         var background = ((Region) node).getBackground();
         return background == null || background.getFills().isEmpty() ? Color.TRANSPARENT : background.getFills().get(0).getFill();
     }
 
-    // UIButton's capsule on the screen as the iOS theme draws it, 5 pt inside the top and the bottom of the control:
-    // 34 pt in the 44 pt touch target
+    // the capsule of a UIButton on the screen as the iOS theme draws it, 5 pt inside the top and the bottom of the
+    // control: 34 pt in the 44 pt touch target
     private static Bounds capsule(Control control) {
         var box = control.localToScreen(control.getLayoutBounds());
         return new BoundingBox(box.getMinX(), box.getMinY() + 5, box.getWidth(), box.getHeight() - 10);
@@ -1165,7 +1172,7 @@ public class PopupsTest {
                 .orElseThrow();
     }
 
-    // with the click that a real press and release make, which the popup hides on unless it is consumed
+    // Also sends the click that follows a real press and release. The popup hides on it unless it is consumed.
     private static void click(Node node) {
         for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
             node.fireEvent(tap(type, node));

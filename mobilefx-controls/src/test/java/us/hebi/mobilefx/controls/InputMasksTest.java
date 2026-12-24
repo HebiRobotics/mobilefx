@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Separators that come with typing and pasting, the caret after the same character, a backspace over a separator,
- * characters that do not fit their slot, American Express' groups, the value without separators, and the keyboard for
+ * characters that do not fit their slot, the groups of American Express, the value without separators, the keyboard for
  * the slots, and the free phone number
  *
  * @author Florian Enner

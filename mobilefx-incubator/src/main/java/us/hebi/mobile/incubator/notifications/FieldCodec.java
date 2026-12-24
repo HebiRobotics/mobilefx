@@ -1,8 +1,8 @@
 package us.hebi.mobile.incubator.notifications;
 
 /**
- * The fields of the records kept and passed on by the natives, for MobileNotifications' notifications and MobilePush's
- * messages. Each field is its length in chars, a colon, and the chars, with null as "-1:"
+ * The format of the records that are exchanged with the native code, for the notifications of MobileNotifications and
+ * the messages of MobilePush. Each field consists of the length in chars, a colon, and the chars. Null is "-1:".
  *
  * @author Florian Enner
  * @since 2 Dec 2026

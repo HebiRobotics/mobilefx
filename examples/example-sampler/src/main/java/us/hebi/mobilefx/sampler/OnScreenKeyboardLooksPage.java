@@ -16,8 +16,8 @@ import static us.hebi.mobilefx.sampler.SampleLayouts.createColumn;
 import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
- * The on-screen keyboard's return keys, the Done strip of iOS's number pad, the globe of two languages, and a held key
- * with its long-press list
+ * The return keys of the on-screen keyboard, the Done strip of the number pad on iOS, the globe for two languages, and
+ * a held key with the long-press list
  *
  * @author Florian Enner
  * @since 24 Nov 2026
@@ -51,7 +51,7 @@ final class OnScreenKeyboardLooksPage {
         var held = createKeyboard(KeyboardType.TEXT);
         held.setLocale(Locale.US);
         held.setId(Samples.OPEN);
-        // room above for the long-press popup of 'e' in snapshots
+        // leaves room above for the long-press popup of 'e' in the snapshots
         VBox.setMargin(held, new Insets(48, -16, 0, -16));
         return List.of(createSectionTitle("Done strip", "OnScreenKeyboard"), number,
                 createSectionTitle("Two languages", "OnScreenKeyboard"), languages,

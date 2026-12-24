@@ -20,9 +20,9 @@ import us.hebi.mobilefx.testing.FakeTouch;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The items side by side or stacked in the pill at the theme's thickness, the FAB 8 dp after them, the pill narrowing
- * into the FAB, which grows to Compose's 80 dp on Android, and back, a control 5 pt inside the iOS capsule's end and a
- * relayout as items come and go
+ * The items are side by side or stacked, at the thickness of the theme and with the FAB 8 dp after them. The pill can
+ * narrow into the FAB, which grows to 80 dp on Android as in Compose. Also covers the 5 pt inset of a control inside
+ * the iOS capsule and the layout after items come and go.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -56,7 +56,7 @@ public class FloatingToolbarTest {
         }
     }
 
-    // UIToolbar's segmented control 5 pt inside its capsule, the icon item after it at its end
+    // as in UIToolbar, a segmented control is 5 pt inside the capsule, followed by the icon item at the end
     @FxTest
     public void controlInsideTheCapsuleOnIos() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -86,7 +86,8 @@ public class FloatingToolbarTest {
         }
     }
 
-    // UIToolbar's segmented control at the capsule's 48 pt with a full radius, Compose's keeps its own
+    // UIToolbar shows a segmented control at the 48 pt of the capsule with a full radius. On Android it keeps its
+    // height.
     @FxTest
     public void segmentedControlAtTheItemHeightOnIos() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -106,8 +107,8 @@ public class FloatingToolbarTest {
         }
     }
 
-    // UIToolbar's segments edge to edge, the widest label in 15 pt Regular plus 9 pt on each side, the selection 4 pt
-    // inside its segment
+    // The segments of a UIToolbar go edge to edge. Each one fits the widest label in 15 pt Regular plus 9 pt on each
+    // side, and the selection is 4 pt inside the segment.
     @FxTest
     public void segmentsEdgeToEdgeOnIos() {
         FxTestToolkit.runAndWait(() -> {
@@ -128,8 +129,8 @@ public class FloatingToolbarTest {
         });
     }
 
-    // UIToolbar's floating bar splits its items at a spacer into capsules across the width, 28 pt inside its ends.
-    // Compose's keeps the one pill
+    // The floating bar of UIToolbar splits its items at a spacer into capsules across the width, 28 pt inside its ends.
+    // Compose keeps them in one pill.
     @FxTest
     public void spacerSplitsTheCapsulesOnIos() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -264,8 +265,8 @@ public class FloatingToolbarTest {
         }
     }
 
-    // the pill narrows toward the FAB with its shadow and rim, the items clipped by a rectangle, and is gone at rest,
-    // the FAB grows from where the toolbar ends and the toolbar keeps its size
+    // The pill narrows toward the FAB with its shadow and rim until it is gone, while a rectangle clips the items. The
+    // FAB grows from the end of the toolbar, and the toolbar keeps its size.
     @FxTest
     public void collapsesIntoTheFab() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -371,7 +372,8 @@ public class FloatingToolbarTest {
         });
     }
 
-    // UIToolbar's capsules sit 28 pt above the screen's bottom with a 34 pt safe area, Compose's 16 dp above it
+    // The capsules of UIToolbar are 28 pt above the bottom of the screen, inside the safe area of 34 pt. The toolbar in
+    // Compose is 16 dp above the safe area.
     @FxTest
     public void bottomOffsetInTheSafeArea() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

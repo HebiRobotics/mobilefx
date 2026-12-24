@@ -3,8 +3,10 @@ package us.hebi.mobilefx.maps;
 import java.util.Objects;
 
 /**
- * The area between a southwest and a northeast corner, as Google's LatLngBounds. It crosses the 180th meridian
- * where the northeast's longitude is the smaller one.
+ * The area between a southwest and a northeast corner. If the northeast corner has the smaller longitude, the area
+ * crosses the 180th meridian.
+ * <p>
+ * Similar to LatLngBounds in Google Maps.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -19,12 +21,12 @@ public final class LatLngBounds {
         }
     }
 
-    /** The corner of the smallest latitude and the western longitude */
+    /** The corner with the smallest latitude and the western longitude */
     public LatLng getSouthwest() {
         return southwest;
     }
 
-    /** The corner of the largest latitude and the eastern longitude */
+    /** The corner with the largest latitude and the eastern longitude */
     public LatLng getNortheast() {
         return northeast;
     }

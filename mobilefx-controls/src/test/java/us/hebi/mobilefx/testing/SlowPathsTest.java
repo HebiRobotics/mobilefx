@@ -41,7 +41,7 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Finds each rule's slow path on a node made for it, and none on the nodes that the phones draw directly
+ * Finds the slow path of each rule on a node made for it, and none on the nodes that the phones draw directly
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -59,7 +59,7 @@ public class SlowPathsTest {
         FxTestToolkit.resetTheme();
     }
 
-    // one node per rule, each firing its own rule only, beside nodes that the phones draw directly
+    // one node per rule that only fires this rule, beside nodes that the phones draw directly
     @Test
     public void everyRuleFires() throws Exception {
         var scene = FxTestToolkit.showScene(() -> new Scene(fixture()), 393, 852);

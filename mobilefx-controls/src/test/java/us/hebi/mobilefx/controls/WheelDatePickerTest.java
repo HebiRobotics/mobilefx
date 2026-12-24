@@ -20,8 +20,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static us.hebi.mobilefx.controls.TimePickerTest.*;
 
 /**
- * Month, day and year wheels in the locale's order, the day clamped to the month, the wheels kept in
- * the range
+ * The month, day, and year wheels are in the order of the locale and stay in the range. The day is clamped to the
+ * month.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -58,7 +58,7 @@ public class WheelDatePickerTest {
         }
     }
 
-    // the system's medium date in place of the JDK's, here the US's with the month first
+    // the medium date pattern of the system wins over the one of the JDK, which has the month first for the US
     @FxTest
     public void wheelsInSystemOrder() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
@@ -159,8 +159,8 @@ public class WheelDatePickerTest {
         });
     }
 
-    // NumberPicker's rows at Android's largest text size: a narrow picker gives up the wheels' side padding,
-    // then shortens the month alone, the day and year keep their digits
+    // The rows of a NumberPicker at the largest text size of Android. A narrow picker first gives up the side padding
+    // of the wheels and then shortens only the month, so the day and the year keep their digits.
     @FxTest
     public void narrowPickerShortensOnlyTheMonth() {
         var format = Locale.getDefault(Locale.Category.FORMAT);

@@ -38,11 +38,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The library's overlays on the root's layers: each on its own layer and none in the shell, back and Escape from the
- * top down, a navigation that leaves the dialog, the focus a sheet takes and gives back, on Android without the
- * keyboard, the focus that Android's alert leaves with a field, the bounce of a sheet's list, the keyboard under a
- * sheet without a shell, the drag that lets Android's sheet go and how it slides, a sheet over a shown one, and the
- * error where there is no root.
+ * The overlays of the library on the layers of the root. Each one is on the layer for its type, and none are in the
+ * shell. Covers closing with back, Escape, and navigation, the focus and the keyboard before and after an overlay,
+ * lists inside a sheet, how Android sheets slide and dismiss, stacked sheets, and the error if there is no root.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -91,7 +89,8 @@ public class RootOverlaysTest {
         }
     }
 
-    // by the order they were shown and not by layer: a dialog that a popover's bubble opened goes before the bubble
+    // Overlays close in the reverse order of showing, whatever their layer is. A dialog that was opened from a popover
+    // closes before the popover.
     @FxTest
     public void backClosesWhatWasShownLast() {
         for (boolean dialogLast : new boolean[]{true, false}) {
@@ -206,8 +205,8 @@ public class RootOverlaysTest {
         });
     }
 
-    // a drawer without a shell takes Android's rows from its own stylesheet: they hug their icon and label as the
-    // modal rail's, the badge at the icon
+    // A drawer without a shell takes the Android rows from its stylesheet. They are as wide as their icon and label,
+    // like in the modal rail, and the badge is at the icon.
     @FxTest
     public void androidDrawerWithoutAShell() {
         FxTestToolkit.runAndWait(() -> {
@@ -282,8 +281,8 @@ public class RootOverlaysTest {
                 below.hide();
                 assertSame(field, scene.getFocusOwner(), platform + " back after the second of two");
 
-                // over one that is still on its way out, which passes it on, and not by way of the field, whose
-                // keyboard would come up
+                // A sheet over one that is still closing gets the focus from it directly. The field must not get the
+                // focus in between, since that would open the keyboard.
                 var leaving = ModalSheet.show(content, new BottomSheet("First"), null);
                 scene.getPreferences().setReducedMotion(false);
                 leaving.hide();
@@ -310,7 +309,8 @@ public class RootOverlaysTest {
                 assertNull(side.getParent(), platform.name());
                 assertSame(field, scene.getFocusOwner(), platform + " back after the side sheet");
 
-                // without a default button the dialog's pane takes it, on Android the field keeps it under an alert
+                // Without a default button the pane of the dialog takes the focus. On Android the field keeps it under
+                // an alert.
                 var dialog = new SceneDialog("Saved", null, ButtonType.CLOSE);
                 dialog.show(content, result -> {
                 });
@@ -318,7 +318,7 @@ public class RootOverlaysTest {
                 dialog.hide();
                 assertSame(field, scene.getFocusOwner(), platform + " back after the dialog");
 
-                // the root takes a focus that nothing had before
+                // if nothing had the focus before, the root takes it
                 root.requestFocus();
                 var unfocused = ModalSheet.show(content, new BottomSheet("Sheet"), null);
                 unfocused.hide();
@@ -327,8 +327,9 @@ public class RootOverlaysTest {
         }
     }
 
-    // Android leaves the keyboard down under a dismissed sheet until the next tap on the field, so there the focus goes
-    // back alone. iOS gives the keyboard back through the app's hook into the platform library, to a field that had it.
+    // On Android the keyboard stays closed after a sheet until the next tap on the field, so only the focus comes back.
+    // On iOS a field that had the keyboard gets it back as well, through the hook that the app sets for the platform
+    // library.
     @FxTest
     public void androidGivesTheFocusBackWithoutTheKeyboard() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -358,7 +359,7 @@ public class RootOverlaysTest {
                     assertEquals(platform.isAndroid() ? List.of() : List.of(field, field, field), withKeyboard,
                             platform + " sheet, side sheet and alert, Android's alert left it with the field");
 
-                    // a field that had the focus without the keyboard gets it back without
+                    // a field that had the focus without the keyboard only gets the focus back
                     withKeyboard.clear();
                     SystemServices.setSystemKeyboardOwner(new SimpleObjectProperty<>());
                     ModalSheet.show(content, new BottomSheet("Sheet"), null).hide();
@@ -372,9 +373,9 @@ public class RootOverlaysTest {
         }
     }
 
-    // MaterialAlertDialog without a field leaves the IME up over a focused field before, while and after it shows
-    // (S20), so the focus never leaves the field. One with a field takes it, and so does UIKit's alert, whose field
-    // has the keyboard back after OK.
+    // A MaterialAlertDialog without a field leaves the IME open over a focused field before, while, and after it shows
+    // (seen on Android 13), so the focus never leaves the field. A dialog with a field takes the focus, and so
+    // does every alert in UIKit, where the field has the keyboard again after OK.
     @FxTest
     public void androidAlertWithoutAFieldLeavesTheKeyboard() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -413,7 +414,7 @@ public class RootOverlaysTest {
                     assertEquals(android ? List.of() : List.of(field), withKeyboard, platform + " hook after an alert");
                     assertFalse(ok.isFocusTraversable(), platform + " button as the theme has it");
 
-                    // the scrim's tap and back leave it there as well
+                    // a tap on the scrim and back leave the focus there as well
                     if (android) {
                         alert.show(content, results::add);
                         layOut(root);
@@ -425,7 +426,8 @@ public class RootOverlaysTest {
                         assertEquals(List.of(), owners, "focus owners");
                     }
 
-                    // a dialog with a field takes the focus as before, on iOS with the field as UIAlertController's
+                    // A dialog with a field always takes the focus. On iOS it goes to the field, as in
+                    // UIAlertController.
                     owners.clear();
                     var pane = new DialogPane();
                     var dialogField = new TextField();
@@ -449,8 +451,8 @@ public class RootOverlaysTest {
         }
     }
 
-    // A text field that gets the focus other than by a touch selects all its text (S20). The focus that a
-    // sheet, a side sheet or a dialog gives back comes with the caret where it was.
+    // A text field that gets the focus other than by a touch selects all of its text (seen on Android 13). If a sheet,
+    // a side sheet, or a dialog gives the focus back, the caret stays where it was.
     @FxTest
     public void returnedFocusKeepsTheCaret() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -480,7 +482,7 @@ public class RootOverlaysTest {
         }
     }
 
-    // a sheet's list, which is not below the shell, bounces past its end and back
+    // the list of a sheet, which is not below the shell, bounces past the end and back
     @FxTest
     public void sheetsListBouncesBackToItsEnd() {
         FxTestToolkit.runAndWait(() -> {
@@ -550,8 +552,8 @@ public class RootOverlaysTest {
         });
     }
 
-    // The sheet counted the list's wrapped lines as one each, so it came out short and the list's end lay below it
-    // (sampler intros, on the phones)
+    // The sheet used to count wrapped lines as a single line, so it was too short and the end of the list was below it
+    // (sampler intros on the phones).
     @FxTest
     public void sheetsListOfWrappedLinesFitsTheSheet() {
         FxTestToolkit.runAndWait(() -> {
@@ -619,7 +621,7 @@ public class RootOverlaysTest {
         }
     }
 
-    // an overlay in the scene has no window to fall back on as a menu has, also not from a StackPane or a shell
+    // an overlay in the scene can't fall back to a window like a menu can, also not from a StackPane or a shell
     @FxTest
     public void eachThrowsWithoutARoot() {
         FxTestToolkit.runAndWait(() -> {
@@ -657,8 +659,8 @@ public class RootOverlaysTest {
         });
     }
 
-    // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
-    // either.
+    // Shown from a page that has already left. Compose shows nothing if the scope is gone, and UIKit shows nothing for a
+    // view outside of the window.
     @FxTest
     public void sideSheetFromANodeInNoSceneShowsNothing() {
         FxTestToolkit.runAndWait(() -> {
@@ -670,8 +672,8 @@ public class RootOverlaysTest {
         });
     }
 
-    // Android's sheet of 400 px dragged down: Compose's ModalBottomSheet with the spring schemes, BottomSheetBehavior
-    // with the Views scheme
+    // An Android sheet of 400 px that is dragged down. With the spring schemes it closes like ModalBottomSheet in
+    // Compose, and with the Views scheme like BottomSheetBehavior.
     @FxTest
     public void androidSheetClosesAfterADragAsTheScheme() {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
@@ -692,8 +694,9 @@ public class RootOverlaysTest {
         assertFalse(dismisses(views, 300, -50, 400), "on its way up");
     }
 
-    // Compose's ModalBottomSheet with the spring schemes: from the bottom edge on DefaultSpatial without a fade, away
-    // on FastEffects or a released drag on DefaultSpatial; the Views scheme keeps BottomSheetDialog's window
+    // With the spring schemes the sheet slides like ModalBottomSheet in Compose. It comes in from the bottom edge on
+    // DefaultSpatial without a fade, and leaves on FastEffects, or on DefaultSpatial after a drag. The Views scheme
+    // keeps the window animation of BottomSheetDialog.
     @FxTest
     public void androidSheetSlidesAsTheScheme() {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
@@ -740,9 +743,8 @@ public class RootOverlaysTest {
         }
     }
 
-    // as UIKit's sheet presented from a sheet. Compose's stacked ModalBottomSheets do the same: the new one comes up on
-    // top with its own scrim over the lower one, which stays as it is, and the scrim's tap and back close only the top
-    // one
+    // As in UIKit and Compose, a sheet that is shown from a sheet comes up on top with a separate scrim. The lower
+    // sheet stays as it is, and back or a tap on the scrim only closes the top one.
     @FxTest
     public void sheetOverAShownOneStacks() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -900,7 +902,7 @@ public class RootOverlaysTest {
         press(scene, node, Nodes.getSceneBounds(node).getCenterY());
     }
 
-    // a tap on the node at the scene's height, picked by the scene as from a touch
+    // a tap on the node at y in the scene, which picks the node as from a touch
     private static void press(Scene scene, Node node, double y) {
         FakeTouch.tap(scene, Nodes.getSceneBounds(node).getCenterX(), y);
     }
@@ -912,7 +914,7 @@ public class RootOverlaysTest {
         Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ESCAPE, false, false, false, false));
     }
 
-    // a tablet's, where a popover is a bubble
+    // a tablet, where a popover is a bubble
     private static final double WIDTH = 700;
     private static final double HEIGHT = 800;
     private static final double KEYBOARD = 300;

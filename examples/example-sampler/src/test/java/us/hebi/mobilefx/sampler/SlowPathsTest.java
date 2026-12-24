@@ -40,10 +40,11 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The nodes that the sampler's pages draw by a per-frame Prism slow path of docs/performance.md, after CSS and layout,
- * against the accepted ones in slow-paths.txt, rewritten with -DupdateReference=true. Each page also pressed, selected,
- * focused and disabled, and with the dialogs, sheets and menus that it opens, by the lines that these add. The rules
- * follow the phones' pipeline, so the native substitutions count (RegionEdgeRadii).
+ * Compares the nodes that the sampler pages draw with a slow path of Prism in every frame (see docs/performance.md) to
+ * the accepted ones in slow-paths.txt. -DupdateReference=true rewrites the file. The nodes are checked after CSS and
+ * layout. Each page is also checked while pressed, selected, focused, and disabled, and with the dialogs, sheets, and
+ * menus that it opens. These states and overlays only list what they add. The rules follow the render pipeline of the
+ * phones, so the native substitutions count (RegionEdgeRadii).
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -58,7 +59,7 @@ public class SlowPathsTest {
             FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(platform));
             var root = CatalogPageTest.startSampler(Samples.PHONE_WIDTH, 852);
             String os = platform.name().toLowerCase();
-            // the tab bar and the catalog once, a page's bar once, then each page's content
+            // the tab bar, the catalog, and the bar of a page once, then the content of each page
             findings.addAll(walkInStates(os, "Showcase", root));
             var split = CatalogPageTest.components(root);
             // after the tab switch ended, since the edge fade over the list only shows then
@@ -119,8 +120,8 @@ public class SlowPathsTest {
         }
     }
 
-    // The node in its normal look, then in each state by the nodes that this adds, once for all pages as their
-    // styles are the same on each
+    // Lists the node in its normal look, and then what each state adds. The lines of a state leave out the page name,
+    // since the styles are the same on each page
     private static List<String> walkInStates(String platform, String page, Node from) {
         var normal = FxTestToolkit.runAndWait(() -> hits(from));
         var lines = lines(platform, page, normal);
@@ -138,8 +139,9 @@ public class SlowPathsTest {
         return lines;
     }
 
-    // As pseudo-classes for every node of the page at once, which is what the styles see; disabled as itself on the
-    // innermost controls but labels, as an app disables a button or a field and not its text or the scroll pane
+    // Sets the pseudo-classes on every node of the page at once, which is what the styles see. DISABLED disables the
+    // innermost controls except for labels, since an app disables a button or a field and not the text in it or the
+    // scroll pane around it
     private enum State {
         PRESSED("armed", "pressed"),
         SELECTED("selected", "checked"),
@@ -182,8 +184,8 @@ public class SlowPathsTest {
 
     }
 
-    // The overlays that a page opens by its buttons or that the library shows from it, a line each that the gate
-    // opened them, so a renamed page or button shows as a missing line
+    // Opens the overlays of a page with its buttons, or by calling the library directly. Each overlay adds a line that
+    // it opened, so a renamed page or button shows up as a missing line
     private static List<String> overlays(String platform, String page, MobileRoot root, Node content) {
         var lines = new ArrayList<String>();
         switch (page) {
@@ -219,7 +221,7 @@ public class SlowPathsTest {
         return lines;
     }
 
-    // the whole window with the overlay, by what it adds to the window without it, then closed
+    // shows the overlay, lists what it adds to the whole window, and closes it
     private static List<String> overlay(String platform, String scene, MobileRoot root, Runnable show) {
         var without = FxTestToolkit.runAndWait(() -> hits(root));
         long nodes = FxTestToolkit.runAndWait(() -> count(root));

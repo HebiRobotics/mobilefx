@@ -56,16 +56,17 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
- * The phone's back camera full screen under JavaFX controls on dark surfaces (camera.css), with
+ * The back camera of the phone in full screen, with JavaFX controls on dark surfaces above it (camera.css):
  * <ul>
- * <li>a photo or a video from the shutter,
- * <li>the last capture as a thumbnail that opens it,
- * <li>a rule-of-thirds grid,
- * <li>fill or fit,
- * <li>and a level that turns with gravity from the accelerometer, yellow with a haptic tick within half a degree.
+ * <li>a shutter that takes photos or records videos
+ * <li>a thumbnail that opens the last capture
+ * <li>a rule-of-thirds grid
+ * <li>a switch between fill and fit
+ * <li>a level that turns with gravity. It uses the accelerometer, and within half a degree it turns yellow and plays a
+ * haptic tick.
  * </ul>
- * The camera starts on the show once allowed. The camera, a recording, and the accelerometer stop on leaving. The
- * desktop has no camera and says so.
+ * The camera starts when the page shows and the permission is granted. The camera, a recording, and the accelerometer
+ * stop when the user leaves the page. The desktop has no camera, so the page shows a placeholder there.
  */
 @Reachable(resources = "camera.css")
 public final class CameraPage extends Page {
@@ -82,7 +83,7 @@ public final class CameraPage extends Page {
         setContent(MobileCamera.isAvailable() ? new Region() : new EmptyState(Icons.CAMERA, "Runs on the phone",
                 "The camera, video recording, and the horizon level need a phone."));
 
-        // the top bar: close and the recording's time, the view's toggles, the look and the intro
+        // top bar: close and the recording time at the start, and grid, fill, appearance, and info at the end
         close.getStyleClass().addAll(SURFACE, "close-button");
         info.getStyleClass().addAll(SURFACE, "info-button");
         look.getStyleClass().add(SURFACE);
@@ -108,7 +109,7 @@ public final class CameraPage extends Page {
         top.setLeft(start);
         top.setRight(end);
 
-        // the bottom: Photo | Video over the thumbnail, the shutter and the microphone, the shutter in the middle
+        // bottom: Photo | Video above the thumbnail, the shutter in the middle, and the microphone
         mode.getStyleClass().add(Styles.ON_MEDIA);
         mode.setSelectedIndex(PHOTO);
         mode.selectedIndexProperty().addListener((obs, old, index) -> {
@@ -149,7 +150,7 @@ public final class CameraPage extends Page {
         overlay.setTop(top);
         overlay.setBottom(bottom);
         overlay.getStyleClass().add("camera-overlay");
-        // the preview under the system bars, the controls out of them
+        // the preview covers the area under the system bars, but the controls stay out of it
         safeAreaProperty().addListener((obs, old, insets) -> StackPane.setMargin(overlay, insets));
 
         level.setMouseTransparent(true);
@@ -181,7 +182,7 @@ public final class CameraPage extends Page {
         stopCamera();
     }
 
-    // the viewfinder with a new camera view under its controls, or the page that says why there is none
+    // shows the controls over a new camera view, or clears the page to make room for the reason why there is none
     void setLive(boolean value) {
         if (value == live) {
             return;
@@ -262,9 +263,10 @@ public final class CameraPage extends Page {
     }
 
     /**
-     * Turns the horizon with gravity in the screen's plane, smoothed, and holds it while the phone lies flat
+     * Turns the horizon with gravity in the plane of the screen, smoothed. The horizon does not move while the phone
+     * lies flat.
      *
-     * @param ax [m/s^2] the accelerometer's x to the right, y up the screen and z out of it
+     * @param ax [m/s^2] the accelerometer value to the right. y points up the screen, and z points out of it.
      */
     void updateHorizon(double ax, double ay, double az) {
         boolean flat = Math.hypot(ax, ay) < FLAT;
@@ -273,15 +275,15 @@ public final class CameraPage extends Page {
             return;
         }
         double degrees = Math.toDegrees(Math.atan2(ax, ay));
-        // in landscape the screen is turned by a quarter towards gravity
+        // In landscape the screen itself is turned by 90 degrees. This does not count as a tilt
         if (content.getWidth() > content.getHeight()) {
             degrees -= Math.copySign(90, degrees);
         }
-        // two low-pass filters in a row remove more of the hand's jitter, for about 0.1 s more lag
+        // two low-pass filters in a row remove more of the jitter of the hand than one, for about 0.1 s more lag
         smoothed = smooth(smoothed, degrees);
         roll = smooth(roll, smoothed);
-        // Shown in steps, so a phone at rest redraws nothing. A new step needs a change a little past the rounding, so
-        // the angle rests on the nearest step without flicking between two.
+        // The angle changes in steps, so nothing is redrawn while the phone is at rest. It has to change by a bit more
+        // than half a step, so it does not flicker between two steps.
         double step = Math.round(roll / STEP) / (1 / STEP);
         if (Double.isNaN(shownRoll) || step != shownRoll && Math.abs(roll - shownRoll) >= MOVE) {
             shownRoll = step;
@@ -301,7 +303,7 @@ public final class CameraPage extends Page {
         return Double.isNaN(last) ? degrees : Math.IEEEremainder(last + SMOOTHING * Math.IEEEremainder(degrees - last, 360), 360);
     }
 
-    // asks for the camera the first time, and says how to allow it otherwise
+    // asks for the camera the first time. Without access, the page says how to allow it.
     private void startCamera() {
         MobileCamera.setPreviewFill(fill.isSelected());
         MobileCamera.requestPermission().thenAcceptAsync(status -> {
@@ -326,7 +328,7 @@ public final class CameraPage extends Page {
         }, Platform::runLater);
     }
 
-    // a new view of the camera and the level from the accelerometer
+    // opens a new camera view, and starts the accelerometer for the level
     private void openPreview() {
         if (preview == null) {
             preview = new CameraView();
@@ -339,7 +341,7 @@ public final class CameraPage extends Page {
         }
     }
 
-    // the recording finished, the camera and the accelerometer stopped, and the view closed
+    // finishes the recording, stops the camera and the accelerometer, and closes the view
     private void stopCamera() {
         if (recording) {
             stopRecording();
@@ -350,7 +352,7 @@ public final class CameraPage extends Page {
             MobileCamera.removeFailureListener(onFailure);
         }
         if (preview != null) {
-            // the camera stops only after the file is complete, which blocks for up to a few 100 ms
+            // the camera can only stop once the file is complete, which blocks for up to a few 100 ms
             finishing.join();
             MobileCamera.stopPreview();
             content.getChildren().remove(preview);
@@ -359,7 +361,7 @@ public final class CameraPage extends Page {
         }
     }
 
-    // on the sensors' thread: the latest sample, read on the FX thread at most once per pulse
+    // Runs on the sensor thread. The FX thread reads the latest sample at most once per pulse.
     private void onAcceleration(long nanos, double x, double y, double z, double unused) {
         ax = x;
         ay = y;
@@ -384,7 +386,7 @@ public final class CameraPage extends Page {
         }
     }
 
-    // a still in the cache with a flash over the picture, then shown in the thumbnail
+    // saves a photo to the cache with a flash over the preview, and then shows it in the thumbnail
     void takePhoto() {
         if (preview == null) {
             new Snackbar("No photo: the camera is not running").show(getShell());
@@ -403,7 +405,7 @@ public final class CameraPage extends Page {
         }, Platform::runLater);
     }
 
-    // With sound when the microphone is on and allowed. The clock starts once that is decided.
+    // Records with sound if the microphone is on and allowed. The clock starts once the permission is known.
     private void startRecording() {
         if (preview == null) {
             new Snackbar("No video: the camera is not running").show(getShell());
@@ -429,7 +431,7 @@ public final class CameraPage extends Page {
         }, Platform::runLater);
     }
 
-    // the file finished off the FX thread, which takes up to a few 100 ms, then shown in the thumbnail
+    // finishes the file off the FX thread, because this takes up to a few 100 ms, and then updates the thumbnail
     private void stopRecording() {
         recording = false;
         clock.stop();
@@ -458,7 +460,7 @@ public final class CameraPage extends Page {
         new Snackbar("Camera: " + failure.name().toLowerCase(Locale.ROOT).replace('_', ' ')).show(getShell());
     }
 
-    // the photo's image or, for a video, a play badge
+    // shows a photo in the thumbnail, or a play badge for a video
     private void showCapture(Path file, Image image) {
         capture = file;
         thumbnail.setImage(image);
@@ -466,7 +468,7 @@ public final class CameraPage extends Page {
         badge.setVisible(image == null);
     }
 
-    // a photo in the viewer with share where the phone has it, a video in the player
+    // opens a photo in the viewer, with a share button if the platform can share files, or a video in the player
     private void openCapture() {
         if (capture == null) {
             return;
@@ -566,19 +568,19 @@ public final class CameraPage extends Page {
     private static final int PHOTO = 0;
     private static final int VIDEO_MODE = 1;
     private static final int VIDEO_FPS = 30;
-    // [Hz] the accelerometer's rate
+    // [Hz] the sample rate of the accelerometer
     private static final double LEVEL_HZ = 60;
-    // [px] the thumbnail's image
+    // [px] the size of the thumbnail image
     private static final double THUMBNAIL_PX = 96;
-    // [px] the angle's offset below the horizon
+    // [px] the offset of the angle text below the horizon
     private static final double READOUT_OFFSET = 44;
-    // [m/s^2] below this in the screen's plane, the phone lies flat
+    // [m/s^2] the phone lies flat if the gravity in the plane of the screen is below this
     private static final double FLAT = 1.5;
-    // [1] the share of a new angle per sample
+    // [1] the weight of a new sample in the low-pass filters
     private static final double SMOOTHING = 0.15;
-    // [deg] the shown angle's step
+    // [deg] the step size of the shown angle
     private static final double STEP = 0.1;
-    // [deg] the change that moves the shown angle
+    // [deg] the change that is needed to update the shown angle
     private static final double MOVE = 0.06;
     // [deg] within this the phone is level
     private static final double LEVEL = 0.5;

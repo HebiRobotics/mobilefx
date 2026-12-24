@@ -26,10 +26,11 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A page's standard bottom sheet, as Compose's BottomSheetScaffold: it shows with the page at its peek without a scrim
- * while the content behind it takes taps, a drag moves it between its detents and never away, it rests where it did
- * when the page shows again, and a null takes it off. A tapped choice moves its check and runs, a shown sheet's also
- * closes and runs once it has gone, and so does an action. The close button runs and closes.
+ * The standard bottom sheet of a page, similar to BottomSheetScaffold in Compose. It shows with the page at its peek
+ * height and without a scrim, so the content behind it still takes taps. A drag moves it between its detents, but never
+ * closes it. It keeps its detent when the page shows again, and setting null removes it. A tapped choice moves the
+ * check and runs, and an action runs as well. A modal sheet closes first and runs them once it is gone. The close
+ * button runs its action, and it also closes a modal sheet.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -58,7 +59,7 @@ public class PageBottomSheetTest {
                 assertSame(content, FakeTouch.tap(shell.getScene(), 200, 300), platform + " the content takes taps");
                 assertTrue(isIn(FakeTouch.tap(shell.getScene(), 200, Nodes.getSceneBounds(scroll).getMinY() + 40), sheet), platform + " the sheet its own");
 
-                // neither hide() nor the handle at its largest takes it away
+                // neither hide() nor the handle at the largest detent closes it
                 sheet.hide();
                 assertTrue(sheet.isShowing(), platform.name());
                 sheet.setSelectedDetent(Detent.LARGE);
@@ -69,8 +70,8 @@ public class PageBottomSheetTest {
         }
     }
 
-    // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
-    // either.
+    // Shown from a page that has already left. Compose shows nothing if the scope is gone, and UIKit shows nothing for a
+    // view outside of the window.
     @FxTest
     public void nodeInNoSceneShowsNoSheet() {
         FxTestToolkit.runAndWait(() -> {
@@ -101,7 +102,7 @@ public class PageBottomSheetTest {
                 double peek = scroll.getTranslateY();
                 var nanos = clock(scroll);
 
-                // up most of the way, let go at rest
+                // dragged up most of the way and released at rest
                 double y = drag(scroll, nanos, HEIGHT - 150, -(peek - 20), 10);
                 release(scroll, nanos, y, 400);
                 layOut(shell);
@@ -114,7 +115,7 @@ public class PageBottomSheetTest {
                 assertEquals(Detent.height(PEEK), sheet.getSelectedDetent(), platform.name());
                 assertEquals(peek, scroll.getTranslateY(), 0.5, platform.name());
 
-                // and one from there leaves it at the peek, which the finger cannot pull below
+                // another fling down leaves it at the peek, and the finger can't pull it any lower
                 y = drag(scroll, nanos, HEIGHT - 150, 100, 30);
                 assertEquals(peek, scroll.getTranslateY(), 0.5, platform + " stops at its smallest");
                 release(scroll, nanos, y, 0);
@@ -125,7 +126,7 @@ public class PageBottomSheetTest {
         }
     }
 
-    // a scroller runs on under UITabBar's capsule, the sheet rests and ends above it
+    // a scroller continues below the capsule of UITabBar, but the sheet ends above it
     @FxTest
     public void endsAboveTheFloatingBar() {
         FxTestToolkit.runAndWait(() -> {
@@ -144,8 +145,8 @@ public class PageBottomSheetTest {
         });
     }
 
-    // UIKit's sheet up to its largestUndimmedDetentIdentifier at large() reaches up to the status bar over the
-    // navigation bar as a shown one does, below the sheet the bar takes taps
+    // At large() the undimmed sheet of UIKit (largestUndimmedDetentIdentifier) covers the navigation bar up to the
+    // status bar, like a modal sheet. At smaller detents the bar still takes taps.
     @FxTest
     public void coversTheTopAppBarAtLargeOnIos() {
         for (var platform : PLATFORMS) {
@@ -168,7 +169,7 @@ public class PageBottomSheetTest {
 
                 sheet.setSelectedDetent(Detent.MEDIUM);
                 layOut(shell);
-                // UIKit's card top at the undimmed sheet's in the screen, Compose's half the sheet at most
+                // UIKit places the top of the card relative to the screen, and Compose uses at most half of the sheet
                 double medium = platform.isIos() ? bottom - HEIGHT * MEDIUM_TOP : Math.min(dock.getHeight(), scroll.getHeight()) / 2;
                 assertEquals(medium, bottom - Nodes.getSceneBounds(scroll).getMinY(), 0.5, platform + " at the platform's medium");
                 assertTrue(isIn(FakeTouch.tap(shell.getScene(), 200, inBar), page.getTopAppBar()), platform + " the bar takes taps at medium");
@@ -190,12 +191,13 @@ public class PageBottomSheetTest {
         }
     }
 
-    // UIKit's undimmed sheet on an iPhone floats at medium() as the dimmed one's card, at large() it is full width
+    // At medium() on an iPhone the undimmed sheet of UIKit floats as the same card as the dimmed one. At large() it has
+    // the full width.
     @FxTest
     public void floatsAsACardAtMediumOnAnIphone() {
         FxTestToolkit.runAndWait(() -> {
             var page = new Page("Map", new StackPane());
-            // its area down to the screen's bottom, as UIKit's sheet over the window
+            // the page reaches down to the bottom of the screen, since UIKit shows the sheet over the window
             page.setExtendsUnderSystemBars(true);
             var sheet = tallSheet().setDetents(Detent.height(300), Detent.MEDIUM, Detent.LARGE);
             sheet.setSelectedDetent(Detent.MEDIUM);
@@ -212,7 +214,8 @@ public class PageBottomSheetTest {
             assertEquals(844, Nodes.getSceneBounds(viewport).getMaxY(), 0.5, "above the bottom");
             assertTrue(isCard(scroll));
 
-            // a custom detent's card, the height and the home indicator scaled to its width, (300 + 34) x 377 / 393
+            // A custom detent is also a card. The height and the home indicator are scaled to its width,
+            // (300 + 34) x 377 / 393.
             sheet.setSelectedDetent(Detent.height(300));
             layOut(shell);
             assertEquals(523.6, Nodes.getSceneBounds(scroll).getMinY(), 0.5, "the custom detent's top");
@@ -227,8 +230,9 @@ public class PageBottomSheetTest {
         });
     }
 
-    // UIKit's undimmed sheet is presented over the window, so on a page in the safe area it docks on the screen's bottom
-    // as well and keeps its content out of the home indicator, which the page's content still ends above
+    // UIKit presents the undimmed sheet over the window, so it also docks at the bottom of the screen if the page is
+    // inside the safe area. The sheet keeps its content out of the home indicator, and the content of the page still
+    // ends above it.
     @FxTest
     public void docksOnTheScreensBottomOnAPageInTheSafeArea() {
         FxTestToolkit.runAndWait(() -> {
@@ -256,8 +260,8 @@ public class PageBottomSheetTest {
         });
     }
 
-    // a tab bar that comes moves the dock's bottom in its own layout, after the area's height, the card's top stays where
-    // the undimmed sheet's is in the screen
+    // A tab bar that appears moves the bottom of the dock in a separate layout pass, after the height of the area. The
+    // top of the card stays where the undimmed sheet of UIKit is in the screen.
     @FxTest
     public void followsTheDocksNewBottomAtMedium() {
         FxTestToolkit.runAndWait(() -> {
@@ -283,9 +287,8 @@ public class PageBottomSheetTest {
         });
     }
 
-    // BottomSheetScaffold's sheet is measured in the whole scaffold and expanded at its height above the bottom, so one
-    // taller than the area grows up over the top app bar as far as its content needs, up to the view's top, and a short
-    // one stays as high as its content above the bottom
+    // BottomSheetScaffold measures its sheet in the whole scaffold. A sheet that is taller than the area grows over the
+    // top app bar as far as its content needs, up to the top of the view. A short one stays as high as its content.
     @FxTest
     public void growsOverTheTopAppBarAsItsContentNeedsOnAndroid() {
         FxTestToolkit.runAndWait(() -> {
@@ -318,7 +321,7 @@ public class PageBottomSheetTest {
             assertTrue(Nodes.getSceneBounds(scroll).getMinY() < area.getMinY(), "over the bar");
             assertTrue(Nodes.getSceneBounds(scroll).getMinY() > view.getMinY(), "below the view's top");
 
-            // a short one as before, on the area, where the bar takes taps
+            // a short sheet stays inside the area, so the bar takes taps
             var low = rowSheet(60);
             var lowPage = atLargest(low);
             var lowShell = phone(MobileOs.ANDROID, lowPage);
@@ -330,7 +333,7 @@ public class PageBottomSheetTest {
         });
     }
 
-    // each show builds the page's view anew, which docks the sheet again
+    // the page creates a new view each time it shows, which docks the sheet again
     @FxTest
     public void keepsItsDetentWhenThePageShowsAgain() {
         FxTestToolkit.runAndWait(() -> {
@@ -381,7 +384,8 @@ public class PageBottomSheetTest {
         }
     }
 
-    // e.g. a ball selected as the finger starts to drag it shows its settings while it drags on
+    // For example, a finger that starts to drag a ball also selects it, which docks its settings while the drag
+    // continues.
     @FxTest
     public void dockingKeepsTheGestureOnThePage() {
         for (var platform : PLATFORMS) {
@@ -396,14 +400,15 @@ public class PageBottomSheetTest {
                     if (GESTURE.contains(event.getEventType())) {
                         heard.add(event.getEventType());
                     }
-                    // a press alone already keeps its targets, the scene holds on to them once the press is through
+                    // Docked on a drag and not on the press. A node that leaves the scene while the press is still
+                    // handled keeps the gesture in any case, so the test could not fail.
                     if (event.getEventType() == MouseEvent.MOUSE_DRAGGED && heard.size() == 2) {
                         page.setBottomSheet(page.getBottomSheet() == null ? sheet : null);
                     }
                 });
                 var center = dot.localToScene(50, 50);
 
-                // docked on the first drag, and taken off on the next gesture's
+                // docked on the first drag, and removed on the first drag of the next gesture
                 for (int i = 0; i < 2; i++) {
                     heard.clear();
                     FakeTouch.press(shell.getScene(), center.getX(), center.getY());
@@ -593,7 +598,7 @@ public class PageBottomSheetTest {
         }
     }
 
-    // the push closes the overlays once more, which finds the sheet gone
+    // pushing a page closes all overlays once more, but the sheet is already gone
     @FxTest
     public void actionThatPushesAPage() {
         for (var platform : PLATFORMS) {
@@ -651,7 +656,7 @@ public class PageBottomSheetTest {
         }
     }
 
-    // the first one checked, and the plain action between them neither checks nor unchecks
+    // The first choice is checked. The plain action between the choices neither checks nor unchecks.
     private static BottomSheet choices(List<String> chosen) {
         var sheet = new BottomSheet("Modules");
         for (var text : List.of("One", "Two", "Three")) {
@@ -701,11 +706,12 @@ public class PageBottomSheetTest {
         return page;
     }
 
-    // a tab per page on a phone's screen with its safe area, under reduced motion, so nothing bounces or slides
+    // A tab with the page on the screen of a phone with its safe area. Reduced motion is on, so nothing bounces or
+    // slides.
     private static Shell phone(MobileOs platform, Page page) {
         var shell = new Shell();
         shell.addTab("One", Icons.CHECK, page);
-        // a second tab, whose bar shows
+        // a second tab, so the tab bar is visible
         shell.addTab("Two", Icons.REFRESH, new Page("Two", new StackPane()));
         return phone(platform, shell);
     }
@@ -744,7 +750,7 @@ public class PageBottomSheetTest {
     }
 
     /**
-     * Presses at the scene's y and drags by the pixels, past the touch slop first
+     * Presses at y in the scene and drags by the pixels, past the touch slop first
      *
      * @param step [px] every 16 ms
      * @return where the finger is
@@ -766,7 +772,7 @@ public class PageBottomSheetTest {
     }
 
     /**
-     * Lets go after the pause, 0 for a fling with the drag's speed
+     * Releases the finger after the pause. Without a pause (0) it is a fling with the speed of the drag.
      */
     private static void release(ScrollPane scroll, long[] nanos, double y, long pauseMillis) {
         nanos[0] += pauseMillis * 1_000_000;
@@ -779,7 +785,7 @@ public class PageBottomSheetTest {
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
-    // [px] of the sheet the screen shows, from its top down to its card's bottom or where its dock clips it
+    // [px] of the sheet that the screen shows, from its top to the bottom of the card or to where the dock clips it
     private static double shown(ScrollPane scroll) {
         double bottom = Math.min(Nodes.getSceneBounds(scroll.lookup(".viewport")).getMaxY(), clip(ModalSheet.of(scroll)).getMaxY());
         return bottom - Nodes.getSceneBounds(scroll).getMinY();
@@ -802,7 +808,7 @@ public class PageBottomSheetTest {
     private static final double PEEK = 120;
     private static final double SAFE_TOP = 59;
     private static final PseudoClass CARD = PseudoClass.getPseudoClass("card");
-    // the top of UIKit's medium() card on the iPhone 14 Pro, as a fraction of the screen's height
+    // the top of the medium() card in UIKit on the iPhone 14 Pro, as a fraction of the screen height
     private static final double MEDIUM_TOP = 403.69 / 852;
     private static final List<EventType<MouseEvent>> GESTURE = List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_DRAGGED,
             MouseEvent.MOUSE_DRAGGED, MouseEvent.MOUSE_RELEASED);

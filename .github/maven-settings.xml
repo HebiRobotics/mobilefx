@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- CI resolves Maven Central through Google's mirror of it, since Central answers the hosted runners with 429 at times -->
+<!-- CI uses the Google mirror of Maven Central, because Central sometimes returns 429 to the hosted runners -->
 <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
     <mirrors>
         <mirror>

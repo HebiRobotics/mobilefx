@@ -14,15 +14,20 @@ import javafx.scene.input.MouseEvent;
 import javafx.util.Duration;
 
 /**
- * The touch trigger for the stock tooltips, which JavaFX shows only on a hover. Under a {@link MobileRoot} a long
- * press shows the node's tooltip above it on the root's tooltip layer ({@link SceneTooltip}). It stays until 1.5 s
- * after the finger lifts, the next press, Escape, or back ({@link MobileRoot#back}). A button under the finger then
- * does not fire. That is Android's behavior. UIKit has no tooltips on an iPhone, so iOS gets the same.
+ * Opens the stock tooltips with a touch, because JavaFX only shows them on a hover. A long press below a
+ * {@link MobileRoot} shows the tooltip of the node above it on the tooltip layer ({@link SceneTooltip}). It stays until
+ * 1.5 s after the finger lifts, the next press, Escape, or back ({@link MobileRoot#back}). If a tooltip was shown,
+ * lifting the finger does not fire the button below it. This is the behavior of Android. UIKit has no tooltips on an
+ * iPhone, so iOS does the same.
  * <p>
- * A long press that opens a ContextMenu, edits a text control, or runs a {@link Gestures#onLongPress} shows no
- * tooltip. Neither does a root with -mobile-tooltips false. Without a root a long press shows no tooltip, as in plain
- * JavaFX. A {@link RichTooltip} stays until a tap outside or on its node, its action, or Escape. An outside tap goes on
- * to the page on Android, as Compose's popup allows. On iOS TipKit's popover takes the tap.
+ * A long press shows no tooltip in the following cases:
+ * <ul>
+ * <li>It opens a ContextMenu, edits a text control, or runs a {@link Gestures#onLongPress}.</li>
+ * <li>The root has -mobile-tooltips false.</li>
+ * <li>There is no root, which is the same as in plain JavaFX.</li>
+ * </ul>
+ * A {@link RichTooltip} stays until a tap outside or on the node, a tap on the action, or Escape. On Android an outside
+ * tap also reaches the page, like with the popup in Compose. On iOS the card takes the tap, like the popover of TipKit.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -30,7 +35,7 @@ import javafx.util.Duration;
 final class TooltipPress {
 
     /**
-     * Once per scene
+     * Installs the gesture. This is called once per scene.
      */
     static void install(Scene scene) {
         var press = new TooltipPress();
@@ -47,7 +52,7 @@ final class TooltipPress {
         longPress.setOnFinished(event -> show());
     }
 
-    // RichTooltip.showInScene, in place of the one that shows, false for a node without a scene
+    // for RichTooltip.showInScene, replaces an open tooltip and returns false for a node without a scene
     static boolean show(RichTooltip tooltip, Node owner) {
         if (owner.getScene() == null) {
             return false;
@@ -113,7 +118,7 @@ final class TooltipPress {
     }
 
     private void show() {
-        // the CANCELED below ends the press
+        // the CANCELED event below clears the field
         var owner = this.owner;
         if (owner == null || owner.getScene() == null || !(owner.getProperties().get(TOOLTIP_KEY) instanceof Tooltip tooltip)) {
             return;
@@ -125,13 +130,13 @@ final class TooltipPress {
         if (owner instanceof ButtonBase button) {
             button.disarm();
         }
-        // the press is over for the others too, such as the lift band of an iOS button, which would arm it again
+        // The lift band of an iOS button would arm the button again, so the press ends for all other listeners as well.
         Event.fireEvent(target, new Event(Gestures.CANCELED));
-        // a View's long click that shows its tooltip
+        // like the long click of a View that shows a tooltip
         if (MobileTheme.getPlatform().isAndroid()) {
             MobileTheme.playHaptic(MobileTheme.Haptic.LONG_PRESS);
         }
-        // in place of a card the app showed during the press
+        // replaces a card that the app opened during the press
         hide();
         if (tooltip instanceof RichTooltip richTooltip) {
             showRich(richTooltip, owner, root);
@@ -167,7 +172,7 @@ final class TooltipPress {
         }
     }
 
-    // MobileRoot's Escape, which hides a rich tooltip before it goes back. Back skips it.
+    // Escape in MobileRoot hides a rich tooltip before it goes back. Back skips the tooltip.
     static boolean hideRich(Scene scene) {
         if (scene.getProperties().get(TooltipPress.class) instanceof TooltipPress press && press.rich != null) {
             press.hide();
@@ -184,8 +189,9 @@ final class TooltipPress {
         return node;
     }
 
-    // Whether the long press on the node belongs to something else, as a View's tooltip waits for a long click that
-    // nothing handled: a control's ContextMenu (ContextMenuPress), a text control's editing (TextTouch), or a Gestures'
+    // Whether the long press on the node belongs to something else: the ContextMenu of a control (ContextMenuPress),
+    // the editing of a text control (TextTouch), or a long press of Gestures. The tooltip of a View also waits for a
+    // long click that nothing handled.
     private static boolean isTaken(Node pressed, MobileRoot root) {
         for (Node node = pressed; node != null && node != root; node = node.getParent()) {
             if (node instanceof TextInputControl || node instanceof Control control && control.getContextMenu() != null
@@ -198,7 +204,7 @@ final class TooltipPress {
 
     private final PauseTransition longPress = new PauseTransition(Gestures.LONG_PRESS);
     private final Delay hideLater = new Delay(this::hide);
-    // the node with the tooltip and the one the finger went down on, null after the press
+    // the node with the tooltip and the node where the finger went down, null after the press
     private Node owner;
     private Node target;
     private Point2D start;
@@ -206,9 +212,9 @@ final class TooltipPress {
     private SceneRichTooltip rich;
     private boolean swallowing;
 
-    // Tooltip.TOOLTIP_PROP_KEY, under which Tooltip.install keeps a node's tooltip
+    // Tooltip.TOOLTIP_PROP_KEY, which Tooltip.install uses as the key in the properties of a node
     private static final String TOOLTIP_KEY = "javafx.scene.control.Tooltip";
-    // Material 3's plain tooltip after a long press, also on iOS
+    // how long the plain tooltip of Material 3 stays after a long press, also used on iOS
     private static final Duration SHOWN_AFTER_RELEASE = Duration.millis(1500);
     // between the node and the tooltip
     static final double GAP = 4;

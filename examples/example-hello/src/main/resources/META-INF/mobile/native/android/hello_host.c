@@ -1,5 +1,5 @@
-// The app's own JNI glue for its Android host (NativeHello in android/), compiled and linked into
-// the image the same way as a module's natives
+// JNI glue between Hello.java and the Android host (NativeHello in android/). It gets compiled and linked into the
+// image the same way as the native code of a module.
 
 #include <jni.h>
 #include "mobile_platform.h"

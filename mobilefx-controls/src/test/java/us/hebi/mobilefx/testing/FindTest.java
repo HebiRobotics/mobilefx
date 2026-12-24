@@ -19,7 +19,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Only what shows counts, exactly once
+ * Find returns only nodes that are showing and fails if several match.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -31,7 +31,7 @@ public class FindTest {
         FxTestToolkit.ensureStarted();
     }
 
-    // the Delete of a hidden swipe action is visible itself, its row's actions are not
+    // the Delete label of a hidden swipe action is visible itself, but the actions of the row are not
     @FxTest
     public void skipsALabelUnderAHiddenParent() {
         FxTestToolkit.runAndWait(() -> {

@@ -50,11 +50,11 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The curves past an edge: UIScrollView's rubber band and its inverse, Android 12's stretch, and
- * the springs that bring either back, and the press that a scroll cancels, or that a control which the finger
- * rested on keeps on iOS. A flicked page goes on as far and as long as UIScrollView's, at the speed of the finger's
- * samples. On Android it matches RecyclerView's. A drag that scrolls a page puts the keyboard down. The scroller's
- * clock is the test's and its fling is played by hand.
+ * Scrolling by finger. It covers the curves past an edge (the rubber band of UIScrollView and its inverse, and the
+ * stretch of Android 12) and the springs that bring the content back. A flicked page moves as far and as long as a
+ * UIScrollView on iOS and a RecyclerView on Android, based on the speed of the touch samples. A scroll cancels the
+ * press on a control, but on iOS a control keeps the press after the finger rested on it. A drag that scrolls a page
+ * hides the keyboard. The tests control the clock of the scroller and step through the flings.
  *
  * @author Florian Enner
  * @since 09 Oct 2026
@@ -147,7 +147,8 @@ public class ScrollingTest {
             scroll.layout();
             scroll.setVvalue(scroll.getVmax());
 
-            // with INPUT_TOUCH the skin pans past the edges by itself, on the S20 the end moved up with the finger
+            // With INPUT_TOUCH the stock skin pans past the edges by itself. On the S20 this moved the end of the page
+            // along with the finger.
             int[] skinDrags = new int[1];
             scroll.lookup(".viewport").addEventHandler(MouseEvent.MOUSE_DRAGGED, event -> skinDrags[0]++);
             var last = rows.getChildren().get(rows.getChildren().size() - 1);
@@ -159,8 +160,8 @@ public class ScrollingTest {
             assertEquals(0, skinDrags[0], "drags that reached the skin");
             assertEquals(scroll.getVmax(), scroll.getVvalue(), 0);
 
-            // a finger beside content narrower than the viewport, e.g. right of the sampler's lines, is on the skin's
-            // pane that holds the content, where with INPUT_TOUCH the skin panned it a second time and on past the end
+            // Next to content that is narrower than the viewport, the finger is on the pane of the skin that holds the
+            // content. With INPUT_TOUCH the skin panned that one a second time, and past the end.
             var beside = rows.getParent();
             fire(beside, MouseEvent.MOUSE_PRESSED, 300);
             for (double y = 290; y >= 100; y -= 10) {
@@ -205,7 +206,7 @@ public class ScrollingTest {
             scroll.applyCss();
             scroll.layout();
 
-            // the row's own press and a button's in a row, from its text
+            // a press on the title of a row, and a press on a button inside a row
             for (var target : new Node[]{row.getTitleLabel(), button}) {
                 var pressable = target == button ? button : row;
                 double y = centerY(target);
@@ -241,7 +242,8 @@ public class ScrollingTest {
         });
     }
 
-    // UIScrollView: 0.0 pt of scroll and the control acts at the lift after a rest of 0.10 s, it scrolls after 0.05 s
+    // Measured in UIScrollView: after a rest of 0.10 s the page does not scroll and the control acts at the release.
+    // After 0.05 s the page scrolls.
     @FxTest
     public void restedPressStaysWithAControlOnIos() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -272,7 +274,8 @@ public class ScrollingTest {
         });
     }
 
-    // the handlers' times bunch while the FX thread is busy, the system's samples of the finger tell its rest
+    // the times of the handlers are bunched up while the FX thread is busy, so the rest of a finger is measured by the
+    // system samples
     @FxTest
     public void restedPressBySystemSamples() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -280,7 +283,7 @@ public class ScrollingTest {
             var touch = new TouchSamples[1];
             try {
                 SystemServices.setSystemTouchSamples(() -> touch[0]);
-                // [ms] of the handlers and of the system's samples
+                // [ms] how long the finger rests by the times of the handlers, and by the touch samples of the system
                 for (long[] rest : new long[][]{{120, 40}, {50, 120}}) {
                     String name = rest[0] + " ms by the handlers, " + rest[1] + " ms by the samples";
                     boolean kept = rest[1] >= 100;
@@ -330,8 +333,8 @@ public class ScrollingTest {
         });
     }
 
-    // the slider in a tappable row keeps its press and drag in a scroller, on iOS also a rested press that then moves
-    // down, as a UISlider in a UIScrollView
+    // A slider in a tappable row keeps the press and the drag inside a scroller. On iOS it also keeps a vertical drag
+    // after a rest, like a UISlider in a UIScrollView.
     @FxTest
     public void sliderInARowKeepsThePress() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -402,8 +405,9 @@ public class ScrollingTest {
         });
     }
 
-    // UIScrollView: tau 0.4995 s at every speed, over at about 10 pt/s. RecyclerView: OverScroller's spline, which
-    // ends at rest. Either a frame at a time, where the content follows the curve's place and no summed up speed.
+    // UIScrollView: tau is 0.4995 s at every speed, and the fling ends at about 10 pt/s. RecyclerView: the spline of
+    // OverScroller, which ends at rest. The content follows the position on the curve in every frame, so no error adds
+    // up.
     @FxTest
     public void flingGoesAsFarAsThePlatforms() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -465,7 +469,7 @@ public class ScrollingTest {
         });
     }
 
-    // a fling rests where it ends, one into the end at it
+    // a fling stops where the curve ends, or at the end of the content if it gets there first
     @FxTest
     public void flingRestsWhereItEnds() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -520,7 +524,7 @@ public class ScrollingTest {
         });
     }
 
-    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    // JavaFX delivers several touch samples of the screen in one frame, so their handlers run back to back
     @FxTest
     public void queuedDragsFlingAsFar() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -560,12 +564,12 @@ public class ScrollingTest {
                     var rested = flick(scroll, 1000, 18, 1, 0).fling;
                     assertEquals(Animation.Status.STOPPED, rested.getStatus(), platform + " after a rest");
 
-                    // a finger that went down since is not the one of this release, which leaves the handlers' times
+                    // the only sample is from a new touch, so the speed comes from the times of the handlers
                     touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
                     flick(scroll, 1000, 18, 1, 0);
                     assertEquals(nativeDistance(platform, 1000), playFlingToEnd(scroll), WAY_TOLERANCE, platform + " with another finger down");
 
-                    // the device console's mouse events after a real finger lifted at 1000 px/s
+                    // the mouse events of the device console after a real finger lifted at 1000 px/s
                     touch[0] = sampled(false, 1000, 18, 0);
                     var console = longPage(platform);
                     long[] nanos = clock(console);
@@ -665,9 +669,10 @@ public class ScrollingTest {
         assertEquals(Math.rint(y.getAsDouble()), y.getAsDouble(), 0, name + " at rest");
     }
 
-    // The samples of a slow finger on iOS reach the handlers two in one frame and none in the next. The frames move the
-    // content evenly, to where the finger was a little before each, and the lift to its last sample. Without the
-    // system's samples, and on Android, whose system resamples them itself, each drag moves it.
+    // On iOS the handlers get two samples of a slow finger in one frame and none in the next. The frames move the
+    // content evenly, to the position of the finger a little before each frame. The release moves it to the last
+    // sample. Without system samples each drag moves the content directly. The same goes for Android, which already
+    // resamples the touches.
     @FxTest
     public void resamplesASlowDragToTheFrames() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -692,7 +697,8 @@ public class ScrollingTest {
         });
     }
 
-    // The pulses start up to 3 ms off the frames they make, iOS's display link has the frame's own time
+    // A pulse starts up to 3 ms before or after the time of its frame. On iOS the display link has the exact time of
+    // the frame.
     @FxTest
     public void resamplesAtTheSystemsFrameTimes() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -708,8 +714,8 @@ public class ScrollingTest {
         });
     }
 
-    // iOS's newest sample is 12 to 15 ms older than the display link's time and now and then a frame's comes with the
-    // next. The frames show the finger between the samples, and one whose sample is late predicts a little.
+    // On iOS the newest sample is 12 to 15 ms older than the time of the display link, and sometimes a sample arrives
+    // one frame late. The frames show the finger between two samples, and predict a little if a sample is late.
     @FxTest
     public void resamplesBehindLateSamples() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -720,7 +726,7 @@ public class ScrollingTest {
             long[] nanos = {MILLI};
             scrolling.nanoTime = () -> nanos[0];
             scrolling.resamples = true;
-            // [ms] off the 120 Hz frames that each sample was taken, seven of them in turn
+            // [ms] between each sample and its 120 Hz frame, repeated every seven samples
             double[] jitter = {0, 1.5, -1, 0.5, -1.5, 1, -0.5};
             long[] times = new long[SLOW_FRAMES + 1];
             double[] x = new double[SLOW_FRAMES + 1];
@@ -741,7 +747,7 @@ public class ScrollingTest {
                 for (int frame = 1; frame <= SLOW_FRAMES; frame++) {
                     double before = Scrolling.getVerticalOffset(scroll);
                     nanos[0] = frame * FRAME_NANOS + MILLI;
-                    // every 8th sample comes with the next frame's
+                    // every 8th sample arrives together with the next one
                     for (; frame % 8 != 0 && delivered <= frame; delivered++) {
                         touch[0] = new TouchSamples(0, Arrays.copyOf(times, delivered + 1), Arrays.copyOf(x, delivered + 1),
                                 Arrays.copyOf(y, delivered + 1));
@@ -768,12 +774,13 @@ public class ScrollingTest {
     }
 
     /**
-     * Drags a page up at a slow 60 px/s, sampled every frame of a 120 Hz screen, and lifts. The samples of frames 2n - 1
-     * and 2n reach the handlers together, 1 ms after the latter, and each frame starts 4 ms after its sample.
+     * Drags a page up at a slow 60 px/s and lifts. The finger is sampled in every frame of a 120 Hz screen. The
+     * handlers get the samples of an odd frame and the next even one together, 1 ms after the even one was taken. Each
+     * frame starts 4 ms after its sample.
      *
      * @param resamples    whether the platform hands the samples over out of phase with the frames, as iOS
-     * @param systemTouch  whether the app hands the system's samples to the controls
-     * @param systemFrames whether the app hands the system's frame times to the controls, while the pulses start
+     * @param systemTouch  whether the app passes the touch samples of the system to the controls
+     * @param systemFrames whether the app passes the frame times of the system to the controls, while the pulses start
      *                     3 ms early and late in turn
      * @return [px] the content moved in each frame, and last in all, once the finger lifted
      */
@@ -794,7 +801,7 @@ public class ScrollingTest {
         }
         var touch = new TouchSamples[]{new TouchSamples(0, new long[]{times[0]}, new double[]{x[0]}, new double[]{y[0]})};
         SystemServices.setSystemTouchSamples(systemTouch ? () -> touch[0] : null);
-        // [ns] the frame's own time on the touch clock, where the pulse would start without the wobble
+        // [ns] the time of the frame on the touch clock, where the pulse would start without the wobble
         long[] vsync = {0};
         SystemServices.setSystemFrameNanos(systemFrames ? () -> vsync[0] : null);
         try {
@@ -837,8 +844,8 @@ public class ScrollingTest {
         return first.getIndex() * first.getHeight() - first.getLayoutY();
     }
 
-    // stops in the frame of the touch and is no tap, as measured on both platforms. A page that barely moves any
-    // more leaves the press to what is under it.
+    // A press stops a fling in the same frame and does not count as a tap (measured on both platforms). If the page
+    // barely moves anymore, the press goes to the node under the finger.
     @FxTest
     public void pressCatchesAFling() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -957,8 +964,8 @@ public class ScrollingTest {
         });
     }
 
-    // the content passes the end with the speed the fling has at the end. UIScrollView's goes out and back on a spring
-    // from that speed. EdgeEffect's onAbsorb takes 13 times it for its stretch
+    // The content goes past the end with the remaining speed of the fling. In UIScrollView it moves out and back on a
+    // spring that starts at that speed. On Android, onAbsorb of EdgeEffect uses 13 times the speed for the stretch.
     @FxTest
     public void flingIntoTheEndCarriesItsSpeed() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -1013,8 +1020,8 @@ public class ScrollingTest {
         });
     }
 
-    // a pull owns the top for a finger, a fling still goes past it like into any edge (from memory of UIRefreshControl and
-    // SwipeRefreshLayout, not measured)
+    // A drag at the top pulls, but a fling still goes past the top like past any other edge (from memory of
+    // UIRefreshControl and SwipeRefreshLayout, not measured)
     @FxTest
     public void flingIntoAPulledTopGoesPastIt() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -1050,7 +1057,7 @@ public class ScrollingTest {
                     SpringTransitions.interpolate(bounce, s / cycle);
                     peak = Math.max(peak, pastTheEdge(content));
                 }
-                // px of the rubber band, the stretch's scale less 1
+                // [px] of the rubber band on iOS, the additional scale of the stretch on Android
                 assertTrue(peak > (platform.isIos() ? 10 : 0.01), platform + " past the top: " + peak);
                 SpringTransitions.interpolate(bounce, 1);
                 bounce.stop();
@@ -1091,9 +1098,9 @@ public class ScrollingTest {
         });
     }
 
-    // a finger that catches the content past a pulled top and drags on down pulls, as Compose's pull takes what a
-    // drag leaves at the top (PullToRefresh.kt:335-353, androidx 0fdef378) while its stretch recedes
-    // (AndroidOverscroll.android.kt:626-646), and UIRefreshControl the offset of a caught bounce
+    // A finger can catch the content while it is past the top. Dragging further down then pulls. In Compose the pull
+    // takes what a drag leaves at the top (PullToRefresh.kt:335-353, androidx 0fdef378) while the stretch recedes
+    // (AndroidOverscroll.android.kt:626-646). UIRefreshControl continues from the offset of the caught bounce.
     @FxTest
     public void dragDuringTheStretchAtAPulledTopPulls() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -1255,7 +1262,7 @@ public class ScrollingTest {
         });
     }
 
-    // e.g. a feed that loads its next page, as React Native's onEndReached
+    // e.g. a feed that loads the next page of items, similar to onEndReached in React Native
     @FxTest
     public void pageReachesItsEnd() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -1428,7 +1435,7 @@ public class ScrollingTest {
         });
     }
 
-    // a chat's older messages, which come in above the rows in view
+    // e.g. a chat that loads older messages, which come in above the visible rows
     @FxTest
     public void listReachesItsStart() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -1590,7 +1597,7 @@ public class ScrollingTest {
         });
     }
 
-    // a chat that sets older rows and the current ones anew, a batch shorter than a viewport
+    // A chat that replaces all rows with older rows and the current ones. The older rows are shorter than a viewport.
     @FxTest
     public void olderRowsSetAboveTheTopRowPageOn() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -1621,7 +1628,8 @@ public class ScrollingTest {
         });
     }
 
-    // a horizontal list that sets older cards and the current ones anew, a batch shorter than a viewport
+    // A horizontal list that replaces all cards with older cards and the current ones. The older cards are shorter than
+    // a viewport.
     @FxTest
     public void olderColumnsSetBeforeTheFirstPageOn() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -1745,7 +1753,8 @@ public class ScrollingTest {
         });
     }
 
-    // VirtualFlow leaves the position above 1 for a row in the last viewport, which put these a row short or at the top
+    // VirtualFlow leaves the position above 1 for a row in the last viewport. The list then showed one row too few or
+    // jumped to the top.
     @FxTest
     public void scrollToTheLastFractionalRowShowsTheEnd() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -1768,7 +1777,8 @@ public class ScrollingTest {
         });
     }
 
-    // older messages loaded while the list shows its very start, which a refreshed feed's rows would push out of view
+    // Older messages that load while the list is at the very start must not move the visible rows. A list without a
+    // handler for the start, such as a feed after a refresh, shows the new rows instead.
     @FxTest
     public void listAtItsStartKeepsItsRowsAsOlderOnesComeIn() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -1854,8 +1864,8 @@ public class ScrollingTest {
         });
     }
 
-    // a pull whose release never came, e.g. the app went to the background under the finger, goes back at the next press
-    // without a refresh, as UIRefreshControl and SwipeRefreshLayout after a canceled touch
+    // A pull without a release, for example because the app went to the background, goes back at the next press and
+    // does not refresh. UIRefreshControl and SwipeRefreshLayout do the same after a canceled touch.
     @FxTest
     public void nextPressCancelsAPull() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -1872,7 +1882,7 @@ public class ScrollingTest {
         });
     }
 
-    // the same when another gesture takes the finger, e.g. the shell's edge swipe
+    // a pull also goes back without a refresh if another gesture takes over, for example the edge swipe of the shell
     @FxTest
     public void canceledTouchCancelsAPull() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -1929,10 +1939,10 @@ public class ScrollingTest {
         pull.motion.stop();
     }
 
-    // UIScrollView in a scrolling one, measured on an iPhone 14 Pro (iOS 27): a drag on the inner one that goes past its
-    // end rubber-bands it by its own viewport and springs it back after the lift, the page stays. Compose's list hands what
-    // it leaves to the page (ScrollingLogic.performScroll, the page's onPostScroll without overscroll) and stretches only
-    // for what the page cannot take, on every scheme.
+    // A drag on a nested scroller that goes past its end. On an iPhone 14 Pro (iOS 27) an inner UIScrollView shows a
+    // rubber band based on its viewport, springs back after the release, and the page stays (measured). In Compose the
+    // list hands the rest to the page (ScrollingLogic.performScroll, and the onPostScroll of the page without
+    // overscroll). The list only stretches if the page can't move either. This is the same in every scheme.
     @FxTest
     public void nestedPaneGoesPastItsEnd() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2002,9 +2012,9 @@ public class ScrollingTest {
         }
     }
 
-    // The same for a fling into either end, which bounces the inner one past it and not the page. Compose's goes on as the
-    // page's (onPostFling), which does not go past the page's edge, and what the page cannot take comes back to the inner
-    // one's stretch (applyToFling).
+    // A fling on a nested scroller into either end. On iOS the inner one bounces past the end and the page stays. In
+    // Compose the page continues the fling (onPostFling), but does not go past its edge. The speed that is left comes
+    // back to the inner one as a stretch (applyToFling).
     @FxTest
     public void nestedPaneBouncesAtItsEnds() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2061,9 +2071,9 @@ public class ScrollingTest {
         });
     }
 
-    // A drag that starts with the inner one at its end moves the page, as UIScrollView hands it on at the touch, and a turn
-    // of the finger moves the page back. Compose's list keeps the drag it got at its end, the page takes what it leaves
-    // (onPostScroll), and the turn moves the list first.
+    // A drag that starts while the inner scroller is at its end moves the page. UIScrollView hands over the touch at
+    // the start, so the page also moves back when the finger turns around. In Compose the list keeps the drag and the
+    // page takes the rest (onPostScroll), so turning around moves the list first.
     @FxTest
     public void nestedPaneAtItsEndLeavesTheDragToThePage() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2103,12 +2113,12 @@ public class ScrollingTest {
         });
     }
 
-    // A pull to refresh at its top in a page that is scrolled away from its own leaves a drag down to the page, without a
-    // pull, as a list without one does: measured with a UIRefreshControl's table in a UIScrollView on an iPhone and a
-    // SwipeRefreshLayout in a ScrollView on the S20. With the page at its top it pulls on the S20, and the iPhone's
-    // page goes past its top. Compose's PullToRefreshBox around the list is the nearest connection and takes what the
-    // list leaves going down before the page does (NestedScrollNode.onPostScroll asks its own connection first): it pulls
-    // wherever the page is, on every scheme.
+    // A list with a pull to refresh at its top, inside a scrolled page. A drag down moves the page and does not pull,
+    // same as for a list without a pull. This was measured with a UIRefreshControl in a UIScrollView on an iPhone, and
+    // with a SwipeRefreshLayout in a ScrollView on the S20. If the page is also at its top, the S20 pulls and the
+    // iPhone moves the page past its top. In Compose the PullToRefreshBox is closer to the list than the page, so it
+    // takes the rest of a drag down first (NestedScrollNode.onPostScroll asks its own connection first). It pulls no
+    // matter where the page is, in every scheme.
     @FxTest
     public void nestedPullLeavesItsTopToThePage() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2166,11 +2176,12 @@ public class ScrollingTest {
         });
     }
 
-    // A list at its top in a page with its own pull to refresh: on the S20 a drag down that starts in the list pulls the
-    // page, as Android's nested scrolling hands what the list leaves to the parent (Android 13), and the list stretches
-    // only without the pull. The iPhone's page goes past its top and pulls either way.
-    // Compose's PullToRefreshBox takes it the same way (onPostScroll), and a turn of the finger takes the pull back first
-    // (onPreScroll) and then scrolls the list, where the S20's Views scroll the page, on every scheme.
+    // A list at its top, inside a page with a pull to refresh. On the S20 (Android 13) a drag down on the list pulls
+    // the page, because nested scrolling hands the rest to the parent. The list only stretches if there is no pull. On
+    // the iPhone the page moves in both cases: it pulls, or goes past its top without a pull. In Compose the
+    // PullToRefreshBox takes the rest as well (onPostScroll). If the finger turns around, it first reduces the pull
+    // (onPreScroll) and then scrolls the list. Views on the S20 scroll the page instead. The controls do the same as
+    // Compose in every scheme.
     @FxTest
     public void listAtItsTopLeavesADragDownToThePagesPull() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2190,7 +2201,8 @@ public class ScrollingTest {
                     pull.motion.stop();
 
                     if (platform.isAndroid()) {
-                        // down by 90 past the slop, then up by 160: 90 back to the pull's top and 70 on
+                        // Down by 90 past the slop, then up by 160. The first 90 undo the pull, and the other 70 scroll
+                        // the list.
                         var turned = lines();
                         var turnedPage = pulledPage(platform, scheme, turned);
                         long[] nanos = clock(turnedPage);
@@ -2234,8 +2246,8 @@ public class ScrollingTest {
         });
     }
 
-    // a step up past the emptied pull of the page goes on in the list, as Compose hands what the parent's onPreScroll did
-    // not consume to the child (PullToRefresh.kt:377-380, androidx 0fdef378)
+    // If a drag up empties the pull of the page, the rest of the step scrolls the list. In Compose the child gets what
+    // onPreScroll of the parent did not consume (PullToRefresh.kt:377-380, androidx 0fdef378).
     @FxTest
     public void stepUpPastThePagesEmptiedPullScrollsTheList() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2267,7 +2279,7 @@ public class ScrollingTest {
         });
     }
 
-    // a page of the theme's scroller under the nodes with a pull to refresh, which the page's properties keep for the test
+    // A page with a pull to refresh. The test can get the pull from the properties of the page.
     private static ScrollPane pulledPage(MobileOs platform, MobileTheme.AndroidMotion scheme, Node... nodes) {
         var page = page(platform, nodes);
         var scene = page.getScene();
@@ -2281,7 +2293,7 @@ public class ScrollingTest {
         return page;
     }
 
-    // Android's schemes, whose curves and timings leave who takes a drag to Compose's nested scrolling on each
+    // All schemes on Android. They have different curves and timings, but use the nested scrolling of Compose.
     private static List<MobileTheme.AndroidMotion> schemes(MobileOs platform) {
         return platform.isAndroid()
                 ? List.of(MobileTheme.AndroidMotion.VIEWS, MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE)
@@ -2293,7 +2305,7 @@ public class ScrollingTest {
         return platform.isAndroid();
     }
 
-    // the page's scene in Android's motion scheme, which only android's motion reads
+    // Sets the Android motion scheme of the scene. It has no effect on iOS.
     private static ScrollPane withScheme(ScrollPane page, MobileTheme.AndroidMotion scheme) {
         MotionScenes.setAndroidMotion(page.getScene(), scheme);
         page.getScene().getRoot().applyCss();
@@ -2301,11 +2313,11 @@ public class ScrollingTest {
         return page;
     }
 
-    // A UITextView in a UIScrollView on the iPhone and a Compose text field in a verticalScroll: a drag that starts with
-    // the text able to go that way scrolls the text, one at the end the drag pushes toward moves the page, past the page's
-    // edge when it is at that edge too. Past the text's end the iPhone's goes on, Compose's field hands the rest to the
-    // page (TextFieldScroll.kt, nested scrolling), also on Android's Views scheme, where an EditText in a ScrollView on
-    // the S20 never scrolls by the finger and the page takes every drag.
+    // A text area in a page, compared to a UITextView in a UIScrollView and a Compose text field in a verticalScroll. A
+    // drag scrolls the text if the text can move in that direction. If the text is already at that end, the drag moves
+    // the page, and on iOS also past the edge of the page. A drag that reaches the end of the text goes past it on the
+    // iPhone. The Compose field hands the rest to the page (TextFieldScroll.kt, nested scrolling), and so does the
+    // Views scheme here. An EditText in a ScrollView on the S20 never scrolls by finger, and the page takes every drag.
     @FxTest
     public void textAreaScrollsItsText() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2385,11 +2397,11 @@ public class ScrollingTest {
         });
     }
 
-    // Compose's nested scrolling of a text field in a verticalScroll (TextFieldScroll.kt, ScrollableNode): what the text
-    // leaves at its end moves the page, what the page cannot take goes nowhere (the field has no overscroll, the page's
-    // onPostScroll none), a turn of the same finger moves the text first, and a fling that reaches the text's end goes on
-    // as the page's, which ends at the page's end without a stretch, on each of Android's schemes. The iPhone's UITextView
-    // rubber-bands and bounces by itself, the page stays.
+    // The nested scrolling of a Compose text field in a verticalScroll (TextFieldScroll.kt, ScrollableNode), in every
+    // scheme on Android. The page takes what the text leaves at its end. If the page can't move either, the rest is
+    // dropped, because neither the field nor onPostScroll of the page has an overscroll. If the finger turns around,
+    // the text moves first. The page continues a fling that reaches the end of the text, and stops at its end without a
+    // stretch. On the iPhone the UITextView shows a rubber band and bounces by itself, and the page stays.
     @FxTest
     public void textAreaHandsItsEdgesToThePageOnAndroid() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2411,7 +2423,7 @@ public class ScrollingTest {
                     double pageRange = page.getContent().getLayoutBounds().getHeight() - page.getViewportBounds().getHeight();
                     var outer = (FingerScroller) page.getProperties().get(Scrolling.class);
 
-                    // up by 90 past the slop: 20 to the text's end, 30 to the page's and 40 past it
+                    // up by 90 past the slop: 20 to the end of the text, 30 to the end of the page, and 40 past it
                     scrollTo(page, pageRange - 30);
                     scrollTo(inner, range - 20);
                     long[] nanos = clock(page);
@@ -2434,7 +2446,7 @@ public class ScrollingTest {
                         assertEquals(0, pastTheEdge(page.getContent()), 0, what + " inside its edges");
                     }
 
-                    // back down by 60, the text's
+                    // back down by 60, which only moves the text
                     for (double dy = 90; dy >= 40; dy -= 10) {
                         nanos[0] += TOUCH_NANOS;
                         fire(on, MouseEvent.MOUSE_DRAGGED, y - dy);
@@ -2448,9 +2460,9 @@ public class ScrollingTest {
                     nanos[0] += 1_000_000_000L;
                     fire(on, MouseEvent.MOUSE_RELEASED, y - 40);
 
-                    // A fling that reaches the text's end. The iPhone's flick is left out: the helper presses below the
-                    // area, where iOS's text puts its caret and scrolls it into view (nestedPaneBouncesAtItsEnds has
-                    // the inner bounce).
+                    // A fling that reaches the end of the text. It is not tested on iOS, because the helper presses
+                    // below the area. There the text sets its caret and scrolls it into view. The bounce of an inner
+                    // scroller is covered by nestedPaneBouncesAtItsEnds.
                     if (!compose) {
                         assertEquals(Animation.Status.RUNNING, scrolling.bounce.getStatus(), what + " the text springs back");
                         SpringTransitions.interpolate(scrolling.bounce, 1);
@@ -2473,7 +2485,7 @@ public class ScrollingTest {
                     assertTrue(outer.fling.velocity > 0, what + " down the page at " + outer.fling.velocity);
                     assertTrue(playFlingToEnd(page) > 0, what + " the page moved on");
 
-                    // the page's fling ends at the page's end, without a stretch
+                    // the fling of the page stops at the end of the page, without a stretch
                     scrollTo(page, pageRange - 30);
                     scrollTo(inner, range - 150);
                     flick(inner, on, false, 2000, 4, 1, 0);
@@ -2484,7 +2496,7 @@ public class ScrollingTest {
                     assertEquals(Animation.Status.STOPPED, outer.bounce.getStatus(), what + " the page does not stretch");
                     assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), what + " nor the text");
 
-                    // with the page at its end the fling ends at the text's
+                    // if the page is already at its end, the fling stops at the end of the text
                     scrollTo(inner, range - 150);
                     flick(inner, on, false, 2000, 4, 1, 0);
                     play(fling);
@@ -2497,9 +2509,9 @@ public class ScrollingTest {
         });
     }
 
-    // A drag that scrolls the page hands a field's focus to the root, which takes the keyboard down, and leaves its
-    // text, by default on iOS as SwiftUI's of iOS 16. One set to NONE keeps it, as UIKit's default does. NONE is the
-    // default on Android, as in Compose's scrolling.
+    // A drag that scrolls the page moves the focus from a text field to the root, which hides the keyboard and keeps
+    // the text. This is the default on iOS, as in SwiftUI since iOS 16. With NONE the field keeps the focus. This is
+    // the default in UIKit, and on Android as in Compose.
     @FxTest
     public void scrollPutsTheKeyboardDown() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2537,8 +2549,9 @@ public class ScrollingTest {
         }
     }
 
-    // INTERACTIVE hands the keyboard to the host once, at the start of the drag, and the field keeps the focus, which a
-    // dismiss at the lift takes. ON_DRAG still puts it down, and so does INTERACTIVE where the host cannot take it.
+    // INTERACTIVE hands the keyboard to the host once at the start of the drag, and the field keeps the focus until the
+    // host closes the keyboard. ON_DRAG closes the keyboard right away, and so does INTERACTIVE if the host can't take
+    // it.
     @FxTest
     public void interactiveScrollHandsTheKeyboardToTheFinger() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2580,8 +2593,8 @@ public class ScrollingTest {
         }
     }
 
-    // A keyboard's drag that never saw its release, under a stop or before the next press, still lets go of the keyboard,
-    // which the host would otherwise keep under its control half way
+    // The host controls the keyboard during a drag. If the release never arrives, the control has to end when the
+    // scroller stops or at the next press. Otherwise the keyboard would stay half open.
     @FxTest
     public void keyboardDragWithoutReleaseLetsGoOfTheKeyboard() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2626,7 +2639,7 @@ public class ScrollingTest {
 
                 scrolled[0] = 0;
                 released.clear();
-                // the tap's lift gave the focus to the pane
+                // the lift of the tap moved the focus to the pane
                 field.requestFocus();
                 dragWithoutRelease(row, nanos, 100);
                 assertEquals(-90, scrolled[0], 0.01, "down to the keyboard again");
@@ -2644,9 +2657,9 @@ public class ScrollingTest {
         }
     }
 
-    // Android's INTERACTIVE as Compose's imeNestedScroll: a drag down goes to the keyboard while it is up and the content
-    // stays, a drag up at the content's end opens the keyboard that went down for the focused field, and each release
-    // hands it the rest. ON_DRAG still puts it down.
+    // INTERACTIVE on Android works like imeNestedScroll in Compose. A drag down moves an open keyboard and the content
+    // stays. A drag up at the end of the content opens the keyboard again for the focused field. Each release hands the
+    // rest to the keyboard. ON_DRAG still closes it right away.
     @FxTest
     public void interactiveScrollMovesTheKeyboardOnAndroid() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2713,8 +2726,8 @@ public class ScrollingTest {
         }
     }
 
-    // A drag up opens the keyboard as far as the host has it shown, also after a rotation that shrank it without an
-    // animation, which left the root with the taller keyboard of before
+    // A drag up opens the keyboard to the height reported by the host. A rotation can shrink the keyboard without an
+    // animation, and then the root still has the old height.
     @FxTest
     public void dragOpensTheKeyboardAsFarAsTheHostShowsIt() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2760,8 +2773,9 @@ public class ScrollingTest {
         }
     }
 
-    // Compose's onPreFling and onPostFling of imeNestedScroll: a flick takes the keyboard toward hidden while it is up
-    // and toward shown at the content's end, else the content keeps the speed, and a canceled touch settles it
+    // Like onPreFling and onPostFling of imeNestedScroll in Compose. A flick down closes an open keyboard, and a flick
+    // up at the end of the content opens it. Otherwise the content keeps the speed. A canceled touch releases the
+    // keyboard without speed.
     @FxTest
     public void releaseHandsTheKeyboardTheFlickOnAndroid() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2845,8 +2859,8 @@ public class ScrollingTest {
         }
     }
 
-    // Compose's onPreFling of imeNestedScroll: a flick down whose spline takes the keyboard past hidden finishes the
-    // keyboard at hidden, and the list flings on from that point with the speed the spline still had
+    // Like onPreFling of imeNestedScroll in Compose: a flick down first closes the keyboard along the spline. The
+    // content continues the fling once the keyboard is hidden, with the speed that is left on the spline.
     @FxTest
     public void flickThatClosesTheKeyboardFlingsTheListOnOnAndroid() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -2984,7 +2998,7 @@ public class ScrollingTest {
         }
     }
 
-    // [px] down, from the finger's usual start, without a release
+    // [px] drags down from the usual start of the finger, without a release
     private static void dragWithoutRelease(Node row, long[] nanos, double down) {
         fire(row, MouseEvent.MOUSE_PRESSED, FINGER);
         for (int i = 1; i <= 10; i++) {
@@ -2993,24 +3007,24 @@ public class ScrollingTest {
         }
     }
 
-    // [px] down, from the finger's usual start, and a release a second later
+    // [px] drags down from the usual start of the finger, and releases a second later
     private static void drag(Node row, long[] nanos, double down) {
         dragWithoutRelease(row, nanos, down);
         nanos[0] += 1_000_000_000L;
         fire(row, MouseEvent.MOUSE_RELEASED, FINGER + down);
     }
 
-    // [px] down, from the finger's usual start, and a release at once
+    // [px] drags down from the usual start of the finger, and releases at once
     private static void flick(Node row, long[] nanos, double down) {
         dragWithoutRelease(row, nanos, down);
         fire(row, MouseEvent.MOUSE_RELEASED, FINGER + down);
     }
 
-    // A text area that the caret scrolled, e.g. after a tap into its text, follows every drag inside its edges, as a
-    // UITextView does, also once it got shorter, as under a keyboard. A Compose text field does the same. Its skin
-    // rounds the position through the area's scroll top, which left a drag a hair past an edge in the middle of the
-    // text, and with UIKit's motion a rubber band at that edge that took the following drags (Android 16, Edit menu
-    // page).
+    // A text area follows every drag even if the caret scrolled it before, for example after a tap into the text. This
+    // also works after the area got shorter because of a keyboard. UITextView and text fields in Compose do the same.
+    // The skin of the area rounds the position through scrollTop, so a drag in the middle of the text could be slightly
+    // past an edge. With the motion of UIKit this started a rubber band that took over the next drags (Android 16, Edit
+    // menu page).
     @FxTest
     public void textAreaScrolledByTheCaretFollowsTheFinger() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -3048,8 +3062,9 @@ public class ScrollingTest {
         }
     }
 
-    // A UITextView whose text fits does not bounce (alwaysBounceVertical is off, unlike a list's), nor does a Compose
-    // text field move: a one-row area that grows to six rows stays where it is under a drag either way
+    // If the text fits, a text area with one row that can grow to six rows stays where it is under a drag up or down. A
+    // UITextView does not bounce in this case because alwaysBounceVertical is off, unlike in a list. A text field in
+    // Compose does not move either.
     @FxTest
     public void textAreaThatFitsStaysUnderADrag() throws Exception {
         FxTestToolkit.ensureStarted();
@@ -3098,7 +3113,7 @@ public class ScrollingTest {
         }
     }
 
-    // down by 60 and up by 40 from one place after the other, 50 and 30 past the slop
+    // repeats a drag down by 60 px and up by 40 px, which is 50 px and 30 px past the slop
     private static void assertFollowsTheFinger(String what, ScrollPane page, TextArea area) {
         var inner = (ScrollPane) area.lookup(".scroll-pane");
         var bounce = ((FingerScroller) inner.getProperties().get(Scrolling.class)).bounce;
@@ -3155,7 +3170,7 @@ public class ScrollingTest {
         fire(line, MouseEvent.MOUSE_RELEASED, FINGER + pixels);
     }
 
-    // the sampler's: 20 lines in a pane of 112 px
+    // 20 lines in a pane of 112 px, as in the sampler
     private static ScrollPane lines() {
         var lines = new VBox();
         for (int i = 1; i <= 20; i++) {
@@ -3168,8 +3183,8 @@ public class ScrollingTest {
     }
 
     /**
-     * [px] of the platform's fling: UIScrollView's as measured, the speed less the 10 px/s it ends at times
-     * 0.4995 s, and Scroller.getSplineFlingDistance at a density of 1 for no more than 8000 px/s
+     * [px] the distance of a fling on the platform. For UIScrollView it is the measured formula, (speed - 10 px/s) *
+     * 0.4995 s. For Android it is Scroller.getSplineFlingDistance at a density of 1 and at most 8000 px/s.
      */
     private static double nativeDistance(MobileOs platform, double pixelsPerSecond) {
         double speed = Math.abs(pixelsPerSecond);
@@ -3180,7 +3195,8 @@ public class ScrollingTest {
                 * Math.pow(0.35 * Math.min(speed, 8000) / SPLINE_DECELERATION, SPLINE_RATE / (SPLINE_RATE - 1));
     }
 
-    // [s] UIScrollView's from the speed down to 10 px/s, and Scroller.getSplineFlingDuration
+    // [s] the duration of a fling on the platform. For UIScrollView it is the time until the speed is down to 10 px/s.
+    // For Android it is Scroller.getSplineFlingDuration.
     private static double nativeSeconds(MobileOs platform, double pixelsPerSecond) {
         double speed = Math.abs(pixelsPerSecond);
         return platform.isIos()
@@ -3188,7 +3204,7 @@ public class ScrollingTest {
                 : Math.pow(0.35 * Math.min(speed, 8000) / SPLINE_DECELERATION, 1 / (SPLINE_RATE - 1));
     }
 
-    // a page of the theme's scroller under the nodes that is long enough for any fling
+    // a page in the scroller of the theme with the nodes at the top, long enough for any fling
     private static ScrollPane longPage(MobileOs platform, Node... nodes) {
         var filler = new Region();
         filler.setMinHeight(20000);
@@ -3198,7 +3214,7 @@ public class ScrollingTest {
         return page(platform, all);
     }
 
-    // a pane in the theme's scroller that scrolls sideways, e.g. a row of chips
+    // a pane in the scroller of the theme that scrolls sideways, e.g. a row of chips
     private static ScrollPane widePage(MobileOs platform) {
         var wide = new Region();
         wide.setMinSize(20000, 100);
@@ -3253,7 +3269,7 @@ public class ScrollingTest {
     }
 
     /**
-     * The system's samples of the finger of {@link #flick}, on a clock of their own
+     * The samples that the system reports for the finger of {@link #flick}, on a separate clock
      *
      * @param restNanos between its last move and its lift
      */
@@ -3280,7 +3296,7 @@ public class ScrollingTest {
         return Scrolling.getVerticalOffset(scroll) - released;
     }
 
-    // [px] the rubber band shows the content past an edge or the part the stretch makes it longer by, 0 at rest
+    // [px] the distance of the rubber band past an edge, or the additional scale of the stretch. It is 0 at rest.
     private static double pastTheEdge(Node content) {
         double past = 0;
         for (var transform : transforms(content)) {
@@ -3293,7 +3309,7 @@ public class ScrollingTest {
         return past;
     }
 
-    // the content's and its viewports' up to the scroller, where the stretch and the rubber band go
+    // The transforms from the content up to the scroller. The stretch and the rubber band can be on any of them.
     private static List<Transform> transforms(Node content) {
         var transforms = new ArrayList<Transform>();
         for (Node node = content; node != null && !(node.getProperties().get(Scrolling.class) instanceof FingerScroller); node = node.getParent()) {
@@ -3307,14 +3323,14 @@ public class ScrollingTest {
     }
 
     /**
-     * @param byTouch whether JavaFX synthesized it from a touch, which the device console's are not
+     * @param byTouch whether JavaFX synthesized the event from a touch, false for the events of the device console
      */
     private static void fire(Node target, EventType<MouseEvent> type, Point2D scene, boolean byTouch) {
         Event.fireEvent(target, new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, byTouch, false, false, null));
     }
 
-    // the nodes and rows to scroll under them in the theme's scroller
+    // a page in the scroller of the theme with the nodes at the top and rows below them to scroll
     private static ScrollPane page(MobileOs platform, Node... nodes) {
         var rows = new VBox(nodes);
         for (int i = 0; i < 40; i++) {
@@ -3333,7 +3349,7 @@ public class ScrollingTest {
         return scroll;
     }
 
-    // the scroller's clock, which stands still unless the test moves it
+    // the clock of the scroller, which stands still unless the test moves it
     private static long[] clock(ScrollPane scroll) {
         long[] nanos = new long[1];
         FingerScroller.install(scroll).nanoTime = () -> nanos[0];
@@ -3354,7 +3370,7 @@ public class ScrollingTest {
 
     @FxTest
     public void absorbLikeEdgeEffect() {
-        // onAbsorb hands 13 times the fling's px/s to the spring, which peaks at
+        // onAbsorb passes 13 times the speed of the fling [px/s] to the spring, which peaks at
         // v / wd * exp(-zeta * w * t) * sin(wd * t) where tan(wd * t) = wd / (zeta * w)
         double w = 24.657, zeta = 0.98, wd = w * Math.sqrt(1 - zeta * zeta);
         double v = 2000 * FingerScroller.ABSORB_VELOCITY_FACTOR;
@@ -3429,7 +3445,7 @@ public class ScrollingTest {
         }
         assertTrue(peak > 20 && peak < 35, "peak of the fastest bounce " + peak);
 
-        // EdgeEffect's updateSpring, 24.657 rad/s at 0.98
+        // updateSpring in EdgeEffect, 24.657 rad/s at a damping ratio of 0.98
         double omega = 24.657, zeta = 0.98, damped = omega * Math.sqrt(1 - zeta * zeta), t = 0.05;
         assertEquals(Math.exp(-zeta * omega * t) * (Math.cos(damped * t) + zeta * omega / damped * Math.sin(damped * t)),
                 Motion.STRETCH.computeDisplacement(1, 0, t), 1E-9);
@@ -3448,15 +3464,15 @@ public class ScrollingTest {
     private static final double SLOW_STEP = 0.5;
     // [scene px] where a flick starts along its axis
     private static final double FINGER = 300;
-    // [px] the speed is the slope of a line through samples that lie on one and the content is put where the fling's
-    // curve is, so a fling misses its end only by the rounding of some hundred steps
+    // [px] the speed is the slope through samples on a straight line, and the content is set to the position on the
+    // curve. So a fling only misses the end by rounding errors of a few hundred steps.
     private static final double WAY_TOLERANCE = 1E-6;
-    // the system's clock for touches when the finger went down, a day and a half after the phone started
+    // the time on the touch clock of the system when the finger went down, a day and a half after the phone started
     private static final long UPTIME_NANOS = 123_456_789_000_000L;
     // Scroller.java at a density of 1: mFlingFriction * mPhysicalCoeff [px/s2] and DECELERATION_RATE
     private static final double SPLINE_DECELERATION = 0.015 * 9.80665 * 39.37 * 160 * 0.84;
     private static final double SPLINE_RATE = Math.log(0.78) / Math.log(0.9);
-    // a pull to refresh's indicator past the threshold
+    // set on the indicator of a pull to refresh once the pull is past the threshold
     private static final PseudoClass ARMED = PseudoClass.getPseudoClass("armed");
 
 }

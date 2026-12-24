@@ -27,9 +27,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Both themes select SwitchSkin for ToggleButtons with the class switch, the thumb crosses the
- * track, a tap toggles, a drag toggles past the middle, the iOS knob stretches while held and Material's
- * thumb grows in its state layer and changes its size and color on its way
+ * Both themes select SwitchSkin for a ToggleButton with the style class switch. A tap toggles, and so does a drag past
+ * the middle. The knob on iOS stretches while it is held. The Material thumb grows in the state layer and changes the
+ * size and the color on the way.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -135,9 +135,9 @@ public class SwitchSkinTest {
                         control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
                         control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 10));
                     }
-                    // the app's own change is no toggle of the user
+                    // a change by the app is not a toggle of the user
                     control.setSelected(true);
-                    // UISwitch's tick, MaterialSwitch plays none (Android 13 on the S20 and Android 16)
+                    // UISwitch has a tick, MaterialSwitch has none (Android 13 on the S20 and Android 16)
                     assertEquals(platform.isIos() ? List.of(MobileTheme.Haptic.TOGGLE_ON, MobileTheme.Haptic.TOGGLE_OFF)
                             : List.of(), haptics, platform.name());
                 } finally {
@@ -160,7 +160,7 @@ public class SwitchSkinTest {
                 assertTrue(thumb(control).getTranslateX() > 0, platform + " follows the finger");
                 control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 40));
                 assertTrue(control.isSelected(), platform.name());
-                // not far enough back, stays on and returns to its end
+                // not far enough back, so the switch stays on and the thumb returns to the end
                 double end = thumb(control).getTranslateX();
                 control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 40));
                 control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 30));
@@ -218,7 +218,7 @@ public class SwitchSkinTest {
             Event.fireEvent(thumb(control), new Event(Gestures.CANCELED));
             assertFalse(control.isArmed());
             assertEquals(0, thumb(control).getTranslateX());
-            // the release goes to the gesture that took over, a stray one does nothing
+            // the release goes to the gesture that took over, and a stray release does nothing
             control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 40));
             assertFalse(control.isSelected());
         });
@@ -250,7 +250,7 @@ public class SwitchSkinTest {
         });
     }
 
-    // the knob's drag is the switch's, a scroller around it hears of it once and the switch does not cancel itself
+    // The switch takes the drag of the knob. A scroller around it is told once, and the switch does not cancel itself.
     @FxTest
     public void knobDragCancelsTheOthers() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -259,7 +259,7 @@ public class SwitchSkinTest {
             var canceled = new int[1];
             control.getParent().addEventHandler(Gestures.CANCELED, event -> canceled[0]++);
             control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10, 20));
-            // a vertical scroll that starts on the switch is not the knob's
+            // a vertical scroll that starts on the switch does not belong to the knob
             control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 12, 40));
             assertEquals(0, canceled[0]);
             control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
@@ -324,8 +324,9 @@ public class SwitchSkinTest {
         });
     }
 
-    // A transition fades fill by fill: a track with one fill when on started the way there as its outline's color
-    // all over, and a handle without its state layer's fill would start in that layer's color after a press
+    // A transition fades fill by fill, so every state needs the same fills. A track with only one fill when on would
+    // start in the color of the outline, and a handle without the fill of the state layer would start in the color of
+    // that layer after a press.
     @FxTest
     public void androidStatesHaveTheSameFills() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -345,8 +346,8 @@ public class SwitchSkinTest {
         });
     }
 
-    // MaterialSwitch as measured on the S20, Android's Views scheme: the handle changes its size in about 70 ms where it
-    // is and its color with the track on the thumb's 250 ms across
+    // MaterialSwitch as measured on the S20, which is the Views scheme of Android. The handle changes its size in place
+    // in about 70 ms. The color changes together with the track, during the 250 ms in which the thumb moves across.
     @FxTest
     public void androidHandleChangesOnItsWay() throws Exception {
         var control = new Switch();
@@ -356,7 +357,7 @@ public class SwitchSkinTest {
                 content.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
                 return content;
             }, 393, 600);
-            // once shown, where a MobileTheme that another test installed gives the scene its own
+            // after the show, because a MobileTheme installed by another test sets the motion of the scene there
             FxTestToolkit.runAndWait(() -> {
                 MotionScenes.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL);
                 MotionScenes.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS);
@@ -392,8 +393,9 @@ public class SwitchSkinTest {
         }
     }
 
-    // Compose's Switch: colors at once, the handle's size on FastSpatial as the thumb across, which overshoots with
-    // the expressive scheme only. The size snaps while pressed (androidThumbGrowsInItsStateLayerWhileHeld).
+    // Switch in Compose changes the colors at once. The size of the handle and the position of the thumb are on
+    // FastSpatial, which only overshoots with the expressive scheme. The size snaps while pressed
+    // (androidThumbGrowsInItsStateLayerWhileHeld).
     @FxTest
     public void androidSchemesSpringTheThumb() throws Exception {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
@@ -433,8 +435,8 @@ public class SwitchSkinTest {
         }
     }
 
-    // UISwitch under Reduce Motion as measured on iOS 27: the knob slides as without it, settled about 0.39 s after
-    // the tap, only its stretch goes. MaterialSwitch has no such setting and slides as with full motion.
+    // UISwitch under Reduce Motion, as measured on iOS 27. The knob still slides and is at rest about 0.39 s after the
+    // tap, but it does not stretch. MaterialSwitch has no such setting and slides as with full motion.
     @FxTest
     public void knobSlidesUnderReducedMotion() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -458,7 +460,7 @@ public class SwitchSkinTest {
         }
     }
 
-    // how long the node's transition of the CSS property took, null while it has not ended
+    // how long the transition of the CSS property took on the node, null while it has not ended
     private static Duration ended(List<TransitionEvent> events, Node node, String property) {
         return events.stream()
                 .filter(event -> event.getEventType() == TransitionEvent.END && event.getTarget() == node

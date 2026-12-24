@@ -17,12 +17,23 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The system's bars drawn in the scene for screenshots and previews, which cannot capture the real ones. It follows
- * Android's system bars (WindowInsets.systemBars): the status bar in the safe area's top and the navigation bar in its
- * bottom. The Cupertino skin draws the iPhone 14 Pro's status bar and home indicator, which an iPhone's own
- * screenshots leave out. The Material skin draws a Pixel's status icons and gesture handle or 3-button navigation.
- * Both are off by default. It takes no focus, and no touch except on 3-button navigation's keys. Show it once with
- * MobileRoot.showSystemBarsPreview, as the system's bars, or with MobileRoot.showSystemOverlay.
+ * Draws the system bars in the scene, for screenshots and previews that do not contain the real ones. The status bar is
+ * in the safe area at the top, and the navigation bar is in the safe area at the bottom. Both are off by default.
+ * <p>
+ * The look depends on the skin:
+ * <ul>
+ * <li>Cupertino: the status bar and the home indicator of an iPhone 14 Pro. Screenshots on an iPhone do not contain
+ * them.</li>
+ * <li>Material: the status icons of a Pixel, and the handle for gesture navigation or the buttons for 3-button
+ * navigation</li>
+ * </ul>
+ * <p>
+ * The preview never takes the focus, and only the buttons of 3-button navigation take touches.
+ * {@link MobileRoot#showSystemBarsPreview()} shows a preview of the bars that are missing, and
+ * {@link MobileRoot#showSystemOverlay} shows a preview that was set up by the app. The preview stays visible when the
+ * page changes, so it only has to be shown once.
+ * <p>
+ * Similar to WindowInsets.systemBars on Android.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -37,7 +48,7 @@ public class SystemBarsPreview extends Control {
     }
 
     /**
-     * Whether the status bar draws in the safe area's top, false by default
+     * Whether the status bar is drawn at the top of the safe area. False by default.
      */
     public final BooleanProperty statusBarVisibleProperty() {
         return statusBarVisible;
@@ -52,8 +63,8 @@ public class SystemBarsPreview extends Control {
     }
 
     /**
-     * Whether the navigation bar draws in the safe area's bottom, Android's in its navigationMode or iOS's home
-     * indicator. False by default.
+     * Whether the navigation bar is drawn at the bottom of the safe area. This is the home indicator on iOS. On Android
+     * it depends on {@link #navigationModeProperty()}. False by default.
      */
     public final BooleanProperty navigationBarVisibleProperty() {
         return navigationBarVisible;
@@ -68,15 +79,15 @@ public class SystemBarsPreview extends Control {
     }
 
     /**
-     * Android's navigation as its Settings call it: gesture navigation's handle, or 3-button navigation's back, home,
-     * and recents
+     * The navigation modes of Android, named like in the system settings. GESTURE shows a handle, and THREE_BUTTON
+     * shows buttons for back, home, and recents.
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum NavigationMode {GESTURE, THREE_BUTTON}
 
     /**
-     * How the Material skin draws the navigation bar. GESTURE by default, and THREE_BUTTON on an iPhone from
-     * MobileRoot.showSystemBarsPreview. The Cupertino skin ignores it.
+     * How the Material skin draws the navigation bar. The default is GESTURE. On an iPhone,
+     * {@link MobileRoot#showSystemBarsPreview()} sets it to THREE_BUTTON. The Cupertino skin ignores this value.
      */
     public final ObjectProperty<NavigationMode> navigationModeProperty() {
         return navigationMode;
@@ -91,7 +102,8 @@ public class SystemBarsPreview extends Control {
     }
 
     /**
-     * Called on a tap of 3-button navigation's back, such as for the app's system back. Home and recents do nothing.
+     * Called on a tap on the back button of 3-button navigation. The app can run the back action here. The home and
+     * recents buttons do nothing.
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onBackProperty() {
         return onBack;
@@ -106,8 +118,9 @@ public class SystemBarsPreview extends Control {
     }
 
     /**
-     * [scene px] the edges the bars draw in, such as a phone frame's on the desktop as its Shell's safeArea. Null, the
-     * default, takes the system's (MobileTheme.getSystemSafeArea).
+     * [scene px] The safe area that the bars are drawn in. For example, a phone frame on the desktop can use the
+     * safeArea of the Shell. Null uses the safe area of the system (MobileTheme.getSystemSafeArea). The default is
+     * null.
      */
     public final ObjectProperty<Insets> safeAreaProperty() {
         return safeArea;
@@ -121,8 +134,8 @@ public class SystemBarsPreview extends Control {
         safeArea.set(value);
     }
 
-    // As MobileRoot.showSystemBarsPreview shows the system's bars while it is on a layer, then gives the safe area
-    // back.
+    // For MobileRoot.showSystemBarsPreview. Shows the missing bars while the preview is on a layer, and restores the
+    // safe area afterward.
     void setUpFor(MobileOs system) {
         setStatusBarVisible(system == MobileOs.DESKTOP);
         if (system.isIos()) {
@@ -142,7 +155,7 @@ public class SystemBarsPreview extends Control {
                 bindSafeAreaForButtons();
             }
         });
-        // the theme only while on a window, as the static property would keep a scene the stage released
+        // listens to the theme only while on a window, because the static property would keep a closed scene in memory
         onWindow = sceneProperty().flatMap(Scene::windowProperty).map(window -> true).orElse(false);
         onWindow.addListener((obs, was, now) -> {
             if (now) {
@@ -159,9 +172,10 @@ public class SystemBarsPreview extends Control {
         if (reported == null) {
             return;
         }
-        // [pt] the keys above the iPhone's home indicator in a band of Android's navigation_bar_height, 48 dp. In
-        // landscape, where iOS reports both sides alike, down the right as in Android's ROTATION_90. There it is at
-        // least its navigation_bar_width and no less than the iPhone's own side, with nothing at the bottom.
+        // [pt] In portrait the buttons get a band of 48 dp above the bottom, the navigation_bar_height of Android,
+        // which also covers the home indicator. In landscape iOS reports the same inset for both sides, and the buttons
+        // are at the right, as for ROTATION_90 on Android. That band is at least as wide as navigation_bar_width and as
+        // the inset of the iPhone, and there is no inset at the bottom.
         MobileTheme.bindSystemSafeArea(Bindings.createObjectBinding(() -> {
             var insets = reported.getValue();
             boolean keys = MobileTheme.getPlatform().isAndroid() && getNavigationMode() == NavigationMode.THREE_BUTTON;
@@ -175,7 +189,7 @@ public class SystemBarsPreview extends Control {
         }, reported, MobileTheme.platformProperty(), navigationMode));
     }
 
-    // for a scene without the theme's stylesheet
+    // for a scene without the stylesheet of the theme
     @Override
     protected Skin<?> createDefaultSkin() {
         return MobileTheme.getPlatform().isIos()

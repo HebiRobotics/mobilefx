@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * An icon of an SVG path in the 24x24 box of {@link Icons}, stroked by the stylesheet (.icon)
+ * An icon from an SVG path in the 24x24 box of {@link Icons}. The stylesheet sets the stroke (.icon).
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -31,16 +31,16 @@ final class PathIcon implements Icon {
         return create(name, path);
     }
 
-    // A node of the stylesheet's size, 24x24 unless a rule says otherwise, with the path drawn to that size
+    // Creates a node with the path drawn at the size set by the stylesheet. The default size is 24x24.
     static Node create(String name, String path) {
         var shape = new SVGPath();
         var icon = new Region();
         icon.setShape(shape);
-        // A shape the region scales gets an inner stroke, which leaves nothing of an open line (JDK-8088335)
+        // a shape that the region scales gets an inner stroke, which leaves nothing of an open line (JDK-8088335)
         icon.setScaleShape(false);
         icon.setCenterShape(false);
-        // Prism rasterizes a stroked shape again for every frame, 2 to 3 ms an icon on the S20's Mali. A cached one
-        // draws a texture.
+        // Prism rasterizes a stroked shape on every frame, which takes 2 to 3 ms per icon on the Mali GPU of a Galaxy
+        // S20. A cached icon only draws a texture.
         icon.setCache(true);
         icon.widthProperty().addListener(observable -> shape.setContent(scalePath(path, icon.getWidth() / VIEW_BOX)));
         icon.getStyleClass().addAll("icon", "icon-" + name);

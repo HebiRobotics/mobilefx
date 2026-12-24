@@ -22,9 +22,9 @@ import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The indicator of a themed ScrollPane and ListView shows with its thumb while a finger drags the content, in a
- * showing scene that nothing lays out but its pulses. With JavaFX's touch input (-Ptouch) the stock skins hide
- * and place their bars by rules of their own, which is where the phones lost the indicator or its thumb.
+ * The scroll indicator and its thumb are visible while a finger drags the content of a ScrollPane or a ListView. The
+ * scene is shown in a window, and only the pulses do the layout. With the touch input of JavaFX (-Ptouch) the stock
+ * skins hide and place their scroll bars differently, so the indicator or its thumb can get lost on the phones.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -62,7 +62,7 @@ public class ScrollIndicatorTest {
         }
     }
 
-    // a pane that scrolls sideways, e.g. a row of chips: its bar lies along the bottom edge, the finger goes left
+    // A pane that scrolls sideways, such as a row of chips, has the bar at the bottom edge. The finger moves left.
     @FxTest
     public void horizontalScrollPaneShowsItDuringADrag() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -119,8 +119,8 @@ public class ScrollIndicatorTest {
         }
     }
 
-    // The 600 ms before the bar fades were a PauseTransition, which pulsed in every frame after each scroll. A wheel
-    // scrolls here, a finger's drag also starts the stock skin's 1 s timeline.
+    // The bar fades 600 ms after a scroll. The wait must not be a PauseTransition, because that causes a pulse in every
+    // frame. The test scrolls with a wheel, since a finger drag also starts a 1 s timeline in the stock skin.
     @FxTest
     public void barRequestsNoPulsesUntilItFades() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -150,7 +150,8 @@ public class ScrollIndicatorTest {
         }
     }
 
-    // A finger through glass, 200 px up in 20 moves with the pulses of each, and still down at the end
+    // Drags a finger up by 200 px in 20 moves and checks the bar while the finger is still down. The finger goes
+    // through the glass, and the pulses of each move run before the next one.
     private static void assertShowsDuringADrag(MobileOs platform, Control scroller) throws Exception {
         String what = platform + " " + scroller.getClass().getSimpleName();
         var scene = FxTestToolkit.showScene(() -> {
@@ -158,8 +159,8 @@ public class ScrollIndicatorTest {
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return created;
         }, WIDTH, HEIGHT);
-        // after the show, a theme that another test class installed sets the scene's preference when it shows.
-        // Without motion the bar shows at once instead of fading in over time.
+        // With reduced motion the bar shows at once instead of fading in. This is set after the scene is shown,
+        // because a theme installed by another test class sets the preference when the scene shows.
         FxTestToolkit.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
         FxTestToolkit.waitForEvents();
         var finger = FxTestToolkit.runAndWait(() -> new LongPressRepairTest.Finger(scene));
@@ -199,7 +200,7 @@ public class ScrollIndicatorTest {
         }
     }
 
-    // A tap stops the fling of the lift, which went on pulsing into the next test class for 2 s
+    // Stops the fling with a tap. Otherwise, it would keep pulsing for 2 s and disturb the next test class.
     private static void stopFling(LongPressRepairTest.Finger finger, Point2D at) {
         FxTestToolkit.runAndWait(() -> {
             finger.down(at);

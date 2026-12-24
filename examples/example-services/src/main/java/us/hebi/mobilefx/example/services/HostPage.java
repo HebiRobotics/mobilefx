@@ -28,10 +28,15 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * mobilefx-host and the base: what the runtime says about itself, a button that proves touches
- * arrive, one that asks for a permission when it is pressed, a text field for the keyboard and a
- * spinner for its digits, what MobileFx says about the window, and a button for each further call
- * of the base. The text files that other apps open with the app show only on the console.
+ * Shows what mobilefx-host and {@code MobilePlatform} provide:
+ * <ul>
+ * <li>the version of JavaFX, the name and architecture of the OS, and the version of Java
+ * <li>a button that counts taps, and one that asks for a permission
+ * <li>a text field that opens the keyboard, and a spinner that opens the keyboard for digits
+ * <li>the state of the window from {@code MobileFx}
+ * <li>checkboxes and buttons for other calls of {@code MobilePlatform}
+ * </ul>
+ * If another app opens text files with this app, the files are only printed on the console.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -48,7 +53,7 @@ class HostPage extends VBox {
             System.out.println("services: taps " + taps);
         });
 
-        // iOS asks when the location is first used
+        // iOS asks when the location is used for the first time
         Button location = new Button("Ask for the location");
         location.setOnAction(event -> MobilePermission.ofAndroid(LOCATION).request().thenAcceptAsync(status -> {
             location.setText("Location: " + status);
@@ -117,13 +122,13 @@ class HostPage extends VBox {
         additions = new FlowPane(12, 12, documents, power, tap, vibrate, bars);
         said.setWrapText(true);
         ScrollPane scroll = new ScrollPane(new VBox(24, runtime, button, location, field, count, window, landscape, screenOn, additions, said));
-        scroll.setFitToWidth(true); // a phone in landscape is shorter than the checks
+        scroll.setFitToWidth(true); // the page is taller than a phone in landscape
         setVgrow(scroll, Priority.ALWAYS);
         getChildren().add(scroll);
     }
 
-    // What the app prints from its start: the runtime, then the window, the power, the files other apps open, and the
-    // app state as they change
+    // Prints the runtime and the window at the start of the app. After that, it prints every change of the window, the
+    // power, and the app state, and the files that other apps open.
     static void addListeners() {
         System.out.println(describeRuntime()); // also visible with devicectl --console for a phone
         System.out.println("services: " + WINDOW.get().replace('\n', ','));
@@ -143,7 +148,7 @@ class HostPage extends VBox {
         MobilePlatform.addAppStateListener(state -> System.out.println("services: app state " + state), Runnable::run);
     }
 
-    // Where a test cannot tap: presses the additions with these names once
+    // presses the buttons with these names once, for tests that can't tap
     void press(List<String> names) {
         additions.getChildren().stream()
                 .map(Button.class::cast)

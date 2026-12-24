@@ -27,20 +27,19 @@ import us.hebi.mobilefx.controls.motion.Spring;
 import java.util.List;
 
 /**
- * The search view of an active {@link SearchBar} on its root's sheet layer ("search-view"). It takes over the bar's
- * row while it shows.
+ * The view of an active {@link SearchBar} on the sheet layer of the root ("search-view"). It holds the row of the bar
+ * while it is shown. Back, Escape, and page navigation end the search.
  * <p>
- * On Android it is Compose's ExpandedFullScreenSearchBar. The container ("container") grows from the bar to the
- * whole root. The field sits the view's top padding below the status bar. Compose's HorizontalDivider ("divider")
- * sits the bottom padding below the field, and the results ("results") under that.
+ * On Android it is the ExpandedFullScreenSearchBar of Compose. The container ("container") grows from the bar to the
+ * size of the root. The field is below the status bar with the top padding of the view between them. The
+ * HorizontalDivider of Compose ("divider") is below the field with the bottom padding between them, and the results
+ * ("results") are below the divider. The scopes ("scopes") are a row of filter chips above the results.
  * <p>
- * On iOS it is UISearchController's presentation with hidesNavigationBarDuringPresentation, measured on the iPhone
- * 14 Pro, iOS 27. In a shell the field goes up to the top of the bar below the status bar, and the page goes up with
- * it, undimmed. The bar's color ("container") fills the screen above the page. The results controller ("results")
- * shows below once there is text. Until then the page stays live.
- * <p>
- * Back, Escape, and a navigation end the search. The bar's scopes ("scopes") are UISearchBar's scope bar below the
- * field on iOS, and a row of filter chips above the results on Android.
+ * On iOS it is the presentation of UISearchController with hidesNavigationBarDuringPresentation, measured on the iPhone
+ * 14 Pro with iOS 27. In a shell the field moves up to the top of the bar below the status bar, and the page moves up
+ * with it without getting dimmed. The color of the bar ("container") fills the screen above the page. The scopes
+ * ("scopes") are the scope bar of UISearchBar below the field. The results ("results") are only shown once there is
+ * text, and until then the page stays usable.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -58,7 +57,8 @@ final class SearchView extends Region implements BackClosable {
         var view = new SearchView(skin, host);
         MobileRoot.inheritStyle(view, skin.getSkinnable());
         host.show(view);
-        // Styled as it joins, since the next lines read its styled values. Its motion style decides its parts.
+        // The next lines read styled values, so the CSS has to be applied now. The motion style decides which parts
+        // show.
         view.applyCss();
         view.appear();
         return view;
@@ -69,8 +69,7 @@ final class SearchView extends Region implements BackClosable {
         this.control = skin.getSkinnable();
         this.host = host;
         getStyleClass().add("search-view");
-        // The page under it takes the touches where it draws nothing. On iOS that is the page while there are no
-        // results.
+        // Touches on empty areas go to the page below. On iOS that is the whole page while there are no results.
         setPickOnBounds(false);
         container.getStyleClass().add("container");
         divider.getStyleClass().add("divider");
@@ -84,9 +83,9 @@ final class SearchView extends Region implements BackClosable {
         content.addListener(obs -> requestLayout());
     }
 
-    // The bar's row with its field, which keeps the focus and its selection. TextInput leaves the keyboard up for the
-    // node it is connected to when the focus comes back within the pulse. A search started by the app gets the focus
-    // with the caret at the end, as Compose's focus on the first expansion.
+    // Adds the row of the bar with the field, which keeps the focus and the selection. TextInput keeps the keyboard
+    // open if the focus returns to the connected node within the same pulse. If the app started the search, the field
+    // gets the focus with the caret at the end, like on the first expansion in Compose.
     private void appear() {
         material = style.get().isAndroid();
         divider.setVisible(material);
@@ -101,7 +100,7 @@ final class SearchView extends Region implements BackClosable {
         } else if (editor.isFocused()) {
             moveCaretToEnd(editor);
         } else {
-            // the window's focus comes later, such as for a search expanded before its window shows
+            // the window gets the focus later, e.g., if the search was expanded before the window was shown
             focusLater = new InvalidationListener() {
                 @Override
                 public void invalidated(Observable focus) {
@@ -122,7 +121,7 @@ final class SearchView extends Region implements BackClosable {
         requestLayout();
     }
 
-    // runs after TextFieldBehavior, which selects all text later if the focus did not come from a click
+    // TextFieldBehavior selects all text later if the focus did not come from a click, so this has to run after it
     private static void moveCaretToEnd(TextField editor) {
         Platform.runLater(() -> {
             if (editor.isFocused()) {
@@ -132,7 +131,7 @@ final class SearchView extends Region implements BackClosable {
     }
 
     /**
-     * Ends the search, as back and a navigation do
+     * Ends the search, like the back action and page navigation
      */
     @Override
     public void hide() {
@@ -146,18 +145,18 @@ final class SearchView extends Region implements BackClosable {
         return showing;
     }
 
-    // whether a screen reader reads only this view: Android's full screen, iOS's once its results cover the page
+    // Whether screen readers only read this view. On Android it covers the screen, on iOS only once the results show.
     boolean isModal() {
         return showing && (material || results.isVisible());
     }
 
-    // from the skin once the bar is no longer expanded
+    // called by the skin once the bar is no longer expanded
     void close() {
         if (!showing) {
             return;
         }
         showing = false;
-        // the page underneath takes taps while the view is on its way out
+        // the page below gets the taps during the exit animation
         setMouseTransparent(true);
         animate(0, this::remove);
     }
@@ -196,7 +195,7 @@ final class SearchView extends Region implements BackClosable {
         }
         if (material) {
             var group = new ToggleGroup();
-            // a tap on the selected chip keeps it, as the segmented control does
+            // a tap on the selected chip keeps it selected, like in the segmented control
             group.selectedToggleProperty().addListener((obs, old, toggle) -> {
                 if (toggle == null && old != null && old.getToggleGroup() == group) {
                     old.setSelected(true);
@@ -234,9 +233,9 @@ final class SearchView extends Region implements BackClosable {
         }
     }
 
-    // Android's view on Compose's MotionScheme springs, SlowSpatial in and DefaultSpatial out
-    // (rememberSearchBarState), and with the Views scheme as Views' SearchView. iOS on UISearchController's spring,
-    // which fades the view in place with Prefer Cross-Fade Transitions.
+    // Android uses the MotionScheme springs of Compose, SlowSpatial to show and DefaultSpatial to hide
+    // (rememberSearchBarState). The Views scheme uses the timing of the SearchView in Views. iOS uses the spring of
+    // UISearchController, and with Prefer Cross-Fade Transitions the view fades in place.
     private void animate(double target, Runnable end) {
         var timeline = createAnimation(target, end);
         if (timeline != null) {
@@ -324,8 +323,8 @@ final class SearchView extends Region implements BackClosable {
         }
         double width = getWidth();
         double height = getHeight();
-        // Where the view is on its way, or with cross-fade at once where it goes.
-        // UIKit's spring overshoots, Compose's container must not.
+        // The current position, or the target position if the view only fades. The spring of UIKit overshoots, but the
+        // container of Compose must not.
         double shown = fades ? (showing ? 1 : 0) : material ? Math.max(0, Math.min(1, progress.get())) : progress.get();
         double alpha = eased ? content.get() : Math.max(0, Math.min(1, progress.get()));
         var safe = Shell.findSafeArea(control);
@@ -343,7 +342,7 @@ final class SearchView extends Region implements BackClosable {
             double y = Numbers.lerp(fromY, 0, shown);
             double w = Numbers.lerp(fromWidth, width, shown);
             double h = Numbers.lerp(rowHeight, height, shown);
-            // Compose's SearchBarCornerRadius, half the field's height, down to the full screen's none
+            // SearchBarCornerRadius in Compose: from half of the field height down to 0 at full screen
             double arc = rowHeight * (1 - shown);
             placeContainer(x, y, w, h, arc);
             double rowY = y + (top + snappedTopInset()) * shown;
@@ -395,7 +394,7 @@ final class SearchView extends Region implements BackClosable {
         container.setArcHeight(arc);
     }
 
-    // the shell's page under iOS's header, moved by the field's distance up, negative
+    // moves the page of the shell up together with the field on iOS, by a negative distance
     private void lift(Node page, double translateY) {
         if (lifted != null && lifted != page) {
             lift(lifted, Shell.of(lifted), 0);
@@ -429,7 +428,7 @@ final class SearchView extends Region implements BackClosable {
 
     private final SearchBarSkin skin;
     private final SearchBar control;
-    // the root's layer, whose size is the screen's
+    // the layer of the root, which has the size of the screen
     private final MobileRoot.LayerRegion host;
     private final Rectangle container = new Rectangle();
     private final Region divider = new Region();
@@ -444,23 +443,23 @@ final class SearchView extends Region implements BackClosable {
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.createSchemeProperty(this, SCHEME);
     private boolean showing = true;
     private boolean material;
-    // 0 the bar where it is, 1 the view expanded
+    // 0 for the position in the bar, 1 for the expanded view
     private final DoubleProperty progress = new SimpleDoubleProperty();
-    // the divider's and the results' alpha with Views' timings under the Views scheme
+    // the opacity of the divider and the results under the Views scheme, which has a separate timing for it
     private final DoubleProperty content = new SimpleDoubleProperty();
     private boolean eased;
     private boolean fades;
-    // on the way in or out, also for the tests
+    // the running animation in or out, also used by tests
     Animation motion;
-    // the motion in, until the first layout starts it
+    // the entrance animation until the first layout starts it
     private Timeline starting;
     private Runnable motionEnd;
-    // the shell's page that iOS's header lifted, null for none
+    // the page of the shell that was moved up on iOS, otherwise null
     private Node lifted;
-    // the caret's move once the window gives the field its focus, until then or until the view goes
+    // Moves the caret once the window focuses the field. Removed after that, or when the view goes away.
     private InvalidationListener focusLater;
 
-    // Views' ReversableAnimatedValueInterpolator: the hide plays the show's curve backwards
+    // ReversableAnimatedValueInterpolator in Views plays the show curve backwards to hide the view
     private static final Interpolator BACKWARDS_FAST_OUT_SLOW_IN = new Interpolator() {
         @Override
         protected double curve(double t) {

@@ -145,7 +145,7 @@ public class BleConnectionTest {
         assertEquals(0, connection.getMaxWriteLength(WriteType.WITH_RESPONSE));
         assertNull(BleConnection.find(connection.getId()));
 
-        // a read returns at once once disconnected
+        // a read returns immediately after a disconnect
         assertEquals(0, connection.readNotifications(
                 ByteBuffer.allocate(BleConnection.MAX_PACKET).order(ByteOrder.LITTLE_ENDIAN), Long.MAX_VALUE, TimeUnit.NANOSECONDS));
 

@@ -22,9 +22,9 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The shell's tab bar on the page's scroll, opt-in: UITabBar's capsule of iOS 26 shrinks to the selected tab's icon at
- * the leading edge on a scroll down and is whole again on a scroll up, at the top and on a tap, and Material's
- * navigation bar hides with the finger and floats over the end of the page
+ * The tab bar with the option to minimize when the page scrolls. The capsule of UITabBar in iOS 26 shrinks to the icon
+ * of the selected tab at the leading edge on a scroll down. It is whole again on a scroll up, at the top, and on a tap.
+ * The navigation bar in Material hides with the finger and floats over the end of the page.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -64,7 +64,7 @@ public class ShellTabBarMinimizeTest {
             assertEquals(0, one.lookup(".label").getOpacity());
             assertFalse(two.isVisible(), "only the selected tab");
 
-            // on down it stays, back up by more than a little it is whole again
+            // it stays minimized further down, and is whole again once the page scrolls back up by more than a little
             scrollTo(shell, page.scroll, 400);
             assertEquals(minimized, fill(tabBar));
             scrollTo(shell, page.scroll, 370);
@@ -89,7 +89,7 @@ public class ShellTabBarMinimizeTest {
         });
     }
 
-    // on its spring with motion, which ends where the bar is minimized or whole
+    // with motion it moves on a spring, which ends with the bar minimized or whole
     @FxTest
     public void minimizesOnASpring() throws Exception {
         var page = new ScrollPage();
@@ -116,7 +116,7 @@ public class ShellTabBarMinimizeTest {
                 && shell.lookup("#tab-two .label").getOpacity() == 1));
     }
 
-    // the tabs where the whole bar at the new width has them, on the spring that expands it after a rotation
+    // after a rotation the tabs expand on the spring to where the whole bar has them at the new width
     @FxTest
     public void expandsToTheNewWidth() {
         var page = new ScrollPage();
@@ -212,7 +212,8 @@ public class ShellTabBarMinimizeTest {
         });
     }
 
-    // both go down with the bar as it scrolls away, as Scaffold places them on the bar's height
+    // the FAB and the snackbar go down with the bar as it scrolls away, because Scaffold places them by the height of
+    // the bar
     @FxTest
     public void fabFollowsTheBarDownOnAndroid() {
         FxTestToolkit.runAndWait(() -> {
@@ -239,9 +240,10 @@ public class ShellTabBarMinimizeTest {
         });
     }
 
-    // a page that scrolls less than the bar is high, dragged past its end and let go: the bar settles whole, shown
-    // where less than half of it went and else all of it below the screen, the safe area's padding too, with the FAB
-    // above it, as Compose's onPostFling settles it after the stretch (AppBar.kt:2585-2596, Scrollable.kt:720-736)
+    // A page that scrolls less than the height of the bar is dragged past its end and released. If less than half of
+    // the bar was hidden, it shows fully. Otherwise it hides below the screen, including the padding of the safe area.
+    // The FAB stays above the bar. Compose's onPostFling does the same after the stretch (AppBar.kt:2585-2596,
+    // Scrollable.kt:720-736).
     @FxTest
     public void showsWholeAtTheEndOfAShortPageOnAndroid() {
         for (double part : new double[]{0.3, 0.7}) {
@@ -293,7 +295,7 @@ public class ShellTabBarMinimizeTest {
         }
     }
 
-    // and as before above the one the page ends above
+    // by default the page ends above the bar, and the FAB is above the bar as well
     @FxTest
     public void fabAboveTheBarByDefaultOnAndroid() {
         FxTestToolkit.runAndWait(() -> {
@@ -306,7 +308,7 @@ public class ShellTabBarMinimizeTest {
         });
     }
 
-    // two tabs, the first with the page, on a phone's screen with its safe area under reduced motion
+    // two tabs on the screen of a phone with its safe area, the first one with the page, under reduced motion
     private static Shell phone(MobileOs platform, Page page, boolean minimizes) {
         return phone(platform, page, minimizes, SAFE_AREA);
     }

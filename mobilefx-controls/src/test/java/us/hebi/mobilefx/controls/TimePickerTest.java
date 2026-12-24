@@ -25,9 +25,9 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The wheels show the value and a wheel at rest sets it, on a 12 and a 24 hour clock and in minute
- * steps, under the one band of the picker, and AM/PM changes where the hour wheel passes 12. The iOS theme's,
- * Android's dial is {@link TimePickerDialogTest}'s.
+ * The wheels show the value, and a wheel at rest sets it. This covers 12 and 24 hour clocks, minute steps, the shared
+ * band of the picker, and AM/PM, which changes when the hour wheel passes 12. This is the iOS picker.
+ * {@link TimePickerDialogTest} tests the dial on Android.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -51,17 +51,17 @@ public class TimePickerTest {
             var drawn = band.getBackground().getFills().get(0).getInsets();
             assertEquals(34, band.getHeight() - drawn.getTop() - drawn.getBottom(), 0, platform.name());
             assertEquals(drawn.getTop(), drawn.getBottom(), 0, platform.name());
-            // UIDatePicker's band ends 9 pt inside the picker's sides
+            // the band of UIDatePicker ends 9 pt inside the sides of the picker
             assertEquals(picker.getWidth(), band.getWidth(), 0, platform.name());
             assertEquals(9, drawn.getLeft(), 0, platform.name());
             assertEquals(9, drawn.getRight(), 0, platform.name());
-            // and is a capsule like UIPickerView's
+            // the band is a capsule as in UIPickerView
             double radius = band.getBackground().getFills().get(0).getRadii().getTopLeftVerticalRadius();
             assertTrue(radius >= 17, platform + " band radius " + radius);
             for (var wheel : wheels(picker)) {
                 var own = wheel.lookup(".selection");
                 assertFalse(own.isVisible(), platform.name());
-                // UIDatePicker's rows are 32 pt under its band of 34 pt
+                // the rows of UIDatePicker are 32 pt under a band of 34 pt
                 assertEquals(32, own.getLayoutBounds().getHeight(), 0, platform.name());
                 assertEquals(band.getLayoutY() + drawn.getTop() + 1, wheel.getLayoutY() + own.getLayoutY(), 0.5, platform.name());
             }
@@ -129,7 +129,7 @@ public class TimePickerTest {
             assertEquals(LocalTime.of(9, 43, 20), picker.getValue(), "unchanged until a wheel turns");
             minutes.setSelectedIndex(3);
             assertEquals(LocalTime.of(9, 15), picker.getValue());
-            // as UIDatePicker's minuteInterval, a step that does not divide 60 counts as 1
+            // like minuteInterval of UIDatePicker, a step that does not divide 60 counts as 1
             picker.setMinuteStep(7);
             assertEquals(60, wheels(picker).get(1).getItems().size());
             assertEquals("15", text(wheels(picker).get(1)));
@@ -154,7 +154,8 @@ public class TimePickerTest {
             minutes.executeAccessibleAction(AccessibleAction.DECREMENT);
             assertEquals(LocalTime.of(0, 59), picker.getValue(), platform.name());
 
-            // on a 12 hour clock 12 follows 11 in the other half of the day, whose wheel has ends
+            // On a 12 hour clock, the hour after 11 is 12 in the other half of the day. The AM/PM wheel does not wrap
+            // around.
             picker.setUse24Hour(false);
             picker.setValue(LocalTime.of(23, 30));
             var period = wheels(picker).get(2);
@@ -167,7 +168,7 @@ public class TimePickerTest {
         });
     }
 
-    // as remembered of UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured
+    // from memory of UIDatePicker and the hour spinner of TimePickerSpinnerDelegate, not measured
     @FxTest
     public void hourWheelPastTwelveChangesThePeriod() {
         var platform = MobileOs.IOS;
@@ -201,7 +202,7 @@ public class TimePickerTest {
             assertEquals(LocalTime.of(23, 30), picker.getValue(), platform + " 12 AM to 11");
             hours.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false));
             assertEquals(LocalTime.of(0, 30), picker.getValue(), platform + " a key");
-            // once around back onto 12, which only the other half of the day changes
+            // once around to 12 again, which only changes the half of the day
             lift(hours, drag(platform, hours, 12));
             assertEquals(LocalTime.of(12, 30), picker.getValue(), platform + " once around");
 
@@ -217,7 +218,7 @@ public class TimePickerTest {
     }
 
     /**
-     * Presses the middle of the wheel and drags it on a row of 32 px at a time, back for a negative number
+     * Presses the middle of the wheel and drags it by 32 px per row, down for a negative number
      *
      * @return where the finger is
      */
@@ -309,7 +310,7 @@ public class TimePickerTest {
                             period.getItems(), tag);
                 });
             }
-            // the cases that capitals for every language would change
+            // the languages that would be wrong with capitals everywhere
             assertEquals("a.m.", DateTimeFormatter.ofPattern("a", Locale.forLanguageTag("nl-NL")).format(LocalTime.MIDNIGHT));
             assertEquals("pm", DateTimeFormatter.ofPattern("a", Locale.forLanguageTag("en-GB")).format(LocalTime.NOON));
         } finally {
@@ -317,7 +318,7 @@ public class TimePickerTest {
         }
     }
 
-    // the phone's 24 hour setting, which the hosts pass as the hc extension of the locale
+    // the 24 hour setting of the phone, which the hosts pass as the hc extension of the locale
     @FxTest
     public void localeHourCycle() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
@@ -345,7 +346,7 @@ public class TimePickerTest {
                 assertEquals("PM", text(wheels.get(2)), platform.name());
                 assertEquals(LocalTime.of(12, 59), picker.getValue(), platform + " 11 AM to 12");
             });
-            // h11 and h24 number the same two clocks from 0 and to 24
+            // h11 is a 12 hour clock that starts at 0, and h24 is a 24 hour clock that ends at 24
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("de-AT-u-hc-h11"));
             assertFalse(FxTestToolkit.runAndWait(() -> new TimePicker().isUse24Hour()), "h11");
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("en-US-u-hc-h24"));
@@ -374,7 +375,7 @@ public class TimePickerTest {
                 layOut(MobileOs.IOS, picker);
                 assertEquals(List.of("AM/PM", "Hour", "Minute"), wheels(picker).stream().map(Node::getAccessibleText).toList());
             });
-            // ICU's b, AM, PM, noon and midnight, is no letter of java.time
+            // the pattern letter b of ICU (AM, PM, noon, and midnight) does not exist in java.time
             SystemServices.setSystemDateTimePatterns((date, time) -> "b h:mm");
             assertEquals("h:mm a", TimePicker.getPatternWithoutQuotes(null, FormatStyle.SHORT).replace(' ', ' '));
             FxTestToolkit.runAndWait(() -> {
@@ -408,7 +409,8 @@ public class TimePickerTest {
         root.layout();
     }
 
-    // between two drags, and longer than a finger may rest before its lift still counts as a flick
+    // Two comments: '// between two drags of a 120 Hz screen' above FRAME_NANOS, and '// longer than a finger may rest
+    // before its lift still counts as a flick' above STILL_NANOS
     private static final long FRAME_NANOS = 8_000_000;
     private static final long STILL_NANOS = 150_000_000;
 

@@ -12,8 +12,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A sheet and a snackbar shown from inside a shell with an app stylesheet take it, without a second copy of one they
- * have, and drop it when they show from outside the shell
+ * A sheet and a snackbar that are shown from inside a shell use the app stylesheet of the shell, without adding one
+ * that they already have. They drop it when they are shown from outside the shell.
  *
  * @author Florian Enner
  * @since 17 Nov 2026

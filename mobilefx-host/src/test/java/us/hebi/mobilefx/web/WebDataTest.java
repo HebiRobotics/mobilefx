@@ -13,8 +13,8 @@ import java.util.concurrent.CompletableFuture;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Cookies go to the platform as one Set-Cookie line, come back as HttpCookies filtered by url, and the calls
- * complete with the native's events
+ * Cookies go to the platform as one Set-Cookie line and come back as HttpCookies filtered by URL. The calls complete
+ * with the events from the native side.
  *
  * @author Florian Enner
  * @since 20 Nov 2026

@@ -11,8 +11,8 @@ import us.hebi.mobilefx.testing.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A header's trailing node sits at its end inside the padding on the title's baseline, a long title wraps or
- * truncates before it, and the header is at rest after one pulse
+ * The trailing node of a header sits at the end inside the padding, on the baseline of the title. A long title wraps or
+ * truncates before the node, and the header is at rest after one pulse.
  *
  * @author Florian Enner
  * @since 30 Nov 2026

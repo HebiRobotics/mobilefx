@@ -9,8 +9,8 @@ import us.hebi.mobile.securestorage.MobileSecureStorage;
 import java.util.Arrays;
 
 /**
- * MobileSecureStorage: puts a token, bytes and an empty value, reads them back, lists the keys,
- * and removes or clears them. Put, kill the app, and get again to check persistence.
+ * Shows the calls of {@code MobileSecureStorage}. It stores a token, bytes, and an empty value, reads them back, lists
+ * the keys, and removes or clears the values. To check that the values persist, press Put, kill the app, and press Get.
  *
  * @author Florian Enner
  * @since 26 Oct 2026

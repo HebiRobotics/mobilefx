@@ -1,7 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 /**
- * Something on a layer of the {@link MobileRoot} that back closes and a navigation takes along
+ * An overlay on the {@link MobileRoot} that is closed by the back action and by a navigation to another page
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -9,7 +9,8 @@ package us.hebi.mobilefx.controls;
 interface BackClosable {
 
     /**
-     * False once it closes, also while it is leaving
+     * Whether the overlay is open. The value turns false as soon as the overlay starts to close, even if the animation
+     * is still running.
      */
     boolean isShowing();
 

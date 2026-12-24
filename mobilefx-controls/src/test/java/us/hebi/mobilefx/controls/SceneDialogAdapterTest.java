@@ -27,9 +27,9 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A Dialog or Alert that SceneDialog shows in the scene closes by its own rules with its converted
- * result, back and Android's scrim take its cancel button, it stays where the app's filter or close
- * request refuses, and its pane is back for its own window afterwards
+ * A Dialog or Alert that SceneDialog shows in the scene still behaves like one in a window. It closes with its
+ * converted result, and back and the scrim on Android use its cancel button. It stays open if a filter or the close
+ * request of the app refuses, and afterwards its pane can be shown in a window again.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -83,7 +83,7 @@ public class SceneDialogAdapterTest {
         });
     }
 
-    // the app's handlers run before and after the show, as with a stock Dialog
+    // the handlers of the app run before and after the show, same as with a stock Dialog
     @FxTest
     public void showingAndShownHandlersRun() throws Exception {
         FxTestToolkit.runAndWait(() -> {
@@ -160,7 +160,7 @@ public class SceneDialogAdapterTest {
             assertTrue(shell.back());
             assertEquals(List.of(ButtonType.OK, ButtonType.CANCEL), results, "not the result of before");
 
-            // and one without a cancel button still stays
+            // a dialog without a cancel button still stays open
             var apply = dialog(ButtonType.YES, ButtonType.APPLY);
             SceneDialog.show(shell, apply, results::add);
             fire(apply, ButtonType.APPLY);
@@ -190,7 +190,7 @@ public class SceneDialogAdapterTest {
             assertEquals(List.of(ButtonType.APPLY), results);
             assertNull(shown.getParent());
 
-            // one that could cancel, kept by the app
+            // a dialog with a cancel button that the app made not cancelable
             var kept = dialog(ButtonType.OK, ButtonType.CANCEL);
             shown = SceneDialog.show(shell, kept, results::add);
             shown.setCancelable(false);
@@ -201,7 +201,7 @@ public class SceneDialogAdapterTest {
             fire(kept, ButtonType.OK);
             assertEquals(List.of(ButtonType.APPLY, ButtonType.OK), results);
 
-            // a single button closes without a result, as its window does
+            // a dialog with a single button closes without a result, as it does in a window
             var single = dialog(ButtonType.OK);
             shown = SceneDialog.show(shell, single, results::add);
             assertTrue(shell.back());
@@ -219,7 +219,7 @@ public class SceneDialogAdapterTest {
             var dialog = dialog(ButtonType.OK, ButtonType.CANCEL);
             dialog.setOnHidden(hidden::add);
             var valid = new boolean[1];
-            // a Dialog's validation
+            // validates the input the same way as in a stock Dialog
             dialog.getDialogPane().lookupButton(ButtonType.OK).addEventFilter(ActionEvent.ACTION, event -> {
                 if (!valid[0]) {
                     event.consume();
@@ -269,7 +269,7 @@ public class SceneDialogAdapterTest {
             assertNull(pane.getScene());
             assertTrue(cancel.isCancelButton());
 
-            // its own window as before
+            // shown in a window again, as before
             dialog.show();
             assertTrue(dialog.isShowing());
             assertSame(pane, pane.getScene().getRoot());
@@ -279,7 +279,7 @@ public class SceneDialogAdapterTest {
             assertEquals(ButtonType.CANCEL, dialog.getResult());
             assertEquals(List.of(ButtonType.OK), results, "the window's result is the Dialog's");
 
-            // and in the scene after the window
+            // shown in the scene again after the window
             var shown = SceneDialog.show(shell, dialog, results::add);
             assertSame(shown, pane.getParent());
             fire(dialog, ButtonType.OK);

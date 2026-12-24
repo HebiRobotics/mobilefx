@@ -1,10 +1,12 @@
-// FilterChip, a ToggleButton with the class chip: Material 3's filter chip on Android, outlined and tonal with a check
-// while selected. A capsule on iOS, gray and in the tint while selected. 32 px tall in the middle of the touch target,
-// growing with its text. The colors are -color-chip-bg, -color-chip-fg and -color-chip-border, each with a -selected
-// variant, and -color-chip-icon. AssistChip and InputChip are Buttons with the class, Material 3's assist and input
-// chips: an icon before the text, a close button after it. The style class elevated is Compose's elevated chips on
-// Android, a fill without the outline over a shadow. iOS and InputChip ignore it. MenuChip is a MenuButton with the
-// classes chip and menu-chip, a filter chip with its menu's arrow at the end.
+// FilterChip is a ToggleButton with the class chip. On Android it is the filter chip of Material 3, which is outlined,
+// and tonal with a check while selected. On iOS it is a gray capsule that has the tint while selected. A chip is 32 px
+// tall in the middle of the touch target and grows with the text. The colors are -color-chip-bg, -color-chip-fg, and
+// -color-chip-border, each with a -selected variant, and -color-chip-icon.
+// AssistChip and InputChip are Buttons with the class chip, like the assist and input chips of Material 3. An assist
+// chip has an icon before the text, and an input chip has a close button after it. MenuChip is a MenuButton with the
+// classes chip and menu-chip. It is a filter chip with the arrow of the menu at the end.
+// The style class elevated selects the elevated chips of Compose on Android, which have a fill and a shadow instead of
+// the outline. It has no effect on iOS or on an InputChip.
 @use "sass:math";
 @use "icons";
 @use "type" as *;
@@ -22,27 +24,29 @@ $graphic-gap: 8px !default;
 $check-padding: 8px !default;
 // before the icon of an assist chip
 $icon-padding: 8px !default;
-// the close of an input chip, as tall as the touch target
+// the width of the close button of an input chip, which is as tall as the touch target
 $close-width: 34px !default;
-// the icons of assist and input chips, and the close's pressed circle around its icon
+// the scale of the icons in assist and input chips, and the size of the circle around the icon of a pressed close
+// button
 $icon-scale: 0.75 !default;
 $close-icon-size: 24px !default;
-// the gray capsule, in the tint while selected, by default
+// the default is a gray capsule that has the tint while selected
 $color-bg: -color-secondary-container !default;
 $color-border: transparent !default;
-// the label of an assist chip, of a filter or menu chip and of an input chip
+// the label color of an assist chip, of a filter or menu chip, and of an input chip
 $color-fg: -color-on-surface !default;
 $color-fg-filter: $color-fg !default;
 $color-fg-input: $color-fg !default;
 $color-bg-selected: -color-primary !default;
 $color-fg-selected: -color-on-primary !default;
-// a menu chip's arrow after the text and the space after it, UIButton's pop-up indicator 4 pt after its title by
-// default. On Android the icon's size, where the arrow is ArrowDropDown's triangle, 10 x 5 of the icon's 24
+// The gap between the text and the arrow of a menu chip, and the space after the arrow. The default is the pop-up
+// indicator of UIButton, 4 pt after the title. $menu-icon-size is the size of the icon on Android. The arrow there is
+// the triangle of ArrowDropDown, which takes 10 x 5 of the 24 units of the icon.
 $menu-gap: 4px !default;
 $menu-padding-end: $padding-x !default;
 $menu-icon-size: 18px !default;
-// iOS's chevron.up.chevron.down as tall as UIButton's pop-up indicator (14.7 pt measured, the glyph inside it not:
-// provisional, see native-gaps-to-measure.md), as wide as Material's unfold_more is at that height
+// The height of the chevron.up.chevron.down on iOS, which is the height of the pop-up indicator of UIButton (14.7 pt
+// measured). The glyph inside of it is not measured, so it is as wide as unfold_more of Material at this height.
 $menu-arrow-height: 14.7px !default;
 // the style class elevated, flat by default
 $color-bg-elevated: -color-surface-container-low !default;
@@ -146,14 +150,15 @@ $inset: ($target - $height) * 0.5;
   }
 }
 
-// the close fills the chip's end, pressed as a circle around its icon
+// the close button fills the end of the chip, and a press shows as a circle around the icon
 .button.chip.input {
   -color-chip-fg: $color-fg-input;
   -fx-content-display: right;
   -fx-padding: 0 0 0 $padding-x;
   -fx-graphic-text-gap: 0;
 
-  // the close lies over the chip's height in a slot of no height, InputChip stretches it
+  // The slot of the close button has no height, so the chip is as tall as the text. InputChip stretches the button over
+  // the height of the chip.
   > .close-slot {
     -fx-min-width: $close-width;
     -fx-pref-width: $close-width;
@@ -171,8 +176,8 @@ $inset: ($target - $height) * 0.5;
   }
 }
 
-// the label in the chip's colors, the arrow at the end: chevron.up.chevron.down as a pop-up button's on iOS, which
-// the pull-down buttons hide
+// The label has the colors of the chip, and the arrow is at the end. On iOS the arrow is the chevron.up.chevron.down of
+// a pop-up button. It has to be made visible, because the pull-down buttons hide it.
 .menu-button.chip {
   -color-button-fg: -color-chip-fg;
   -fx-padding: 0 $menu-padding-end 0 $padding-x;
@@ -208,10 +213,10 @@ $inset: ($target - $height) * 0.5;
 }
 
 @if not $ios {
-  // Compose's disabled chips in place of the faded chip (androidx 0fdef378, Chip.kt:2020-2040, 2075-2086, 2165-2186,
-  // 2336-2368, 2425-2441 with AssistChipTokens.kt:30-99, FilterChipTokens.kt:30-72, InputChipTokens.kt:33-44 and
-  // SuggestionChipTokens.kt:30-68): the label and the icons in onSurface at 0.38, the outline and the selected and
-  // elevated containers in onSurface at 0.12, Level0 without the shadow
+  // The disabled chips of Compose, instead of a faded chip (androidx 0fdef378, Chip.kt:2020-2040, 2075-2086, 2165-2186,
+  // 2336-2368, 2425-2441 with AssistChipTokens.kt:30-99, FilterChipTokens.kt:30-72, InputChipTokens.kt:33-44, and
+  // SuggestionChipTokens.kt:30-68). The label and the icons are onSurface at 0.38. The outline and the selected and
+  // elevated containers are onSurface at 0.12. There is no shadow (Level0).
   .toggle-button.chip:disabled, .button.chip:disabled, .button.chip.input:disabled, .menu-button.chip:disabled {
     -color-chip-fg: -color-content-disabled;
     -color-chip-fg-selected: -color-content-disabled;
@@ -232,8 +237,8 @@ $inset: ($target - $height) * 0.5;
     }
   }
 } @else {
-  // UIKit has no chip: a disabled one as the disabled gray button, tertiarySystemFill under tertiaryLabel, a selected
-  // one too, measured on the iPhone, iOS 27
+  // UIKit has no chip. A disabled one looks like the disabled gray button, tertiaryLabel on tertiarySystemFill, also if
+  // it is selected (measured on the iPhone, iOS 27).
   .toggle-button.chip:disabled, .button.chip:disabled, .button.chip.input:disabled, .menu-button.chip:disabled {
     -color-chip-bg: -color-button-disabled;
     -color-chip-bg-selected: -color-button-disabled;

@@ -30,25 +30,31 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Compiles the native sources of every class path entry into the shared library that native-image builds
- * for Android or iOS. An entry's META-INF/mobile/native/{common,&lt;os&gt;}/*.{c,m} become one archive,
- * built with the image's compiler and target. The include path has every entry's include directory and the
- * entry's own common directory. The image calls into them through @CFunction, and their JNI functions are
- * for ART on Android. An archive holds the sources kept by the selection and is linked whole, since the host
- * calls into them as well (JNI functions of its own, Objective-C classes). Their JNI symbols are exported, as
- * are the functions that the metadata entries export for a host. The image's main class and its main are
- * registered for a host that runs it by name, and MobileLoggerFinder is the image's System.LoggerFinder.
- * <p>
- * An entry's META-INF/mobile/native/&lt;os&gt;/lib*.a, with ios-simulator separate from ios, are linked as
- * prebuilt archives, resolved lazily, so only the objects referenced by the image are included. Symbols
- * reached only by the host (Java_* through ART) are not kept that way and belong in the sources.
- * An entry's META-INF/mobile/cap/&lt;os&gt;/*.cap go next to jdk-mobile-libs' own in -H:CAPCacheDir. They
- * are the query results of the entry's @CContexts, whose query programs cannot run on the build machine.
- * An Android image always links libandroid, whatever its natives call, so a module's natives may use it
- * without JavaFX. iOS frameworks need no list, since -fmodules records them in the objects.
- * <p>
- * Activated with --features=us.hebi.mobile.platform.internal.MobileLinkFeature, so builds of the
+ * Compiles the native sources of every class path entry and links them into the shared library that native-image builds
+ * for Android or iOS. Activated with --features=us.hebi.mobile.platform.internal.MobileLinkFeature, so builds of the
  * same jars for other targets do not see it. Not API.
+ * <p>
+ * An entry can contain the following files:
+ * <ul>
+ * <li>META-INF/mobile/native/{common,&lt;os&gt;}/*.{c,m} are sources. They become one archive per entry, built with the
+ * compiler and target of the image. The include path has the include directory of every entry and the common directory
+ * of the entry itself.
+ * <li>META-INF/mobile/native/&lt;os&gt;/lib*.a are prebuilt archives, with ios-simulator separate from ios. They are
+ * resolved lazily, so only the objects that the image references are included. Symbols that only the host uses (Java_*
+ * through ART) are not kept that way and belong in the sources.
+ * <li>META-INF/mobile/cap/&lt;os&gt;/*.cap are the query results for the @CContexts of the entry, whose query programs
+ * cannot run on the build machine. They are copied next to the ones of jdk-mobile-libs in -H:CAPCacheDir.
+ * </ul>
+ * The image calls into the sources through @CFunction, and the JNI functions are for ART on Android. An archive
+ * contains the sources that the selection keeps. It is linked whole, since the host calls into it as well (JNI
+ * functions, Objective-C classes). The JNI symbols are exported, and so are the functions that the metadata entries
+ * export for a host.
+ * <p>
+ * The main class of the image and its main method are registered for a host that runs it by name, and
+ * MobileLoggerFinder becomes the System.LoggerFinder of the image.
+ * <p>
+ * An Android image always links libandroid, so the natives of a module can use it without JavaFX. iOS frameworks need
+ * no list, since -fmodules records them in the objects.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -60,8 +66,8 @@ public class MobileLinkFeature implements Feature {
     private static final Pattern IOS_TARGET = Pattern.compile("-ios(\\d+(?:\\.\\d+)?)");
     private static volatile String iosMinimum;
 
-    // Class path entry name to its archive, and to its native sources as paths below META-INF/mobile/ with their
-    // objects
+    // Both by class path entry name: the archive, and the native sources with their objects. The sources are paths
+    // below META-INF/mobile/.
     private final Map<String, Path> archives = new LinkedHashMap<>();
     private final Map<String, Map<String, Path>> archiveObjects = new LinkedHashMap<>();
     private final List<Path> prebuiltArchives = new ArrayList<>();
@@ -106,7 +112,8 @@ public class MobileLinkFeature implements Feature {
         natives.forEach((name, sources) -> compile(name, sources, target, compiler, directory.resolve(name)));
     }
 
-    // The host passes the image's main class, whose main is run by name by mobilefx-host's launcher
+    // The host passes the name of the main class, and the launcher in mobilefx-host finds and runs the main method of
+    // that class by reflection
     @Override
     public void beforeAnalysis(BeforeAnalysisAccess access) {
         installLoggerFinder(access);
@@ -124,7 +131,7 @@ public class MobileLinkFeature implements Feature {
     }
 
     // Not through ServiceLoader, since the JDK caches the finder in classes that are initialized at image build time.
-    // That would bring the builder's finder along
+    // That would bring the finder of the builder along
     private static void installLoggerFinder(BeforeAnalysisAccess access) {
         RuntimeClassInitialization.initializeAtBuildTime(MobileLoggerFinder.class);
         MobileLoggerFinder finder = new MobileLoggerFinder();
@@ -165,7 +172,7 @@ public class MobileLinkFeature implements Feature {
         if (linked.isEmpty() && prebuiltArchives.isEmpty()) {
             return;
         }
-        // Both linkers merge the export list with native-image's own, which keeps the entry points
+        // Both linkers merge this list with the export list of native-image, which keeps the entry points
         List<String> options = new ArrayList<>();
         Path exports = ImageSingletons.lookup(NativeLibraries.class).tempDirectory.resolve("shims-exports");
         if (Platform.includedIn(Platform.ANDROID.class)) {
@@ -252,7 +259,7 @@ public class MobileLinkFeature implements Feature {
         }
     }
 
-    // The entry's prefix*.cap, from its directory or its jar, into the cache directory
+    // Copies the .cap files under the prefix in a class path entry, a directory or a jar, into the cache directory
     private static void copyCapFiles(Path classPathEntry, String prefix, Path cache) {
         try {
             if (Files.isDirectory(classPathEntry)) {
@@ -284,8 +291,8 @@ public class MobileLinkFeature implements Feature {
         return name.startsWith(prefix) && name.endsWith(".cap") && name.indexOf('/', prefix.length()) < 0;
     }
 
-    // common/*.c and the target's *.c and *.m of one entry into objects, archived as lib<name>.a before the image is
-    // written
+    // Compiles the *.c and *.m files in the common and the target directory of a class path entry into objects, which
+    // are archived as lib<name>.a before the image is written
     private void compile(String name, Path sources, String target, List<String> compiler, Path directory) {
         List<Path> files = new ArrayList<>();
         for (Path subdirectory : List.of(sources.resolve("common"), sources.resolve(target))) {
@@ -347,7 +354,7 @@ public class MobileLinkFeature implements Feature {
             }
             String sdk = triple.endsWith("-simulator") ? "iphonesimulator" : "iphoneos";
             command.addAll(List.of("-isysroot", run(List.of("xcrun", "--sdk", sdk, "--show-sdk-path"))));
-            // -fmodules records the frameworks in the objects, so the image's link needs no list of them
+            // -fmodules records the frameworks in the objects, so the link of the image needs no list of them
             command.addAll(List.of("-fobjc-arc", "-fmodules"));
             Path jdk = Path.of(System.getProperty("java.home"), "include");
             command.addAll(List.of("-I" + jdk, "-I" + jdk.resolve("darwin")));

@@ -8,13 +8,13 @@ typedef struct Ring {
     int connection;
     unsigned char *bytes;
     size_t capacity;
-    unsigned long long head; // where the next packet goes, counting up from 0
-    unsigned long long tail; // the oldest packet's start
+    unsigned long long head; // position of the next packet, counting up from 0
+    unsigned long long tail; // start of the oldest packet
     long long dropped;
     struct Ring *next;
 } Ring;
 
-// The open rings, few, so a list. Everything below runs with the lock
+// The open rings. A list is enough, since there are only a few. The lock guards everything below
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static Ring *rings;
 
@@ -27,7 +27,7 @@ static Ring *find(int connection) {
     return NULL;
 }
 
-// Copies length bytes into the ring at a position, wrapping at its end
+// Copies bytes into the ring at a position and wraps around at the end
 static void put(Ring *ring, unsigned long long position, const unsigned char *src, size_t length) {
     size_t start = (size_t) (position % ring->capacity);
     size_t first = length < ring->capacity - start ? length : ring->capacity - start;
@@ -78,7 +78,7 @@ void mobile_bluetooth_ring_write(int connection, int id, long long nanos, const 
             ring->dropped++;
         } else {
             put(ring, ring->head, header, MOBILE_BLUETOOTH_RING_HEADER);
-            if (size > 0) { // an empty NSData's bytes may be NULL
+            if (size > 0) { // the bytes of an empty NSData may be NULL
                 put(ring, ring->head + MOBILE_BLUETOOTH_RING_HEADER, (const unsigned char *) bytes, size);
             }
             ring->head += MOBILE_BLUETOOTH_RING_HEADER + size;

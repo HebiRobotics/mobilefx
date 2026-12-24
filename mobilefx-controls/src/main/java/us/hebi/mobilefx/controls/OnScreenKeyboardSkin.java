@@ -40,23 +40,25 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * The keys of an {@link OnScreenKeyboard} in rows on a panel at its bottom. The skin gives the layout for its keys,
- * page, and orientation, at the metrics it measured for that layout. The panel takes the touches between the keys,
- * the control takes none above it.
+ * Draws the keys of an {@link OnScreenKeyboard} in rows on a panel at the bottom of the control. The platform skins
+ * provide the rows for the keyboard type, page, and orientation, and the metrics that were measured for each layout.
+ * The panel takes the touches between the keys, but touches above the panel go through.
  * <p>
- * A key types on a click, so a press that slides off it types nothing. A finger's key also types at the next
- * finger's touch, which then holds its own key in its place. A page key shows its page at the touch, and the key
- * then under the finger is held. A held key shows in a layer above the panel. There the key is drawn again in its
- * pressed fill. For a key that types one character, the callout with that character shows above it. These shared
- * nodes move to the key, so a skin may draw the panel as one cached texture. The keyboard's slide only moves that
- * texture, and a press leaves it as it is.
+ * A key types on a click, so a press that slides off the key types nothing. With fast typing, a second finger can touch
+ * a key before the first one is released. The first key then types immediately, and the second key is held. A page key
+ * shows the new page as soon as it is touched, and the key that is then under the finger is held.
  * <p>
- * A held letter with a long-press list shows the list in place of the callout. A drag moves its highlight, and the
- * release types the highlighted entry, or nothing outside the list.
+ * A held key is drawn again with the pressed fill in a layer above the panel. If the key types one character, the
+ * callout above it shows the character. All keys share these nodes, which move to the held key. This way a skin can
+ * draw the panel as one cached texture. The slide of the keyboard only moves the texture, and a press does not change
+ * it.
  * <p>
- * iOS's accessory adds a strip with Done over the keys. A layout shown by a skin as a popover goes on a card with an
- * arrow at the control's owner node. The card has its rows' height and its widest pitch. A tap outside it calls
- * onDone.
+ * Holding a letter that has a long-press list shows the list instead of the callout. Dragging moves the highlight, and
+ * the release types the highlighted entry, or nothing outside of the list.
+ * <p>
+ * The accessory on iOS adds a strip with Done above the keys. A skin can also show a layout as a popover, which is a
+ * card with an arrow at the owner node of the control. The card is as high as the rows, and as wide as the rows at the
+ * maximum pitch. A tap outside of the card calls onDone.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -65,24 +67,31 @@ import java.util.Properties;
 abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
 
     /**
-     * The pages of a layout: its letters or pad, the digits and punctuation, further symbols, and Gboard's pad of
-     * digits and operators
+     * The pages of a layout: the letters or the pad, the digits and punctuation, further symbols, and the pad with
+     * digits and operators in Gboard
      */
     enum KeyPage {LETTERS, NUMBERS, SYMBOLS, NUMPAD}
 
     enum Kind {LETTER, TEXT, SPACE, SHIFT, DELETE, ENTER, PAGE, GLOBE, INERT, GAP}
 
     /**
-     * LatinIME's letter layouts: German's y and z swapped, French's AZERTY, the Nordic languages' extra key on row 1
-     * and two on row 2, Spanish's one on row 2, and Swiss's QWERTZ with the extra keys of the Nordic ones. Also
-     * Gboard's Türkçe-Q with twelve keys on row 1.
+     * The letter layouts of LatinIME, and one of Gboard. The rows are counted from the top:
+     * <ul>
+     * <li>QWERTZ: y and z swapped for German</li>
+     * <li>AZERTY: French</li>
+     * <li>NORDIC: for the Nordic languages, one extra key on row 1 and two on row 2</li>
+     * <li>SPANISH: for Spanish, one extra key on row 2</li>
+     * <li>SWISS: QWERTZ with the extra keys of NORDIC</li>
+     * <li>TURKISH: Türkçe-Q from Gboard with twelve keys on row 1</li>
+     * </ul>
      */
     enum LetterLayout {QWERTY, QWERTZ, AZERTY, NORDIC, SPANISH, SWISS, TURKISH}
 
     /**
-     * A key of a row, units of the layout's pitch wide, with the style class of its look. A letter types its text in
-     * the shift's case. Text and space type theirs. A page key shows its page, and the globe the next locale. A gap is
-     * room without a key. A mark is a small icon above its glyph.
+     * A key of a row. The width is in units of the pitch of the layout, and the look is a style class. A letter types
+     * the text in the case of the shift key, and a text key types the text as it is. The text of the space key is only
+     * the label. A page key shows its page, and the globe switches to the next locale. A gap is empty room without a
+     * key. A mark is a small icon above the glyph.
      */
     record Key(Kind kind, String text, String sub, KeyPage page, double units, String look, String mark) {
 
@@ -109,8 +118,8 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     /**
-     * A phone's or a tablet's keyboard. A tablet's is used in a scene whose shorter side is at least 600 px, as
-     * Android's sw600dp. Each is in portrait in a scene taller than wide, and in landscape otherwise.
+     * The keyboard of a phone or a tablet. The tablet keyboard is used if the shorter side of the scene is at least
+     * 600 px, same as sw600dp on Android. The landscape layout is used if the scene is wider than tall.
      */
     enum FormFactor {
         PHONE, PHONE_LANDSCAPE, TABLET, TABLET_LANDSCAPE;
@@ -126,9 +135,9 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     /**
-     * [scene px] a layout's rows: the strip above them, their key height, the gap between them, and the room below the
-     * last. Their pitch is the width less both sides over the units of a row, but at most maxPitch. Also the gap
-     * between keys.
+     * [scene px] the sizes for the rows of a layout: the strip above the rows, the height of the keys, the gap between
+     * the rows, and the room below the last row. The pitch is the width without both sides, divided by the units of a
+     * row, but at most maxPitch. The last value is the gap between keys.
      */
     record Metrics(double top, double keyHeight, double rowGap, double bottom, double side, double units, double maxPitch,
                    double gap) {
@@ -144,19 +153,23 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     /**
-     * [scene px] the long-press list: an entry's cell, the room around the cells, the gap between its bottom and the
-     * key row's top, and the most columns of a row. The entries go either in their order, in rows of equal length from
-     * the bottom, with the held letter over the key and the cells narrowed to the keyboard's width where they do not
-     * fit. Or they go in LatinIME's rows from the bottom, with the first entry over the key and the others right and
-     * left of it in turn.
+     * [scene px] the sizes of the long-press list: the cell of an entry, the room around the cells, the gap between the
+     * bottom of the list and the top of the key row, and the maximum number of columns. There are two orders, both in
+     * rows from the bottom:
+     * <ul>
+     * <li>oneRow: the entries stay in order in rows of equal length, and the held letter is above the key. The cells
+     * get narrower if they do not fit into the width of the keyboard.</li>
+     * <li>otherwise the rows of LatinIME: the first entry is above the key, and the next ones go right and left of it
+     * in turn</li>
+     * </ul>
      */
     record AccentMetrics(double cellWidth, double cellHeight, double padX, double padY, double above, int columns,
                          boolean oneRow) {
     }
 
     /**
-     * [scene px] a key in the room below the rows, in a square of the size. Its center is measured from the panel's
-     * left and the last row's bottom.
+     * [scene px] a key in the room below the rows, in a square of the given size. The center is measured from the left
+     * of the panel and from the bottom of the last row.
      */
     record KeyBelowRows(Key key, double centerX, double centerY, double size) {
     }
@@ -306,7 +319,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         return widen(keys, Math.min(1, (double) units / keys.size()));
     }
 
-    // the keys and rows in one list each
+    // joins the lists of keys or rows into one
     @SafeVarargs
     static <T> List<T> join(List<? extends T>... lists) {
         var joined = new ArrayList<T>();
@@ -405,30 +418,31 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     /**
-     * The page a layout opens on
+     * The first page of a layout when the keyboard opens
      */
     abstract KeyPage firstPage(KeyboardType keys);
 
     /**
-     * The rows of the keys' page, top to bottom
+     * The rows for the keys and the page, top to bottom
      */
     abstract List<List<Key>> rows(KeyboardType keys, KeyPage page, FormFactor form);
 
     abstract Metrics metrics(KeyboardType keys, FormFactor form);
 
     /**
-     * The icon's style class of the return key
+     * The style class of the icon for the return key
      */
     abstract String getReturnIcon(ReturnKey returnKey);
 
     /**
-     * [scene px] places the glyph and the second text of a key of the size, the second text under, beside, or above the
-     * glyph. Each is placed once, as a child moved twice in a layout asks for another layout.
+     * [scene px] places the glyph and the second text of a key with the given size. The second text is below, beside,
+     * or above the glyph. Each text is placed only once, because moving a child twice in a layout asks for another
+     * layout.
      */
     abstract void layoutSub(Key key, Text glyph, Text sub, double width, double height);
 
     /**
-     * The held letter's long-press list in its order, empty for none
+     * The entries of the long-press list for the held letter in order, or empty for none
      */
     abstract List<String> accents(Key key);
 
@@ -447,28 +461,28 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     abstract double getDeleteRepeatInterval();
 
     /**
-     * Whether a caps lock stays on for a new owner node. A single shift goes off either way.
+     * Whether caps lock stays on for a new owner node. A single shift is always reset.
      */
     boolean keepsCapsLock() {
         return false;
     }
 
     /**
-     * The letter layout of the language on this platform, LatinIME's by default
+     * The letter layout for the language on this platform. The default is the layout of LatinIME.
      */
     LetterLayout getLetterLayout(Locale locale) {
         return getLatinLayout(locale);
     }
 
     /**
-     * The key below the page's rows, null for none
+     * The key below the rows of the page, null for none
      */
     KeyBelowRows getKeyBelowRows(KeyboardType keys, FormFactor form) {
         return null;
     }
 
     /**
-     * Whether the layout shows in a popover at the owner node rather than docked
+     * Whether the layout shows in a popover at the owner node instead of docked at the bottom
      */
     boolean isPopover(KeyboardType keys, FormFactor form) {
         return false;
@@ -482,28 +496,28 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     /**
-     * How long the long-press list grows in, zero for none
+     * The duration of the grow animation of the long-press list, zero for none
      */
     Duration getAccentGrowDuration() {
         return Duration.ZERO;
     }
 
     /**
-     * Whether the panel with its keys draws as one cached texture
+     * Whether the panel with the keys is drawn as one cached texture
      */
     boolean shouldCachePanel() {
         return false;
     }
 
     /**
-     * [scene px] the strip of the accessory with Done over the keys, 0 for none
+     * [scene px] height of the accessory strip with Done above the keys, 0 for none
      */
     double getAccessoryHeight() {
         return 0;
     }
 
-    // [scene px] the key's icon in the middle, otherwise its glyph and second text, in a key of the size. A mark is
-    // centered 0.3 of the key down, as the emoji on Gboard's comma (12.5 of 41.7 dp).
+    // [scene px] centers the icon of the key, or else places the glyph and the second text. The center of a mark is at
+    // 0.3 of the key height, the same as the emoji on the comma key in Gboard (12.5 of 41.7 dp).
     private void layoutKey(Key key, Region icon, Region mark, Text glyph, Text sub, double width, double height) {
         if (key.mark() != null) {
             double w = mark.prefWidth(-1);
@@ -521,7 +535,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         }
     }
 
-    // [scene px] the text's middle at the key's horizontal center and the height
+    // [scene px] centers the text horizontally in the key, with the middle of the text at the given height
     void center(Text text, double width, double y) {
         var bounds = text.getLayoutBounds();
         text.setLayoutX(snapPositionX((width - bounds.getWidth()) / 2 - bounds.getMinX()));
@@ -549,7 +563,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         if (popover) {
-            // where it was while it shrinks, without an owner node to point at
+            // a popover without an owner node keeps the position while it shrinks
             if (dismissing == null) {
                 layoutPopover(x, y, width, height);
             }
@@ -566,19 +580,19 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         }
     }
 
-    // [scene px] the accessory's, none without keys
+    // [scene px] the height of the accessory strip, 0 without keys
     private double getAccessoryStripHeight() {
         return rows.isEmpty() ? 0 : getAccessoryHeight();
     }
 
-    // The card on the side chosen by aim, at the owner's caret but within the margin. The arrow at the caret and off
-    // the card's edges.
+    // Places the card on the side chosen in choosePopoverSide. The card is centered at the caret of the owner, but it
+    // stays within the margin. The arrow is at the caret and stays within the edges of the card.
     private void layoutPopover(double x, double y, double width, double height) {
         var place = new Placement(x, y, width, height);
         double tipY = place.computeTipY(below);
         double cardY = below ? tipY + place.arrowHeight : tipY - place.arrowHeight - place.cardHeight;
         panel.resizeRelocate(snapPositionX(place.cardX), snapPositionY(cardY), place.cardWidth, place.cardHeight);
-        // its base a pixel into the card, so no seam shows between them
+        // the base of the arrow overlaps the card by a pixel, so there is no visible seam
         arrow.resize(place.arrowWidth, place.arrowHeight);
         arrow.relocate(snapPositionX(place.arrowX - place.arrowWidth / 2),
                 snapPositionY(below ? cardY - place.arrowHeight + 1 : cardY + place.cardHeight - 1));
@@ -588,10 +602,10 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         dismiss.resizeRelocate(x, y, width, height);
     }
 
-    // Before the CSS pass, after the owner node, the scene, or the keys changed. The card goes below the owner where it
-    // fits, otherwise above it. The card's corner under the arrow is square, as in UIKit. This uses the owner's place
-    // in the last layout and the measured sizes, so a popover aims in its first pulse, before its arrow and card have
-    // their CSS.
+    // Runs before the CSS pass after the owner node, the scene, or the keys changed. The card goes below the owner if
+    // it fits or if there is at least as much room as above. The corner of the card at the arrow is square, as in
+    // UIKit. This uses the position of the owner in the last layout and the measured sizes, so the side is already
+    // known in the first pulse, before the arrow and the card have their CSS.
     private void choosePopoverSide() {
         var control = getSkinnable();
         if (!popover || aimed || dismissing != null || control == null || control.getScene() == null) {
@@ -611,8 +625,8 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
                 place.arrowX + place.arrowWidth / 2 > place.cardX + place.cardWidth - CARD_RADIUS);
     }
 
-    // [local px] the popover in the area: the owner's caret, the card's size and left edge, the arrow's size and
-    // middle, and whether the card fits below the owner
+    // [local px] the position of the popover in the area: the bounds of the owner, the size and the left edge of the
+    // card, the size and the center of the arrow, and whether the card goes below the owner
     private final class Placement {
 
         Placement(double x, double y, double width, double height) {
@@ -648,7 +662,8 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
 
     }
 
-    // The skin's choice for the keys and form, with an owner node to point at. Without one it shrinks away first.
+    // Shows a popover if the skin wants one for the keys and the form, and if there is an owner node to point at. The
+    // popover shrinks away once the owner node is gone.
     private void updatePopover() {
         var control = getSkinnable();
         boolean now = control.getOwnerNode() != null && isPopover(getKeyboardType(), form);
@@ -656,7 +671,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
             if (control.getOwnerNode() == null) {
                 return;
             }
-            // a new owner node while it shrinks
+            // there is a new owner node while the popover shrinks
             stopDismissing();
             if (now) {
                 aimed = false;
@@ -711,14 +726,15 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
             presenting = null;
             frame.setCacheHint(CacheHint.DEFAULT);
         });
-        // the cached card and shadow scaled while it grows, not drawn anew each frame
+        // scales the cached card and shadow while the popover grows, instead of drawing them again for each frame
         frame.setCacheHint(CacheHint.SCALE);
         presenting.play();
     }
 
-    // Shrinks into the arrow's tip while it fades, where it is. Its keys take no more touches, and the touches beside
-    // it go to the app. Under reduced motion only the fade. Then it is no longer a popover, and opens on the first page
-    // again. unmeasured: the curve, as the show's
+    // Shrinks the popover into the tip of the arrow and fades it out. With reduced motion, it only fades out. The keys
+    // take no more touches, and touches outside of the popover go to the app. At the end, the keyboard is no longer a
+    // popover and opens on the first page again.
+    // unmeasured: the curve, the same as in present
     private void dismissPopover() {
         var control = getSkinnable();
         hold.stop();
@@ -796,9 +812,10 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         return lists.getOrDefault(letter, List.of());
     }
 
-    // [LatinIME] java/res/xml/key_styles_currency.xml: the number page's currency. € in the euro countries, and for a
-    // language without a region whose country has it. Gboard's ₺ for Turkish, and $ for Swedish and Danish without a
-    // region, where LatinIME gives the euro (fr, es, and de-AT €, sv, de-CH, and en $, tr ₺).
+    // [LatinIME] java/res/xml/key_styles_currency.xml: the currency on the number page. This is € in the euro
+    // countries, and for a language without a region if its country has the euro. Differences in Gboard: ₺ for Turkish,
+    // and $ for Swedish and Danish without a region, where LatinIME has the euro. In total Gboard has € for fr, es, and
+    // de-AT, $ for sv, de-CH, and en, and ₺ for tr.
     // unverified: iOS other than German
     String getCurrency() {
         var locale = getEffectiveLocale();
@@ -845,7 +862,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         }
         updateShift();
         panel.getNodes().setAll(nodes);
-        // also replaces the nodes from the skin of the other theme, which Control leaves in place when the skin changes
+        // When the skin changes, Control keeps the nodes of the old skin. This replaces them.
         getChildren().setAll(dismiss, frame, press, fade, callout, accents, done);
         updatePopover();
         updatePartVisibility();
@@ -860,7 +877,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         done.setVisible(!popover && getAccessoryStripHeight() > 0);
     }
 
-    // a new field opens on the first page, as on both platforms at each show
+    // a new field opens on the first page, the same as every time the keyboard opens on both platforms
     private void openFirstPage() {
         if (page != firstPage(getKeyboardType())) {
             page = firstPage(getKeyboardType());
@@ -875,7 +892,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         }
     }
 
-    // Each time it comes into a scene its popover shows anew. Leaving one releases its held key.
+    // A popover shows again every time it is added to a scene. Leaving a scene releases the held key.
     private void setScene(Scene scene) {
         removeSceneListeners();
         followed = scene;
@@ -950,7 +967,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     // Both platforms switch pages as soon as the page key is touched. The key of the new page under the finger is held
-    // until the release, which types nothing. All other keys are held directly.
+    // until the release. This release types nothing. All other keys are held directly.
     //
     // The page key stays in the panel, hidden, until the next rows. The scene sends the click to the deepest node that
     // contains both the pressed and the released target. If the page key were removed, this would be the scene itself,
@@ -973,9 +990,9 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         }
     }
 
-    // Gboard: the first delete at the touch, again after the delay, and then each interval while held, until the
-    // release or new rows drop the press
-    // unmeasured: the iPhone's at the touch
+    // Gboard: the first delete is at the touch, the next one after the delay, and then one for each interval. The
+    // release or new rows end the press and the repeats.
+    // unmeasured: whether the iPhone deletes at the touch
     private void startDeleting() {
         getSkinnable().fireDelete();
         if (press.isVisible()) {
@@ -990,8 +1007,8 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         }
     }
 
-    // The held key's long-press list over its row in place of the callout, inside the keyboard. Its letter is
-    // highlighted, otherwise its first entry.
+    // Shows the long-press list of the held key above the row instead of the callout. The list stays inside of the
+    // keyboard. The held letter is highlighted, or the first entry if the list does not contain the letter.
     private void openAccents() {
         var key = press.node;
         var entries = accents(key.getKey());
@@ -1018,9 +1035,9 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
                         metrics.padX(), metrics.padY(), metrics.above(), metrics.columns(), true);
             }
         } else {
-            // [LatinIME] MoreKeysKeyboard.MoreKeysKeyboardParams: setParameters, getOptimizedColumns and
-            // getAutomaticColumnPos. Gboard counts the card's padding and half a cell as used on each side, and leaves
-            // a short top row unshifted (sv and de-AT o, tr s).
+            // [LatinIME] MoreKeysKeyboard.MoreKeysKeyboardParams: setParameters, getOptimizedColumns, and
+            // getAutomaticColumnPos. Gboard counts the padding of the card and half a cell as used on each side, and
+            // leaves a short top row unshifted (sv and de-AT o, tr s).
             int most = metrics.columns();
             rowCount = (count + most - 1) / most;
             columnCount = Math.min(count, most);
@@ -1059,8 +1076,9 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         growAccents();
     }
 
-    // unmeasured: the curve and the start, the first frame of Gboard's card ~0.4 of its size about its bottom.
-    // None under reduced motion.
+    // With reduced motion the list does not grow.
+    // unmeasured: the curve and the start. The card in Gboard has ~0.4 of the size in the first frame, scaled from the
+    // bottom.
     private void growAccents() {
         var control = getSkinnable();
         if (getAccentGrowDuration().greaterThan(Duration.ZERO) && Motion.isAnimated(control) && !Motion.isReduced(control)) {
@@ -1069,7 +1087,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
                             new KeyValue(accentsGrown.yProperty(), GROW_FROM)),
                     new KeyFrame(getAccentGrowDuration(), new KeyValue(accentsGrown.xProperty(), 1, Interpolator.EASE_OUT),
                             new KeyValue(accentsGrown.yProperty(), 1, Interpolator.EASE_OUT)));
-            // from its first frame on, before the timeline's first pulse
+            // already set for the first frame, before the first pulse of the timeline
             accentsGrown.setX(GROW_FROM);
             accentsGrown.setY(GROW_FROM);
             growing.play();
@@ -1192,7 +1210,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         }
     }
 
-    // releases the fingers' keys other than a held shift
+    // releases the keys under all fingers except for a held shift
     private void liftHeldKeys() {
         for (var id : List.copyOf(fingers.keySet())) {
             var finger = fingers.get(id);
@@ -1222,7 +1240,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         return fingers.values().stream().anyMatch(finger -> finger.node().getKey().kind() == Kind.SHIFT);
     }
 
-    // whether the mouse event was synthesized from a touch, which has already been handled
+    // whether the mouse event was synthesized from a touch. The touch has already been handled
     private boolean isFromTouch(MouseEvent event) {
         return touched && event.isSynthesized();
     }
@@ -1257,7 +1275,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     /**
-     * The held key's character above it
+     * The character of the held key, shown above the key
      */
     private static final class Callout extends Region {
 
@@ -1279,11 +1297,11 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     /**
-     * The long-press list, a cell per entry, the highlighted one selected
+     * The long-press list with a cell for each entry. The highlighted entry has the pseudo-class selected.
      */
     private static final class Accents extends Region {
 
-        // the entries in the shift's case of the locale, lower case for null
+        // shows the entries in the shifted case of the locale, or in lower case for null
         void show(List<String> entries, double[] columns, int[] rows, int rowCount, AccentMetrics metrics,
                   Locale shifted) {
             this.entries = entries;
@@ -1317,7 +1335,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
             return nearest;
         }
 
-        // the entry, -1 for none
+        // the index of the entry, or -1 for none
         void highlight(int index) {
             highlighted = index;
             for (int i = 0; i < getChildren().size(); i++) {
@@ -1352,8 +1370,8 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     /**
-     * The held key drawn again, its fill with its glyph, icon, or text and second text. The nodes are kept for the
-     * next.
+     * The held key drawn again, with the fill and the glyph, icon, or text with a second text. The nodes are reused for
+     * the next held key.
      */
     private final class PressedKey extends Region {
 
@@ -1401,7 +1419,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     /**
-     * The keys in their rows, with the panel's fill between them
+     * The keys in rows on the fill of the panel
      */
     private final class Panel extends Region {
 
@@ -1422,7 +1440,8 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
                 for (var key : row) {
                     double keyWidth = key.units() * pitch;
                     if (key.kind() != Kind.GAP) {
-                        // a key's min height from its style class makes it taller at the row's top
+                        // the style class can set a larger min height, which makes the key taller but keeps the top of
+                        // the row
                         var node = nodes.get(index++);
                         node.resizeRelocate(snapPositionX(keyX + metrics.gap() / 2), snapPositionY(rowY),
                                 snapSizeX(keyWidth - metrics.gap()),
@@ -1451,7 +1470,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     /**
-     * A key's fill with its glyph, icon, or text and an optional second text
+     * The fill of a key with a glyph, an icon, or a text and an optional second text
      */
     final class KeyNode extends Region {
 
@@ -1495,7 +1514,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
                     startPress(this, event.getSceneX(), event.getSceneY());
                 }
             });
-            // a press's drags stay with its key, also over the list above it, as a finger's touches do
+            // the drags of a press stay with the pressed key, also over the list above it, the same as for touches
             setOnMouseDragged(event -> {
                 if (!isFromTouch(event)) {
                     highlightEntryAt(event.getSceneX(), event.getSceneY());
@@ -1562,20 +1581,20 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     private final Panel panel = new Panel();
-    // the popover's arrow, pointing up, and the card's shadow around both
+    // the arrow of the popover, which points up, and the frame that gives the arrow and the card one shadow
     private final Region arrow = new Region();
     private final Group frame = new Group(arrow, panel);
-    // the frame's scale about the arrow's tip while the popover shows
+    // scales the frame about the tip of the arrow while the popover shows or hides
     private final Scale grown = new Scale();
     // covers the area around the popover, similar to PopoverDismissRegion in UIKit
     private final Region dismiss = Scrims.createWithDismissButton(() -> getSkinnable().fireDone());
     private final PressedKey press = new PressedKey();
-    // the frame's scale on the press layer, which stays beside the frame for its cache
+    // same scale as the frame, for the press layer. The layer is not inside of the frame because of the cache.
     private final Scale pressGrown = new Scale();
     private final Callout callout = new Callout();
     private final Region fade = new Region();
     private final Accents accents = new Accents();
-    // the long-press list's scale about its bottom's middle while it grows in
+    // scales the long-press list about the center of the bottom while it grows
     private final Scale accentsGrown = new Scale();
     private final Delay hold = new Delay(this::openAccents);
     private final Delay repeat = new Delay(this::repeatDelete);
@@ -1596,53 +1615,56 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     private Node followedOwner;
     private FormFactor form = FormFactor.PHONE;
     private boolean popover;
-    // the popover's side of the owner, and whether aim chose it for the owner's and the keys' last change
+    // whether the popover is below the owner, and whether this side was chosen since the last change of the owner or
+    // keys
     private boolean below = true;
     private boolean aimed;
-    // its entrance and its exit, also for the tests
+    // the show and hide animations of the popover, also used by the tests
     Animation presenting;
     Animation dismissing;
-    // the long-press list's grow-in
+    // the grow animation of the long-press list
     private Animation growing;
     private String listsLanguage;
     private Map<String, List<String>> lists;
-    // [scene px] the held key's bottom, where the list's room ends
+    // [scene px] the bottom of the held key, where the area of the list ends
     private double keyBottom;
-    // whether the press's release typed from the list or nothing, so that its click types nothing
+    // whether the release used the long-press list, so the click that follows types nothing
     private boolean chose;
-    // [scene px] a page key's touch, whose key on the new page the panel's next layout holds
+    // [scene px] where a page key was touched. The next layout of the panel holds the key of the new page at this
+    // point.
     private Point2D pageTouch;
-    // The fingers down on keys by their touch point's id, and the one whose key is held, -1 for none. Also whether
-    // touches came at all. After that the touch screen's mouse events are left to them.
+    // The fingers on keys by the ID of the touch point, and the finger of the held key, or -1 for none. Once a touch
+    // has arrived, the mouse events of the touch screen are ignored.
     private final Map<Integer, Finger> fingers = new HashMap<>();
     private int pressing = -1;
     private boolean touched;
-    // [ns] the shift's last touch, and the click count of its touch that is down
+    // [ns] the time of the last touch on shift, and the click count of the current touch on shift
     private long shiftTouched = Long.MIN_VALUE;
     private int shiftClicks = 1;
-    // whether a letter was touched while the shift is held
+    // whether a letter was touched while shift was held
     private boolean chorded;
 
-    // [scene px] the finger's last point
+    // [scene px] the last position of the finger
     private record Finger(KeyNode node, double sceneX, double sceneY) {
     }
 
-    // [pt] the iPhone's, the only skin with the strip: Done's right edge from the keyboard's, and its center below the
-    // strip's top
+    // [pt] measured on the iPhone, the only skin with the strip: the distance of Done from the right edge of the
+    // keyboard, and the center of Done below the top of the strip
     private static final double DONE_RIGHT = 15.7;
     private static final double DONE_CENTER = 23.7;
     private static final double TABLET_SIDE = 600;
-    // [pt] the number pad of the iPad 11" at 2x: the arrow's tip 1.25 right of the field's text start (the inner edge
-    // of its padding here) and ~6.5 above its bottom, and the card 10 from the screen's edge
+    // [pt] measured for the number pad on the iPad 11" at 2x: the tip of the arrow is 1.25 right of the text start in
+    // the field (the inner edge of the padding here) and ~6.5 above the bottom of the field, and the card is 10 from
+    // the edge of the screen
     private static final double CARET_X = 1.25;
     private static final double CARET_Y = 6.5;
     private static final double MARGIN = 10;
-    // [pt] the arrow, 33 x 13.5, filled by the scss's shape, and the card's corners, the scss's ~34. The arrow may
-    // square one of them.
+    // [pt] the arrow is 33 x 13.5 with the shape from the scss, and the corners of the card are ~34 as in the scss. The
+    // arrow can square one of the corners.
     private static final double ARROW_WIDTH = 33;
     private static final double ARROW_HEIGHT = 13.5;
     private static final double CARD_RADIUS = 34;
-    // [s] the iPad's popover pad shows in ~0.2 and goes in ~0.2 to 0.25, measured
+    // [s] measured on the iPad: the popover shows in ~0.2 and hides in ~0.2 to 0.25
     private static final Duration PRESENT = Duration.seconds(0.2);
     private static final double GROW_FROM = 0.4;
     private static final Interpolator EASE_IN_OUT = Interpolator.SPLINE(0.42, 0, 0.58, 1);

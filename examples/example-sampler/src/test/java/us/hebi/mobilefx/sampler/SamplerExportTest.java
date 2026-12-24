@@ -51,14 +51,20 @@ import java.util.zip.ZipFile;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Export pages... of the Settings tab: its sheet with the current style and the full page checked, no export without a
- * style or a kind, a zip with the Settings and Showcase tabs, the catalog and its pages in each style picked and the
- * test pages only when checked, the full pages opaque, the screen at the window's size also once a demo turned the
- * phone, with a drawn status bar over the safe area's top or without it when unchecked, the scrolled Settings tab under
- * the bar of its style, not the live one's, and the demos opened over the root, their whole pages without the bars the
- * sampler shows live on an iPhone under the Android theme and on the desktop, then the theme as it was and no demo left
- * showing, the look's settings in its info, the store build's without the demos' intros, not even opened, and the next
- * sheet with the last export's picks. At the start nothing for a zip name with a path, see SamplerAutoExportTest
+ * Export pages... on the Settings tab. The sheet starts with the current style and the full page checked, and needs at
+ * least one style and one kind. The next sheet starts with the picks of the last export.
+ * <p>
+ * The zip has the Settings and Showcase tabs, the catalog, and its pages for each style. The test pages are only
+ * included if they are checked. The store build leaves out the info sheet of the demos and does not open it. The info
+ * in the zip has the settings of the look.
+ * <p>
+ * The full pages are opaque. The screens have the size of the window, also after a demo turned the phone. A status bar
+ * is drawn over the top of the safe area unless it is unchecked. The scrolled Settings tab is under the bar of the
+ * exported style. The demos open over the root, and their full pages leave out the bars that the sampler draws on the
+ * desktop and on an iPhone with the Android theme.
+ * <p>
+ * Afterwards the theme is the same as before and no demo is left open. The export at the start does nothing for a zip
+ * name with a path. SamplerAutoExportTest has the other tests for it.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -68,7 +74,7 @@ public class SamplerExportTest {
     @BeforeAll
     public static void install() throws Exception {
         FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        // read before the tests set the property, as the image's it would stay
+        // initializes the constant before the tests set the property, because it keeps the first value
         assertEquals("", AutoExportConfig.BUILT);
     }
 
@@ -119,8 +125,8 @@ public class SamplerExportTest {
             styles.get(3).setSelected(true);
         });
 
-        // each style's Settings tab, its Showcase, then its pages on the Components tab, as the catalog shows them,
-        // then back on Settings
+        // For each style this selects the Settings tab, the Showcase, and the Components tab, where it opens the pages
+        // as the catalog shows them. It ends on Settings.
         var shell = FxTestToolkit.runAndWait(() -> (Shell) root.getContent());
         var settings = FxTestToolkit.runAndWait(shell::getSelectedTab);
         var tabs = new ArrayList<Shell.Tab>();
@@ -148,14 +154,14 @@ public class SamplerExportTest {
                     + "    \"outputScale\": \"" + BigDecimal.valueOf(scale).stripTrailingZeros().toPlainString() + "\",\n";
             assertTrue(manifest.contains(info), manifest);
             assertTrue(manifest.contains("    \"locale\": \"" + Locale.getDefault().toLanguageTag() + "\"\n  },\n"), manifest);
-            // the look's settings, the empty ios.css as none, and no path that could name the user
+            // The settings of the look. The empty ios.css counts as none, and no path reveals the name of the user.
             String facts = manifest.substring(manifest.indexOf(info), manifest.indexOf("\n  },\n"));
             assertTrue(facts.contains("    \"textSize\": \"SYSTEM\",\n"), facts);
             assertTrue(facts.contains("    \"textScaleIos\": \""), facts);
             assertTrue(facts.contains("    \"accent\": \"#e96e38ff\",\n"), facts);
             assertTrue(facts.contains("    \"cssOverride\": \"android.css 10 bytes\",\n"), facts);
             assertFalse(facts.contains("/") || facts.contains("\\"), facts);
-            // without the window's scale, e.g. @1.5x on a scaled desktop
+            // without the scale of the window, e.g. @1.5x on a scaled desktop
             var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
             for (String style : List.of("ios-light", "android-dark")) {
                 assertTrue(pages.contains(style + "/settings.png"), style);
@@ -239,10 +245,10 @@ public class SamplerExportTest {
                 assertTrue(pages.contains("android-dark/" + name), name);
                 assertTrue(pages.contains("screen/android-dark/" + name), name);
                 var image = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/" + name)))));
-                // a landscape demo's once the phone turned to it
+                // a landscape demo is written after the phone turned to it
                 String size = LANDSCAPE_DEMOS.contains(page.getName()) ? height + "x" + width : width + "x" + height;
                 assertEquals(size, (int) image.getWidth() + "x" + (int) image.getHeight(), name);
-                // the demo's whole page is the screen, but for the drawn status bar
+                // the whole page of the demo is the same as the screen, except for the drawn status bar
                 var screen = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("screen/android-dark/" + name)))));
                 int band = (int) Math.round(26 * scale);
                 int changed = 0;
@@ -287,7 +293,7 @@ public class SamplerExportTest {
         }
     }
 
-    // a phone that does not turn to a demo's landscape leaves the demo out, not cut off in portrait
+    // if the phone does not turn to landscape for a demo, the demo is left out instead of cut off in portrait
     @Test
     public void skipsALandscapeDemoWhenThePhoneDoesNotTurn() throws Exception {
         SamplerExport.directory = directory;
@@ -311,8 +317,8 @@ public class SamplerExportTest {
         }
     }
 
-    // the store build's export only what looks good: a demo's whole page, not the intro that its info button shows,
-    // which it does not open either
+    // The store build only exports what looks good. For a demo, this is the full page without the intro behind the info
+    // button. The intro is not opened either.
     @Test
     public void leavesTheDemosIntrosOutOfTheStoreBuild() throws Exception {
         SamplerExport.directory = directory;
@@ -340,7 +346,7 @@ public class SamplerExportTest {
         }
     }
 
-    // a tablet's pages pushed over the whole window, not into the pane of the component that shows beside the catalog
+    // on a tablet, the pages are pushed over the whole window, not into the pane of the component beside the catalog
     @Test
     public void exportsTheWholePagesOverATabletsDetail() throws Exception {
         SamplerExport.directory = directory;
@@ -371,7 +377,7 @@ public class SamplerExportTest {
     public void exportsTheScreenWithoutTheStatusBar() throws Exception {
         SamplerExport.directory = directory;
         var root = startAndroidDark();
-        // the last export's snackbar, still up, would be on every screen
+        // if the snackbar of the last export was still up, it would be on every screen
         var last = FxTestToolkit.runAndWait(() -> {
             var snackbar = new Snackbar("Last export");
             snackbar.setDuration(javafx.util.Duration.INDEFINITE);
@@ -525,7 +531,8 @@ public class SamplerExportTest {
             var entry = file.stream().filter(e -> e.getName().startsWith("screen/ios-light/settings")).findFirst().orElseThrow();
             var image = new Image(file.getInputStream(entry));
             double scale = image.getWidth() / Samples.PHONE_WIDTH;
-            // the status bar over the light bar as over the page's background beside its cards, not over ios-dark's
+            // the status bar is over the light bar, which looks like the page background beside the cards, and not over
+            // the bar of ios-dark
             int bar = image.getPixelReader().getArgb((int) (5 * scale), (int) (5 * scale));
             int page = image.getPixelReader().getArgb((int) (5 * scale), (int) (300 * scale));
             assertEquals(Integer.toHexString(page), Integer.toHexString(bar));
@@ -580,8 +587,8 @@ public class SamplerExportTest {
             var image = new Image(file.getInputStream(entry));
             double scale = image.getWidth() / Samples.PHONE_WIDTH;
             var pixels = image.getPixelReader();
-            // the handle 10 above the bottom of the iPhone's 34 band, no back key at a quarter of the width where 48
-            // would center it
+            // The handle is 10 above the bottom of the 34 high band of the iPhone. There is no back key at a quarter
+            // of the width, at the height where a 48 high bar would center it.
             int handle = pixels.getArgb((int) (Samples.PHONE_WIDTH / 2 * scale), (int) ((852 - 12) * scale));
             int handleBeside = pixels.getArgb((int) (5 * scale), (int) ((852 - 12) * scale));
             int back = pixels.getArgb((int) (Samples.PHONE_WIDTH / 4 * scale), (int) ((852 - 24) * scale));
@@ -691,7 +698,7 @@ public class SamplerExportTest {
         });
     }
 
-    // right away as a phone's turn, centering applies the size before the pulse would
+    // resizes immediately like a phone that turns, because centering applies the size before the pulse would
     private static void swap(Window window) {
         double width = window.getWidth();
         window.setWidth(window.getHeight());

@@ -26,8 +26,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The keyboard keeps a focused field in a side sheet, also one focused while it is up, a popover's bubble and its compact sheet above it, the
- * side sheet at full height, and its hiding restores the layout. Android pans a page that cannot scroll, and its Done keeps the focus.
+ * The keyboard keeps a focused field visible above it. This covers a side sheet, also for a field that gets the focus
+ * while the keyboard is up, and the bubble and the compact sheet of a popover. The side sheet stays at full height, and
+ * hiding the keyboard restores the layout. Android pans a page that cannot scroll. Return and Done keep the focus.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -95,7 +96,7 @@ public class ShellKeyboardTest {
                 fields.getChildren().get(0).requestFocus();
                 MobileRoot.of(shell).setKeyboardOverlap(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 layOut(shell);
-                // the next field of a form under the keyboard, below the body that ends above it
+                // the next field of the form, which is still under the keyboard, below the end of the body
                 var next = fields.getChildren().stream()
                         .filter(node -> Nodes.getSceneBounds(node).getMinY() > Nodes.getSceneBounds(scroll).getMaxY())
                         .findFirst().orElseThrow();
@@ -181,7 +182,7 @@ public class ShellKeyboardTest {
         });
     }
 
-    // a page's own scroll pane gets its height back with the scroll it had, no farther than its end
+    // the scroll pane of a page gets its height back and keeps its scroll offset, but not farther than its end
     @FxTest
     public void pageRestsAtItsEndAfterTheKeyboard() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -194,7 +195,7 @@ public class ShellKeyboardTest {
                 scroll.setFitToWidth(true);
                 var shell = new Shell();
                 shell.addTab("First", Icons.CHECK, new Page("First", scroll));
-                // a second tab, whose bar shows
+                // a second tab, so the tab bar is visible
                 shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
                 var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, HEIGHT);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -215,7 +216,7 @@ public class ShellKeyboardTest {
                 MobileRoot.of(shell).setKeyboardOverlap(0, Duration.ZERO, Motion.STANDARD);
                 layOut(shell);
                 assertEquals(end, offset(scroll), 0.5, platform + " at its end");
-                // above UITabBar's capsule, which floats over the page's end
+                // above the capsule of UITabBar, which floats over the end of the page
                 double inset = shell.getCurrentPage().getBottomContentInset();
                 assertEquals(platform.isIos(), inset > 0, platform.name());
                 assertEquals(Nodes.getSceneBounds(scroll).getMaxY() - scroll.snappedBottomInset() - inset, Nodes.getSceneBounds(last).getMaxY(), 0.5, platform + " no room under the last field");
@@ -223,8 +224,8 @@ public class ShellKeyboardTest {
         }
     }
 
-    // Android's window pans for a field that nothing scrolls above the keyboard, top bar included, UIKit moves
-    // nothing. Under reduced motion the frame is there at once, also for the next field.
+    // If nothing can scroll the field above the keyboard, Android pans the window, including the top bar. UIKit moves
+    // nothing. Under reduced motion the frame moves at once, also for the next field.
     @FxTest
     public void pageThatCannotScrollPansOnAndroid() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -282,9 +283,9 @@ public class ShellKeyboardTest {
         }
     }
 
-    // A UIStackView of six rows of 60 pt with a UITextField last keeps every frame while the keyboard covers the field
-    // (iPhone 14 Pro, iOS 27), and the S20's window pans at its full height. So rows that could shrink keep their
-    // heights, also while the keyboard leaves after the field lost the focus.
+    // Rows that could shrink keep their heights, also while the keyboard hides after the field lost the focus. On iOS
+    // 27 (iPhone 14 Pro) a UIStackView of six rows of 60 pt with a UITextField at the end keeps every frame while the
+    // keyboard covers the field. The window of the S20 pans at its full height.
     @FxTest
     public void pageThatCannotScrollKeepsItsRows() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -315,7 +316,7 @@ public class ShellKeyboardTest {
                 assertTrue(overlap > 0 && Nodes.getSceneBounds(last).getMaxY() < HEIGHT, platform + " where the keyboard will be: " + Nodes.getSceneBounds(last));
                 double pan = platform.isIos() ? 0 : -overlap;
 
-                // on its way up, up, and on its way down once return gave the focus to the shell
+                // on its way up, fully up, and on its way down after Return gave the focus to the shell
                 for (double keyboard : new double[]{KEYBOARD / 2, KEYBOARD, -KEYBOARD / 2}) {
                     if (keyboard < 0) {
                         shell.requestFocus();
@@ -341,11 +342,11 @@ public class ShellKeyboardTest {
         }
     }
 
-    // The tab sidebar and a list beside its detail keep their rows where they are under the keyboard, as the iPad's
-    // primary column keeps its rows (iOS 27, iPad Pro 11" simulator, Settings, its scroll indicator ending at the
-    // keyboard; its end above the keyboard not seen, a drag dismissed it; Android not measured). The detail keeps a field
-    // that shows above the keyboard where it is, through the keyboard's hide after a tap beside the field, cycle after
-    // cycle.
+    // The tab sidebar and a list beside its detail keep their rows in place under the keyboard. The primary column on
+    // the iPad does the same, and its scroll indicator ends at the keyboard (iOS 27, iPad Pro 11" simulator, Settings).
+    // It was not seen whether the end of that column is above the keyboard, because a drag dismissed the keyboard.
+    // Android was not measured. A field in the detail that already shows above the keyboard also stays in place. This
+    // includes hiding the keyboard after a tap beside the field, several times in a row.
     @FxTest
     public void listBesideTheDetailKeepsItsRowsUnderTheKeyboard() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -417,8 +418,8 @@ public class ShellKeyboardTest {
         }
     }
 
-    // A scroller anywhere in the page keeps the padding, also for a field outside it: a search field over a table
-    // ends its rows above the keyboard on both platforms
+    // A scroller anywhere in the page keeps the padding, even for a field outside of it. For example, a table below a
+    // search field ends above the keyboard on both platforms.
     @FxTest
     public void fieldAboveAListKeepsThePadding() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -455,8 +456,8 @@ public class ShellKeyboardTest {
         }
     }
 
-    // the page's area under a docked sheet keeps out of the home indicator only below the keyboard's lift, so its
-    // scroller ends at the keyboard as on a page under the system bars
+    // A page with a docked sheet stays clear of the home indicator only while the keyboard does not cover it. Its
+    // scroller then ends at the keyboard, as on a page under the system bars.
     @FxTest
     public void dockedSheetsPageEndsAtTheKeyboard() {
         FxTestToolkit.runAndWait(() -> {
@@ -490,8 +491,8 @@ public class ShellKeyboardTest {
         });
     }
 
-    // the keyboard covers the home indicator a page without the tab bar scrolls on under, so as UIScrollView's its
-    // last row and its floating toolbar end at the keyboard
+    // A page without the tab bar scrolls under the home indicator. Once the keyboard covers the indicator, the last row
+    // and the floating toolbar end at the keyboard, as in UIScrollView.
     @FxTest
     public void pageThatScrollsUnderTheHomeIndicatorEndsAtTheKeyboard() {
         FxTestToolkit.runAndWait(() -> {
@@ -601,7 +602,8 @@ public class ShellKeyboardTest {
         });
     }
 
-    // the keyboard's height is its overlap of the scene, which a shell above the scene's bottom edge sees less of
+    // The height of the keyboard is its overlap with the scene. A shell that ends above the bottom of the scene is
+    // covered by less of it.
     @FxTest
     public void shellAboveTheSceneBottomLiftsByLess() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -610,7 +612,7 @@ public class ShellKeyboardTest {
                     var shell = new Shell();
                     var content = new StackPane();
                     shell.addTab("First", Icons.CHECK, new Page("First", content));
-                    // a second tab, whose bar shows
+                    // a second tab, so the tab bar is visible
                     shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
                     var root = new StackPane(new MobileRoot(shell));
                     root.setPadding(new Insets(0, 0, below, 0));
@@ -633,7 +635,7 @@ public class ShellKeyboardTest {
                     assertEquals(HEIGHT - KEYBOARD, Nodes.getSceneBounds(content).getMaxY(), 0.5, message + " pages end at the keyboard");
                     assertEquals(HEIGHT - KEYBOARD, Nodes.getSceneBounds(side.getBody()).getMaxY(), 0.5, message + " body ends at the keyboard");
 
-                    // one that ends inside what lies below the shell
+                    // a keyboard that ends inside the area below the shell
                     MobileRoot.of(shell).setKeyboardOverlap(below / 2, Duration.ZERO, Motion.STANDARD);
                     layOut(shell);
                     assertEquals(0, shell.getKeyboardOverlap(), message);
@@ -643,9 +645,10 @@ public class ShellKeyboardTest {
         }
     }
 
-    // Each pulse of the keyboard's animation lifts the pages and the frame where the reset to no padding before each
-    // pulse did (keyboard-pulses.txt, recorded on c0cac00, Android's again with the 64 dp short navigation bar), with one
-    // layout of the shell instead of two. A page that cannot shrink by the padding still takes the reset.
+    // Each pulse of the keyboard animation moves the pages and the frame to the positions in keyboard-pulses.txt. They
+    // were recorded while the shell still reset the padding to zero before each pulse, and for Android again with the
+    // 64 dp short navigation bar. The shell is now laid out once per pulse instead of twice. Only a page that cannot
+    // shrink by the padding still needs the reset.
     @FxTest
     public void keyboardPulsesLayTheShellOutOnce() throws Exception {
         var lifts = new StringBuilder();
@@ -663,14 +666,14 @@ public class ShellKeyboardTest {
                         }
                     };
                     shell.addTab("First", Icons.CHECK, new Page("First", content));
-                    // a second tab, whose bar shows
+                    // a second tab, so the tab bar is visible
                     shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
                     var root = new StackPane(new MobileRoot(shell));
                     root.setPadding(new Insets(0, 0, page.equals("below") ? 34 : 0, 0));
                     var scene = new Scene(root, PHONE_WIDTH, HEIGHT);
                     scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                     scene.getPreferences().setReducedMotion(true);
-                    // the layouts of the keyboard's frame, which end with the root's pre-layout
+                    // the layouts in the frame of the keyboard, counted up to the pre-layout of the root
                     var frameLayouts = new AtomicInteger();
                     scene.addPreLayoutPulseListener(() -> frameLayouts.set(layouts.get()));
                     root.resize(PHONE_WIDTH, HEIGHT);
@@ -712,7 +715,7 @@ public class ShellKeyboardTest {
         });
     }
 
-    // a chat's send, which empties the field and swaps its own icon in the tap, before the release reaches the shell
+    // the send button of a chat empties the field and swaps its icon in the tap, before the release reaches the shell
     @FxTest
     public void sendThatSwapsItsIconKeepsTheFocus() {
         FxTestToolkit.runAndWait(() -> {
@@ -733,7 +736,7 @@ public class ShellKeyboardTest {
         });
     }
 
-    // a focused field that the keyboard covers, on a page of each kind
+    // a page of each kind with a focused field that the keyboard covers
     private static Region pulsePage(String page, TextField field) {
         field.setPrefHeight(PULSE_FIELD);
         return switch (page) {
@@ -772,7 +775,7 @@ public class ShellKeyboardTest {
         };
     }
 
-    // [px] the keyboard on each pulse of 15 up and 15 down, as the root's timeline sets it
+    // [px] the height of the keyboard on each pulse of 15 up and 15 down, as set by the timeline of the root
     private static double[] keyboardPulses() {
         int frames = 15;
         var pulses = new double[2 * frames];
@@ -814,7 +817,7 @@ public class ShellKeyboardTest {
     private static final double IPAD_HEIGHT = 834;
     private static final double KEYBOARD = 300;
     private static final double[] PULSES = keyboardPulses();
-    // [px] a field of the pulse pages, as tall as the iOS theme's System font makes it on Windows, where
-    // keyboard-pulses.txt was recorded, and not 2 px shorter as Linux's font does
+    // [px] The height of a field in the pulse pages. It is the height with the System font of the iOS theme on Windows,
+    // where keyboard-pulses.txt was recorded. The font on Linux would make it 2 px shorter.
     private static final double PULSE_FIELD = 46;
 }

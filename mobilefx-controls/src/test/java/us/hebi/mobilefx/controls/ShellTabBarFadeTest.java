@@ -19,9 +19,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
- * The tab bar under a pushed page that hides it: on iOS it fades out in place as UITabBarController's and goes after
- * the fade, comes back at once on a pop and at the start of a swipe back, and fades out again when the swipe is
- * cancelled. The page it shows over keeps its insets. Android and no motion hide it at once.
+ * The tab bar under a pushed page that hides it. On iOS it fades out in place as in UITabBarController, and is hidden
+ * after the fade. It is back at once on a pop and at the start of a swipe back, and fades out again if the swipe is
+ * canceled. A page that the tab bar shows over keeps its insets. On Android and without motion it hides at once.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -82,7 +82,7 @@ public class ShellTabBarFadeTest {
         });
     }
 
-    // back in place at full opacity at once, also half way through the fade
+    // the bar is back at full opacity at once, even in the middle of the fade
     @FxTest
     public void popShowsItAtOnce() {
         FxTestToolkit.runAndWait(() -> {
@@ -107,8 +107,8 @@ public class ShellTabBarFadeTest {
         });
     }
 
-    // fully there from the start of the swipe whatever the finger's progress, stays on completion, fades out again on a
-    // cancel
+    // The bar is fully visible from the start of the swipe, independent of the progress of the finger. It stays if the
+    // swipe completes, and fades out again if the swipe is canceled.
     @FxTest
     public void swipeBackShowsItAtTheStart() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
@@ -137,7 +137,7 @@ public class ShellTabBarFadeTest {
                 fire(content, MouseEvent.MOUSE_DRAGGED, end);
                 assertEquals(1, tabBar.getOpacity(), what + ", during the drag");
 
-                // a finger that rested before the lift, which goes by where the page is
+                // the finger rests before the lift, so only the position of the page decides
                 nanos[0] += 200_000_000;
                 fire(content, MouseEvent.MOUSE_RELEASED, end);
                 assertEquals(completes, shell.getCurrentPage() != pushed, what);
@@ -155,8 +155,8 @@ public class ShellTabBarFadeTest {
         });
     }
 
-    // the page under the finger keeps clear of the home indicator while the tab bar shows over it, also after the
-    // release, and the page below ends above the tab bar
+    // The page under the finger stays clear of the home indicator while the tab bar shows over it, also after the
+    // release. The page below ends above the tab bar.
     @FxTest
     public void swipeBackKeepsThePagesInsets() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
@@ -212,7 +212,7 @@ public class ShellTabBarFadeTest {
                         assertEquals(fixed.getBackground(), ((Region) fixed.getParent().getParent()).getBackground(), what + ", its background below it");
                     }
 
-                    // a finger that rested before the lift, which goes by where the page is
+                    // the finger rested before the release, so the position of the page decides
                     nanos[0] += 200_000_000;
                     fire(content, MouseEvent.MOUSE_RELEASED, x);
                     assertEquals(completes, shell.getCurrentPage() != pushed, what);
@@ -236,7 +236,7 @@ public class ShellTabBarFadeTest {
         }
     }
 
-    // without motion: a reduced motion that the scene has without MobileTheme's level, as under its OFF
+    // without motion: only the scene has reduced motion and MobileTheme sets no level, which counts as Animations.OFF
     private static Shell shell(MobileOs platform, boolean withoutMotion) {
         var shell = new Shell();
         shell.addTab("Root", Icons.CHECK, tab -> new Page("Root", new StackPane()));

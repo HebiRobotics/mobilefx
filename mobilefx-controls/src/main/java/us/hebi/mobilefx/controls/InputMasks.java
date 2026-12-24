@@ -8,15 +8,26 @@ import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
- * Input masks: formatters that put a pattern's separators into a text field while it is typed in, as the card number
- * and IBAN fields of banking apps do. Neither UIKit nor Compose ships one. Apps build them on UITextFieldDelegate and
- * Compose's VisualTransformation. In a pattern "#" takes a digit, "A" a letter, and "*" a letter or a digit, with
- * letters in upper case. Any other character is a separator that shows once a slot after it is filled. Typed and
- * pasted text keeps the characters that fit their slots. A backspace over a separator deletes the character before
- * it. The caret stays after the same character, and text past the last slot is cut. The formatter's value is the
- * text without the separators, set by a TextFormatter when the field commits. {@link #install} also asks for the
- * number keyboard where the pattern takes digits only, and for upper case letters without corrections where it
- * takes letters. {@link #phone()} has no pattern and takes a number of any country as typed.
+ * Text formatters that add separators to a text field while users type, like the card number and IBAN fields in banking
+ * apps. {@link #install} sets the formatter on a field together with a matching keyboard.
+ * <p>
+ * In a pattern these characters are slots for the input. Letters are converted to upper case.
+ * <ul>
+ * <li>"#" takes a digit</li>
+ * <li>"A" takes a letter</li>
+ * <li>"*" takes a letter or a digit</li>
+ * </ul>
+ * Any other character is a separator, which shows up once a slot after it is filled. Typed and pasted text only keeps
+ * the characters that fit into the slots, and text after the last slot is cut off. A backspace over a separator deletes
+ * the character before it. The caret stays after the same character.
+ * <p>
+ * {@link #phone()} has no pattern and accepts the numbers of any country as typed.
+ * <p>
+ * The value of the formatter is the text without the separators. Like with any TextFormatter, it changes when the field
+ * commits the text.
+ * <p>
+ * Neither UIKit nor Compose has input masks. Apps create them with UITextFieldDelegate in UIKit, and with
+ * VisualTransformation in Compose.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -24,8 +35,8 @@ import java.util.function.UnaryOperator;
 public final class InputMasks {
 
     /**
-     * A card number of up to 19 digits (ISO/IEC 7812) in groups of four, such as "4111 1111 1111 1111", and American
-     * Express' 15 digits in groups of four, six, and five, such as "3782 822463 10005"
+     * A card number with up to 19 digits (ISO/IEC 7812) in groups of four, such as "4111 1111 1111 1111". The 15 digits
+     * of American Express are in groups of four, six, and five, such as "3782 822463 10005".
      */
     public static TextFormatter<String> card() {
         return createFormatter(new Mask(digits -> digits.startsWith("34") || digits.startsWith("37")
@@ -33,18 +44,20 @@ public final class InputMasks {
     }
 
     /**
-     * An IBAN of up to 34 characters in groups of four as printed, such as "DE89 3704 0044 0532 0130 00". It holds the
-     * country's letters, two check digits, and the letters and digits of the account
+     * An IBAN with up to 34 characters in groups of four, such as "DE89 3704 0044 0532 0130 00". It consists of the two
+     * letters of the country, two check digits, and the letters and digits of the account.
      */
     public static TextFormatter<String> iban() {
         return pattern("AA## **** **** **** **** **** **** **");
     }
 
     /**
-     * A phone number as typed on the phone pad, free-form as in iOS Contacts. UITextContentType.telephoneNumber and
-     * Android's phone autofill hint fill it in. It takes digits, a "+" in front, and spaces, dashes, dots, and
-     * parentheses where they are typed, at most 15 digits (E.164). So a number from the contact card stays unchanged.
-     * The value is "+" and the digits for a number with a "+", otherwise the digits. It is not validated.
+     * A phone number without a fixed format, similar to iOS Contacts. It accepts up to 15 digits (E.164), a "+" at the
+     * start, and spaces, dashes, dots, and parentheses anywhere. A number from the contact card therefore stays
+     * unchanged when the system fills it in (UITextContentType.telephoneNumber on iOS, the autofill hint for phone
+     * numbers on Android).
+     * <p>
+     * The value consists of the digits, with a "+" in front if there is one in the text. The number is not validated.
      */
     public static TextFormatter<String> phone() {
         var phone = new Phone();
@@ -52,9 +65,10 @@ public final class InputMasks {
     }
 
     /**
-     * A form for one country, such as "(###) ###-####" for the US, where {@link #phone()} takes any
+     * A mask with a custom pattern, such as "(###) ###-####" for a phone number in the US. {@link #phone()} works for
+     * all countries.
      *
-     * @param pattern "#" a digit, "A" a letter, "*" either, anything else a separator
+     * @param pattern "#" for a digit, "A" for a letter, "*" for either, and any other character as a separator
      */
     public static TextFormatter<String> pattern(String pattern) {
         return createFormatter(new Mask(characters -> pattern));
@@ -65,10 +79,15 @@ public final class InputMasks {
     }
 
     /**
-     * Sets the mask on the field, with its text in the mask's form, and its keyboard. That is the number pad where the
-     * pattern takes digits only, KeyboardType.CHARACTERS where it takes letters, and KeyboardType.PHONE for {@link #phone()}
+     * Sets the mask on the field, formats the current text, and selects the keyboard:
+     * <ul>
+     * <li>KeyboardType.NUMBER for patterns that only take digits</li>
+     * <li>KeyboardType.CHARACTERS for patterns that also take letters, which are upper case and without
+     * corrections</li>
+     * <li>KeyboardType.PHONE for {@link #phone()}</li>
+     * </ul>
      *
-     * @param mask from one of the factories here
+     * @param mask created by one of the methods in this class
      */
     public static void install(TextInputControl field, TextFormatter<String> mask) {
         String text = field.getText() == null ? "" : field.getText();
@@ -143,7 +162,7 @@ public final class InputMasks {
             return digits.toString();
         }
 
-        // the text as typed while the value is its own
+        // the text as it was typed, which shows as long as the value still matches it
         private String shown = "";
         final StringConverter<String> converter = new StringConverter<>() {
             @Override
@@ -165,7 +184,7 @@ public final class InputMasks {
 
     private static final class Mask implements UnaryOperator<TextFormatter.Change> {
 
-        // patterns gives the pattern for the characters so far, which the first characters may change
+        // patterns returns the pattern for the current characters, because the first characters can change it
         Mask(Function<String, String> patterns) {
             String first = patterns.apply("");
             if (first.chars().noneMatch(Mask::isSlot)) {
@@ -233,8 +252,9 @@ public final class InputMasks {
             return typed.toString();
         }
 
-        // Puts the characters into the slots in order, leaving out those that do not fit theirs, with the separators up
-        // to the last filled slot. The caret moves from after that many characters to its place in the masked text.
+        // Puts the characters into the slots in order and adds the separators up to the last filled slot. Characters
+        // that do not fit are left out. The caret comes in as a number of characters and gets replaced by the position
+        // in the masked text.
         private String mask(String characters, int[] caret) {
             String pattern = patterns.apply(characters);
             var masked = new StringBuilder();

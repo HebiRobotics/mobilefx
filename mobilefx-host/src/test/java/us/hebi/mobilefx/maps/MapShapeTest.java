@@ -12,8 +12,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Shapes start as black outlines without a fill, get an id per map that their removal drops, are on one map at a time,
- * refuse null points where they are added, and stay in the list of a closed map
+ * Shapes start as black outlines without a fill and get an id per map until they are removed. A shape is on one map at
+ * a time, refuses null points when they are added, and stays in the list of a closed map.
  *
  * @author Florian Enner
  * @since 23 Nov 2026

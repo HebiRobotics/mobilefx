@@ -27,8 +27,9 @@ import us.hebi.mobilefx.testing.FakeTouch;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A page from MobileRoot.showSheet: its form per platform and window, a window that changes while it shows, its close button,
- * back in its shell first, the ways it closes, and the keyboard
+ * A page shown with MobileRoot.showSheet. The tests cover the placement for each platform and window size, a window
+ * that changes while the sheet shows, the close button, back (which goes to the shell of the page first), the ways to
+ * close the sheet, and the keyboard.
  *
  * @author Florian Enner
  * @since 23 Dec 2026
@@ -58,7 +59,7 @@ public class PageSheetTest {
         });
     }
 
-    // the app below is not drawn under a sheet that covers it, and is under a card
+    // the app is not drawn below a sheet that covers it, but it is drawn below a card
     @FxTest
     public void followsTheWindow() {
         for (MobileOs platform : PLATFORMS) {
@@ -113,7 +114,7 @@ public class PageSheetTest {
                 assertNull(page.getTopAppBar().getNavigationIcon(), "gone with the sheet");
                 assertNull(page.getShell());
 
-                // in another shell, which the closed sheet's no longer touches
+                // in another shell, which the shell of the closed sheet no longer changes
                 var other = new Shell(page);
                 root.setContent(other);
                 page.setFab(new FloatingActionButton(Icons.CHECK, () -> {
@@ -190,7 +191,7 @@ public class PageSheetTest {
         }
     }
 
-    // once per way, and after its exit
+    // once for each way to close the sheet, and after the exit animation
     @FxTest
     public void onHiddenOncePerWay() {
         for (MobileOs platform : PLATFORMS) {
@@ -231,8 +232,8 @@ public class PageSheetTest {
         }
     }
 
-    // Its clip costs an offscreen pass per frame, so a sheet at the bottom has it only while pages slide through its
-    // corners. In a window, where the stylesheet's transitions run
+    // The clip costs an offscreen pass per frame, so a sheet at the bottom only has it while pages slide through the
+    // corners. This needs a window, because the transitions of the stylesheet don't run without one.
     @FxTest
     public void clipOnlyWhilePagesSlide() throws Exception {
         var scene = FxTestToolkit.showScene(() -> root(MobileOs.IOS, 393, 852).getScene(), 393, 852);
@@ -279,7 +280,7 @@ public class PageSheetTest {
         });
     }
 
-    // the fade of the first sheet's shell no longer follows the page, which shows in the second one
+    // the fade in the shell of the first sheet no longer follows the page after the page shows in a second sheet
     @FxTest
     public void shownAgainInAnotherShell() {
         FxTestToolkit.runAndWait(() -> {
@@ -306,7 +307,7 @@ public class PageSheetTest {
         });
     }
 
-    // by the app at once, once it has gone, or both
+    // the app shows the page again right away, in onHidden, or both
     @FxTest
     public void shownAgainAsItLeaves() {
         for (MobileOs platform : PLATFORMS) {
@@ -371,7 +372,8 @@ public class PageSheetTest {
         return region.getBackground().getFills().getFirst().getRadii().getTopLeftHorizontalRadius();
     }
 
-    // from the content at its top, let go at rest: it returns before half of its way and closes past it
+    // A drag that starts on the content at the top and rests before the release. Less than half of the way returns the
+    // sheet, and more closes it.
     @FxTest
     public void dragOnTheContent() {
         FxTestToolkit.runAndWait(() -> {
@@ -398,7 +400,7 @@ public class PageSheetTest {
         });
     }
 
-    // a tap on Android's full-screen dialog's edge or a drag there closes nothing
+    // a tap or a drag at the edge of the full-screen dialog on Android does not close it
     @FxTest
     public void fullScreenIsNotDragged() {
         for (MobileOs platform : PLATFORMS) {
@@ -415,7 +417,7 @@ public class PageSheetTest {
         }
     }
 
-    // UIKit's elevated level has its own backgrounds only in dark
+    // the elevated level of UIKit only has different backgrounds in dark mode
     @FxTest
     public void elevatedOnlyInDark() {
         for (double[] size : new double[][]{{393, 852}, {1210, 834}}) {
@@ -459,8 +461,8 @@ public class PageSheetTest {
     }
 
     /**
-     * @param top    [px] of the safe area that its top app bar keeps out of
-     * @param bottom [px] of the safe area that its shell keeps out of
+     * @param top    [px] the safe area at the top that the top app bar stays clear of
+     * @param bottom [px] the safe area at the bottom that the shell stays clear of
      */
     private static void assertPlacement(MobileOs platform, double width, double height, double[] frame, double top, double bottom) {
         String name = platform + " " + width + " x " + height;
@@ -535,12 +537,12 @@ public class PageSheetTest {
         return Nodes.getSceneBounds(root.lookup(".sheet-card"));
     }
 
-    // under reduced motion, so a sheet is there and gone at once
+    // with reduced motion, so a sheet opens and closes immediately
     private static MobileRoot root(MobileOs platform, double width, double height) {
         var root = new MobileRoot(new Shell(new Page("Content", new StackPane())));
         var scene = new Scene(root, width, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
-        // as an installed theme, whose bars stand in for an iPhone's safe area when there is none
+        // Same as an installed theme. The bars then use the safe area of an iPhone if there is none.
         root.pseudoClassStateChanged(PseudoClass.getPseudoClass("ios"), platform.isIos());
         scene.getPreferences().setReducedMotion(true);
         FxTestToolkit.runLayoutPulse(scene);

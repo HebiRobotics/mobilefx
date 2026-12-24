@@ -1,6 +1,6 @@
-// The style class card on a VBox or any region: its content on -color-surface-container-highest with the radius of the
-// shape scale, Material 3's filled card on Android and a grouped surface on iOS. The variants outlined
-// (Material's outlined card) and elevated (on -color-card-elevated with a shadow).
+// The style class card for a VBox or any other region. A card is -color-surface-container-highest with a radius of the
+// shape scale. This is the filled card of Material 3 on Android and a grouped surface on iOS. The variants are outlined
+// (the outlined card of Material) and elevated (-color-card-elevated with a shadow).
 @use "shape";
 
 $radius: shape.$radius-medium !default;
@@ -8,7 +8,8 @@ $padding: 16px !default;
 $spacing: 8px !default;
 $border-width: 1px !default;
 $elevation: none !default;
-// a plain card on a page with the style class grouped, which a theme without it leaves on -color-surface-container-highest
+// the fill of a plain card on a page with the style class grouped, null for -color-surface-container-highest as on
+// other pages
 $grouped-bg: null !default;
 
 @if $grouped-bg {
@@ -27,7 +28,7 @@ $grouped-bg: null !default;
   -fx-padding: $padding;
   -fx-spacing: $spacing;
 
-  // a card with an onAction, under a pressed state layer
+  // a card with an onAction shows a state layer while pressed
   &.tappable:active {
     -fx-background-color: -color-surface-container-highest, -color-pressed;
   }

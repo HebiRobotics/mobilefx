@@ -24,8 +24,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A BottomSheet's surface, handle, and footer, which its scroll pane shows beside it: the style classes and stylesheets
- * they take from the sheet, their place in a sheet that nothing shows, and a sheet inside another sheet's content
+ * The surface, the handle, and the footer of a BottomSheet, which are in the scroll pane and not in the sheet. The tests
+ * cover the style classes and stylesheets that they get from the sheet, where they are in a sheet that is not shown, and
+ * a sheet inside of the content of another sheet.
  *
  * @author Florian Enner
  * @since 23 Dec 2026
@@ -52,7 +53,7 @@ public class SheetPartsTest {
                 assertEquals(Color.RED, fill(part(mine, ".surface")), platform.name());
                 assertNotEquals(Color.RED, fill(part(other, ".surface")), platform.name());
 
-                // a stylesheet of the sheet, added while it shows
+                // a stylesheet that is added while the sheet shows
                 other.getStyleClass().add("other-sheet");
                 other.getStylesheets().add(css(".bottom-sheet-scroll.other-sheet > .surface { -fx-background-color: blue; }"));
                 mine.getStyleClass().remove("my-sheet");
@@ -79,7 +80,7 @@ public class SheetPartsTest {
         });
     }
 
-    // the app may keep the sheet, which must not hold the pane it showed in
+    // an app can keep the sheet, so the sheet must not keep a reference to the pane that showed it
     @FxTest
     public void followsTheSheetOnlyWhileItShows() {
         FxTestToolkit.runAndWait(() -> {
@@ -119,7 +120,7 @@ public class SheetPartsTest {
         });
     }
 
-    // on iOS, Android has no color of its own for grouped rows
+    // only on iOS, because Android has no separate color for grouped rows
     @FxTest
     public void groupedColorsTheWholeSheet() {
         for (double[] size : new double[][]{{393, 852}, {1210, 834}, {852, 393}}) {
@@ -165,7 +166,7 @@ public class SheetPartsTest {
         });
     }
 
-    // in a page, and again once it is no longer a sheet
+    // a sheet that is part of a page, and again after it was shown as a modal sheet
     @FxTest
     public void plainSheetHasItsHandleAndFooter() {
         for (MobileOs platform : PLATFORMS) {
@@ -183,7 +184,7 @@ public class SheetPartsTest {
                 sheet.show(shell);
                 waitForIdleAndLayOut(shell);
                 assertSame(scroll(sheet), sheet.getFooter().getParent(), platform.name());
-                // moved up and with content under it, neither of which the plain one has
+                // Moved up and with content behind it. The footer in the page must not keep either.
                 sheet.getFooter().setTranslateY(-20);
                 sheet.getFooter().pseudoClassStateChanged(PseudoClass.getPseudoClass("content-under"), true);
                 sheet.hide();
@@ -210,7 +211,7 @@ public class SheetPartsTest {
         }
     }
 
-    // the pane before keeps its skin, which may go later
+    // the previous pane keeps its skin, which may be disposed later
     @FxTest
     public void nextPaneKeepsTheHandleAndFooter() {
         for (MobileOs platform : PLATFORMS) {
@@ -247,7 +248,7 @@ public class SheetPartsTest {
         }
     }
 
-    // its size and footer are its own, not those of the sheet around it
+    // the inner sheet has a separate size and footer from the sheet around it
     @FxTest
     public void sheetInsideAnotherSheet() {
         for (MobileOs platform : PLATFORMS) {
@@ -285,7 +286,7 @@ public class SheetPartsTest {
         }
     }
 
-    // Compose's content ends below the handle, and UIKit draws the grabber over the header
+    // in Compose the content ends below the handle, and UIKit draws the grabber over the header
     @FxTest
     public void stickyHeaderPinsBelowTheHandleOrUnderIt() {
         for (MobileOs platform : PLATFORMS) {
@@ -310,8 +311,8 @@ public class SheetPartsTest {
         }
     }
 
-    // a new view of the page docks the sheet again while the old view is still laid out. As wide as a tablet, since an
-    // iPhone's card ends at its footer
+    // A new view of the page docks the sheet again while the old view is still laid out. The window is as wide as a
+    // tablet, because the card on an iPhone ends at the footer.
     @FxTest
     public void oldDockLeavesTheFooterAlone() {
         for (MobileOs platform : PLATFORMS) {
@@ -337,13 +338,13 @@ public class SheetPartsTest {
         }
     }
 
-    // without its content before, whose changes ScrollPaneSkin still follows once it is disposed
+    // removes the content first, because ScrollPaneSkin still listens to it after dispose
     private static void disposeSkin(ScrollPane pane) {
         pane.setContent(null);
         pane.setSkin(null);
     }
 
-    // in the sheet, laid out and styled. Returns where they are
+    // Checks that the parts are in the sheet, laid out, and styled. Returns the positions.
     private static String assertInSheet(BottomSheet sheet, Button button, String at) {
         var grab = (Region) sheet.lookup(".grab");
         assertNotNull(grab, at);

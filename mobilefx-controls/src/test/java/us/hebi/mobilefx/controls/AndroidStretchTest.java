@@ -24,13 +24,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Android's stretch on a large-title page, with the content cached while stretched: a pull past either
- * end grows the rows apart from the pulled edge, along the scroll axis only, and they recede to rest
- * without a jump. Runs in a JVM of its own with -Dmobilefx.style=android, see the pom.
+ * The stretch effect of Android on a page with a large title. A pull past either end moves the rows apart along the
+ * scroll axis, and they go back to rest without a jump. The content is cached while it is stretched. Runs in a separate
+ * JVM with -Dmobilefx.style=android, see the pom.
  * <p>
- * The JVM's JavaFX draws a cache under a Scale along one axis off by the scale of its last repaint, only
- * native images get jfx-static-feature's bugfixes.CacheFilterScale. So this checks the scene graph and
- * not the pixels.
+ * This checks the scene graph instead of the pixels, because JavaFX on the JVM draws a cache at the wrong scale if it
+ * is scaled along one axis. Only native images contain the fix (bugfixes.CacheFilterScale in jfx-static-feature).
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -48,7 +47,8 @@ public class AndroidStretchTest {
         var page = show();
         FxTestToolkit.runAndWait(() -> page.scroll.setVvalue(1));
         FxTestToolkit.waitForEvents();
-        // the bar's scrolled color fades in first, the headless toolkit pulses without a pause while a transition runs
+        // Wait until the app bar has faded to its scrolled color. The headless toolkit pulses without a pause during a
+        // transition.
         FxTestToolkit.waitFor(Duration.millis(200));
         var rows = page.rows.getChildren();
         Node near = rows.get(rows.size() - 14);
@@ -98,8 +98,8 @@ public class AndroidStretchTest {
         return page;
     }
 
-    // drag steps from the row, stretched along the scroll axis only and cached while stretched, a texture no taller
-    // than the screen where the whole content's outgrows a 3x phone's
+    // Drags the row in steps and checks that the stretched node is cached and does not grow sideways. The cache may not
+    // be taller than the scene, because the whole content would exceed the texture size of a 3x phone.
     private static void pull(RowsPage page, Node row, double step) {
         double right = rightX(row);
         double y = sceneY(row) + 10;
@@ -152,7 +152,7 @@ public class AndroidStretchTest {
         assertNull(FxTestToolkit.runAndWait(page.scroll::getClip), "no clip at rest");
     }
 
-    // the content or a viewport up to the pane, whichever the stretch is on
+    // the node with the stretch, which is the content or one of its parents inside the pane, or null without a stretch
     private static Node stretched(RowsPage page) {
         for (Node node = page.scroll.getContent(); node != page.scroll; node = node.getParent()) {
             if (node.getTransforms().stream().anyMatch(t -> t instanceof Scale scale && scale.getY() != 1)) {
@@ -162,7 +162,7 @@ public class AndroidStretchTest {
         return null;
     }
 
-    // a texture that scales, the stock viewport's own cache repaints at each new scale
+    // Only a cache with the hint SCALE counts. The stock viewport is cached as well, but repaints at every new scale.
     private static Node cached(RowsPage page) {
         for (Node node = page.scroll.getContent(); node != page.scroll; node = node.getParent()) {
             if (node.isCache() && node.getCacheHint() == CacheHint.SCALE) {
@@ -211,7 +211,7 @@ public class AndroidStretchTest {
     private static final int STEPS = 20;
     // the headless toolkit pulses every few ms
     private static final int MAX_PULSES = 2000;
-    // [px] between two pulses, a 60 Hz recede moves the rows a pixel or two
+    // [px] between two pulses. At 60 Hz the rows move by a pixel or two.
     private static final double MAX_STEP = 4;
 
 }

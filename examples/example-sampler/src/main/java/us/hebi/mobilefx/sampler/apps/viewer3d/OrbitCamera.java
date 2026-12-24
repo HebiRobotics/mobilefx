@@ -18,9 +18,12 @@ import javafx.util.Duration;
 import us.hebi.mobilefx.controls.MobileTheme;
 
 /**
- * A turntable camera as in CAD. It circles a pivot about the floor's vertical (azimuth), looks at it from above or
- * below the floor (elevation), and keeps its distance. All in degrees and the scene's units, with y down as in JavaFX.
- * A tilt may also turn it over the top and roll it, and it levels when the tilt ends.
+ * A turntable camera like in CAD apps. It circles around a pivot (azimuth), looks at the pivot from above or below the
+ * floor (elevation), and keeps the distance. Angles are in degrees and distances are in units of the scene, with y down
+ * as in JavaFX.
+ * <p>
+ * When it follows the tilt of a phone, the camera can also turn over the top and roll. It levels out once the tilt
+ * ends.
  */
 final class OrbitCamera {
 
@@ -77,7 +80,10 @@ final class OrbitCamera {
         return new Point3D(pivotX.get(), pivotY.get(), pivotZ.get());
     }
 
-    /** [deg] the view's turn about its own axis, nonzero only while it follows a tilt and levels after one */
+    /**
+     * [deg] the rotation around the view direction. It is only nonzero during a tilt and while the camera levels out
+     * after a tilt.
+     */
     double getRoll() {
         return roll.get();
     }
@@ -86,12 +92,18 @@ final class OrbitCamera {
         return roll;
     }
 
-    /** The camera's rotation in the scene: its x to the right of the view, y down it and z where it looks */
+    /**
+     * The rotation of the camera in the scene. x points to the right of the view, y points down, and z points in the
+     * view direction.
+     */
     Quaternion getOrientation() {
         return computeOrientation(azimuth.get(), elevation.get(), roll.get());
     }
 
-    /** Turns around the pivot by a drag of the pixels: the model follows the finger, also while it levels */
+    /**
+     * Turns the camera around the pivot for a drag in pixels, so the model follows the finger. This also works while
+     * the camera levels out.
+     */
     void orbit(double dx, double dy) {
         if (leveling != null) {
             levelAzimuth += DEGREES_PER_PIXEL * dx;
@@ -103,12 +115,15 @@ final class OrbitCamera {
         elevation.set(Math.clamp(elevation.get() + DEGREES_PER_PIXEL * dy, MIN_ELEVATION, MAX_ELEVATION));
     }
 
-    /** Gives the field of view to the shorter side, so that the model fits a wide view too */
+    /** Applies the field of view to the shorter side, so the model also fits in a wide view. */
     void setWide(boolean wide) {
         camera.setVerticalFieldOfView(wide);
     }
 
-    /** Moves the pivot in the view's plane by a drag of the pixels across a view of the shorter side */
+    /**
+     * Moves the pivot parallel to the view for a drag in pixels. viewSide is the length of the shorter side of the view
+     * in pixels.
+     */
     void pan(double dx, double dy, double viewSide) {
         stop();
         double perPixel = 2 * distance.get() * Math.tan(Math.toRadians(FIELD_OF_VIEW / 2)) / viewSide;
@@ -122,15 +137,15 @@ final class OrbitCamera {
         pivotZ.set(moved.getZ());
     }
 
-    /** Moves closer for a factor above 1, further away below it */
+    /** Moves closer for a factor above 1, and farther away for a factor below 1. */
     void zoom(double factor) {
         stop();
         distance.set(Math.clamp(distance.get() / factor, MIN_DISTANCE, MAX_DISTANCE));
     }
 
     /**
-     * Turns straight to any rotation of the camera around the pivot as the phone tilts, also over the top, rolled, and
-     * below the floor
+     * Sets the rotation of the camera around the pivot without an animation, to follow the tilt of the phone. All
+     * rotations are possible, including rolled ones and views from over the top or below the floor.
      */
     void lookAlong(Quaternion view) {
         stop();
@@ -139,8 +154,8 @@ final class OrbitCamera {
     }
 
     /**
-     * After a tilt, glides from where it left the view to the nearest view of the turntable, upright and within its
-     * elevation. Without animations it gets there at once.
+     * Levels the camera after a tilt. It glides to the nearest upright view within the elevation range of the
+     * turntable. Without animations it jumps there right away.
      */
     void returnToUpright() {
         var from = getOrientation();
@@ -164,9 +179,10 @@ final class OrbitCamera {
     }
 
     /**
-     * [deg] the azimuth of the turntable's view nearest to the view. Within the turntable's elevation it is where the
-     * view looks. Looking straight down it is where the view's top points, and looking straight up the opposite. In
-     * between it blends both.
+     * [deg] the azimuth of the turntable view that is nearest to this view. Within the elevation range this is the
+     * direction of the view. When looking straight down, it is the direction of the top of the view, and when looking
+     * straight up, it is the opposite direction. Between the end of the elevation range and straight up or down, the
+     * two are blended.
      */
     static double computeHeading(Quaternion view) {
         var ahead = view.apply(0, 0, 1);
@@ -187,7 +203,8 @@ final class OrbitCamera {
                 .multiply(Quaternion.createRotation(roll, 0, 0, 1));
     }
 
-    // the angles of the rotation, exact also next to straight up or down, where the azimuth stays and the roll turns
+    // Sets the angles from a rotation, which is also exact close to straight up or down. Exactly straight up or down,
+    // the azimuth stays the same and only the roll changes.
     private void setOrientation(Quaternion view) {
         var ahead = view.apply(0, 0, 1);
         double look = Math.hypot(ahead.getX(), ahead.getZ());
@@ -214,17 +231,17 @@ final class OrbitCamera {
         }
     }
 
-    /** Back to the home view, on the shorter way around */
+    /** Goes back to the home view on the shorter way around. */
     void reset() {
         moveTo(homeAzimuth, homeElevation, homeDistance, RESET, Interpolator.EASE_BOTH);
     }
 
-    /** To the angles around the home pivot at the same distance, on the shorter way around */
+    /** Turns to the angles around the home pivot on the shorter way around. The distance stays the same. */
     void turnTo(double azimuth, double elevation) {
         moveTo(azimuth, elevation, distance.get(), TURN, Interpolator.EASE_OUT);
     }
 
-    /** Circles the pivot at a steady pace until anything else moves it or {@link #stop()} */
+    /** Circles around the pivot at a steady pace until something else moves the camera or {@link #stop()} is called. */
     void spin() {
         stop();
         if (leveling != null) {
@@ -244,7 +261,7 @@ final class OrbitCamera {
         return animation != null || leveling != null;
     }
 
-    /** Leaves a move or the spin where it is */
+    /** Stops an animated move or the spin at the current view. */
     void stop() {
         if (animation != null) {
             animation.stop();
@@ -283,22 +300,22 @@ final class OrbitCamera {
         distance.set(toDistance);
     }
 
-    // [deg] the view's shorter side
+    // [deg] along the shorter side of the view
     static final double FIELD_OF_VIEW = 40;
-    // [deg] the elevation's range
+    // [deg] the range of the elevation
     static final double MIN_ELEVATION = -85;
     static final double MAX_ELEVATION = 85;
-    // [scene units] the distance's range
+    // [scene units] the range of the distance
     static final double MIN_DISTANCE = 120;
     static final double MAX_DISTANCE = 1200;
-    // [deg/px] of a drag
+    // [deg/px] the rotation for a drag
     private static final double DEGREES_PER_PIXEL = 0.4;
     private static final Duration RESET = Duration.millis(350);
     private static final Duration TURN = Duration.millis(300);
-    // a turn of the spin
+    // the time for a full turn of the spin
     private static final Duration SPIN = Duration.seconds(12);
     private static final Duration LEVEL = Duration.millis(250);
-    // [1] the sine of the turntable's highest elevation, from which a view's top joins its heading
+    // [1] the sine of the highest elevation. In steeper views, the top of the view also counts for the azimuth.
     private static final double STEEP = Math.sin(Math.toRadians(MAX_ELEVATION));
 
     private final PerspectiveCamera camera = new PerspectiveCamera(true);
@@ -315,8 +332,8 @@ final class OrbitCamera {
     private final double homeDistance;
     private final ReadOnlyBooleanWrapper spinning = new ReadOnlyBooleanWrapper();
     private Timeline animation;
-    // after a tilt, apart from the animation so that a finger can turn it on the way: the glide, and the view it ends
-    // at [deg]
+    // The glide after a tilt and the view where it ends [deg]. These are separate from the animation, so a finger can
+    // still turn the view during the glide.
     private Timeline leveling;
     private double levelAzimuth;
     private double levelElevation;

@@ -23,8 +23,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A tip shows while it is eligible and counts each display, its action invalidates it, and a store brings both
- * back into the next start's tip with the same id
+ * A tip shows while it is eligible and counts each display. The action invalidates it. After a restart, a store
+ * restores the count and the invalidation for the tip with the same id.
  *
  * @author Florian Enner
  * @since 18 Nov 2026

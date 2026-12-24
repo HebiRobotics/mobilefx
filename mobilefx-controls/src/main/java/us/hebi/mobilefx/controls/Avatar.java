@@ -24,13 +24,18 @@ import java.util.Locale;
 import java.util.stream.IntStream;
 
 /**
- * Avatar: a person's picture in a circle, or without one the initials of their name ("initials") on a tint. It follows
- * M3's avatar. On iOS it follows the Contacts monogram. The initials are those of the first and the last word, as
- * Contacts writes them, or a short text of the app's own ("initials"), such as a device's model. The size is a style
- * class ("small", "medium", "large") measured by the theme. A text of more than two letters gets the pseudo-class :long
- * for a smaller type that fits the circle. A screen reader reads the name. The tint is the platform's (-color-avatar-bg
- * and -color-avatar-fg). With colorByName (-mobile-color-by-name) the tint is one of the theme's eight tones, the same
- * for the same name.
+ * Shows the picture of a person in a circle, or the initials (style class "initials") on a tint if there is no picture.
+ * The initials are the first letters of the first and the last word of the name, unless the app sets a different text,
+ * such as the model of a device. Screen readers read the name.
+ * <p>
+ * The size is a style class ("small", "medium", or "large"), and the theme sets the dimensions. A text with more than
+ * two letters gets the pseudo-class :long for a smaller font that fits into the circle.
+ * <p>
+ * The default tint depends on the platform (-color-avatar-bg and -color-avatar-fg). With colorByName
+ * (-mobile-color-by-name) the avatar gets one of eight tones from the theme, and the same name always has the same
+ * tone.
+ * <p>
+ * Similar to the avatar of Material 3 and to the monogram of Contacts on iOS.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -45,7 +50,7 @@ public class Avatar extends Region {
         getStyleClass().addAll("avatar", "medium");
         setAccessibleRole(AccessibleRole.TEXT);
         text.getStyleClass().add("initials");
-        // a pattern fill in the theme's circle, not a clip, which would take two offscreen passes on every frame
+        // drawn as a pattern fill in the circle of the theme. A clip would cost two offscreen passes on every frame.
         view.getStyleClass().add("image");
         getChildren().addAll(text, view);
         update();
@@ -62,7 +67,7 @@ public class Avatar extends Region {
     }
 
     /**
-     * Whose avatar it is, used for the initials and by a screen reader
+     * The name of the person. It is used for the initials and read by screen readers.
      */
     public final StringProperty nameProperty() {
         return name;
@@ -77,7 +82,8 @@ public class Avatar extends Region {
     }
 
     /**
-     * The text in place of the initials of the name, up to three letters, such as "T25". Null for the name's initials
+     * A text that replaces the initials of the name, up to three letters, such as "T25". The default is null, which
+     * shows the initials of the name.
      */
     public final StringProperty initialsProperty() {
         return initials;
@@ -92,7 +98,8 @@ public class Avatar extends Region {
     }
 
     /**
-     * The picture, cut to a square in its middle, instead of the initials while it is loaded and without an error
+     * The picture, cropped to a square around the center. The initials are shown until it is loaded, and also if
+     * loading fails.
      */
     public final ObjectProperty<Image> imageProperty() {
         return image;
@@ -107,7 +114,7 @@ public class Avatar extends Region {
     }
 
     /**
-     * The style class of the theme's size, MEDIUM by default
+     * The size of the avatar as defined by the theme. The default is MEDIUM.
      */
     public final ObjectProperty<Size> sizeProperty() {
         return size;
@@ -122,8 +129,8 @@ public class Avatar extends Region {
     }
 
     /**
-     * Whether the initials take one of the theme's eight tones by the name instead of the platform's tint. False by
-     * default. -mobile-color-by-name in a stylesheet
+     * Whether the avatar uses one of the eight tones of the theme, selected by the name, instead of the tint of the
+     * platform (-mobile-color-by-name in a stylesheet). The default is false.
      */
     public final BooleanProperty colorByNameProperty() {
         return colorByName;
@@ -147,7 +154,7 @@ public class Avatar extends Region {
     }
 
     /**
-     * The first letters of the first and the last word of a name, upper case, empty for none
+     * The first letters of the first and the last word of a name in upper case, or an empty string if there are none
      */
     static String getInitials(String name) {
         if (name == null) {
@@ -169,8 +176,8 @@ public class Avatar extends Region {
     }
 
     /**
-     * The theme's tone for a name, 1 to 8. It takes the top bits of the name's hash times the golden ratio, which
-     * spreads names that differ in a letter or two
+     * The tone of the theme for a name, from 1 to 8. It uses the top bits of the hash of the name times the golden
+     * ratio, so names that only differ in a letter or two get different tones in most cases.
      */
     static int getTone(String name) {
         return ((name == null ? 0 : name.hashCode()) * 0x9E3779B9 >>> 29) + 1;
@@ -184,7 +191,7 @@ public class Avatar extends Region {
         return super.queryAccessibleAttribute(attribute, parameters);
     }
 
-    // a circle in the middle of the box within the padding, so a ring of the background can show around it
+    // a circle in the center of the area inside the padding, so a ring of the background can show around it
     @Override
     protected void layoutChildren() {
         double width = getWidth() - snappedLeftInset() - snappedRightInset();
@@ -212,7 +219,7 @@ public class Avatar extends Region {
         requestLayout();
     }
 
-    // a loaded image stays as it is, so a shared one holds no reference to the avatar
+    // there is no listener on a loaded image, so a shared image holds no reference to the avatar
     private static boolean isLoaded(Image image) {
         return image.getProgress() >= 1 || image.isError();
     }

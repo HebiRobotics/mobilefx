@@ -16,9 +16,9 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Hybrid Web View demo and the Web browse check on the desktop, which has no web view: the page says it runs on the
- * phone and has no Ask, the site's load fails into the empty state with nothing in progress and no history, and
- * leaving closes the site's view
+ * The Hybrid Web View demo and the Web browse check on the desktop, which has no web view. The demo says that it runs
+ * on the phone and has no Ask. The check shows the empty state after the failed load, without progress or history, and
+ * leaving closes the view of the site.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -63,7 +63,7 @@ public class BrowsePageTest {
         });
     }
 
-    // at a phone's size
+    // at the size of a phone
     private static Shell show(Supplier<Shell> app) throws Exception {
         var shell = FxTestToolkit.runAndWait(app::get);
         root = FxTestToolkit.runAndWait(() -> new MobileRoot(shell));

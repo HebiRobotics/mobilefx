@@ -22,13 +22,18 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The caret of a text skin as the themes style it (style class "caret", fill and stroke in the tint), blinking by
- * -mobile-motion. UIKit's 1 s cycle is 500 ms on, four steps down over 150 ms, 200 ms off, and four steps up.
- * Android's is 500 ms on and off. Every change turns it back on. It is hidden while a range is selected, which
- * {@link SelectionHandles} mark. On the phones it is also hidden while the software keyboard is down, as a native
- * field that is not the first responder has none ({@link SystemServices#setSystemKeyboardOwner}). TextFieldSkin
- * and TextAreaSkin keep the caret private and bind its color to the text fill. It is the only path whose stroke they
- * bind.
+ * Shows the caret of a text skin in the style of the theme (style class "caret", fill and stroke in the tint) and lets
+ * it blink as set by -mobile-motion:
+ * <ul>
+ * <li>ios: the 1 s cycle of UIKit with 500 ms on, four steps down over 150 ms, 200 ms off, and four steps up</li>
+ * <li>android: 500 ms on and 500 ms off</li>
+ * </ul>
+ * Every change turns the caret back on. The caret is hidden while a range is selected, because the
+ * {@link SelectionHandles} mark the range. On the phones it is also hidden while the software keyboard is closed
+ * ({@link SystemServices#setSystemKeyboardOwner}), like in a native field that is not the first responder.
+ * <p>
+ * TextFieldSkin and TextAreaSkin keep the caret private and bind the color to the text fill. The caret can still be
+ * found, because it is the only path with a bound stroke.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -36,8 +41,8 @@ import java.util.concurrent.TimeUnit;
 final class Caret {
 
     /**
-     * The caret under the skin's nodes, or null while there is none yet. TextAreaSkin's comes with the skin of its
-     * scroll pane
+     * Finds the caret in the nodes of a skin. Returns null if there is no caret yet, because TextAreaSkin only creates
+     * it together with the skin of the scroll pane.
      */
     static Caret create(TextInputControl control, List<Node> skinNodes, ObservableValue<Motion.Style> motion) {
         Path path = findPath(skinNodes);
@@ -51,7 +56,7 @@ final class Caret {
         this.motion = motion;
         path.fillProperty().unbind();
         path.strokeProperty().unbind();
-        // the binding left the user origin, which a user-agent stylesheet does not override
+        // The binding left the user origin, and a user-agent stylesheet does not override it
         ((StyleableProperty<Paint>) path.fillProperty()).applyStyle(null, path.getFill());
         ((StyleableProperty<Paint>) path.strokeProperty()).applyStyle(null, path.getStroke());
         path.getStyleClass().add("caret");
@@ -65,7 +70,7 @@ final class Caret {
         if (keyboard != null) {
             dependencies.add(keyboard);
         }
-        // TextInputControlSkin's conditions without its own blink
+        // the conditions of TextInputControlSkin, but not the blink of that skin
         path.opacityProperty().bind(Bindings.createDoubleBinding(() -> isEditing()
                 && control.getCaretPosition() == control.getAnchor() && !control.isDisabled() && control.isEditable()
                 && (displayed == null || displayed.get()) ? blink.get() : 0, dependencies.toArray(Observable[]::new)));
@@ -124,8 +129,9 @@ final class Caret {
         return control.isFocused() && (keyboard == null || MobileTheme.hasKeyboard(control));
     }
 
-    // From a Delay, since a Timeline pulses in every frame between its key frames: 120 pulses/s on the iPhone for a
-    // caret that drew twice a second. Timed from the cycle's start, so late steps do not add up
+    // Uses a Delay, because a Timeline pulses in every frame between the key frames. That was 120 pulses/s on the
+    // iPhone for a caret that drew twice a second. The time counts from the start of the cycle, so late steps do not
+    // add up.
     private void schedule() {
         long delay = cycleStart + TimeUnit.MICROSECONDS.toNanos(Math.round(steps[step][0] * 1000)) - ControlClock.nanos();
         blinkStep.start(Duration.millis(delay / 1e6));
@@ -144,7 +150,7 @@ final class Caret {
         blinkStep.stop();
     }
 
-    // TextInputControlSkin's -fx-display-caret, through the CSS the control merges from the skin
+    // -fx-display-caret of TextInputControlSkin, found through the CSS metadata that the control merges from the skin
     @SuppressWarnings("unchecked")
     static ObservableBooleanValue findDisplayCaretProperty(TextInputControl control) {
         for (CssMetaData<? extends Styleable, ?> metaData : control.getCssMetaData()) {
@@ -156,7 +162,7 @@ final class Caret {
         return null;
     }
 
-    // the last one, after the nodes of a skin that this one replaces
+    // starts at the end, because the nodes of a skin that gets replaced come first
     private static Path findPath(List<Node> nodes) {
         for (int i = nodes.size() - 1; i >= 0; i--) {
             Node node = nodes.get(i);
@@ -178,7 +184,7 @@ final class Caret {
     private final ObservableValue<Motion.Style> motion;
     private final ObservableValue<Node> keyboard = MobileTheme.getSystemKeyboardOwner(); // null on the desktop
     private final DoubleProperty blink = new SimpleDoubleProperty(1);
-    // FX thread only, the platform's blink steps and the current position in them
+    // FX thread only, the blink steps of the platform and the current position in them
     private double[][] steps;
     private int step;
     private long cycleStart;

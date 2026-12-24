@@ -14,7 +14,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 /**
- * What an app's own natives need: the stub's first line and C strings
+ * Helpers for the native code of apps and modules: a check for the plain Java stubs, and conversions of strings and
+ * bytes
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -22,7 +23,8 @@ import java.util.Arrays;
 public final class MobileNatives {
 
     /**
-     * First line of a native's plain-Java stub. Throws on a phone, since its image should have linked the native
+     * Must be the first line in the plain Java stub of a native method. Throws in the image of a phone, where the
+     * native method should have been linked instead.
      */
     public static void requireLinked() {
         if (isInImage()) {
@@ -36,15 +38,15 @@ public final class MobileNatives {
     }
 
     /**
-     * @return CTypeConversion.toCString in an image. On a JVM a holder of null, which the services'
-     * plain Java methods accept without reading it
+     * @return CTypeConversion.toCString in an image. On a JVM the holder contains null. The plain Java methods of the
+     * services accept it without reading it.
      */
     public static CCharPointerHolder toCString(CharSequence string) {
         return isInImage() ? CTypeConversion.toCString(string) : JVM_HOLDER;
     }
 
     /**
-     * @return CTypeConversion.toCStrings in an image, on a JVM a holder of null as in toCString
+     * @return CTypeConversion.toCStrings in an image. On a JVM the holder contains null, see toCString.
      */
     public static CCharPointerPointerHolder toCStrings(CharSequence[] strings) {
         return isInImage() ? CTypeConversion.toCStrings(strings) : JVM_POINTER_HOLDER;
@@ -58,7 +60,7 @@ public final class MobileNatives {
     }
 
     /**
-     * @return what the writer wrote into a buffer of capacity bytes, null for none and on a JVM
+     * @return the string that the writer wrote into a buffer of capacity bytes, or null for none and on a JVM
      */
     public static String toJavaString(int capacity, CharsWriter writer) {
         if (!isInImage()) {
@@ -72,7 +74,9 @@ public final class MobileNatives {
         return length == 0 ? null : new String(chars, 0, length, StandardCharsets.UTF_8);
     }
 
-    /** A C function that copies up to capacity bytes into bytes and returns how many it has, -1 for none */
+    /**
+     * A C function that copies up to capacity bytes into bytes. It returns how many it has in total, or -1 for none.
+     */
     public interface BytesWriter {
 
         int write(CCharPointer bytes, int capacity);
@@ -80,8 +84,8 @@ public final class MobileNatives {
     }
 
     /**
-     * @return what the writer wrote into a buffer of capacity bytes. When it returned a larger length,
-     * it writes again into a buffer of that length. Null for none and on a JVM
+     * @return the bytes from the writer, or null for none and on a JVM. The first buffer has capacity bytes. If the
+     * writer returns a larger length, it is called again with a buffer of that length.
      */
     public static byte[] toJavaBytes(int capacity, BytesWriter writer) {
         if (!isInImage()) {

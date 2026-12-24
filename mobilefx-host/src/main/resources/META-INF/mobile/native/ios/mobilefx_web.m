@@ -58,21 +58,21 @@ typedef struct {
 // Every upcall comes from a view made by a create, so none runs before the first create sets them
 static EngineUpcalls engine;
 
-// Entry points of the image, passed by the WebData natives. They are separate from the engine's, since WebData needs
-// no web view
+// Entry points of the image, passed by the WebData natives. They are separate from the upcalls of the engine, since
+// WebData needs no web view
 typedef void (*OnCookies)(void *thread, long long call, const char *json);
 typedef void (*OnDataDone)(void *thread, long long call, int ok);
 
-// Function pointers into the image like the engine's, set before each WebData native starts its work
+// Function pointers into the image, the same as for the engine. They are set before each WebData native starts its work
 static OnCookies onCookies;
 static OnDataDone onDataDone;
 
-// The name of the function channel's message handler
+// The name of the message handler for the function channel
 static NSString *const FUNCTIONS = @"__mobilefx";
 
-// The name of the console's message handler, and the document start script that wraps console.log, debug, info, warn,
-// and error once per page. While the handler is registered, the wrapped functions post their level 0 to 4 and message
-// to it. The script also posts uncaught errors and rejections as errors, in Chromium's words
+// The name of the message handler for the console, and the document start script that wraps console.log, debug, info,
+// warn, and error once per page. While the handler is registered, the wrapped functions post their level 0 to 4 and
+// message to it. The script also posts uncaught errors and rejections as errors, in the same words as Chromium
 static NSString *const CONSOLE = @"__mobilefxConsole";
 static NSString *const CONSOLE_SCRIPT = @"(function(){if(window.__mobilefxConsole)return;window.__mobilefxConsole=true;"
         "function post(level,message){try{var handler=window.webkit.messageHandlers.__mobilefxConsole;if(handler)"
@@ -94,18 +94,18 @@ static NSArray<NSString *> *observedKeys(void) {
     return @[@"title", @"URL", @"estimatedProgress", @"canGoBack", @"canGoForward"];
 }
 
-// The scroll view properties observed while the image listens to the page's scrolls: the offset, and the zoom it is
-// divided by, since a zoom can leave the offset unchanged
+// The scroll view properties that are observed while the image listens to the scrolls of the page. The offset is
+// divided by the zoom. The zoom is observed as well, since it can change without changing the offset
 static NSArray<NSString *> *scrollKeys(void) {
     return @[@"contentOffset", @"zoomScale"];
 }
 
-// A string of UIKit's own table, the key itself where it has none
+// A localized string of UIKit, or the key if UIKit does not have the string
 static NSString *uikitString(NSString *key) {
     return [[NSBundle bundleForClass:UIApplication.class] localizedStringForKey:key value:key table:nil];
 }
 
-// The web view's URL, "" for none
+// The URL of the web view, "" for none
 static const char *urlString(WKWebView *webView) {
     return mobile_platform_utf8(webView.URL.absoluteString);
 }
@@ -154,7 +154,7 @@ static void *threadOf(MobileFxWebDelegate *delegate) {
 // Main thread only: whether Safari's Web Inspector may attach to every view
 static BOOL inspectable;
 
-// WebKit has the switch per view and from iOS 16.4
+// WebKit has this setting for each view, on iOS 16.4 and later
 static void applyInspectable(WKWebView *webView) {
     if (@available(iOS 16.4, *)) {
         webView.inspectable = inspectable;
@@ -178,7 +178,7 @@ static void applyInspectable(WKWebView *webView) {
 
 @implementation MobileFxWebAssetHandler
 
-// The whole file, else a 404, as a response with the text in UTF-8
+// Answers with the whole file or a 404. Text is sent as UTF-8
 - (void)webView:(WKWebView *)webView startURLSchemeTask:(id<WKURLSchemeTask>)task {
     MobileFxWebDelegate *delegate = _delegate;
     void *thread = threadOf(delegate);
@@ -202,13 +202,13 @@ static void applyInspectable(WKWebView *webView) {
     [task didFinish];
 }
 
-// Every request is answered inside its start
+// There is nothing to stop, because every request is already answered when it starts
 - (void)webView:(WKWebView *)webView stopURLSchemeTask:(id<WKURLSchemeTask>)task {
 }
 
 @end
 
-// The image's reply inside the asset upcall, copied before it returns. Called directly by the image
+// The reply of the image, called directly inside the asset upcall. The content is copied before this returns
 void mobilefx_web_asset_reply(void *request, const char *mimeType, const char *bytes, int length) {
     MobileFxWebAssetReply *reply = (__bridge MobileFxWebAssetReply *) request;
     reply.body = [NSData dataWithBytes:bytes length:(NSUInteger) length];
@@ -231,7 +231,7 @@ static WKWebViewConfiguration *createConfiguration(BOOL autoplay, MobileFxWebAss
 
 @implementation MobileFxWebDelegate {
     WKUserScript *_functions;
-    // the app's last load, made again in a new view until the page navigates elsewhere
+    // repeats the last load of the app in a new view, until the page navigates elsewhere
     WKNavigation *(^_ownReplay)(WKWebView *);
     BOOL _ownCurrent;
     WKUserScript *_textSize;
@@ -316,9 +316,9 @@ static WKWebViewConfiguration *createConfiguration(BOOL autoplay, MobileFxWebAss
     [self replaceWebView];
 }
 
-// WebKit reads the media setting and the scheme handlers at creation only. So a change swaps in a new web view with
-// this one's scripts, user agent, and background, and loads the current page in it with a new history. That is the
-// app's own last load as it was made until the page navigated elsewhere, else the URL
+// WebKit only reads the media setting and the scheme handlers when a view is created, so a change needs a new web view.
+// It gets the scripts, user agent, and background of the old one, and loads the current page with a new history. If the
+// page still is the last load of the app, that load is repeated as it was made, otherwise the URL is loaded
 - (void)replaceWebView {
     WKWebView *old = _webView;
     NSURL *url = old.URL;
@@ -372,7 +372,7 @@ static WKWebViewConfiguration *createConfiguration(BOOL autoplay, MobileFxWebAss
         answer(NO, nil);
     }
     [_dialogs removeAllObjects];
-    // and when a navigation's decision handler is never called
+    // WebKit also raises an exception if the decision handler of a navigation is never called
     for (void (^decide)(BOOL) in _navigations.allValues) {
         decide(NO);
     }
@@ -424,7 +424,7 @@ static WKUserScript *createDocumentStartScript(NSString *source) {
     [self updateUserScripts];
 }
 
-// The scroll view's delegate is WebKit's, so its offset is observed instead, only while on
+// WebKit is the delegate of the scroll view, so the offset is observed instead. This only happens while on
 - (void)setScrollHandler:(BOOL)on {
     if (_scrollHandler == on) {
         return;
@@ -474,7 +474,7 @@ static WKUserScript *createDocumentStartScript(NSString *source) {
     [self updateUserScripts];
 }
 
-// WebKit has no text zoom, so the root's text size adjust is used instead. 1.0 leaves the page unchanged
+// WebKit has no text zoom, so the text size adjust of the root element is used instead. 1.0 leaves the page unchanged
 - (void)setFontScale:(double)scale {
     _fontScale = scale;
     NSString *style = scale == 1.0
@@ -519,7 +519,7 @@ static WKUserScript *createDocumentStartScript(NSString *source) {
     if (context == SCROLLED) {
         void *thread = threadOf(self);
         if (thread != NULL) {
-            // the page's top is at -adjustedContentInset.top, under the bars
+            // the top of the page is at -adjustedContentInset.top, under the bars
             UIScrollView *scrollView = _webView.scrollView;
             CGFloat zoom = scrollView.zoomScale;
             engine.scroll(thread, _handle, scrollView.contentOffset.x / zoom,
@@ -640,10 +640,10 @@ static WKUserScript *createDocumentStartScript(NSString *source) {
 - (void)sendLoadFailed:(WKNavigation *)navigation error:(NSError *)error {
     void *thread = threadOf(self);
     if (thread != NULL) {
-        // a navigation the policy cancelled fails as frame load interrupted
+        // a navigation canceled by the policy fails as frame load interrupted
         BOOL cancelled = ([error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled)
                 || ([error.domain isEqualToString:@"WebKitErrorDomain"] && error.code == 102);
-        // a load replaced by a newer one is cancelled too, and the newer one keeps loading
+        // a load replaced by a newer one is canceled too, and the newer one keeps loading
         if (cancelled && navigation != _latest) {
             return;
         }
@@ -678,7 +678,7 @@ static WKUserScript *createDocumentStartScript(NSString *source) {
                     (int) status);
         }
     }
-    // An error without a body to show, such as a 401 without one, is the server's page and not a download
+    // An error without a body to show, such as an empty 401, counts as a page of the server and not as a download
     BOOL download = !navigationResponse.canShowMIMEType && status < 400;
     if (navigationResponse.isForMainFrame && download) {
         void *thread = threadOf(self);
@@ -691,7 +691,7 @@ static WKUserScript *createDocumentStartScript(NSString *source) {
     decisionHandler(download ? WKNavigationResponsePolicyCancel : WKNavigationResponsePolicyAllow);
 }
 
-// Called by the navigation delegate on the main thread: the page is gone with the open calls of its dialogs,
+// Called by the navigation delegate on the main thread. The page is gone, together with the open calls of its dialogs,
 // navigations, and permissions
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
     [self cancelOpenCalls];
@@ -720,7 +720,8 @@ static WKUserScript *createDocumentStartScript(NSString *source) {
             kind == 2 ? mobile_platform_utf8(defaultText) : NULL);
 }
 
-// The platform's dialog, presented from the topmost controller of the view's window. Cancelled without a controller
+// The dialog of the platform, presented from the topmost controller in the window of the view. It is canceled if there
+// is no controller or if another dialog is open
 - (void)showDialog:(int)kind message:(NSString *)message defaultText:(NSString *)defaultText frame:(WKFrameInfo *)frame
             answer:(void (^)(BOOL, NSString *))answer {
     UIViewController *presenter = _webView.window.rootViewController;
@@ -796,12 +797,12 @@ static WKUserScript *createDocumentStartScript(NSString *source) {
     }];
 }
 
-// Called by the UI delegate on the main thread: a call of the image when it handles permissions, else WebKit's
-// own question
+// Called by the UI delegate on the main thread. The image gets the request if it handles permissions, otherwise WebKit
+// asks the user
 - (void)webView:(WKWebView *)webView requestMediaCapturePermissionForOrigin:(WKSecurityOrigin *)origin
         initiatedByFrame:(WKFrameInfo *)frame type:(WKMediaCaptureType)type
         decisionHandler:(void (^)(WKPermissionDecision))decisionHandler {
-    // iOS ends the app when a capture starts without the Info.plist's reason, so without that reason a page cannot ask
+    // iOS ends the app if a capture starts without a reason in the Info.plist, so without that reason a page cannot ask
     NSDictionary *info = NSBundle.mainBundle.infoDictionary;
     if ((type != WKMediaCaptureTypeMicrophone && info[@"NSCameraUsageDescription"] == nil)
             || (type != WKMediaCaptureTypeCamera && info[@"NSMicrophoneUsageDescription"] == nil)) {
@@ -833,9 +834,9 @@ static WKUserScript *createDocumentStartScript(NSString *source) {
     }
 }
 
-// Called by the navigation delegate on the main thread. A login is a call of the image when it handles logins, else
-// a remembered login on the first try, or the server's page for it without one. Server trust and client
-// certificates get WebKit's default handling
+// Called by the navigation delegate on the main thread. The image gets a login if it handles logins. Otherwise a
+// remembered login is used on the first try. Without one, the page that the server sends for a missing login loads.
+// Server trust and client certificates get the default handling of WebKit
 - (void)webView:(WKWebView *)webView didReceiveAuthenticationChallenge:(NSURLAuthenticationChallenge *)challenge
         completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential *))completionHandler {
     NSURLProtectionSpace *space = challenge.protectionSpace;
@@ -877,9 +878,9 @@ static WKUserScript *createDocumentStartScript(NSString *source) {
 
 @end
 
-// Called by WebEngine.create0 from any thread: the id of a new web view. Its delegate attaches on the main queue
-// after the add's block and calls back with handle. Closing the view detaches the observers and the delegate before
-// the view goes, and ends with the unregister of handle
+// Called by WebEngine.create0 from any thread. Returns the id of a new web view. The delegate attaches on the main
+// queue after the block that adds the view, and calls back with handle. Closing the view first detaches the observers
+// and the delegate, and ends with the unregister of handle
 int mobilefx_web_create(void *handle, const EngineUpcalls *upcalls) {
     engine = *upcalls;
     __block int viewId = 0;
@@ -895,7 +896,8 @@ int mobilefx_web_create(void *handle, const EngineUpcalls *upcalls) {
         MobileFxWebDelegate *delegate = delegateOf(viewId);
         [delegate detach];
         [delegates removeObjectForKey:@(viewId)];
-        // A close from inside one of the delegate's callbacks returns into it, so both live until the next turn
+        // A close from inside a callback of the delegate returns into that callback, so the delegate and the view stay
+        // alive until the next turn of the main queue
         dispatch_async(dispatch_get_main_queue(), ^{
             (void) delegate;
             (void) view;
@@ -960,8 +962,8 @@ void mobilefx_web_load(int viewId, const char *url, const char *headers) {
     });
 }
 
-// Called by WebEngine.post0 from any thread: a form post of the length bytes of the body. A URL that
-// does not parse fails the load
+// Called by WebEngine.post0 from any thread. Posts length bytes of the body as a form. A URL that does not parse fails
+// the load
 void mobilefx_web_post(int viewId, const char *url, const char *body, int length) {
     NSString *string = mobile_platform_copy_string(url);
     NSData *data = [NSData dataWithBytes:body length:(NSUInteger) length];
@@ -983,8 +985,8 @@ void mobilefx_web_post(int viewId, const char *url, const char *body, int length
     });
 }
 
-// Called by WebEngine.loadContent0 from any thread: text/html as a string, anything else as
-// UTF-8 data. Its base URL may not be nil, so it is about:blank without one
+// Called by WebEngine.loadContent0 from any thread. text/html loads as a string and anything else as UTF-8 data. The
+// base URL of data may not be nil, so it is about:blank if there is none
 void mobilefx_web_load_content(int viewId, const char *content, const char *mimeType, const char *baseUrl) {
     NSString *contentString = mobile_platform_copy_string(content);
     NSString *mimeString = mobile_platform_copy_string(mimeType);
@@ -1068,7 +1070,7 @@ void mobilefx_web_set_assets(int viewId, int on) {
     });
 }
 
-// Called by WebEngine.setUserAgent0 from any thread, NULL for WebKit's own
+// Called by WebEngine.setUserAgent0 from any thread, NULL for the default of WebKit
 void mobilefx_web_set_user_agent(int viewId, const char *ua) {
     NSString *string = mobile_platform_copy_string(ua);
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -1163,8 +1165,8 @@ void mobilefx_web_set_dialog_handler(int viewId, int on) {
     });
 }
 
-// Called by WebEngine.dialogResult0 from any thread, once per call, with text only for a prompt's
-// OK. An unknown or answered call does nothing
+// Called by WebEngine.dialogResult0 from any thread, once per call. The text is only used for the
+// OK of a prompt. An unknown or answered call does nothing
 void mobilefx_web_dialog_result(int viewId, long long call, int ok, const char *text) {
     NSString *string = mobile_platform_copy_string(text);
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -1188,8 +1190,8 @@ void mobilefx_web_navigation_result(int viewId, long long call, int allow) {
     });
 }
 
-// Called by WebEngine.setPermissionHandler0 from any thread: whether the image answers the camera
-// and microphone requests of the page, else WebKit asks the user
+// Called by WebEngine.setPermissionHandler0 from any thread: whether the image answers the camera and microphone
+// requests of the page. WebKit asks the user otherwise
 void mobilefx_web_set_permission_handler(int viewId, int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         delegateOf(viewId).permissionHandler = on != 0;
@@ -1204,8 +1206,8 @@ void mobilefx_web_permission_result(int viewId, long long call, int granted) {
     });
 }
 
-// Called by WebEngine.setHttpAuthHandler0 from any thread: whether the image answers the servers'
-// logins, else a login takes a remembered credential on the first try or loads the server's 401 page
+// Called by WebEngine.setHttpAuthHandler0 from any thread: whether the image answers the logins of servers. Otherwise a
+// login uses a remembered credential on the first try or loads the 401 page of the server
 void mobilefx_web_set_http_auth_handler(int viewId, int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         delegateOf(viewId).httpAuthHandler = on != 0;
@@ -1233,14 +1235,14 @@ void mobilefx_web_set_inspectable(int on) {
     });
 }
 
-// Called by WebEngine.setConsoleHandler0 from any thread: whether the image receives the page's console
+// Called by WebEngine.setConsoleHandler0 from any thread: whether the image receives the console messages of the page
 void mobilefx_web_set_console_handler(int viewId, int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [delegateOf(viewId) setConsoleHandler:on != 0];
     });
 }
 
-// Called by WebEngine.setScrollHandler0 from any thread: whether the image receives the page's scrolls
+// Called by WebEngine.setScrollHandler0 from any thread: whether the image receives the scrolls of the page
 void mobilefx_web_set_scroll_handler(int viewId, int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [delegateOf(viewId) setScrollHandler:on != 0];
@@ -1256,7 +1258,7 @@ static void sendDataDone(long long call, BOOL ok) {
 }
 
 // Called by WebData.getCookies0 from any thread. The JSON of every cookie in the store used by every view
-// follows on the main thread, NULL if it fails. The image filters by url, which is unused here
+// follows on the main thread, NULL if it fails. The image filters the cookies by url, so it is unused here
 void mobilefx_web_get_cookies(long long call, const char *url, OnCookies cookiesUpcall) {
     onCookies = cookiesUpcall;
     dispatch_async(dispatch_get_main_queue(), ^{

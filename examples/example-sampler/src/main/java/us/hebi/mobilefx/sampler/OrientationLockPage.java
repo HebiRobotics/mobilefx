@@ -18,7 +18,7 @@ import us.hebi.mobilefx.controls.Styles;
  */
 final class OrientationLockPage {
 
-    // pages locked to landscape that push each other, so landscape to landscape does not turn through portrait
+    // the pages push each other, and going from landscape to landscape must not turn the screen through portrait
     static Shell create() {
         var shell = new Shell();
         shell.addTab("Landscape", Icons.CHECK, createLandscapePage(shell, false));

@@ -25,7 +25,7 @@ import java.util.List;
  */
 final class Skins {
 
-    // the themes size the parts with min and max, which a pref size alone would ignore
+    // The themes size the parts with min and max. The pref size alone would ignore both
     static double computeWidth(Region part) {
         return Math.max(part.minWidth(-1), Math.min(part.prefWidth(-1), part.maxWidth(-1)));
     }
@@ -51,10 +51,11 @@ final class Skins {
     }
 
     /**
-     * The control's first background fill, drawn by the themes inside its bounds by the fill's insets, such as
-     * UIButton's capsule in the touch target. The bounds of a control without a background.
+     * The bounds of the first background fill of the control. The themes can draw the fill smaller than the control,
+     * such as the capsule of a UIButton inside the touch target. A control without a background returns its layout
+     * bounds.
      *
-     * @return in the control's own coordinates
+     * @return in the local coordinates of the control
      */
     static Bounds getDrawnBounds(Region control) {
         var bounds = control.getLayoutBounds();
@@ -68,30 +69,31 @@ final class Skins {
     }
 
     /**
-     * For the CSS metadata of a skin's property once the control has another skin. A stylesheet change still resets
-     * through it what the old skin had from CSS. Without a style origin it resets nothing.
+     * A placeholder for the CSS metadata of a skin property once the control has another skin. After a stylesheet
+     * change JavaFX uses it to reset what the old skin got from CSS. The placeholder has no style origin, so nothing is
+     * reset.
      */
     static <T> StyleableProperty<T> createDetachedProperty(CssMetaData<? extends Styleable, T> metaData) {
         return new SimpleStyleableObjectProperty<>(metaData);
     }
 
-    // at the width of its viewport, scrolling only up and down
+    // the content is as wide as the viewport and only scrolls up and down
     static void setVerticalOnly(ScrollPane scroll) {
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
     }
 
     /**
-     * Caches the part while the theme gives it an effect, such as iOS's shadows, which Prism would otherwise render
-     * offscreen on every frame. Moving the part is a translation, which keeps the cache.
+     * Caches the part while the theme gives it an effect, such as the shadows on iOS. Prism would otherwise render the
+     * effect offscreen on every frame. Moving the part is a translation, which keeps the cache.
      */
     static void cacheWhileEffect(Node part) {
         part.effectProperty().subscribe(effect -> part.setCache(effect != null));
     }
 
     /**
-     * Caches SliderSkin's tick mark axis, whose tick Paths outgrow Prism's mask cache on a phone's screen and would be
-     * rasterized on every frame. Any change to the axis rebuilds the cache.
+     * Caches the tick mark axis of SliderSkin. On a phone the Paths of the tick marks are too large for the mask cache
+     * of Prism, so they would be rasterized on every frame. Any change to the axis rebuilds the cache.
      */
     static void cacheTickAxis(List<Node> children) {
         for (Node child : children) {
@@ -102,9 +104,10 @@ final class Skins {
     }
 
     /**
-     * Makes a drag of SliderSkin's thumb, on a slider that snaps to its ticks, set the nearest tick, as Compose's
-     * Slider(steps) and Views' Slider with a stepSize do. SliderSkin's drag snaps only on the release. A press snaps as
-     * well, and the drag follows the finger from the press as in SliderSkin.
+     * Makes a drag of the thumb set the nearest tick on a slider that snaps to ticks. SliderSkin only snaps on the
+     * release. A press snaps as well, and the drag follows the finger from the press as in SliderSkin.
+     * <p>
+     * Similar to Slider with steps in Compose and to Slider with a stepSize in Views.
      */
     static void snapDragsToTicks(Slider slider, Region thumb) {
         var press = thumb.getOnMousePressed();
@@ -123,7 +126,7 @@ final class Skins {
                 drag.handle(event);
                 return;
             }
-            // SliderSkin's track length, the content less the thumb
+            // the length of the track in SliderSkin, which is the content without the thumb
             var now = thumb.localToParent(event.getX(), event.getY());
             boolean horizontal = slider.getOrientation() == Orientation.HORIZONTAL;
             double moved = horizontal ? now.getX() - grab.at.getX() : grab.at.getY() - now.getY();
@@ -141,9 +144,9 @@ final class Skins {
     }
 
     /**
-     * Runs SliderSkin's layout and puts the thumb at the minimum of a slider without a range. SliderSkin puts it at
-     * NaN, which differs from itself and asks the slider for another pass every pass. Such a thumb ignores the
-     * slider's layout requests.
+     * Runs the layout of SliderSkin and puts the thumb at the minimum if the slider has no range. SliderSkin would put
+     * the thumb at NaN. NaN is never equal to itself, so every layout pass would request another one. The thumb is
+     * unmanaged in that case, so it does not take part in the layout of the slider.
      */
     static void layOutSlider(Slider slider, Region thumb, double x, double y, double height, Runnable layout) {
         boolean empty = !(slider.getMax() > slider.getMin());
@@ -160,7 +163,7 @@ final class Skins {
     }
 
     private static final class ThumbGrab {
-        // in the slider, and the value's fraction of the range there
+        // where the press was in the slider, and the value at the press as a fraction of the range
         Point2D at;
         double fraction;
     }

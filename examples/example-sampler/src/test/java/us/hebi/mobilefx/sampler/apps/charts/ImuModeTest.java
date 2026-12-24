@@ -26,8 +26,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Live Charts' IMU mode: its segment only where the phone has a gyroscope, the gyroscope's x, y and z from Start
- * until Stop and at rest otherwise
+ * The IMU mode of the Live Charts. Its segment only shows up if the phone has a gyroscope. The chart shows x, y, and z
+ * of the gyroscope from Start until Stop, and is at rest otherwise.
  *
  * @author Florian Enner
  * @since 30 Nov 2026
@@ -35,7 +35,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class ImuModeTest {
 
-    // IMU charts the gyroscope's x, y and z, its samples once per frame, until Stop
     @FxTest
     public void imuChartsTheGyroscope() throws Exception {
         var page = (ChartsPage) show().getCurrentPage();
