@@ -417,18 +417,25 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $band-inset: 9px
 );
 // UICalendarView and the inline UIDatePicker: the title in Headline with a tint chevron that turns down for
-// the wheels, the selected day bold, today in the tint, not measured
+// the wheels, the selected day bold, today in the tint, not measured. The space around the rows as in the inline
+// UIDatePicker of iOS 27, which is 320 wide, with the first row 86 below the top and 9 below the last one, and as in
+// the compact one's popover of 320 x 332 (measured on the simulator)
 @use "mobile/calendar" with (
-  $day-size: 40px,
+  $week-rows: five,
+  $day-size: 44px,
+  $day-width: math.div(318px, 7),
   $header-height: 44px,
-  $title-padding: 0 8px,
+  $title-padding: 0 10px,
   $title-role: month,
   $title-font-weight: bold,
-  $weekday-height: 20px,
+  $weekday-height: 29px,
+  $weekday-padding: 12px 0 0 0,
   $weekday-style: short-standalone,
   $selected-font-weight: bold,
   $today-border-width: 0,
-  $padding: 0 8px,
+  $padding: 13px 1px 9px 1px,
+  $popup-padding: 13px 11px 17px 11px,
+  $popup-day-width: math.div(298px, 7),
   $nav-color: -color-primary,
   $chevron-rotate: 0,
   $chevron-rotate-expanded: 90
@@ -439,6 +446,7 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $pane-padding: 0,
   // the hint below the field as far above the buttons as the alert's fields
   $input-padding: 10px 24px 20.33px 24px,
+  $calendar-padding: 0 8px 9px 8px,
   $buttons-padding: 0 16px 16px 16px
 );
 // iOS has no time picker dialog either, Compose's TimePickerDialog for an app that shows one, the TimePicker keeps

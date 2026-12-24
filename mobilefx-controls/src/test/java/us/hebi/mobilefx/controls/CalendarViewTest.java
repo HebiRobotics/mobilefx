@@ -2,25 +2,35 @@ package us.hebi.mobilefx.controls;
 
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -77,6 +87,179 @@ public class CalendarViewTest {
                 assertEquals(2, actions.get(), platform.name());
             });
         }
+    }
+
+    // UIDatePicker's inline calendar on iOS 27, the last day of the month selected (native-reference.md): one height for
+    // months of 4, 5, and 6 weeks, square cells, and six weeks in the height of five
+    @FxTest
+    public void iosRowsAsInUIKit() {
+        double[][] uikit = {
+                // width, height, row of 4 and 5 weeks, row of 6 weeks
+                {320, 324, 45.67, 38},
+                {361, 353.33, 51.33, 51.33 * 5 / 6},
+                {393, 376, 56, 46.67}};
+        for (double[] expected : uikit) {
+            for (LocalDate last : LAST_DAYS) {
+                FxTester.runAndWait(() -> {
+                    var what = last + " at " + expected[0];
+                    var calendar = new CalendarView(last);
+                    layOutAt(MobileOs.IOS, calendar, expected[0]);
+                    double row = last.getMonthValue() == 8 ? expected[3] : expected[2];
+                    int rows = last.getMonthValue() == 2 ? 4 : last.getMonthValue() == 8 ? 6 : 5;
+                    assertEquals(expected[1], calendar.getHeight(), 1, what + " height");
+                    assertEquals(expected[1], calendar.prefHeight(expected[0]), 1, what + " preferred height");
+                    assertEquals(row, rowPitch(calendar), 1, what + " row pitch");
+                    var circle = circle(calendar, last.getDayOfMonth());
+                    assertEquals(Math.min(44, row), circle.getWidth(), 1, what + " circle");
+                    assertEquals(Math.min(44, row), circle.getHeight(), 1, what + " circle");
+                    // UIKit's rows start 86.33 below the top, and the test's window has whole pixels
+                    assertEquals(86.33 + (rows - 0.5) * row, circle.getCenterY(), 1.5, what + " last circle");
+                    assertTrue(circle.getMaxY() <= calendar.getHeight() - 9, what + " last circle inside");
+                    var weekday = weekdays(calendar).get(0).getBoundsInParent();
+                    assertEquals(86.33, weekday.getMaxY(), 1, what + " weekdays");
+                });
+            }
+        }
+    }
+
+    @FxTest
+    public void androidKeepsSixRows() {
+        for (LocalDate last : LAST_DAYS) {
+            FxTester.runAndWait(() -> {
+                var calendar = new CalendarView(last);
+                layOutAt(MobileOs.ANDROID, calendar, 393);
+                assertNull(calendar.getContentBias());
+                assertEquals(384, calendar.getHeight(), last + " height");
+                assertEquals(360, calendar.prefWidth(-1), last + " width");
+                assertEquals(48, rowPitch(calendar), last + " row pitch");
+                var circle = circle(calendar, last.getDayOfMonth());
+                assertEquals(40, circle.getWidth(), last + " circle");
+                assertEquals(40, circle.getHeight(), last + " circle");
+                int rows = last.getMonthValue() == 2 ? 4 : last.getMonthValue() == 8 ? 6 : 5;
+                assertEquals(96 + rows * 48 - 4, circle.getMaxY(), last + " last circle");
+            });
+        }
+    }
+
+    @FxTest
+    public void iosHeightFollowsTheWidth() {
+        FxTester.runAndWait(() -> {
+            var calendar = new CalendarView(LocalDate.of(2026, 8, 31));
+            layOutAt(MobileOs.IOS, calendar, 393);
+            assertEquals(320, calendar.prefWidth(-1), 0.5, "UIDatePicker's own width");
+            assertEquals(324, calendar.prefHeight(-1), 1, "at its own width");
+            assertEquals(376, calendar.prefHeight(393), 1);
+
+            // less room than it asks for shrinks the rows
+            calendar.resize(320, 250);
+            calendar.layout();
+            var circle = circle(calendar, 31);
+            assertTrue(circle.getMaxY() <= 250, "inside " + circle);
+            assertTrue(circle.getHeight() <= rowPitch(calendar) + 1, "no taller than its row " + circle);
+        });
+    }
+
+    // November 2026 starts on a Sunday, so it has five weeks from Sunday and six from Monday
+    @FxTest
+    public void iosWeeksFromMonday() {
+        for (Locale locale : List.of(Locale.US, Locale.GERMANY)) {
+            Locale.setDefault(Locale.Category.FORMAT, locale);
+            FxTester.runAndWait(() -> {
+                var calendar = new CalendarView(LocalDate.of(2026, 11, 30));
+                layOutAt(MobileOs.IOS, calendar, 393);
+                assertEquals(locale == Locale.US ? 56 : 46.67, rowPitch(calendar), 1, locale + " row pitch");
+                assertEquals(376, calendar.getHeight(), 1, locale + " height");
+            });
+        }
+    }
+
+    @FxTest
+    public void iosMonthsKeepTheirRowsWhileTheySlide() {
+        FxTester.runAndWait(() -> {
+            var calendar = new CalendarView(LocalDate.of(2026, 7, 31));
+            layOutAt(MobileOs.IOS, calendar, 393);
+            double height = calendar.getHeight();
+            var day = day(calendar, 15);
+            var center = day.localToScene(day.getWidth() / 2, day.getHeight() / 2);
+            fire(day, MouseEvent.MOUSE_PRESSED, center.getX(), center.getY());
+            fire(day, MouseEvent.MOUSE_DRAGGED, center.getX() - 50, center.getY());
+            fire(day, MouseEvent.MOUSE_DRAGGED, center.getX() - 100, center.getY());
+            pulse(calendar);
+            var months = calendar.lookupAll(".month").stream().map(Parent.class::cast)
+                    .sorted(Comparator.comparingDouble(Node::getTranslateX)).toList();
+            assertTrue(months.stream().allMatch(Node::isVisible), "both show");
+            assertEquals(56, rowPitch(months.get(0)), 1, "July's five weeks");
+            assertEquals(46.67, rowPitch(months.get(1)), 1, "August's six weeks");
+            assertEquals(height, calendar.getHeight());
+
+            fire(day, MouseEvent.MOUSE_RELEASED, center.getX() - 100, center.getY());
+            pulse(calendar);
+            assertEquals(YearMonth.of(2026, 8), calendar.getDisplayedMonth());
+            assertEquals(46.67, rowPitch(calendar), 1, "August");
+            assertEquals(height, calendar.getHeight());
+            tap(button(calendar, "next"));
+            pulse(calendar);
+            assertEquals(56, rowPitch(calendar), 1, "September's five weeks on August's page");
+            assertEquals(height, calendar.getHeight());
+        });
+    }
+
+    // the whole cell picks its day, as UIKit's, also beside the circle
+    @FxTest
+    public void iosTapBesideTheCirclePicks() {
+        FxTester.runAndWait(() -> {
+            var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
+            var actions = new AtomicInteger();
+            calendar.setOnAction(event -> actions.incrementAndGet());
+            layOutAt(MobileOs.IOS, calendar, 393);
+            var month = day(calendar, 20).getParent();
+            var center = Nodes.sceneBounds(day(calendar, 20));
+            tapAt(month, center.getCenterX(), center.getCenterY() + 26);
+            assertEquals(LocalDate.of(2026, 10, 20), calendar.getValue(), "below it");
+            tapAt(month, center.getCenterX(), center.getCenterY() + 30);
+            assertEquals(LocalDate.of(2026, 10, 27), calendar.getValue(), "in the next row");
+            tap(day(calendar, 21));
+            assertEquals(3, actions.get(), "one action per tap");
+        });
+    }
+
+    @FxTest
+    public void iosFingerBesideTheCirclePicks() {
+        FxTester.runAndWait(() -> {
+            var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
+            var scene = layOutAt(MobileOs.IOS, page(calendar), 393);
+            var at = belowCircle(calendar, 20);
+            assertSame(day(calendar, 20).getParent(), Touch.tap(scene, at.getX(), at.getY()), "beside the circle");
+            assertEquals(LocalDate.of(2026, 10, 20), calendar.getValue());
+        });
+    }
+
+    @FxTest
+    public void iosDragFromBesideTheCircleScrollsThePage() {
+        FxTester.runAndWait(() -> {
+            var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
+            var page = page(calendar);
+            var scene = layOutAt(MobileOs.IOS, page, 393);
+            var at = belowCircle(calendar, 20);
+            Touch.swipe(scene, at, at.add(0, -100), Duration.millis(200));
+            assertTrue(Scrolling.getOffset(page) > 50, "the page scrolls");
+            assertEquals(LocalDate.of(2026, 10, 12), calendar.getValue(), "picks nothing");
+            assertEquals(YearMonth.of(2026, 10), calendar.getDisplayedMonth());
+        });
+    }
+
+    @FxTest
+    public void iosSwipeFromBesideTheCircleChangesTheMonth() {
+        FxTester.runAndWait(() -> {
+            var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
+            var page = page(calendar);
+            var scene = layOutAt(MobileOs.IOS, page, 393);
+            var at = belowCircle(calendar, 20);
+            Touch.swipe(scene, at, at.add(-100, 0), Duration.millis(200));
+            assertEquals(YearMonth.of(2026, 11), calendar.getDisplayedMonth());
+            assertEquals(LocalDate.of(2026, 10, 12), calendar.getValue(), "picks nothing");
+            assertEquals(0, Scrolling.getOffset(page), "the page stays");
+        });
     }
 
     @FxTest
@@ -410,6 +593,52 @@ public class CalendarViewTest {
         });
     }
 
+    // in a root as wide as given
+    private static Scene layOutAt(MobileOs platform, Node node, double width) {
+        var root = new StackPane(node);
+        var scene = new Scene(root, width, 600);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        root.applyCss();
+        root.layout();
+        return scene;
+    }
+
+    // taller than the scene, with the calendar at its top
+    private static ScrollPane page(CalendarView calendar) {
+        var below = new Region();
+        below.setMinHeight(1000);
+        var page = new ScrollPane(new VBox(calendar, below));
+        page.setFitToWidth(true);
+        return page;
+    }
+
+    // in the day's cell beside its circle, in the scene
+    private static Point2D belowCircle(CalendarView calendar, int dayOfMonth) {
+        var day = Nodes.sceneBounds(day(calendar, dayOfMonth));
+        return new Point2D(day.getCenterX(), day.getCenterY() + 26);
+    }
+
+    // between the 8th and the 22nd, two rows apart
+    private static double rowPitch(CalendarView calendar) {
+        return rowPitch(day(calendar, 8).getParent());
+    }
+
+    private static double rowPitch(Parent month) {
+        var centers = month.getChildrenUnmodifiable().stream().map(Label.class::cast)
+                .filter(day -> day.getText().equals("8") || day.getText().equals("22"))
+                .mapToDouble(day -> day.getBoundsInParent().getCenterY()).toArray();
+        return (centers[1] - centers[0]) / 2;
+    }
+
+    // what the day fills when it is selected, in the calendar
+    private static Bounds circle(CalendarView calendar, int dayOfMonth) {
+        var day = day(calendar, dayOfMonth);
+        var fill = day.getBackground().getFills().get(0).getInsets();
+        return calendar.sceneToLocal(day.localToScene(new BoundingBox(fill.getLeft(), fill.getTop(),
+                day.getWidth() - fill.getLeft() - fill.getRight(), day.getHeight() - fill.getTop() - fill.getBottom())));
+    }
+
     // the day of the month on the page at rest
     static Label day(CalendarView calendar, int dayOfMonth) {
         return calendar.lookupAll(".day").stream()
@@ -503,5 +732,8 @@ public class CalendarViewTest {
     }
 
     private Locale format;
+
+    // of a month with four, five, and six weeks from Sunday
+    private static final List<LocalDate> LAST_DAYS = List.of(LocalDate.of(2026, 2, 28), LocalDate.of(2026, 10, 31), LocalDate.of(2026, 8, 31));
 
 }

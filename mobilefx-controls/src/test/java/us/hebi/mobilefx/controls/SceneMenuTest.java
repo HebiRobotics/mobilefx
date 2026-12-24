@@ -633,6 +633,7 @@ public class SceneMenuTest {
                 assertEquals(8, card.getMinX(), 0.5, what + ": inside the margins");
                 assertEquals(root.getWidth() - 8, card.getMaxX(), 0.5, what);
                 assertEquals(card.getWidth(), calendar.getWidth(), 0.5, what + ": its days shrink");
+                assertEquals(calendar.prefHeight(calendar.getWidth()), card.getHeight(), 1, what + ": as tall as it asks for at that width");
                 narrow.hide();
             });
 

@@ -25,6 +25,7 @@ import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -267,7 +268,10 @@ public class DatePickerDialogTest {
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             assertNull(dialog(page), "no dialog");
-            assertNotNull(page.root.lookup(".scene-menu .calendar-view"), "the calendar in the scene's menu");
+            var calendar = (CalendarView) page.root.lookup(".scene-menu .calendar-view");
+            assertNotNull(calendar, "the calendar in the scene's menu");
+            assertEquals(320, calendar.getWidth(), 1, "UIKit's popover");
+            assertEquals(332, calendar.getHeight(), 1, "UIKit's popover");
             page.date.hide();
         });
     }
@@ -308,6 +312,31 @@ public class DatePickerDialogTest {
             var hint = Nodes.sceneBounds(dialog.input.lookup(".footer"));
             var ok = Nodes.sceneBounds(dialog.getDialogPane().lookupButton(ButtonType.OK));
             assertEquals(20.33, ok.getMinY() - hint.getMaxY(), 0.7);
+            dialog.hide();
+        });
+    }
+
+    // August 2026 has six weeks from Sunday, whose last circle touched the buttons
+    @FxTest
+    public void iosSixWeeksStayClearOfTheButtons() throws Exception {
+        var page = page(MobileOs.IOS);
+        var dialog = FxTester.runAndWait(() -> new DatePickerDialog(LocalDate.of(2026, 8, 31)));
+        FxTester.runAndWait(() -> dialog.show(page.date, result -> {
+        }));
+        FxTester.waitForEvents();
+        double height = FxTester.runAndWait(() -> {
+            var day = Nodes.sceneBounds(CalendarViewTest.day(dialog.calendar, 31));
+            var calendar = Nodes.sceneBounds(dialog.calendar);
+            var ok = Nodes.sceneBounds(dialog.getDialogPane().lookupButton(ButtonType.OK));
+            assertTrue(day.getMaxY() <= calendar.getMaxY() - 8, "inside the calendar " + day + " " + calendar);
+            assertTrue(calendar.getMaxY() <= ok.getMinY(), "above the buttons " + calendar + " " + ok);
+            assertEquals(56, dialog.calendar.lookup(".title").getLayoutBounds().getHeight(), "the dialog's title row");
+            dialog.calendar.setDisplayedMonth(YearMonth.of(2026, 9));
+            return dialog.getDialogPane().getHeight();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertEquals(height, dialog.getDialogPane().getHeight(), "as tall with five weeks");
             dialog.hide();
         });
     }

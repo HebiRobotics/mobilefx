@@ -218,6 +218,7 @@ public final class ThemeTokens {
             "-mobile-trailing-marks",
             "-mobile-value-gap",
             "-mobile-value-stacks",
+            "-mobile-week-rows",
             "-mobile-year-picker");
 
     // the properties of views in other modules, documented on the view, as this module cannot see their CssMetaData

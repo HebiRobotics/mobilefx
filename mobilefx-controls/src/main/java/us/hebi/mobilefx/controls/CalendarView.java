@@ -5,6 +5,7 @@ import javafx.beans.property.ObjectPropertyBase;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
+import javafx.geometry.Orientation;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
@@ -16,9 +17,9 @@ import java.time.YearMonth;
 /**
  * A month of days to pick a date from, with one implementation for both platforms. On iOS it is like UICalendarView and
  * the inline UIDatePicker. On Android it is like Material 3's date picker. The chevrons and a sideways swipe change the
- * month. A tap on the month and year shows wheels for both on iOS and a grid of the years on Android. Named after
- * UICalendarView and Android's CalendarView. The stock DatePicker is the field that opens one in its popup
- * ({@link CalendarDatePickerSkin}).
+ * month. A tap on the month and year shows wheels for both on iOS and a grid of the years on Android. Every month has
+ * the same height, which on iOS follows the width as UIDatePicker's does. Named after UICalendarView and Android's
+ * CalendarView. The stock DatePicker is the field that opens one in its popup ({@link CalendarDatePickerSkin}).
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -122,6 +123,12 @@ public class CalendarView extends Control {
 
     public final void setOnAction(EventHandler<ActionEvent> handler) {
         onAction.set(handler);
+    }
+
+    // the skin's, which has square cells on iOS
+    @Override
+    public Orientation getContentBias() {
+        return getSkin() instanceof CalendarViewSkin skin ? skin.getContentBias() : null;
     }
 
     @Override

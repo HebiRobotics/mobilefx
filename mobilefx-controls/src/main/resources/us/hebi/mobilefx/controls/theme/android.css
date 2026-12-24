@@ -5757,6 +5757,7 @@ Text {
   -color-calendar-nav: -color-on-surface-variant;
   -mobile-weekday-style: narrow-standalone;
   -mobile-year-picker: grid;
+  -mobile-week-rows: six;
   -fx-padding: 0 12px;
 }
 .calendar-view > .title {
@@ -5874,7 +5875,6 @@ Text {
   -fx-effect: dropshadow(gaussian, -color-shadow, 8px, 0, 0, 2px);
   -fx-padding: 8px;
 }
-
 .date-picker {
   -fx-skin: "us.hebi.mobilefx.controls.CalendarDatePickerSkin";
   -mobile-width: widest;

@@ -7,8 +7,12 @@
 @use "menu";
 @use "platform";
 
-// a day's touch target, the rows are this tall and the columns at least this wide
+// a day's touch target, the columns are at least this wide, and with six rows the rows are this tall
 $target: platform.$min-target;
+// the rows a month has room for, six of a day's height, or five of a seventh of the calendar's width that six weeks share
+$week-rows: six !default;
+// a column in the calendar's own width
+$day-width: $target !default;
 // the circle of a day inside its target
 $day-size: 40px !default;
 $header-height: 44px !default;
@@ -16,6 +20,7 @@ $title-padding: 0 8px !default;
 $title-role: body !default;
 $title-font-weight: bold !default;
 $weekday-height: 20px !default;
+$weekday-padding: null !default;
 // how the weekdays are named, short-standalone as "MON" or narrow-standalone as "M"
 $weekday-style: short-standalone !default;
 $selected-font-weight: bold !default;
@@ -23,6 +28,7 @@ $selected-font-weight: bold !default;
 $today-border-width: 0 !default;
 $padding: 0 !default;
 $popup-padding: 8px !default;
+$popup-day-width: null !default;
 $nav-color: -color-primary !default;
 // of the title's chevron, and while the month and year wheels show
 $chevron-rotate: 0 !default;
@@ -40,6 +46,7 @@ $year-role: body !default;
   -color-calendar-nav: $nav-color;
   -mobile-weekday-style: $weekday-style;
   -mobile-year-picker: $year-picker;
+  -mobile-week-rows: $week-rows;
   -fx-padding: $padding;
 
   > .title {
@@ -74,13 +81,14 @@ $year-role: body !default;
 
   > .weekday {
     -fx-pref-height: $weekday-height;
+    -fx-padding: $weekday-padding;
     -fx-alignment: center;
     -fx-text-fill: -color-outline;
     @include type(weekday);
   }
 
   > .pages > .month > .day {
-    -fx-pref-width: $target;
+    -fx-pref-width: $day-width;
     -fx-pref-height: $target;
     -fx-alignment: center;
     -fx-text-fill: -color-on-surface;
@@ -193,6 +201,10 @@ $year-role: body !default;
 .combo-box-popup > .calendar-view {
   @include menu.container();
   -fx-padding: $popup-padding;
+
+  > .pages > .month > .day {
+    -fx-pref-width: $popup-day-width;
+  }
 }
 
 // the popup shows a CalendarView, the box keeps its field's width where the theme does not say otherwise
