@@ -2,8 +2,10 @@ package us.hebi.mobilefx.controls;
 
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -19,7 +21,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 /**
  * The tab bar under a pushed page that hides it: on iOS it fades out in place as UITabBarController's and goes after
  * the fade, comes back at once on a pop and at the start of a swipe back, and fades out again when the swipe is
- * cancelled. Android and no motion hide it at once.
+ * cancelled. The page it shows over keeps its insets. Android and no motion hide it at once.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -153,6 +155,80 @@ public class ShellTabBarFadeTest {
         });
     }
 
+    // the page under the finger keeps clear of the home indicator while the tab bar shows over it, also after the
+    // release, and the page below ends above the tab bar
+    @FxTest
+    public void swipeBackKeepsThePagesInsets() {
+        assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
+        FxTester.runAndWait(() -> {
+            for (boolean scrolls : new boolean[]{false, true}) {
+                for (boolean completes : new boolean[]{false, true}) {
+                    String what = (scrolls ? "scrolls, " : "does not scroll, ") + (completes ? "completed" : "cancelled");
+                    var shell = shell(MobileOs.IOS, false);
+                    shell.setSafeArea(new Insets(59, 0, HOME, 0));
+                    var below = row();
+                    var root = shell.getCurrentPage();
+                    root.setContent(Page.scrollPane(below));
+                    layOut(shell);
+                    ((ScrollPane) root.getContent()).setVvalue(1);
+                    layOut(shell);
+                    double belowEnd = end(below);
+                    double tabBarY = tabBar(shell).localToScene(0, 0).getY();
+
+                    var row = row();
+                    var fixed = new StackPane();
+                    fixed.getStyleClass().add(Styles.GROUPED);
+                    var content = scrolls ? Page.scrollPane(row) : fixed;
+                    var last = scrolls ? row : fixed;
+                    var pushed = new Page("Pushed", content);
+                    pushed.setTabBarVisible(false);
+                    shell.push(pushed);
+                    layOut(shell);
+                    if (scrolls) {
+                        ((ScrollPane) content).setVvalue(1);
+                        layOut(shell);
+                    }
+                    assertEquals(700 - HOME, end(last), 0.5, what + ", as the tab bar fades out");
+                    FxTester.finishTransitions();
+                    layOut(shell);
+                    assertEquals(700 - HOME, end(last), 0.5, what + ", at rest");
+                    var safeArea = pushed.getSafeArea();
+
+                    long[] nanos = {0};
+                    shell.nanoTime = () -> nanos[0];
+                    fire(content, MouseEvent.MOUSE_PRESSED, 5);
+                    nanos[0] += TOUCH_NANOS;
+                    fire(content, MouseEvent.MOUSE_DRAGGED, 40);
+                    nanos[0] += TOUCH_NANOS;
+                    double x = completes ? 300 : 60;
+                    fire(content, MouseEvent.MOUSE_DRAGGED, x);
+                    layOut(shell);
+                    assertTrue(tabBar(shell).isVisible(), what);
+                    assertEquals(tabBarY, tabBar(shell).localToScene(0, 0).getY(), 0.01, what + ", the tab bar in its place");
+                    assertEquals(700 - HOME, end(last), 0.5, what + ", under the finger");
+                    assertEquals(safeArea, pushed.getSafeArea(), what);
+                    assertEquals(belowEnd, end(below), 0.5, what + ", the page below");
+                    if (!scrolls) {
+                        assertEquals(fixed.getBackground(), ((Region) fixed.getParent().getParent()).getBackground(), what + ", its background below it");
+                    }
+
+                    // a finger that rested before the lift, which goes by where the page is
+                    nanos[0] += 200_000_000;
+                    fire(content, MouseEvent.MOUSE_RELEASED, x);
+                    assertEquals(completes, shell.getCurrentPage() != pushed, what);
+                    frames(4);
+                    layOut(shell);
+                    assertEquals(700 - HOME, end(last), 0.5, what + ", on its way");
+                    assertEquals(belowEnd, end(below), 0.5, what + ", the page below on its way");
+                    FxTester.finishTransitions();
+                    layOut(shell);
+                    assertEquals(completes ? belowEnd : 700 - HOME, end(completes ? below : last), 0.5, what + ", at the end");
+                    assertEquals(completes, tabBar(shell).isVisible(), what);
+                }
+            }
+        });
+    }
+
     // frames of 1/60 s
     private static void frames(int count) {
         for (int i = 0; i < count; i++) {
@@ -171,6 +247,17 @@ public class ShellTabBarFadeTest {
         layOut(shell);
         assertTrue(tabBar(shell).isVisible());
         return shell;
+    }
+
+    // taller than the window
+    private static Region row() {
+        var row = new Region();
+        row.setMinHeight(2000);
+        return row;
+    }
+
+    private static double end(Node node) {
+        return Nodes.sceneBounds(node).getMaxY();
     }
 
     private static Region tabBar(Shell shell) {
@@ -199,5 +286,6 @@ public class ShellTabBarFadeTest {
     }
 
     private static final long TOUCH_NANOS = 8_000_000;
+    private static final double HOME = 34;
 
 }

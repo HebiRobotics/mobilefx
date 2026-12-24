@@ -379,17 +379,20 @@ class Chrome {
         // a page under the system bars takes the whole window. Its bars, a FAB, and its scroller's ends keep out of
         // them
         boolean under = !none && page.isExtendsUnderSystemBars();
+        // a tab bar that only floats over the page, such as during a swipe back, leaves the page the insets it has at rest
+        boolean aboveBar = bottomVisible && !(tabBarOver && floats);
+        boolean scrolls = panes.stream().allMatch(pane -> pane.getScroller() == pane.getContent() && Shell.scroller(pane.getContent()) != null);
         // UIKit's undimmed sheet over the window docks on the screen's bottom. The page's area keeps out of the home
-        // indicator
-        boolean docked = !none && !under && !material && !bottomVisible && panes.stream().anyMatch(pane -> pane.getBottomSheet() != null);
-        dockedHome = docked ? insets.getBottom() : 0;
+        // indicator, also where the frame's padding would lift the tab bar over the page
+        boolean padsAreas = !none && !under && !material && !aboveBar
+                && (panes.stream().anyMatch(pane -> pane.getBottomSheet() != null) || tabBarOver && !scrolls);
+        areaBottom = padsAreas ? insets.getBottom() : 0;
         // UIScrollView's content runs on under the home indicator below a page without the tab bar, with its end inset
         // clear of it. Content that does not scroll ends above it
-        boolean scrollsUnder = visible && !none && !under && !material && !top && !bottomVisible && !docked && panes.stream()
-                .allMatch(pane -> pane.getScroller() == pane.getContent() && Shell.scroller(pane.getContent()) != null);
+        boolean scrollsUnder = visible && !none && !under && !material && !top && !aboveBar && !padsAreas && scrolls;
         frame.setPadding(none || under ? Insets.EMPTY : new Insets(
                 visible ? 0 : insets.getTop(), insets.getRight(),
-                bottomVisible || docked || scrollsUnder ? 0 : insets.getBottom(), insets.getLeft()));
+                bottomVisible || padsAreas || scrollsUnder ? 0 : insets.getBottom(), insets.getLeft()));
         boolean sides = under && (insets.getLeft() > 0 || insets.getRight() > 0);
         boolean drawerVisible = visible && tiledDrawer != null;
         if (tiledDrawer != null) {
@@ -398,7 +401,7 @@ class Chrome {
         boolean railBeside = railVisible && !(sidebar && railModal);
         double left = under && !railBeside && !drawerVisible ? insets.getLeft() : 0;
         double right = under ? insets.getRight() : 0;
-        double bottomEdge = (under && !bottomVisible) || scrollsUnder ? insets.getBottom() : 0;
+        double bottomEdge = (under && !aboveBar) || scrollsUnder ? insets.getBottom() : 0;
         boolean barsShown = panes.stream().allMatch(pane -> visible && pane.isTopAppBarVisible());
         // the row of the tab bar at the top replaces a hidden top bar, and UIKit counts it in the safe area
         double row = top && visible ? TOP_TAB_ROW : 0;
@@ -430,7 +433,7 @@ class Chrome {
             padForSafeArea(pane.getTopAppBar(), none ? null : new Insets(insets.getTop(), end, 0, start));
             if (pane.getContent() != null && pane.getContent().getParent() instanceof Region area) {
                 boolean barTop = none && row == 0 || under || !visible || pane.isTopAppBarVisible();
-                padArea(area, barTop && !docked ? null : new Insets(barTop ? 0 : safeTop, 0, 0, 0));
+                padArea(area, barTop && !padsAreas ? null : new Insets(barTop ? 0 : safeTop, 0, 0, 0));
             }
             if (pane != page) {
                 pane.setSafeArea(under ? new Insets(visible && pane.isTopAppBarVisible() ? 0 : safeTop, end, bottomEdge, start) : homeOnly);
@@ -460,9 +463,9 @@ class Chrome {
         }
     }
 
-    // the keyboard's lift taken off the home indicator under a docked sheet, after Shell.padPages
+    // the keyboard's lift taken off the home indicator that the areas keep out of, after Shell.padPages
     void liftAreas(Page page) {
-        if (dockedHome == 0 || page == null) {
+        if (areaBottom == 0 || page == null) {
             return;
         }
         for (Page pane : Shell.panes(page)) {
@@ -472,11 +475,11 @@ class Chrome {
         }
     }
 
-    // the content's area below the status bar in place of a hidden top bar, see Shell.fill. Under a docked sheet it
-    // keeps out of the home indicator, less the keyboard's lift of the pages, which already keeps them out. Null for
-    // none.
+    // the content's area below the status bar in place of a hidden top bar, see Shell.fill. It also keeps out
+    // of the home indicator where the frame does not (areaBottom), less the keyboard's lift of the pages, which already
+    // keeps them out. Null for none.
     private void padArea(Region area, Insets top) {
-        padForSafeArea(area, top == null ? null : new Insets(top.getTop(), 0, Math.max(0, dockedHome - pages.getPadding().getBottom()), 0));
+        padForSafeArea(area, top == null ? null : new Insets(top.getTop(), 0, Math.max(0, areaBottom - pages.getPadding().getBottom()), 0));
     }
 
     private void arrangeTabs() {
@@ -678,8 +681,9 @@ class Chrome {
             double below = insets.getBottom();
             // Material's bar floats only while it scrolls away, the iPad's tab bar is at the top
             var bottom = (Region) (frame.getBottom() != null ? frame.getBottom() : floating.getBottom());
-            // where the page's area ends, above the frame's padding or a bar in the frame, and under a floating one
-            double end = frame.getPadding().getBottom();
+            // where the page's area ends, above the frame's or its own padding or a bar in the frame, and under a
+            // floating one
+            double end = frame.getPadding().getBottom() + areaBottom;
             if (bottom != null && bottom.isVisible()) {
                 // less the part of an exiting bar that has gone down, since Scaffold places it by the bar's height
                 double exited = bottom instanceof BottomAppBar bar ? bar.getHeightOffset() : bottom == tabBar ? shell.getTabBarOffset() : 0;
@@ -1392,8 +1396,8 @@ class Chrome {
     private SideSheet tiledDrawer;
     // the drawer's items on the rail in place of the tabs, null for the tabs
     private List<Shell.Tab> drawerTabs;
-    // [px] the home indicator under a docked sheet as of the last apply, else 0
-    private double dockedHome;
+    // [px] the home indicator as of the last apply where the pages' areas keep out of it instead of the frame, else 0
+    private double areaBottom;
 
     // Material's menu_open, the menu button of the expanded rail
     static final Icon MENU_OPEN = Icon.ofPath("menu-open", Icons.MENU.getText(), "M4 7h11M4 12h8M4 17h11M20 8l-4 4 4 4");

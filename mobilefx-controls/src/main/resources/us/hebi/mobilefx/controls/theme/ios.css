@@ -4760,7 +4760,7 @@ Text {
   -fx-text-fill: -color-on-surface-variant;
 }
 
-.grouped, .shell .frame:grouped {
+.grouped, .page:grouped, .shell .frame:grouped {
   -fx-background-color: -color-list-grouped-background;
 }
 

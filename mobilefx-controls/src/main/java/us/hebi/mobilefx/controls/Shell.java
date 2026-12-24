@@ -1844,6 +1844,7 @@ public class Shell extends StackPane {
         area.getChildren().removeIf(child -> child != content);
         placeFab(area, page);
         placeFloatingToolbar(area, page);
+        view.pseudoClassStateChanged(GROUPED, page.isGrouped());
         page.getTopAppBar().pseudoClassStateChanged(GROUPED, page.isGrouped());
         page.getTopAppBar().getEdgeFade().pseudoClassStateChanged(GROUPED, page.isGrouped());
         view.getChildren().removeIf(ModalSheet.class::isInstance);
