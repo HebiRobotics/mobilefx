@@ -12,6 +12,8 @@ $title-padding: 16px 12px 0 24px !default;
 $headline-padding: 0 12px 12px 24px !default;
 $divider-width: 1px !default;
 $month-height: 56px !default;
+// of the calendar, where its own does not fit the dialog
+$calendar-padding: null !default;
 $input-padding: 10px 24px 0 24px !default;
 $pane-padding: 0 0 8px 0 !default;
 // the buttons' row without AtlantaFX's 2em above it
@@ -56,8 +58,12 @@ $buttons-padding: 0 6px 0 0 !default;
   > .content {
     -fx-padding: 0;
 
-    > .calendar-view > .title {
-      -fx-pref-height: $month-height;
+    > .calendar-view {
+      -fx-padding: $calendar-padding;
+
+      > .title {
+        -fx-pref-height: $month-height;
+      }
     }
 
     > .input {

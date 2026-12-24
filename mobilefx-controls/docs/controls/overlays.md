@@ -20,6 +20,10 @@ A sheet at the bottom of the screen. `show` slides it up over a fading scrim, th
 
 A sheet shown while another is showing stacks on top of it with its own scrim, like UIKit's sheet presented from a sheet. Compose's ModalBottomSheets stack the same way. Closing it returns to the sheet below, unchanged.
 
+In a window at least 600 px wide and 480 px high, such as an iPad's, the iOS sheet is UIKit's form sheet, a card 580 px wide. With `Detent.CONTENT` or `Detent.LARGE` alone it sits in the middle, as tall as its content or 660 px high. With a choice of detents it sits just above the bottom of the window. In a phone's landscape a sheet with a large detent covers the whole screen, and any other stays at the bottom. The sheet changes its form when the window changes, for example on a rotation. A card that is too tall for the space above the keyboard gets lower and scrolls, where UIKit's would go under the keyboard. On Android it is a bottom sheet in every window.
+
+`setSizing(Sizing.PAGE)` makes it UIKit's page sheet, 936 px wide and up to 770 px high. In a window narrower than 1000 px, such as an iPad's in portrait, the page sheet is as wide as the window. One as tall as its content stays a card in the middle there, 32 px from the sides. The default is `Sizing.FORM`, named after SwiftUI's `presentationSizing`.
+
 On iOS the sheet moves with UIKit's spring. On Android with the Standard and Expressive motion schemes it moves like Compose's ModalBottomSheet. It slides up from the bottom edge on the DefaultSpatial spring and goes back down on FastEffects. A drag that dismisses it flings it away on DefaultSpatial with the finger's speed. With the Views scheme it moves like Views' BottomSheetDialog, whose window rises a little while it fades in.
 
 By default the sheet rests at its full height, as tall as its content up to most of the screen. `detents(Detent.MEDIUM, Detent.LARGE)` also lets it rest at part of its height, like the detents of UISheetPresentationController. Compose's ModalBottomSheet calls this its partially expanded state. The medium detent is:
@@ -50,6 +54,35 @@ new BottomSheet("Modules").detents(Detent.MEDIUM, Detent.LARGE).scrollArea(modul
 
 ```java
 page.setBottomSheet(new BottomSheet("Nearby modules").detents(Detent.height(96), Detent.MEDIUM, Detent.LARGE));
+```
+
+The style classes, stylesheets, and accent of a `BottomSheet` apply to all of the sheet, so `dark-scheme` makes one sheet dark. Its surface, handle, and footer stay in place in the scroll pane around the content. That pane has the sheet's style classes too, which gives one sheet its own look:
+
+```css
+.bottom-sheet-scroll.my-sheet > .surface { -fx-background-color: -color-surface-container; }
+.bottom-sheet-scroll.my-sheet > .handle > .grab { -fx-background-color: -color-primary; }
+.bottom-sheet-scroll.my-sheet > .footer { -fx-background-color: -color-surface-container; }
+```
+
+A rule for the content alone starts with `.bottom-sheet.my-sheet`. One with only `.my-sheet` also applies to the pane, whose corners are not round. On Android, `> .handle` has the color of the surface as well, since it hides the content that scrolls under it.
+
+## A page in a sheet
+
+`MobileRoot.showSheet(page)` shows a whole page over the app, such as its settings, as SwiftUI's sheet with a NavigationStack in it. The page gets a `Shell`, so its top app bar, pushes, dialogs, and sheets work as in the app. The form follows the window:
+
+| Window | iOS | Android |
+|---|---|---|
+| narrower than 600 px | a sheet up to the status bar | the whole window, as a full-screen dialog |
+| at least 600 px wide and 480 px high | a card in the middle, 580 px wide and up to 660 px high | a dialog in the middle, 560 px wide and up to 660 px high |
+| lower than 480 px | the whole window | the whole window |
+
+When the window changes, for example on a rotation, the page moves to the other form and keeps its state. A close button is the navigation of the page's top app bar while the sheet shows. An app's own navigation stays, and that page closes the sheet with `hideSheet(page)`. Back and Escape first go back in the sheet's shell, then close the sheet. A tap on the scrim closes it, and so does a drag down on iOS when the page is scrolled to its top. The phone keeps the orientation lock and the screen-on of the page below unless the sheet's page sets its own. It takes both as they are when the sheet opens.
+
+`showSheet(page, onHidden)` runs `onHidden` once the sheet has gone. `MobileRoot.showFullScreen` covers the whole root in every window instead.
+
+```java
+var root = MobileRoot.of(button);
+root.showSheet(settingsPage, this::applySettings);
 ```
 
 ## ActionSheet

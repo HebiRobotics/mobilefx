@@ -26,7 +26,7 @@ The library's own CSS properties that an app may set, 15 of them, with each them
 
 ### May change
 
-The properties the themes set for the controls' own use, 31 of them. They carry no compatibility promise and may change or go in any release.
+The properties the themes set for the controls' own use, 32 of them. They carry no compatibility promise and may change or go in any release.
 
 | Property | Values | Default | Inherits | Controls |
 |---|---|---|---|---|
@@ -60,6 +60,7 @@ The properties the themes set for the controls' own use, 31 of them. They carry 
 | `-mobile-trailing-marks` | `true`, `false` | `true` | no |  |
 | `-mobile-value-gap` | double | `8.0` (ios), `0.0` (android) | no | Spinner |
 | `-mobile-value-stacks` | `true`, `false` | `true` | no | ListItem |
+| `-mobile-week-rows` | `five`, `six` | `five` (ios), `six` (android) | no | CalendarView |
 | `-mobile-year-picker` | `wheels`, `grid` | `wheels` (ios), `grid` (android) | no | CalendarView |
 
 ## Color tokens

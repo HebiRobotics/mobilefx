@@ -518,6 +518,11 @@ public final class MobileTheme {
         putAccent(overlay, TAKEN_ACCENT, sheet);
     }
 
+    // gives a node that shows parts of another the accent of that one
+    static void copyAccent(Node part, Parent to) {
+        putAccent(to, TAKEN_ACCENT, accentSheet(part));
+    }
+
     // the accent sheet of a part, its own or taken, null for none
     static String accentSheet(Node part) {
         if (!part.hasProperties()) {

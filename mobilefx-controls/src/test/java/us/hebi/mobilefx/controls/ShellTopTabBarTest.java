@@ -2,11 +2,13 @@ package us.hebi.mobilefx.controls;
 
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
@@ -27,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * item area, a badge beside its tab's label, the sidebar's show button in it where the sidebar can show, a pushed
  * page's title in a row below it and a first page's hidden, the top bars' buttons beside it in its row and a page
  * without a top bar below that row, taps beside it to the top bar, kept over a page that hides the tab bar and above a
- * page's bottom bar. Below the regular width, on the iPhone, at a compact height and on Android the tab bar stays where
+ * page's bottom bar. The pages run on under the home indicator below it. Below the regular width, on the iPhone, at a compact height and on Android the tab bar stays where
  * it was.
  *
  * @author Florian Enner
@@ -62,7 +64,7 @@ public class ShellTopTabBarTest {
                 assertFalse(isShown(first.lookup(".pill")), what + " no icon");
                 assertEquals(Nodes.sceneBounds(first).getMaxX(), Nodes.sceneBounds(tabBar.lookup("#tab-second")).getMinX(), 0.5, what + " side by side");
                 assertEquals(0, shell.getCurrentPage().getContentInset(), what + " no inset for a tab bar");
-                assertEquals(20, ((Region) shell.lookup(".frame")).getPadding().getBottom(), what + " the page above the home indicator");
+                assertEquals(834 - 20, Nodes.sceneBounds(shell.getCurrentPage().getContent()).getMaxY(), what + " the content above the home indicator");
             });
         }
     }
@@ -428,6 +430,82 @@ public class ShellTopTabBarTest {
             assertSame(tabBar, ((BorderPane) tabBar.getParent()).getTop(), "the tab bar in the top slot");
             assertSame(bottomBar, ((BorderPane) bottomBar.getParent()).getBottom(), "the bottom bar in the bottom slot");
             assertTrue(first.getContentInset() > 0, "the page's end under the bottom bar");
+        });
+    }
+
+    // a list's and its detail's backgrounds go down to the window's bottom, with their ends above the home indicator, as
+    // beside the sidebar
+    @FxTest
+    public void panesRunOnUnderTheHomeIndicator() {
+        FxTester.runAndWait(() -> {
+            for (boolean scrolls : new boolean[]{true, false}) {
+                String what = scrolls ? "beside a scroller" : "beside content that does not scroll";
+                var row = new Region();
+                row.setMinHeight(2000);
+                var scroll = Page.groupedScrollPane(row);
+                var list = new Page("List", scroll);
+                var content = scrolls ? Page.scrollPane(new VBox()) : new StackPane();
+                var shell = shell(MobileOs.IOS, 1210, 834);
+                layOut(shell, 1210, 834);
+                shell.push(new ListDetailPage(list, new Page("Detail", content)));
+                FxTester.finishTransitions();
+                layOut(shell, 1210, 834);
+                scroll.setVvalue(1);
+                layOut(shell, 1210, 834);
+                for (Node pane : new Node[]{scroll, content}) {
+                    assertEquals(834, Nodes.sceneBounds(pane.getParent().getParent()).getMaxY(), what);
+                }
+                assertEquals(scroll.getBackground(), ((Region) scroll.getParent().getParent()).getBackground(), what + " in the list's background");
+                assertEquals(814, Nodes.sceneBounds(row).getMaxY(), 0.5, what + " the list's end");
+                var bar = scroll.lookupAll(".scroll-bar").stream().map(ScrollBar.class::cast)
+                        .filter(candidate -> candidate.getOrientation() == Orientation.VERTICAL).findFirst().orElseThrow();
+                assertTrue(Nodes.sceneBounds(bar.lookup(".thumb")).getMaxY() <= 814, what + " its scroll bar " + Nodes.sceneBounds(bar.lookup(".thumb")));
+                assertEquals(scrolls ? 834 : 814, Nodes.sceneBounds(content).getMaxY(), what);
+            }
+        });
+    }
+
+    @FxTest
+    public void barsOverThePageKeepOutOfTheHomeIndicator() {
+        FxTester.runAndWait(() -> {
+            for (boolean scrolls : new boolean[]{true, false}) {
+                String what = scrolls ? "over a scroller" : "over content that does not scroll";
+                var first = new Page("First", scrolls ? Page.scrollPane(new VBox()) : new StackPane());
+                var shell = shell(first, "Second");
+                show(shell, MobileOs.IOS, 1210, 834);
+                layOut(shell, 1210, 834);
+                var snackbar = new Snackbar("Saved");
+                snackbar.setStyle("-mobile-side: bottom");
+                snackbar.show(shell);
+                layOut(shell, 1210, 834);
+                assertEquals(814 - 8, Nodes.sceneBounds(snackbar.getBar()).getMaxY(), 0.5, what + " a snackbar");
+
+                var toolbar = new FloatingToolbar(new IconButton(Icons.SEARCH, () -> {}));
+                first.setFloatingToolbar(toolbar);
+                layOut(shell, 1210, 834);
+                var at = Nodes.sceneBounds(toolbar);
+                assertEquals(scrolls ? 834 - 16 : 814 - 16, at.getMaxY(), 0.5, what + " a floating toolbar");
+                assertEquals(at.getMinY() - 8, Nodes.sceneBounds(snackbar.getBar()).getMaxY(), 0.5, what + " a snackbar above it");
+                snackbar.hide();
+            }
+        });
+    }
+
+    @FxTest
+    public void sidebarOverThePagesKeepsOutOfTheHomeIndicator() {
+        FxTester.runAndWait(() -> {
+            for (boolean scrolls : new boolean[]{true, false}) {
+                String what = scrolls ? "over a scroller" : "over content that does not scroll";
+                var shell = shell(new Page("First", scrolls ? Page.scrollPane(new VBox()) : new StackPane()), "Second");
+                show(shell, MobileOs.IOS, 834, 834);
+                layOut(shell, 834, 834);
+                shell.setSidebarExpanded(true);
+                layOut(shell, 834, 834);
+                var rail = (Region) shell.lookup(".rail");
+                assertTrue(isShown(rail), what);
+                assertEquals(834, Nodes.sceneBounds(rail).getMaxY(), what);
+                assertEquals(814, Nodes.sceneBounds(rail).getMaxY() - rail.getPadding().getBottom(), what + " its rows");
+            }
         });
     }
 

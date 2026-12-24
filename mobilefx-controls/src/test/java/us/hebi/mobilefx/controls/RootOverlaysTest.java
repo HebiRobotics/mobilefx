@@ -578,7 +578,9 @@ public class RootOverlaysTest {
                 var sheet = ModalSheet.show(content, new BottomSheet("Sheet").message("Message"), null);
                 layOut(root);
                 var scroll = sheet.lookup(".sheet-scroll");
-                assertEquals(HEIGHT, Nodes.sceneBounds(scroll).getMaxY(), 0.5, platform + " at the bottom");
+                // a form sheet's card in the middle on iOS
+                double bottom = platform == MobileOs.IOS ? (HEIGHT + scroll.getLayoutBounds().getHeight()) / 2 : HEIGHT;
+                assertEquals(bottom, Nodes.sceneBounds(scroll).getMaxY(), 0.5, platform + " in its place");
 
                 root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 FxTester.layoutPulse(root.getScene());
@@ -589,7 +591,7 @@ public class RootOverlaysTest {
                 root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
                 FxTester.layoutPulse(root.getScene());
                 layOut(root);
-                assertEquals(HEIGHT, Nodes.sceneBounds(scroll).getMaxY(), 0.5, platform + " back down");
+                assertEquals(bottom, Nodes.sceneBounds(scroll).getMaxY(), 0.5, platform + " back down");
             });
         }
     }

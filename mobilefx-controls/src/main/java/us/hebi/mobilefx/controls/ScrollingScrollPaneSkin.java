@@ -49,15 +49,41 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         // Rebuilding the stock skin's viewport cache every scrolled frame costs the iPhone more than drawing the page,
         // and the S20 less (autoscrolling a page: iOS +5 to 12 fps without it, the S20 -3 to 7).
         cacheViewport();
+        if (touch) {
+            keepPressFromPan(control);
+        }
         // over the viewport, under the bars
         getChildren().add(getChildren().indexOf(viewport()) + 1, sticky.getNode());
         registerChangeListener(control.vvalueProperty(), obs -> updateSticky());
+    }
+
+    @Override
+    public void install() {
+        super.install();
+        if (getSkinnable().getProperties().get(SheetFrame.class) instanceof SheetFrame sheetFrame) {
+            frame = sheetFrame;
+            frame.show(getChildren(), viewport(), viewportClip());
+        }
     }
 
     private static Scrolling install(ScrollPane control) {
         return control.getVbarPolicy() == ScrollBarPolicy.NEVER && control.getHbarPolicy() != ScrollBarPolicy.NEVER
                 ? Scrolling.installHorizontal(control)
                 : Scrolling.install(control);
+    }
+
+    // With INPUT_TOUCH the stock skin restarts its bar's animation in every pulse from a press until its viewport sees
+    // the release (startSBReleasedAnimation). A pager or a swipe back that took the drag consumes the release, and the
+    // page then asked for pulses at rest until the next tap on it. Only the stock pan needs that press, on a pane that
+    // Scrolling does not scroll.
+    private void keepPressFromPan(ScrollPane control) {
+        var viewport = viewport();
+        var press = viewport.getOnMousePressed();
+        viewport.setOnMousePressed(event -> {
+            if (!(control.getProperties().get(Scrolling.class) instanceof Scrolling)) {
+                press.handle(event);
+            }
+        });
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -86,6 +112,9 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     protected void layoutChildren(double x, double y, double w, double h) {
         double inset = Math.min(h, Page.contentInset(getSkinnable()));
         layoutOverBar(x, y, w, h - inset);
+        if (frame != null) {
+            frame.layOut(viewport());
+        }
         updateSticky();
         var control = getSkinnable();
         // With both bars allowed or both off the finger scrolls the way the content overflows. The desktop's
@@ -99,6 +128,11 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         if (touch) {
             showVerticalBar(w, h - inset);
             showHorizontalBar(w, h - inset);
+        }
+        if (frame != null) {
+            // as tall as the card, the stock bar covers the pane's padding below it too (ModalSheet.fitCard)
+            var bar = getVerticalScrollBar();
+            bar.resize(bar.getWidth(), viewport().getHeight());
         }
         under = Math.min(snappedTopInset(), Page.safeTop(control));
         if (inset <= 0 && above <= 0 && under <= 0 && viewportClip == null) {
@@ -186,9 +220,17 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         viewport().setCache(MobileOs.current() != MobileOs.IOS && !CacheHolds.isHeld(getSkinnable()));
     }
 
-    // from the top of what shows of the content
+    // from the top of what shows of the content, in a bottom sheet from where its frame lets a header pin
     private void updateSticky() {
-        sticky.update(getSkinnable().getContent(), viewport(), -above);
+        var content = getSkinnable().getContent();
+        var viewport = viewport();
+        if (frame == null) {
+            sticky.update(content, viewport, -above, 0);
+            return;
+        }
+        boolean android = getMotion() == Motion.Scheme.ANDROID;
+        sticky.update(content, viewport, frame.top(viewport, android), frame.topRadius(android));
+        frame.layOutHeader(viewport, sticky.getNode());
     }
 
     // With INPUT_TOUCH the stock skin shows and places its bar only for 1 s after a press on the viewport
@@ -242,10 +284,15 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         if (scrolling != null) {
             scrolling.uninstall();
         }
+        if (frame != null) {
+            frame.remove(getChildren());
+        }
         super.dispose();
     }
 
     private Scrolling scrolling;
+    // null in another pane than a bottom sheet's
+    private SheetFrame frame;
     private Rectangle viewportClip;
     private final StickyHeader sticky = new StickyHeader();
     // [px] see setAbove

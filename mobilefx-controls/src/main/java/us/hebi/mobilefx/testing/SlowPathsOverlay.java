@@ -2,6 +2,7 @@ package us.hebi.mobilefx.testing;
 
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ObservableValue;
@@ -85,8 +86,9 @@ public final class SlowPathsOverlay {
             root.sceneProperty().removeListener(moved);
             layers.forEach(layer -> layer.getChildrenUnmodifiable().removeListener(changed));
             layers = List.of();
-            watched.forEach(page -> page.removeListener(changed));
+            watched.forEach(value -> value.removeListener(changed));
             watched.clear();
+            pages.clear();
             scrolled.clear();
             layer.getChildren().clear();
             root.hideOverlay(layer);
@@ -141,7 +143,7 @@ public final class SlowPathsOverlay {
     private List<Object> placement() {
         var shown = new ArrayList<Node>();
         shown.add(root.getContent());
-        watched.forEach(page -> shown.add(page.getValue() == null ? null : page.getValue().getContent()));
+        pages.forEach(page -> shown.add(page.getValue() == null ? null : page.getValue().getContent()));
         layers().forEach(layer -> shown.addAll(layer.getChildrenUnmodifiable()));
         var placement = new ArrayList<Object>();
         for (Node node : scrolled) {
@@ -197,6 +199,9 @@ public final class SlowPathsOverlay {
             layer.getChildren().addAll(box, label);
         }
         watch(root);
+        // a full-screen cover hides what is behind it once it is in place
+        root.getChildrenUnmodifiable().forEach(child -> watch(child.visibleProperty()));
+        layers.forEach(layer -> layer.getChildrenUnmodifiable().forEach(overlay -> watch(overlay.visibleProperty())));
     }
 
     // the node's scene bounds clipped to the lists and scroll panes around it, or null when it is out of view
@@ -226,9 +231,9 @@ public final class SlowPathsOverlay {
             scrolled.add(node);
         }
         if (node instanceof Shell shell) {
-            watch(shell.currentPageProperty());
+            watchPage(shell.currentPageProperty());
             if (shell.getCurrentPage() instanceof ListDetailPage split) {
-                watch(split.detailProperty());
+                watchPage(split.detailProperty());
             }
         }
         if (node instanceof Parent parent) {
@@ -236,9 +241,14 @@ public final class SlowPathsOverlay {
         }
     }
 
-    private void watch(ObservableValue<? extends Page> page) {
-        if (watched.add(page)) {
-            page.addListener(changed);
+    private void watchPage(ObservableValue<? extends Page> page) {
+        pages.add(page);
+        watch(page);
+    }
+
+    private void watch(Observable value) {
+        if (watched.add(value)) {
+            value.addListener(changed);
         }
     }
 
@@ -251,7 +261,8 @@ public final class SlowPathsOverlay {
         stopWaiting();
         scanAfterLayout();
     };
-    private final Set<ObservableValue<? extends Page>> watched = Collections.newSetFromMap(new WeakHashMap<>());
+    private final Set<Observable> watched = Collections.newSetFromMap(new WeakHashMap<>());
+    private final Set<ObservableValue<? extends Page>> pages = Collections.newSetFromMap(new WeakHashMap<>());
     private final Set<Node> scrolled = new HashSet<>();
     private List<Parent> layers = List.of();
     private Runnable waiting;

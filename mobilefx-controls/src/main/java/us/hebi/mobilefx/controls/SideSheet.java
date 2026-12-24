@@ -516,7 +516,8 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     // 0 has the panel just outside its edge, 1 shows it. The scrim follows it, except the modal rail's.
     private void place() {
         double p = progress.get();
-        panel.setTranslateX((start ? -1 : 1) * (1 - p) * panel.getWidth());
+        // by whole pixels, else 1 px lines flicker
+        panel.setTranslateX(panel.snapPositionX((start ? -1 : 1) * (1 - p) * panel.getWidth()));
         if (!isModalRail()) {
             scrim.setOpacity(p);
         }

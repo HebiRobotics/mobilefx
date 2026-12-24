@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.scene.control.Alert;
@@ -23,6 +24,7 @@ import us.hebi.mobilefx.controls.ActionStyle;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.InputTraits;
+import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Page;
@@ -293,8 +295,8 @@ final class DialogsPage {
         return surface;
     }
 
-    // a sheet with two detents, a pushed page's standard sheet and a popover, which is a bubble on a tablet and a sheet
-    // on a phone
+    // a sheet with two detents, a pushed page's standard sheet, a page in a sheet, and a popover, which is a bubble on a
+    // tablet and a sheet on a phone
     private static Region detents() {
         var detents = new Button("Sheet with detents");
         detents.setOnAction(event -> detentSheet().show(detents));
@@ -307,7 +309,19 @@ final class DialogsPage {
         var popover = filtersPopover();
         var pointed = new Button("Popover");
         pointed.setOnAction(event -> popover.show(pointed));
-        return column(flow(detents, standard, pointed));
+        var paged = new Button("Page in a sheet");
+        paged.setOnAction(event -> MobileRoot.of(paged).showSheet(settingsPage()));
+        return column(flow(detents, standard, paged, pointed));
+    }
+
+    // a page with a page behind a row, which opens in the same sheet
+    private static Page settingsPage() {
+        var sounds = new ListGroup("Sounds", ListItem.toggle("Vibrate", new SimpleBooleanProperty(true)),
+                ListItem.toggle("Mute", new SimpleBooleanProperty()));
+        var page = new Page("Settings");
+        page.setContent(Page.groupedScrollPane(new VBox(sounds, new ListGroup("Account",
+                ListItem.disclosure("Profile", () -> page.getShell().push(new SamplePage("Profile")))))));
+        return page;
     }
 
     // a sheet with a medium and a large detent, which opens at the medium one

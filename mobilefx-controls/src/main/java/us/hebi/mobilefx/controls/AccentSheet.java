@@ -155,6 +155,8 @@ final class AccentSheet {
         tokens.put("button-primary-container-pressed", hex(blend(seed, dark ? BLACK : WHITE, dark ? 0.175 : 0.117)));
         tokens.put("button-on-primary-container-pressed", dark ? hex(blend(WHITE, seed, 0.1)) : rgba(seed, 0.75));
         tokens.put("map-fill", rgba(seed, 0.25));
+        tokens.put("calendar-today", rgba(seed, 0.12));
+        tokens.put("calendar-day-pressed", rgba(seed, 0.06));
         return tokens;
     }
 

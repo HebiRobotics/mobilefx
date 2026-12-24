@@ -3,9 +3,12 @@ android | Dialogs and snackbars + alert | opened
 android | Dialogs and snackbars + choice dialog | opened
 android | Dialogs and snackbars + context menu | opened
 android | Dialogs and snackbars + menu | opened
+android | Dialogs and snackbars + page in a sheet | opened
 android | Dialogs and snackbars + popup | opened
 android | Dialogs and snackbars + prompt | opened
+android | Dialogs and snackbars + sheet with detents | clip | .overlay .scroll-pane .viewport
 android | Dialogs and snackbars + sheet with detents | opened
+android | Dialogs and snackbars + sheet | clip | .overlay .scroll-pane .viewport
 android | Dialogs and snackbars + sheet | opened
 android | Open choice box + popup | opened
 android | Open combo box + popup | opened
@@ -34,9 +37,12 @@ ios | Dialogs and snackbars + context menu | clip | .scene-menu .context-menu Me
 ios | Dialogs and snackbars + context menu | opened
 ios | Dialogs and snackbars + menu | clip | .scene-menu .context-menu MenuRows.menu-rows
 ios | Dialogs and snackbars + menu | opened
+ios | Dialogs and snackbars + page in a sheet | opened
 ios | Dialogs and snackbars + popup | opened
 ios | Dialogs and snackbars + prompt | opened
+ios | Dialogs and snackbars + sheet with detents | clip | .overlay .scroll-pane .viewport
 ios | Dialogs and snackbars + sheet with detents | opened
+ios | Dialogs and snackbars + sheet | clip | .overlay .scroll-pane .viewport
 ios | Dialogs and snackbars + sheet | opened
 ios | Gesture checks - demo | opacity | .shell .frame Region.edge-fade
 ios | Medium title scrolled - demo | opacity | .pages .page Region.top-edge-fade

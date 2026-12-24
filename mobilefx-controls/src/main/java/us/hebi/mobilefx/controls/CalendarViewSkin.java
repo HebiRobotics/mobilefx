@@ -44,8 +44,9 @@ import java.util.stream.IntStream;
  * The month and year ("title") of a {@link CalendarView} with the chevrons to the months before and after
  * ("previous", "next") on the trailing side. Below are the weekdays ("weekday") from the format locale's first day of
  * the week, labeled as set by -mobile-weekday-style: UICalendarView's "MON" (short-standalone) or Material's "M"
- * (narrow-standalone). Then six rows of days ("day") in a "month". A day is :selected, :today, :disabled, and
- * :unavailable outside min and max, and :keyboard-focus where the arrow keys are. The month slides sideways after a
+ * (narrow-standalone). Then the days ("day") in a "month", in the rows that -mobile-week-rows sets: UIKit's five, which
+ * six weeks share, or Material's six. The height is the same for every month. A day is :selected, :today, :disabled,
+ * and :unavailable outside min and max, and :keyboard-focus where the arrow keys are. The month slides sideways after a
  * chevron and follows a finger's swipe. Without motion it jumps. A tap on the title shows what -mobile-year-picker
  * sets instead of the days, and the title is then :expanded. UIKit's wheels for month and year ("wheel-picker")
  * under a band ("selection") show their month at once. A tap on the title again, or anywhere below it except on
@@ -67,6 +68,15 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
     public enum YearPicker {
         WHEELS,
         GRID
+    }
+
+    /**
+     * The value of -mobile-week-rows, the rows a month has room for: UIKit's five as tall as a seventh of the calendar's
+     * width, which a month of six weeks shares, or Material's six as tall as a day
+     */
+    public enum WeekRows {
+        FIVE,
+        SIX
     }
 
     public CalendarViewSkin(CalendarView control) {
@@ -184,7 +194,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return topInset + headerHeight() + weekdays.get(0).prefHeight(-1) + ROWS * current.days.get(0).prefHeight(-1) + bottomInset;
+        return topInset + headerHeight() + weekdays.get(0).prefHeight(-1) + weeksHeight(width) + bottomInset;
     }
 
     @Override
@@ -194,6 +204,12 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
 
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
+        // a wider calendar only gets space beside it, as UIKit's
+        double maxWidth = pages.maxWidth(-1);
+        if (width > maxWidth) {
+            x = snapPositionX(x + (width - maxWidth) / 2);
+            width = maxWidth;
+        }
         double header = snapSizeY(headerHeight());
         double nav = snapSizeX(next.prefWidth(-1));
         next.resizeRelocate(x + width - nav, y, nav, header);
@@ -231,6 +247,19 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
             double row = yearGrid.rowTop(month().getYear());
             yearScroll.setVvalue(range > 0 ? Math.min(range, row) / range : 0);
         }
+    }
+
+    // UIKit's rows are square, so its height follows the width
+    Orientation getContentBias() {
+        return weekRows.get() == WeekRows.FIVE ? Orientation.HORIZONTAL : null;
+    }
+
+    private double weeksHeight(double width) {
+        if (weekRows.get() == WeekRows.SIX) {
+            return 6 * current.days.get(0).prefHeight(-1);
+        }
+        double maxWidth = pages.maxWidth(-1) + snappedLeftInset() + snappedRightInset();
+        return snapSizeY(5 * Math.min(width < 0 ? getSkinnable().prefWidth(-1) : width, maxWidth) / 7);
     }
 
     private double headerHeight() {
@@ -284,7 +313,9 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
     private void fill(MonthGrid grid, YearMonth month) {
         grid.month = month;
         var first = month.atDay(1);
-        var start = first.minusDays((first.getDayOfWeek().getValue() - firstDayOfWeek.getValue() + 7) % 7);
+        int before = (first.getDayOfWeek().getValue() - firstDayOfWeek.getValue() + 7) % 7;
+        var start = first.minusDays(before);
+        grid.setWeeks((before + month.lengthOfMonth() + 6) / 7);
         for (int i = 0; i < grid.days.size(); i++) {
             var date = start.plusDays(i);
             boolean inMonth = YearMonth.from(date).equals(month);
@@ -440,6 +471,8 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
             slide.set((canShow(neighbor) ? dx : dx / 3) / width);
         } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED && event.getButton() == MouseButton.PRIMARY) {
             boolean wasTracking = tracking;
+            // a tap in a cell beside its circle, the circle's own is the day's
+            boolean besideDay = !tracking && !Double.isNaN(pressX) && event.getTarget() == current && weekRows.get() == WeekRows.FIVE;
             double dx = Double.isNaN(pressX) ? 0 : event.getSceneX() - pressX;
             tracking = false;
             pressX = Double.NaN;
@@ -450,6 +483,8 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
                 } else {
                     slide.animateTo(0);
                 }
+            } else if (besideDay) {
+                pick(current.dateAt(current.sceneToLocal(event.getSceneX(), event.getSceneY())));
             }
         }
     }
@@ -547,22 +582,41 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
         return day;
     }
 
-    // six weeks of days in square cells, centered in their columns
+    // the weeks of days in rows of the same height, each day centered in its cell
     private final class MonthGrid extends Region {
 
         MonthGrid() {
             getStyleClass().add("month");
-            for (int i = 0; i < 7 * ROWS; i++) {
+            for (int i = 0; i < dates.length; i++) {
                 days.add(day(this, i));
             }
             getChildren().setAll(days);
         }
 
+        void setWeeks(int weeks) {
+            if (this.weeks != weeks) {
+                this.weeks = weeks;
+                requestLayout();
+            }
+        }
+
+        LocalDate dateAt(Point2D point) {
+            int column = (int) Math.max(0, Math.min(6, point.getX() / getWidth() * 7));
+            int row = (int) Math.max(0, Math.min(rows() - 1, point.getY() / getHeight() * rows()));
+            return dates[7 * row + column];
+        }
+
+        private int rows() {
+            return weekRows.get() == WeekRows.SIX ? 6 : Math.max(5, weeks);
+        }
+
         @Override
         protected void layoutChildren() {
             double column = getWidth() / 7;
-            double row = getHeight() / ROWS;
-            double cell = snapSizeX(Math.min(column, row));
+            double row = getHeight() / rows();
+            // UIKit's circle keeps its size in a larger cell
+            double cell = weekRows.get() == WeekRows.SIX ? snapSizeX(Math.min(column, row))
+                    : snapPositionX(Math.min(days.get(0).prefHeight(-1), Math.min(column, row)));
             for (int i = 0; i < days.size(); i++) {
                 double left = snapPositionX((i % 7) * column + (column - cell) / 2);
                 double top = snapPositionY((i / 7) * row + (row - cell) / 2);
@@ -571,8 +625,10 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
         }
 
         final List<Label> days = new ArrayList<>();
-        final LocalDate[] dates = new LocalDate[7 * ROWS];
+        // of the six weeks that a month has at most
+        final LocalDate[] dates = new LocalDate[7 * 6];
         YearMonth month;
+        private int weeks;
 
     }
 
@@ -667,6 +723,14 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
             nameWeekdays();
         }
     };
+    private final StyleableObjectProperty<WeekRows> weekRows = new SimpleStyleableObjectProperty<>(WEEK_ROWS, this, "weekRows", DEFAULT_WEEK_ROWS) {
+        @Override
+        protected void invalidated() {
+            current.requestLayout();
+            other.requestLayout();
+            getSkinnable().requestLayout();
+        }
+    };
     private final Pane pages = new Pane() {
         @Override
         protected void layoutChildren() {
@@ -708,7 +772,6 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
     private LocalDate focus;
     private boolean keyboardFocus;
 
-    private static final int ROWS = 6;
     // of the grid of years
     private static final int COLUMNS = 3;
     // the years without min and max, the same as WheelDatePicker's on purpose, and MaterialDatePicker's
@@ -727,6 +790,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
     // UICalendarView's "MON" and Material's "M", by default the value of the phone's system
     private static final TextStyle DEFAULT_WEEKDAY_STYLE = Motion.ANDROID ? TextStyle.NARROW_STANDALONE : TextStyle.SHORT_STANDALONE;
     private static final YearPicker DEFAULT_YEAR_PICKER = Motion.ANDROID ? YearPicker.GRID : YearPicker.WHEELS;
+    private static final WeekRows DEFAULT_WEEK_ROWS = Motion.ANDROID ? WeekRows.SIX : WeekRows.FIVE;
 
     private static final CssMetaData<CalendarView, TextStyle> WEEKDAY_STYLE = Css.enumeration("-mobile-weekday-style",
             TextStyle.class, DEFAULT_WEEKDAY_STYLE, false,
@@ -734,7 +798,10 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
     private static final CssMetaData<CalendarView, YearPicker> YEAR_PICKER = Css.enumeration("-mobile-year-picker",
             YearPicker.class, DEFAULT_YEAR_PICKER, false,
             control -> control.getSkin() instanceof CalendarViewSkin skin ? skin.yearPicker : null);
+    private static final CssMetaData<CalendarView, WeekRows> WEEK_ROWS = Css.enumeration("-mobile-week-rows",
+            WeekRows.class, DEFAULT_WEEK_ROWS, false,
+            control -> control.getSkin() instanceof CalendarViewSkin skin ? skin.weekRows : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),
-            WEEKDAY_STYLE, YEAR_PICKER);
+            WEEKDAY_STYLE, YEAR_PICKER, WEEK_ROWS);
 
 }

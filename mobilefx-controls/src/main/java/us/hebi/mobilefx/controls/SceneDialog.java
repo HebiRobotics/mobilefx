@@ -824,7 +824,7 @@ public class SceneDialog extends StackPane implements Overlay {
 
     // the pane's scale as it comes in, measured on UIAlertController and on MaterialAlertDialog (Material 1.13)
     private static final double IOS_FROM = 1.2;
-    private static final double MATERIAL_FROM = 0.86;
+    static final double MATERIAL_FROM = 0.86;
     // of the spring's way from 0 to 1
     private static final double PRECISION = 0.002;
     // between a prompt's message and its field

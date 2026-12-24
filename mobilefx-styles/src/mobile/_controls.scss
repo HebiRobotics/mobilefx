@@ -1930,6 +1930,13 @@ $top-app-bar-padding: 0 4px !default;
 $bottom-sheet-padding: 8px 0 16px 0 !default;
 $bottom-sheet-radius: shape.$radius-large !default;
 $bottom-sheet-card-radius: $bottom-sheet-radius !default;
+// UIKit's form and page sheet, and its page sheet as wide as the window below large(), at its top and bottom (measured on
+// the iPad)
+$bottom-sheet-form-radius: 32px !default;
+$bottom-sheet-wide-radius: 37px !default;
+$bottom-sheet-wide-bottom-radius: 22px !default;
+// iOS's dark colors of a page in a sheet, by token
+$elevated-dark: () !default;
 // safeAreaInsets.top and .bottom of the iPhone 14 Pro
 $ios-safe-area-top: 59px !default;
 $ios-safe-area-bottom: 34px !default;
@@ -2408,7 +2415,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-.overlay .scrim, .rail-slot > .scrim {
+.overlay .scrim, .page-sheet > .scrim, .rail-slot > .scrim {
   -fx-background-color: -color-scrim;
 }
 
@@ -2819,9 +2826,10 @@ $ios-safe-area-bottom: 34px !default;
 // a thin position indicator as on the phones, not a desktop scroll bar
 .sheet-scroll, .sheet-list, .popover-scroll {
   .scroll-bar:vertical {
-    -fx-pref-width: 4px;
+    // on iOS as every other bar
+    -fx-pref-width: if($ios, null, 4px);
     -fx-background-color: transparent;
-    -fx-padding: 0;
+    -fx-padding: if($ios, null, 0);
 
     .thumb {
       -fx-background-color: -color-outline-variant;
@@ -3288,30 +3296,6 @@ $ios-safe-area-bottom: 34px !default;
   -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius 0 0;
   -fx-padding: $bottom-sheet-padding;
 
-  // an iPhone's card below large(), whose viewport draws the surface (.sheet-scroll:card), so that content scrolled in
-  // it keeps the round bottom. The footer's surface rounds there too, with one radius whose top corners reach above the
-  // footer, where its clip cuts them off.
-  @if $ios {
-    &:card {
-      -fx-background-color: transparent;
-      -fx-background-radius: 0;
-    }
-
-    &:card > .footer {
-      -fx-background-insets: (-$bottom-sheet-card-radius) 0 0 0;
-      -fx-background-radius: $bottom-sheet-card-radius;
-    }
-  }
-
-  .grab {
-    -fx-min-width: if($ios, 36px, 32px);
-    -fx-max-width: if($ios, 36px, 32px);
-    -fx-min-height: 4px;
-    -fx-max-height: 4px;
-    -fx-background-color: if($ios, -color-outline, -color-on-surface-variant);
-    -fx-background-radius: 2px;
-  }
-
   // like the bar's title
   > .title, > .header > .title {
     -fx-font-weight: if($ios, bold, normal);
@@ -3365,20 +3349,6 @@ $ios-safe-area-bottom: 34px !default;
   .buttons {
     -fx-spacing: 10px;
     -fx-padding: 4px 20px 0 20px;
-  }
-
-  // footer's row, on the sheet's own background that the content passes under, not measured. On iOS the content fades
-  // out in its top padding as UIKit's scroll edge effect without the blur, while there is content under it.
-  > .footer {
-    -fx-spacing: 10px;
-    -fx-padding: 16px 20px 8px 20px;
-    -fx-background-color: if($ios, -color-list-cell, -color-surface-container-low);
-  }
-
-  @if $ios {
-    > .footer:content-under {
-      -fx-background-color: linear-gradient(from 0px 0px to 0px 16px, -color-edge-fade, -color-list-cell);
-    }
   }
 
   .action {
@@ -3455,7 +3425,8 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-.sheet-scroll, .sheet-list {
+// a BottomSheet's pane has the sheet's style classes too, whose fill shows on its surface
+.sheet-scroll, .sheet-list, .scroll-pane.sheet-scroll.bottom-sheet-scroll {
   -fx-background-color: transparent;
   -fx-background: transparent;
   -fx-background-insets: 0;
@@ -3466,11 +3437,295 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// UIKit's sheet below large() on an iPhone, a card that floats in the scroll pane's padding (ModalSheet.fitCard)
+// The handle and the footer in the sheet's scroll pane, and in a sheet that nothing shows, such as one in a page
+.bottom-sheet-scroll, .bottom-sheet > .pinned-row {
+  > .handle > .grab {
+    -fx-min-width: if($ios, 36px, 32px);
+    -fx-max-width: if($ios, 36px, 32px);
+    -fx-min-height: 4px;
+    -fx-max-height: 4px;
+    -fx-background-color: if($ios, -color-outline, -color-on-surface-variant);
+    -fx-background-radius: 2px;
+  }
+
+  // on the sheet's own background that the content passes under, not measured. On iOS the content fades
+  // out in its top padding as UIKit's scroll edge effect without the blur, while there is content under it.
+  > .footer {
+    -fx-spacing: 10px;
+    -fx-padding: 16px 20px 8px 20px;
+    -fx-background-color: if($ios, -color-list-cell, -color-surface-container-low);
+  }
+}
+
 @if $ios {
-  .sheet-scroll:card > .viewport {
-    -fx-background-color: -color-list-cell;
+  .bottom-sheet.grouped > .pinned-row > .footer {
+    -fx-background-color: -color-list-grouped-background;
+  }
+}
+
+@mixin sheet-scroll-bar($top, $bottom) {
+  -fx-padding: $top if($ios, $scroll-bar-margin, 0) $bottom 0;
+}
+
+// What stays while the content scrolls or is pulled past the end (SheetFrame), as in UIKit and Compose
+.bottom-sheet-scroll {
+  > .surface {
+    -fx-background-color: if($ios, -color-list-cell, -color-surface-container-low);
+    -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius 0 0;
+  }
+
+  // its ends clear of the round corners of the surface
+  > .scroll-bar:vertical {
+    @include sheet-scroll-bar($bottom-sheet-radius, $scroll-bar-end-margin);
+  }
+
+  // a Popover's sheet, a sheet inside this one, and an app's own content with the style class have no such surface
+  > .viewport > * > .bottom-sheet {
+    -fx-background-color: transparent;
+  }
+
+  // Compose's content ends below the handle, UIKit's passes under it. The strip keeps out of the sheet's corners, which
+  // are taller than the handle, so a row's fill still shows beside it. Its fills with small round corners touch the
+  // sheet's from inside, from where the text starts 20 px from the side to the straight top. A single fill with
+  // elliptical corners would draw as a path in every frame.
+  @if not $ios {
+    $radius: 6px;
+    $text: 20px;
+    $insets: ();
+    @each $touch in $text, ($text + $bottom-sheet-radius) * 0.5, $bottom-sheet-radius {
+      $sin: 1 - math.div($touch, $bottom-sheet-radius);
+      $side: ($bottom-sheet-radius - $radius) * (1 - $sin);
+      $top: ($bottom-sheet-radius - $radius) * (1 - math.sqrt(1 - $sin * $sin)) - list.nth($bottom-sheet-padding, 1);
+      $insets: list.append($insets, $top $side 0 $side, comma);
+    }
+
+    > .handle {
+      -fx-background-color: -color-surface-container-low, -color-surface-container-low, -color-surface-container-low;
+      -fx-background-insets: $insets;
+      -fx-background-radius: $radius;
+    }
+  }
+
+  @if $ios {
+    // UIKit's grabber, 60 x 4 at 6 below the sheet's top (measured on the iPhone and the iPad). The content keeps its
+    // place.
+    > .handle > .grab {
+      -fx-min-width: 60px;
+      -fx-max-width: 60px;
+      -fx-translate-y: 6px - list.nth($bottom-sheet-padding, 1);
+    }
+
+    // The pinned header's fill, with the surface's round corners. One radius, whose bottom corners reach below the
+    // header, where a clip cuts them off (SheetFrame).
+    > .header-surface {
+      -fx-background-color: -color-list-cell;
+      -fx-background-insets: 0 0 (-2 * $bottom-sheet-radius) 0;
+      -fx-background-radius: $bottom-sheet-radius;
+    }
+
+    > .header-line {
+      -fx-background-color: -color-sheet-header-line;
+    }
+
+    > .list-header.pinned {
+      -fx-background-color: transparent;
+    }
+
+    > .footer:content-under {
+      -fx-background-color: linear-gradient(from 0px 0px to 0px 16px, -color-edge-fade, -color-list-cell);
+    }
+
+    &.grouped > .surface, &.grouped > .header-surface, &.grouped > .footer {
+      -fx-background-color: -color-list-grouped-background;
+    }
+
+    &.grouped > .footer:content-under {
+      -fx-background-color: linear-gradient(from 0px 0px to 0px 16px, -color-edge-fade-grouped, -color-list-grouped-background);
+    }
+
+    // The footer's surface rounds at the bottom of an iPhone's card too, with one radius whose top corners reach above
+    // the footer, where its clip cuts them off
+    &:card > .footer {
+      -fx-background-insets: (-$bottom-sheet-card-radius) 0 0 0;
+      -fx-background-radius: $bottom-sheet-card-radius;
+    }
+
+    &:card:form > .footer {
+      -fx-background-radius: $bottom-sheet-form-radius;
+    }
+
+    &:card:form:wide > .footer {
+      -fx-background-radius: $bottom-sheet-wide-bottom-radius;
+    }
+
+    // UIKit's sheet in the middle has no grabber. A screen reader still finds the handle.
+    &:card:centered > .handle > .grab {
+      -fx-background-color: transparent;
+    }
+  }
+}
+
+// A plain row shows the sheet's color, which is lighter than a page's in ios dark, in a color at alpha 0 for a press's fade.
+// One in a SwipeRow has the sheet's color, since its actions are behind it.
+.bottom-sheet-scroll .list-item {
+  -color-list-item-bg: -color-edge-fade;
+}
+
+.bottom-sheet-scroll .swipe-row > .list-item {
+  -color-list-item-bg: if($ios, -color-list-cell, -color-surface-container-low);
+}
+
+.bottom-sheet-scroll .list-view {
+  -color-cell-bg: -color-edge-fade;
+
+  // it hides the rows under it, a grouped one with its row's own color
+  > .list-cell.lifted {
+    -fx-background-color: if($ios, -color-list-cell, -color-surface-container-low);
+  }
+
+  &.grouped > .list-cell.lifted {
+    -fx-background-color: transparent;
+  }
+}
+
+.bottom-sheet-scroll .tree-view, .bottom-sheet-scroll .table-view {
+  -color-cell-bg: -color-edge-fade;
+  -fx-border-width: 0;
+}
+
+.bottom-sheet-scroll .table-view {
+  // the headers and the filler have lines of their own
+  > .column-header-background {
+    -fx-background-color: transparent;
+  }
+
+  // a border, since a clear row would show all of the fill that is its line elsewhere. The padding keeps its height.
+  .table-row-cell:filled {
+    -fx-background-color: -color-cell-bg;
+    -fx-border-color: transparent transparent -color-cell-border transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 0 0 -1px 0;
+  }
+
+  .table-row-cell:filled:selected {
+    -fx-border-color: transparent;
+  }
+}
+
+.bottom-sheet-scroll .empty-state {
+  -fx-background-color: transparent;
+}
+
+@if $ios {
+  // UIKit's sheet in compact height
+  .bottom-sheet-scroll:full-screen > .surface, .bottom-sheet-scroll:full-screen > .header-surface {
+    -fx-background-radius: 0;
+  }
+
+  .bottom-sheet-scroll:full-screen > .scroll-bar:vertical {
+    @include sheet-scroll-bar($scroll-bar-end-margin, $scroll-bar-end-margin);
+  }
+
+  .bottom-sheet-scroll:full-screen > .handle > .grab {
+    -fx-background-color: transparent;
+  }
+
+  // UIKit's on an iPhone, at large() with its end above the display's round corner (measured, iOS 27)
+  .bottom-sheet-scroll:compact > .scroll-bar:vertical {
+    @include sheet-scroll-bar(41px, $scroll-bar-end-margin);
+  }
+
+  .bottom-sheet-scroll:home-indicator > .scroll-bar:vertical {
+    @include sheet-scroll-bar(41px, 58px);
+  }
+
+  // UIKit's sheet below large() on an iPhone, a card that floats in the scroll pane's padding (ModalSheet.fitCard)
+  .bottom-sheet-scroll:card > .surface {
     -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius $bottom-sheet-card-radius $bottom-sheet-card-radius;
+  }
+
+  .bottom-sheet-scroll:card > .scroll-bar:vertical {
+    @include sheet-scroll-bar(39.33px, 48px);
+  }
+
+  // a list ends above the sheet's bottom padding, which clears the smaller corners of a form sheet
+  .bottom-sheet-scroll:card .sheet-list > .scroll-bar:vertical {
+    @include sheet-scroll-bar($scroll-bar-end-margin, $bottom-sheet-card-radius - list.nth($bottom-sheet-padding, 3));
+  }
+
+  .bottom-sheet-scroll:card:form .sheet-list > .scroll-bar:vertical {
+    @include sheet-scroll-bar($scroll-bar-end-margin, $scroll-bar-end-margin);
+  }
+
+  // UIKit's form sheet above the bottom and in the middle
+  .bottom-sheet-scroll:card:form > .surface, .bottom-sheet-scroll:card:form > .header-surface {
+    -fx-background-radius: $bottom-sheet-form-radius;
+  }
+
+  .bottom-sheet-scroll:card:form > .scroll-bar:vertical {
+    @include sheet-scroll-bar($bottom-sheet-form-radius, $bottom-sheet-form-radius);
+  }
+
+  // UIKit's page sheet as wide as the window
+  .bottom-sheet-scroll:card:form:wide > .surface {
+    -fx-background-radius: $bottom-sheet-wide-radius $bottom-sheet-wide-radius $bottom-sheet-wide-bottom-radius $bottom-sheet-wide-bottom-radius;
+  }
+
+  .bottom-sheet-scroll:card:form:wide > .header-surface {
+    -fx-background-radius: $bottom-sheet-wide-radius;
+  }
+
+  .bottom-sheet-scroll:card:form:wide > .scroll-bar:vertical {
+    @include sheet-scroll-bar($bottom-sheet-wide-radius, $bottom-sheet-wide-bottom-radius);
+  }
+}
+
+/* Page sheet */
+
+// The page's shell covers the card, whose radius also cuts the pages in the middle (PageSheet)
+.page-sheet {
+  > .sheet-card {
+    -fx-background-color: -color-surface;
+  }
+
+  // iOS's only, Android's covers the window
+  @if $ios {
+    &:bottom > .sheet-card {
+      -fx-background-radius: $bottom-sheet-radius;
+    }
+
+    // Only the page and its top app bar draw the corners. What is under them starts below as a plain rectangle, since each
+    // round surface of this size costs an iPhone fill rate.
+    &:bottom:resting > .sheet-card, &:bottom:resting > .sheet-card > .shell > .frame {
+      -fx-background-radius: 0;
+      -fx-background-insets: $bottom-sheet-radius 0 0 0;
+    }
+
+    &:bottom:resting > .sheet-card > .shell > .frame > * > .pages > .page {
+      &, > .top-app-bar {
+        -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius 0 0;
+      }
+    }
+  }
+
+  &:centered > .sheet-card {
+    -fx-background-radius: if($ios, $bottom-sheet-form-radius, $bottom-sheet-radius);
+    // the surface of Compose's basic dialog
+    @if not $ios {
+      -color-surface: -color-surface-container-high;
+    }
+  }
+}
+
+// UIKit's sheets are one level up (userInterfaceLevel elevated), which has lighter backgrounds in dark. On the sheet and
+// not on its card, since JavaFX 27 asks only a simple selector for its @media (SimpleSelector.applies).
+@if $ios {
+  @media (prefers-color-scheme: dark) {
+    .page-sheet:bottom, .page-sheet:centered {
+      @each $name, $value in $elevated-dark {
+        -color-#{$name}: $value;
+      }
+    }
   }
 }
 
@@ -3514,8 +3769,10 @@ $ios-safe-area-bottom: 34px !default;
   transition: -fx-background-color $motion-medium ease-out;
 }
 
+// A page sheet changes its radius alone. JavaFX 27 drops a background whose changed part has no transition when another part
+// has one (StyleableObjectProperty.applyComponents).
 .top-app-bar {
-  transition: -fx-background-color $motion-medium ease-out;
+  transition: -fx-background-color $motion-medium ease-out, -fx-background-radius 0ms;
 }
 
 .toggle-button.switch > .track {

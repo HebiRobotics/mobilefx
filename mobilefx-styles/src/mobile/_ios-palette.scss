@@ -72,6 +72,10 @@ $light: map.merge((
   joystick-fill: -color-secondary-container, // the joystick's base, tertiarySystemFill
   joystick-fill-active: rgba(118, 118, 128, 0.2), // a held joystick's base, one step over tertiarySystemFill, not measured
   map-fill: rgba(0, 136, 255, 0.25), // a map shape's default fill, the tint at 25 %. Neither SDK has a default fill
+  // the inline UIDatePicker's circle on today and on a held day, the tint at 12 % and at 6 %, measured on the iOS 27
+  // simulator. AccentSheet derives them from the accent.
+  calendar-today: rgba(0, 136, 255, 0.12),
+  calendar-day-pressed: rgba(0, 136, 255, 0.06),
   segment-border-disabled: transparent, // UISegmentedControl has no outline
   // a disabled segment's label, UISegmentedControl's private color, measured on the iPhone, iOS 27
   segment-fg-disabled: rgba(134, 134, 134, 0.45),
@@ -87,6 +91,7 @@ $light: map.merge((
   button-tonal-fg-disabled: -color-outline,
   button-outline-disabled: transparent,
   menu-separator: #ebebeb, // UIMenu's group line, measured about 8 % darker than its card on iOS 27
+  sheet-header-line: rgba(0, 0, 0, 0.1), // under a section header pinned in a sheet, measured on the iOS 27 simulator
   list-cell-selected: #d1d1d6, // systemGray4, UITableViewCell's highlight, resolved on the iPhone, iOS 27
   list-item-mark: #c5c5c7, // systemGray3, the ring of an unchecked row's mark in edit mode, measured on iOS 27
   sidebar: #e6eaee, // the iPad's tab sidebar without the content behind its glass, measured, iPadOS 27
@@ -175,11 +180,14 @@ $dark: (
   segment-fg-pressed: rgba(255, 255, 255, 0.4), // measured
   joystick-fill-active: rgba(118, 118, 128, 0.36),
   map-fill: rgba(0, 145, 255, 0.25),
+  calendar-today: rgba(0, 145, 255, 0.12),
+  calendar-day-pressed: rgba(0, 145, 255, 0.06),
   segment-fg-disabled: rgba(140, 140, 140, 0.35),
   stepper-fg-disabled: rgba(255, 255, 255, 0.3),
   content-disabled: rgba(235, 235, 245, 0.298),
   content-disabled-variant: rgba(235, 235, 245, 0.157),
   menu-separator: #38383a, // not measured, the light one's contrast to the card, lighter as the dark lines are
+  sheet-header-line: rgba(255, 255, 255, 0.1), // measured on the iOS 27 simulator
   list-cell-selected: #3a3a3c, // systemGray4, resolved on the iPhone, iOS 27
   list-item-mark: #48484a, // systemGray3's dark value, not measured
   sidebar: #181d20, // measured, iPadOS 27
@@ -209,6 +217,18 @@ $dark: (
   photo-bar-bg: rgba(0, 0, 0, 0.8), // stand-in for the glass bar, not measured
   edge-fade: rgba(0, 0, 0, 0),
   edge-fade-grouped: rgba(0, 0, 0, 0),
+);
+
+// What differs from $dark on a page in a sheet, userInterfaceLevel elevated, resolved on the iOS 27 simulators
+$elevated-dark: (
+  surface: #1c1c1e, // systemBackground
+  surface-container-low: #2c2c2e, // secondarySystemBackground
+  surface-container-highest: #3a3a3c, // tertiarySystemBackground
+  card-elevated: #3a3a3c, // tertiarySystemBackground
+  list-grouped-background: #1c1c1e, // systemGroupedBackground
+  list-cell: #2c2c2e, // secondarySystemGroupedBackground
+  edge-fade: rgba(28, 28, 30, 0),
+  edge-fade-grouped: rgba(28, 28, 30, 0),
 );
 
 // Avatar's tones by name in both schemes: white initials on the Increase Contrast variants of systemRed, Orange,

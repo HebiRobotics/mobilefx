@@ -186,6 +186,9 @@ final class SceneMenu extends Region implements LayerEntry {
             // the themes' rules for a list and a calendar hang on the stock popup's style class
             card.getStyleClass().setAll("combo-box-popup");
             card.getChildren().setAll(content);
+            if (content instanceof CalendarView) {
+                surface.getStyleClass().setAll("menu-surface", "calendar-surface");
+            }
         }
         showOn(root, over);
     }
@@ -544,7 +547,9 @@ final class SceneMenu extends Region implements LayerEntry {
         double width = Math.max(card.minWidth(-1), Math.min(Math.max(card.prefWidth(-1), dropDown ? box.getWidth() : 0), maxWidth));
         // inside the area's margins, where a calendar's days shrink
         width = Math.min(width, Math.max(0, area.getWidth() - 2 * TextMenu.MARGIN));
-        double height = card.prefHeight(-1);
+        // a calendar's height may follow its width
+        double given = card.getContentBias() == null ? -1 : width;
+        double height = card.prefHeight(given);
         if (lift != null) {
             placeLifted(box, area, width, height);
             return;
@@ -561,7 +566,7 @@ final class SceneMenu extends Region implements LayerEntry {
         height = resized(height);
         // Rows and a list scroll in their room. A calendar cannot shrink and lies over its field rather than the bars.
         double room = over || edge ? area.getHeight() : Math.max(0, down ? below : above);
-        height = Math.max(Math.min(height, room), card.minHeight(-1));
+        height = Math.max(Math.min(height, room), card.minHeight(given));
         // UIMenu over a control in the trailing half ends at its trailing edge
         boolean trailing = over && box.getCenterX() > area.getMinX() + area.getWidth() / 2;
         double x = Math.max(area.getMinX() + TextMenu.MARGIN,

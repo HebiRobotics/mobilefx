@@ -149,10 +149,18 @@ public class SheetContentTest {
     public void footerLastWhereverItIsAdded() {
         FxTester.runAndWait(() -> {
             var add = new Button("Add");
-            var bottomSheet = new BottomSheet("Robot").footer(add).message("Pick one").content(cell(100, 50));
+            var cell = cell(100, 50);
+            var bottomSheet = new BottomSheet("Robot").footer(add).message("Pick one").content(cell);
             var children = bottomSheet.getChildren();
-            assertSame(add.getParent(), children.getLast(), "read after the content");
+            assertSame(cell, children.get(children.size() - 2), "its place after the content");
             assertTrue(children.indexOf(bottomSheet.lookup(".title")) < children.indexOf(bottomSheet.lookup(".message")));
+            var content = new StackPane();
+            var root = root(MobileOs.IOS, content);
+            var sheet = ModalSheet.show(content, bottomSheet, null);
+            layOut(root);
+            var parts = scroll(sheet).getChildrenUnmodifiable();
+            assertTrue(parts.indexOf(add.getParent()) > parts.indexOf(scroll(sheet).lookup(".viewport")), "read after the content");
+            assertTrue(parts.indexOf(scroll(sheet).lookup(".handle")) < parts.indexOf(scroll(sheet).lookup(".viewport")), "read before it");
         });
     }
 

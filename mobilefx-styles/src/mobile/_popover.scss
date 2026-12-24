@@ -12,6 +12,8 @@ $arrow-width: 26px !default;
 $arrow-height: 13px !default;
 $shadow-radius: 32px !default;
 $shadow-offset-y: 8px !default;
+// clear of the round corners, null where the padding is
+$scroll-bar-padding: null !default;
 
 .scene-popover {
   -color-popover-bg: -color-surface-container;
@@ -31,6 +33,10 @@ $shadow-offset-y: 8px !default;
     -fx-background-color: -color-popover-bg;
     -fx-background-radius: $radius;
     -fx-padding: $padding;
+  }
+
+  > .frame > .bubble > .popover-scroll > .scroll-bar:vertical {
+    -fx-padding: $scroll-bar-padding;
   }
 
   // pointing up, Popover turns it to the anchor

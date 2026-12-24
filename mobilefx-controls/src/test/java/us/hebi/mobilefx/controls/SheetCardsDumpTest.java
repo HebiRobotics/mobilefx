@@ -30,8 +30,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Pictures of an iPhone's sheet cards to look at, not a reference: at medium, half way to large, at large, with a row
- * pressed at the card's bottom, and one as tall as its content, light and dark, in target/sheet-cards. It runs only on
- * request, with -Dmobilefx.sheetCards=true.
+ * pressed at the card's bottom, and one as tall as its content, and of an iPad's form and page sheets, light and dark, in
+ * target/sheet-cards. It runs only on request, with -Dmobilefx.sheetCards=true.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -91,12 +91,41 @@ public class SheetCardsDumpTest {
                 write(shell, "large" + suffix);
                 bottomSheet.hide();
 
-                var shortSheet = new BottomSheet("Short").content(new Label("One line")).footer(new Button("Done"));
-                shortSheet.show(shell);
+                shortSheet().show(shell);
                 settle(shell);
                 write(shell, "content" + suffix);
             });
         }
+    }
+
+    @FxTest
+    public void dumpsTheForms() throws Exception {
+        Files.createDirectories(DIRECTORY);
+        for (var scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
+            String suffix = "-" + scheme.name().toLowerCase() + ".png";
+            FxTester.runAndWait(() -> {
+                var shell = shell(scheme, 1210, 834);
+                shell.safeAreaProperty().set(new Insets(24, 0, 20, 0));
+                dump(shell, shortSheet(), "form-content" + suffix);
+                dump(shell, listSheet(true).detents(Detent.LARGE), "form-large" + suffix);
+                dump(shell, listSheet(true).detents(Detent.MEDIUM, Detent.LARGE), "form-medium" + suffix);
+                var page = listSheet(true).detents(Detent.LARGE);
+                page.setSizing(BottomSheet.Sizing.PAGE);
+                dump(shell, page, "page-large" + suffix);
+            });
+        }
+    }
+
+    private static void dump(Shell shell, BottomSheet sheet, String name) {
+        sheet.show(shell);
+        settle(shell);
+        write(shell, name);
+        sheet.hide();
+        settle(shell);
+    }
+
+    private static BottomSheet shortSheet() {
+        return new BottomSheet("Short").content(new Label("One line")).footer(new Button("Done"));
     }
 
     private static BottomSheet listSheet(boolean footer) {
@@ -115,11 +144,15 @@ public class SheetCardsDumpTest {
 
     // an iPhone 14 Pro's screen with its status bar and home indicator, over a page in a color to see the inset by
     private static Shell shell(ColorScheme scheme) {
+        return shell(scheme, 393, 852);
+    }
+
+    private static Shell shell(ColorScheme scheme, double width, double height) {
         var shell = new Shell();
         var behind = new StackPane();
         behind.setStyle("-fx-background-color: #3a7bd5;");
         shell.addTab("Page", Icons.CHECK, new Page("Page", behind));
-        var scene = new Scene(new MobileRoot(shell), 393, 852);
+        var scene = new Scene(new MobileRoot(shell), width, height);
         scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.IOS, 1));
         scene.getPreferences().setColorScheme(scheme);
         scene.getPreferences().setReducedMotion(true);
@@ -137,7 +170,7 @@ public class SheetCardsDumpTest {
         var params = new SnapshotParameters();
         params.setTransform(Transform.scale(2, 2));
         // the screen, not what lies below it
-        params.setViewport(new Rectangle2D(0, 0, 2 * 393, 2 * 852));
+        params.setViewport(new Rectangle2D(0, 0, 2 * shell.getScene().getWidth(), 2 * shell.getScene().getHeight()));
         var image = shell.getScene().getRoot().snapshot(params, null);
         try (OutputStream out = Files.newOutputStream(DIRECTORY.resolve(name))) {
             PngWriter.write(image, out);

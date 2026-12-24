@@ -149,7 +149,7 @@ public final class ThemeTokens {
             "-color-content-disabled", "-color-container-disabled", "-color-content-disabled-opaque",
             "-color-container-disabled-opaque", "-color-switch-track-disabled", "-color-icon-button-outline-disabled",
             "-color-filled-field-indicator-disabled", "-color-calendar-selected-disabled",
-            "-color-calendar-selected-fg-disabled",
+            "-color-calendar-selected-fg-disabled", "-color-calendar-today", "-color-calendar-day-pressed",
             "-color-content-disabled-variant", "-color-text-field-disabled", "-color-text-field-border-disabled",
             "-color-photo-bar-bg",
             "-color-edge-fade",
@@ -162,6 +162,7 @@ public final class ThemeTokens {
             "-color-button-success-pressed", "-color-button-on-success-pressed",
             "-color-button-error-pressed", "-color-button-on-error-pressed", "-color-hyperlink-text-pressed",
             "-color-segment-fg-pressed",
+            "-color-sheet-header-line",
             "-color-joystick-fill-active", "-color-map-fill", "-color-pressed-primary", "-color-pressed-black",
             "-color-surface-container-lowest",
             "-color-sidebar", "-color-sidebar-selected", "-color-sidebar-button", "-color-sidebar-button-rim",
@@ -217,6 +218,7 @@ public final class ThemeTokens {
             "-mobile-trailing-marks",
             "-mobile-value-gap",
             "-mobile-value-stacks",
+            "-mobile-week-rows",
             "-mobile-year-picker");
 
     // the properties of views in other modules, documented on the view, as this module cannot see their CssMetaData

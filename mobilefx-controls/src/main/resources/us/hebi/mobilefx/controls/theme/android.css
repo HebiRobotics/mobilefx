@@ -266,6 +266,7 @@ Text {
   -color-alert-destructive-fg: transparent;
   -color-alert-action-fg-disabled: transparent;
   -color-menu-separator: -color-outline-variant;
+  -color-sheet-header-line: transparent;
   -color-list-cell-selected: -color-secondary-container;
   -color-sidebar: -color-surface;
   -color-sidebar-selected: -color-secondary-container;
@@ -629,6 +630,7 @@ Text {
   -color-alert-destructive-fg: transparent;
   -color-alert-action-fg-disabled: transparent;
   -color-menu-separator: -color-outline-variant;
+  -color-sheet-header-line: transparent;
   -color-list-cell-selected: -color-secondary-container;
   -color-sidebar: -color-surface;
   -color-sidebar-selected: -color-secondary-container;
@@ -3306,7 +3308,7 @@ Text {
   -fx-effect: none;
 }
 
-.overlay .scrim, .rail-slot > .scrim {
+.overlay .scrim, .page-sheet > .scrim, .rail-slot > .scrim {
   -fx-background-color: -color-scrim;
 }
 
@@ -3929,14 +3931,6 @@ Text {
   -fx-background-radius: 28px 28px 0 0;
   -fx-padding: 8px 0 16px 0;
 }
-.bottom-sheet .grab {
-  -fx-min-width: 32px;
-  -fx-max-width: 32px;
-  -fx-min-height: 4px;
-  -fx-max-height: 4px;
-  -fx-background-color: -color-on-surface-variant;
-  -fx-background-radius: 2px;
-}
 .bottom-sheet > .title, .bottom-sheet > .header > .title {
   -fx-font-weight: normal;
   -fx-padding: 8px 20px 4px 20px;
@@ -3975,11 +3969,6 @@ Text {
 .bottom-sheet .buttons {
   -fx-spacing: 10px;
   -fx-padding: 4px 20px 0 20px;
-}
-.bottom-sheet > .footer {
-  -fx-spacing: 10px;
-  -fx-padding: 16px 20px 8px 20px;
-  -fx-background-color: -color-surface-container-low;
 }
 .bottom-sheet .action {
   -fx-min-height: 52px;
@@ -4027,14 +4016,93 @@ Text {
   -fx-text-fill: -color-error;
 }
 
-.sheet-scroll, .sheet-list {
+.sheet-scroll, .sheet-list, .scroll-pane.sheet-scroll.bottom-sheet-scroll {
   -fx-background-color: transparent;
   -fx-background: transparent;
   -fx-background-insets: 0;
   -fx-padding: 0;
 }
-.sheet-scroll > .viewport, .sheet-list > .viewport {
+.sheet-scroll > .viewport, .sheet-list > .viewport, .scroll-pane.sheet-scroll.bottom-sheet-scroll > .viewport {
   -fx-background-color: transparent;
+}
+
+.bottom-sheet-scroll > .handle > .grab, .bottom-sheet > .pinned-row > .handle > .grab {
+  -fx-min-width: 32px;
+  -fx-max-width: 32px;
+  -fx-min-height: 4px;
+  -fx-max-height: 4px;
+  -fx-background-color: -color-on-surface-variant;
+  -fx-background-radius: 2px;
+}
+.bottom-sheet-scroll > .footer, .bottom-sheet > .pinned-row > .footer {
+  -fx-spacing: 10px;
+  -fx-padding: 16px 20px 8px 20px;
+  -fx-background-color: -color-surface-container-low;
+}
+
+.bottom-sheet-scroll > .surface {
+  -fx-background-color: -color-surface-container-low;
+  -fx-background-radius: 28px 28px 0 0;
+}
+.bottom-sheet-scroll > .scroll-bar:vertical {
+  -fx-padding: 28px 0 0 0;
+}
+.bottom-sheet-scroll > .viewport > * > .bottom-sheet {
+  -fx-background-color: transparent;
+}
+.bottom-sheet-scroll > .handle {
+  -fx-background-color: -color-surface-container-low, -color-surface-container-low, -color-surface-container-low;
+  -fx-background-insets: -7.082926645px 15.7142857143px 0 15.7142857143px, -7.7743530094px 18.8571428571px 0 18.8571428571px, -8px 22px 0 22px;
+  -fx-background-radius: 6px;
+}
+
+.bottom-sheet-scroll .list-item {
+  -color-list-item-bg: -color-edge-fade;
+}
+
+.bottom-sheet-scroll .swipe-row > .list-item {
+  -color-list-item-bg: -color-surface-container-low;
+}
+
+.bottom-sheet-scroll .list-view {
+  -color-cell-bg: -color-edge-fade;
+}
+.bottom-sheet-scroll .list-view > .list-cell.lifted {
+  -fx-background-color: -color-surface-container-low;
+}
+.bottom-sheet-scroll .list-view.grouped > .list-cell.lifted {
+  -fx-background-color: transparent;
+}
+
+.bottom-sheet-scroll .tree-view, .bottom-sheet-scroll .table-view {
+  -color-cell-bg: -color-edge-fade;
+  -fx-border-width: 0;
+}
+
+.bottom-sheet-scroll .table-view > .column-header-background {
+  -fx-background-color: transparent;
+}
+.bottom-sheet-scroll .table-view .table-row-cell:filled {
+  -fx-background-color: -color-cell-bg;
+  -fx-border-color: transparent transparent -color-cell-border transparent;
+  -fx-border-width: 0 0 1px 0;
+  -fx-padding: 0 0 -1px 0;
+}
+.bottom-sheet-scroll .table-view .table-row-cell:filled:selected {
+  -fx-border-color: transparent;
+}
+
+.bottom-sheet-scroll .empty-state {
+  -fx-background-color: transparent;
+}
+
+/* Page sheet */
+.page-sheet > .sheet-card {
+  -fx-background-color: -color-surface;
+}
+.page-sheet:centered > .sheet-card {
+  -fx-background-radius: 28px;
+  -color-surface: -color-surface-container-high;
 }
 
 /* Empty state */
@@ -4070,7 +4138,7 @@ Text {
 }
 
 .top-app-bar {
-  transition: -fx-background-color 200ms ease-out;
+  transition: -fx-background-color 200ms ease-out, -fx-background-radius 0ms;
 }
 
 .toggle-button.switch > .track {
@@ -4212,12 +4280,13 @@ Text {
 }
 
 .list-item {
+  -color-list-item-bg: -color-surface;
   -color-list-item-bg-selected: -color-secondary-container;
   -fx-min-height: 56px;
   -fx-alignment: center-left;
   -fx-spacing: 16px;
   -fx-padding: 10px 16px;
-  -fx-background-color: -color-surface;
+  -fx-background-color: -color-list-item-bg;
   -mobile-row-toggles: true;
   -mobile-content-gap: 8px;
   -mobile-three-line-height: 88px;
@@ -5688,6 +5757,7 @@ Text {
   -color-calendar-nav: -color-on-surface-variant;
   -mobile-weekday-style: narrow-standalone;
   -mobile-year-picker: grid;
+  -mobile-week-rows: six;
   -fx-padding: 0 12px;
 }
 .calendar-view > .title {
@@ -5805,7 +5875,6 @@ Text {
   -fx-effect: dropshadow(gaussian, -color-shadow, 8px, 0, 0, 2px);
   -fx-padding: 8px;
 }
-
 .date-picker {
   -fx-skin: "us.hebi.mobilefx.controls.CalendarDatePickerSkin";
   -mobile-width: widest;

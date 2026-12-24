@@ -37,7 +37,7 @@ $type-ios: (
   headline: 17px, // Headline, semibold
   large-title: 34px, // Large Title, the navigation bar's large title
   wheel: 21px, // UIPickerView's rows, measured on iOS 27
-  day: 17px, // Body, a day of the calendar, fixed in its cell
+  day: 20px, // a day of the inline UIDatePicker, fixed in its cell, measured on iOS 27
   weekday: 13px, // Footnote, the calendar's weekdays, fixed
   month: 17px, // Body, the calendar's month and year, capped at AX1's 28 pt
   title-1: 28px, // Title 1
