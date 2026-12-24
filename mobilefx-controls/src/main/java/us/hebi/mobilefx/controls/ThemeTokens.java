@@ -162,6 +162,7 @@ public final class ThemeTokens {
             "-color-button-success-pressed", "-color-button-on-success-pressed",
             "-color-button-error-pressed", "-color-button-on-error-pressed", "-color-hyperlink-text-pressed",
             "-color-segment-fg-pressed",
+            "-color-sheet-header-line",
             "-color-joystick-fill-active", "-color-map-fill", "-color-pressed-primary", "-color-pressed-black",
             "-color-surface-container-lowest",
             "-color-sidebar", "-color-sidebar-selected", "-color-sidebar-button", "-color-sidebar-button-rim",

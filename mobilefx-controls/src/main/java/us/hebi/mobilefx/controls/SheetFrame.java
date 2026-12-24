@@ -34,6 +34,9 @@ final class SheetFrame {
         headerSurface.setManaged(false);
         headerSurface.setMouseTransparent(true);
         headerSurface.setClip(headerClip);
+        headerLine.getStyleClass().add("header-line");
+        headerLine.setManaged(false);
+        headerLine.setMouseTransparent(true);
         // over the content, and read before it
         sheet.getHandle().setViewOrder(-1);
         sheet.getStyleClass().addListener(styled);
@@ -82,11 +85,11 @@ final class SheetFrame {
         this.viewport = viewport;
         this.viewportClip = viewportClip;
         children.addAll(children.indexOf(viewport), List.of(surface, sheet.getHandle()));
-        children.addAll(children.indexOf(viewport) + 1, List.of(headerSurface, sheet.getFooter()));
+        children.addAll(children.indexOf(viewport) + 1, List.of(headerSurface, headerLine, sheet.getFooter()));
     }
 
     void remove(ObservableList<Node> children) {
-        children.removeAll(surface, sheet.getHandle(), headerSurface, sheet.getFooter());
+        children.removeAll(surface, sheet.getHandle(), headerSurface, headerLine, sheet.getFooter());
         sheet.placeRows();
         setPulled(false);
         // the round one is free for the next skin's viewport
@@ -171,6 +174,18 @@ final class SheetFrame {
         headerSurface.resizeRelocate(viewport.getLayoutX(), viewport.getLayoutY(), viewport.getWidth(), height);
         headerClip.setWidth(viewport.getWidth());
         headerClip.setHeight(height);
+        layOutHeaderLine(viewport, height);
+    }
+
+    // UIKit's line on the header's last row of device pixels, which goes up with the header and ends at the round corners
+    private void layOutHeaderLine(Region viewport, double height) {
+        double pixel = viewport.snapSizeY(0.01);
+        double y = viewport.snapPositionY(viewport.getLayoutY() + height) - pixel;
+        headerLine.setVisible(y >= viewport.getLayoutY());
+        double radius = topRadius(false);
+        double above = Math.max(0, radius - (y - viewport.getLayoutY()));
+        double corner = viewport.snapSizeX(radius - Math.sqrt(Math.max(0, radius * radius - above * above)));
+        headerLine.resizeRelocate(viewport.getLayoutX() + corner, y, Math.max(0, viewport.getWidth() - 2 * corner), pixel);
     }
 
     private final BottomSheet sheet;
@@ -178,6 +193,7 @@ final class SheetFrame {
     private final Region surface = new Region();
     private final Region headerSurface = new Region();
     private final Rectangle headerClip = new Rectangle();
+    private final Region headerLine = new Region();
     private final Region roundClip = new Region();
     private CornerRadii clipRadii;
     // the skin's own

@@ -266,6 +266,7 @@ Text {
   -color-alert-destructive-fg: transparent;
   -color-alert-action-fg-disabled: transparent;
   -color-menu-separator: -color-outline-variant;
+  -color-sheet-header-line: transparent;
   -color-list-cell-selected: -color-secondary-container;
   -color-sidebar: -color-surface;
   -color-sidebar-selected: -color-secondary-container;
@@ -629,6 +630,7 @@ Text {
   -color-alert-destructive-fg: transparent;
   -color-alert-action-fg-disabled: transparent;
   -color-menu-separator: -color-outline-variant;
+  -color-sheet-header-line: transparent;
   -color-list-cell-selected: -color-secondary-container;
   -color-sidebar: -color-surface;
   -color-sidebar-selected: -color-secondary-container;

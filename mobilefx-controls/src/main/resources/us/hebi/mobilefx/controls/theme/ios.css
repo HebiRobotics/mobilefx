@@ -239,6 +239,7 @@ Text {
   -color-button-tonal-fg-disabled: -color-outline;
   -color-button-outline-disabled: transparent;
   -color-menu-separator: #ebebeb;
+  -color-sheet-header-line: rgba(0, 0, 0, 0.1);
   -color-list-cell-selected: #d1d1d6;
   -color-list-item-mark: #c5c5c7;
   -color-sidebar: #e6eaee;
@@ -372,6 +373,7 @@ Text {
     -color-content-disabled: rgba(235, 235, 245, 0.298);
     -color-content-disabled-variant: rgba(235, 235, 245, 0.157);
     -color-menu-separator: #38383a;
+    -color-sheet-header-line: rgba(255, 255, 255, 0.1);
     -color-list-cell-selected: #3a3a3c;
     -color-list-item-mark: #48484a;
     -color-sidebar: #181d20;
@@ -468,6 +470,7 @@ Text {
   -color-content-disabled: rgba(235, 235, 245, 0.298);
   -color-content-disabled-variant: rgba(235, 235, 245, 0.157);
   -color-menu-separator: #38383a;
+  -color-sheet-header-line: rgba(255, 255, 255, 0.1);
   -color-list-cell-selected: #3a3a3c;
   -color-list-item-mark: #48484a;
   -color-sidebar: #181d20;
@@ -581,6 +584,7 @@ Text {
   -color-button-tonal-fg-disabled: -color-outline;
   -color-button-outline-disabled: transparent;
   -color-menu-separator: #ebebeb;
+  -color-sheet-header-line: rgba(0, 0, 0, 0.1);
   -color-list-cell-selected: #d1d1d6;
   -color-list-item-mark: #c5c5c7;
   -color-sidebar: #e6eaee;
@@ -4143,6 +4147,9 @@ Text {
   -fx-background-color: -color-list-cell;
   -fx-background-insets: 0 0 -78px 0;
   -fx-background-radius: 39px;
+}
+.bottom-sheet-scroll > .header-line {
+  -fx-background-color: -color-sheet-header-line;
 }
 .bottom-sheet-scroll > .list-header.pinned {
   -fx-background-color: transparent;

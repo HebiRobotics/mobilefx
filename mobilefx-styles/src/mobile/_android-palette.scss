@@ -93,6 +93,7 @@ $light: map.merge((
   alert-destructive-fg: transparent,
   alert-action-fg-disabled: transparent,
   menu-separator: -color-outline-variant, // as the menus declare it, not measured
+  sheet-header-line: transparent, // Compose has none
   list-cell-selected: -color-secondary-container,
   sidebar: -color-surface, // the permanent drawer, NavigationDrawerTokens.StandardContainerColor
   sidebar-selected: -color-secondary-container, // its selected item, NavigationDrawerTokens.ActiveIndicatorColor

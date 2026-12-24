@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet.Detent;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.SlowPaths;
 import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
@@ -516,6 +517,94 @@ public class SheetPixelsTest {
                     }
                 }
             }
+            shell.getScene().getWindow().setRenderScaleX(1);
+            shell.getScene().getWindow().setRenderScaleY(1);
+            shell.getScene().getWindow().hide();
+        });
+    }
+
+    // UIKit's line on the last pixel row of iOS's pinned header, which goes up with it and ends at the round corners
+    @FxTest
+    public void stickyHeaderHasALineOnIos() throws Exception {
+        for (var scheme : ColorScheme.values()) {
+            checkLine(MobileOs.IOS, scheme, 393, 852, 3, Detent.LARGE);
+            checkLine(MobileOs.IOS, scheme, 393, 852, 3, Detent.MEDIUM, Detent.LARGE);
+            checkLine(MobileOs.IOS, scheme, 1210, 834, 2, Detent.MEDIUM, Detent.LARGE);
+            checkLine(MobileOs.IOS, scheme, 1210, 834, 2, Detent.LARGE);
+            checkLine(MobileOs.ANDROID, scheme, 360, 780, 3, Detent.LARGE);
+        }
+    }
+
+    private static void checkLine(MobileOs platform, ColorScheme scheme, double width, double height, double scale, Detent... detents) throws Exception {
+        var shell = shell(platform, width, height, scale);
+        FxTester.runAndWait(() -> {
+            shell.getScene().getPreferences().setColorScheme(scheme);
+            var first = section("Section");
+            var next = section("Next");
+            new BottomSheet().content(new VBox(first, rows(), next, rows())).detents(detents).show(shell);
+            FxTester.settle(shell.getScene());
+            var scroll = (ScrollPane) shell.getScene().getRoot().lookup(".sheet-scroll");
+            // as on an iPhone, a snapshot shows the cache of the frame before
+            scroll.lookup(".viewport").setCache(false);
+            var surface = (Region) scroll.lookup(".surface");
+            double radius = surface.getBackground().getFills().getFirst().getRadii().getTopLeftHorizontalRadius() * scale;
+            var sheet = Nodes.sceneBounds(surface);
+            int left = (int) Math.rint(sheet.getMinX() * scale);
+            int right = (int) Math.rint(sheet.getMaxX() * scale);
+            int top = (int) Math.rint(sheet.getMinY() * scale);
+            double pin = platform == MobileOs.ANDROID ? Nodes.sceneBounds(scroll.lookup(".handle")).getMaxY() : sheet.getMinY();
+            double range = scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
+            double toFirst = Nodes.sceneBounds(first).getMinY() + first.snappedTopInset() - pin;
+            double toNext = Nodes.sceneBounds(next).getMinY() + next.snappedTopInset() - pin;
+            double band = first.getHeight() - first.snappedTopInset();
+            // clear of the texts and the handle
+            int column = (int) (left + (right - left) * 0.8);
+
+            var at = new LinkedHashMap<Double, Double>();
+            at.put(0d, Double.NaN);
+            at.put(toFirst, Double.NaN);
+            at.put(toFirst + 1 / scale, 0d);
+            at.put(toFirst + 200, 0d);
+            for (double pushed : new double[]{0, 4, 12, 20}) {
+                at.put(toNext - band + pushed, pushed);
+            }
+            at.put(toNext, Double.NaN);
+            at.put(toNext + 200, 0d);
+            at.forEach((offset, pushed) -> {
+                scroll.setVvalue(offset / range);
+                FxTester.settle(shell.getScene());
+                String what = platform + " " + scheme + " " + width + " " + List.of(detents) + " scrolled by " + offset;
+                if (platform == MobileOs.IOS) {
+                    // but for the clip of the content
+                    assertEquals(List.of(), SlowPaths.find(scroll).stream().filter(path -> path.node() != scroll.lookup(".viewport")).toList(), what);
+                }
+                var with = pixels(shell, scale);
+                var fill = (Color) surface.getBackground().getFills().getFirst().getFill();
+                var line = fill.interpolate(scheme == ColorScheme.LIGHT ? Color.BLACK : Color.WHITE, 0.1);
+                int bottom = (int) Math.rint((pin + band) * scale);
+                int row = platform == MobileOs.ANDROID || pushed.isNaN() ? -1 : (int) Math.rint((pin + band - pushed) * scale) - 1;
+                for (int y = top + 1; y < bottom + 2; y++) {
+                    assertEquals(y == row, distance(line, with.getColor(column, y)) < 0.02, what + ": " + with.getColor(column, y) + " at " + (y - bottom));
+                }
+                if (row < 0) {
+                    return;
+                }
+                var node = scroll.lookup(".header-line");
+                node.setOpacity(0);
+                var without = pixels(shell, scale);
+                node.setOpacity(1);
+                for (int x = 0; x < 20 * scale; x++) {
+                    double nearest = Math.hypot(Math.max(0, radius - x - 1), Math.max(0, radius - (row - top) - 1));
+                    double farthest = Math.hypot(Math.max(0, radius - x), Math.max(0, radius - (row - top)));
+                    for (int side : new int[]{left + x, right - 1 - x}) {
+                        if (nearest >= radius) {
+                            assertEquals(without.getColor(side, row), with.getColor(side, row), what + " outside at " + x);
+                        } else if (farthest <= radius) {
+                            assertTrue(distance(line, with.getColor(side, row)) < 0.02, what + " no line at " + x);
+                        }
+                    }
+                }
+            });
             shell.getScene().getWindow().setRenderScaleX(1);
             shell.getScene().getWindow().setRenderScaleY(1);
             shell.getScene().getWindow().hide();

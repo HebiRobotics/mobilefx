@@ -3515,6 +3515,10 @@ $ios-safe-area-bottom: 34px !default;
       -fx-background-radius: $bottom-sheet-radius;
     }
 
+    > .header-line {
+      -fx-background-color: -color-sheet-header-line;
+    }
+
     > .list-header.pinned {
       -fx-background-color: transparent;
     }

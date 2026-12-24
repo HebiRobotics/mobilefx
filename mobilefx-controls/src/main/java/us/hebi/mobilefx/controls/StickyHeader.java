@@ -50,7 +50,8 @@ final class StickyHeader {
                     }
                     // by its band, below the air above a header that follows rows
                     double y = viewport.sceneToLocal(node.localToScene(0, ((Region) node).snappedTopInset())).getY();
-                    if (y >= top) {
+                    // the scene's floats put one that is right at the top up to 1e-5 px above it
+                    if (y >= top - 0.01) {
                         next = y;
                         break search;
                     }
